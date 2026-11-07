@@ -51,7 +51,7 @@ jobs:
           pip-audit || true
 
   web:
-    name: Web — typecheck, unit tests, build
+    name: Web — typecheck, lint, unit tests, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +66,9 @@ jobs:
       - name: TypeScript check
         working-directory: web
         run: npx tsc --noEmit
+      - name: Lint (ESLint: errors fail, warnings are listed)
+        working-directory: web
+        run: npm run lint
       - name: Unit tests (vitest)
         working-directory: web
         run: npm test
