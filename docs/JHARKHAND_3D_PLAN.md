@@ -161,7 +161,8 @@ MapLibre's `fill-extrusion` follows the terrain, so each column stands on the gr
 **What it is.** A *Follow water* button at the top of the Jharkhand map. Switch it on and click any point: the map shades the
 area whose water reaches that point (upstream catchment), draws the path the water takes from it until it leaves Jharkhand,
 and a card gives the area, the distance, the India-WRIS rivers along the way, the basin and the district. Works flat or in
-3D (the overlays follow the terrain). Click moves to the stream within about 500 m. Not a layer: it is a tool, so the
+3D (the overlays follow the terrain). The click moves to the nearest stream within about 12 screen pixels (270 m to 2.2 km on the ground). White dashes run
+along the path in the direction of flow (still dashes if the system asks for reduced motion). Not a layer: it is a tool, so the
 layer list is unchanged. Code: `ingest/scripts/jharkhand/hydrology.py` (offline), `web/src/lib/hydro.ts` (pure, tested),
 `web/src/components/map/waterTool.ts`, the button and card in `CityContextLayers.tsx`.
 
