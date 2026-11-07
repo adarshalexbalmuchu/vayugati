@@ -23,7 +23,6 @@ export const SRC = {
   blocks: 'ctx-blocks',
   assembly: 'ctx-assembly',
   monitors: 'ctx-monitors',
-  facilities: 'ctx-facilities',
   canals: 'ctx-canals',
   seismic: 'ctx-seismic',
   aquifers: 'ctx-aquifers',

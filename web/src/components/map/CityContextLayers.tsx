@@ -31,7 +31,7 @@ import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPa
 import { ViewControl } from './context/ViewControl'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
-import { addAll, addColumns, addRasters, removeAll, syncBasemap } from './context/layers'
+import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
 import { attachVillageDetails, popupNode } from './context/popups'
 import { loadProfiles } from './context/profiles'
@@ -98,7 +98,7 @@ export default function CityContextLayers({
         addAll(map, data, visibleRef.current, landcover, pack.base)
         applyOnDemand(map, visibleRef.current)
         restack(map, visibleRef.current)
-        void addRasters(map, pack.base, () => visibleRef.current).then(() => restack(map, visibleRef.current))
+        void addLazyLayers(map, pack.base, () => visibleRef.current).then((a) => a && restack(map, visibleRef.current))
         controlRef.current?.afterLayersAdded()
         void addColumns(map, pack.base).then(() => controlRef.current?.syncColumns()).catch((err) => console.warn('[CityContextLayers] columns', err))
       } catch {
@@ -292,6 +292,8 @@ export default function CityContextLayers({
     if (map.getSource(SRC.sources)) {
       applyOnDemand(map, visible)
       restack(map, visible)
+      // the first switch-on of a heavy layer adds it now
+      void addLazyLayers(map, pack.base, () => visibleRef.current).then((a) => a && restack(map, visibleRef.current))
       // Basemap features are hidden only while ours of the same kind are shown.
       syncBasemap(map, visible)
     }
