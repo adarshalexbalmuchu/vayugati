@@ -4,6 +4,22 @@ Status, 5 November 2026: the map layers are built and committed. Nothing is in t
 the app is still Delhi-only. This note is the handover for anyone, including a Claude Code cloud
 session, picking up the work.
 
+## Where things are (7 Nov 2026)
+
+The note below is the 5 November handover for the data; the platform has moved on. Current state:
+- **Plan and results for 3D, columns, water and the sandbox:** `docs/JHARKHAND_3D_PLAN.md`. Later sections of this file
+  (Default layers, Credibility rule, Map overlap rules, Credits, Weather in the header) are current.
+- **The map in the web app:** `web/src/components/map/CityContextLayers.tsx` is the component; the rest is in
+  `web/src/components/map/context/` (see the comment at the top of the component for what each file does).
+  Layer definitions, notes, legend and sources per layer: `web/src/lib/contextLayers.ts`. Pure, tested logic: `lib/columns.ts`
+  (3D columns), `lib/hydro.ts` (water flow), `lib/jhWeather.ts` (header weather), `lib/jhFacts.ts` (assistant facts).
+- **Data build:** `ingest/scripts/jharkhand/` (`build_layers.py`, `wris_fetch.py`, `district_profiles.py`, `fabdem_fetch.py`,
+  `hydrology.py`). The water grids in `web/public/city-packs/jharkhand/water/` come from `hydrology.py`.
+- **Run and check:** `cd web && npm run dev | npx tsc -b --noEmit | npm test | npm run lint | npm run build`.
+  MapLibre must be imported from `src/lib/maplibre.ts` (it sets the worker URL that MapLibre 6 needs); `vite.config.ts`
+  excludes `maplibre-gl` from pre-bundling for the same reason. Pages are lazy-loaded, so MapLibre is only downloaded by
+  the pages that draw a map.
+
 ## Why
 
 Vayu Gati's pilot moves from Delhi to the Dhanbad–Jharia coalfield in Jharkhand (see the concept note,

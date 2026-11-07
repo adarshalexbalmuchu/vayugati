@@ -27,7 +27,6 @@ export const FILES = {
   sources: 'sources.geojson',
   roads: 'roads.geojson',
   fires: 'fires_firms_5d.geojson',
-  stations: 'stations.geojson',
   railways: 'railways.geojson',
   rivers: 'rivers.geojson',
   water: 'water.geojson',

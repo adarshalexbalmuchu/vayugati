@@ -9,7 +9,6 @@ export const SRC = {
   sources: 'ctx-sources',
   roads: 'ctx-roads',
   fires: 'ctx-fires',
-  stations: 'ctx-stations',
   railways: 'ctx-railways',
   rivers: 'ctx-rivers',
   water: 'ctx-water',
