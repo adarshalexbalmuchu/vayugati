@@ -1,0 +1,180 @@
+{
+ "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), averaged to 90 m; computed by Vayu Gati",
+ "districts": {
+  "Bokaro": {
+   "min": 111,
+   "p2": 162,
+   "p98": 619,
+   "max": 964,
+   "cells": 368918
+  },
+  "Chatra": {
+   "min": 148,
+   "p2": 177,
+   "p98": 626,
+   "max": 814,
+   "cells": 479255
+  },
+  "Deoghar": {
+   "min": 133,
+   "p2": 175,
+   "p98": 296,
+   "max": 719,
+   "cells": 315972
+  },
+  "Dhanbad": {
+   "min": 39,
+   "p2": 124,
+   "p98": 376,
+   "max": 723,
+   "cells": 262054
+  },
+  "Dumka": {
+   "min": 42,
+   "p2": 75,
+   "p98": 280,
+   "max": 494,
+   "cells": 482889
+  },
+  "Garhwa": {
+   "min": 123,
+   "p2": 143,
+   "p98": 559,
+   "max": 1161,
+   "cells": 523879
+  },
+  "Giridih": {
+   "min": 139,
+   "p2": 189,
+   "p98": 412,
+   "max": 1368,
+   "cells": 634980
+  },
+  "Godda": {
+   "min": -14,
+   "p2": 43,
+   "p98": 370,
+   "max": 567,
+   "cells": 295984
+  },
+  "Gumla": {
+   "min": 408,
+   "p2": 489,
+   "p98": 1029,
+   "max": 1114,
+   "cells": 680505
+  },
+  "Hazaribagh": {
+   "min": 176,
+   "p2": 287,
+   "p98": 630,
+   "max": 839,
+   "cells": 566964
+  },
+  "Jamtara": {
+   "min": 96,
+   "p2": 110,
+   "p98": 279,
+   "max": 356,
+   "cells": 234213
+  },
+  "Khunti": {
+   "min": 223,
+   "p2": 268,
+   "p98": 681,
+   "max": 867,
+   "cells": 323495
+  },
+  "Kodarma": {
+   "min": 116,
+   "p2": 137,
+   "p98": 402,
+   "max": 665,
+   "cells": 212013
+  },
+  "Latehar": {
+   "min": 224,
+   "p2": 286,
+   "p98": 1050,
+   "max": 1154,
+   "cells": 545772
+  },
+  "Lohardaga": {
+   "min": 409,
+   "p2": 460,
+   "p98": 1020,
+   "max": 1105,
+   "cells": 191458
+  },
+  "Pakur": {
+   "min": 7,
+   "p2": 23,
+   "p98": 326,
+   "max": 582,
+   "cells": 232927
+  },
+  "Palamu": {
+   "min": 118,
+   "p2": 138,
+   "p98": 414,
+   "max": 652,
+   "cells": 562533
+  },
+  "Pashchimi Singhbhum": {
+   "min": 167,
+   "p2": 207,
+   "p98": 627,
+   "max": 938,
+   "cells": 911219
+  },
+  "Purbi Singhbhum": {
+   "min": 38,
+   "p2": 59,
+   "p98": 432,
+   "max": 896,
+   "cells": 451344
+  },
+  "Ramgarh": {
+   "min": 215,
+   "p2": 278,
+   "p98": 603,
+   "max": 1021,
+   "cells": 169849
+  },
+  "Ranchi": {
+   "min": 187,
+   "p2": 225,
+   "p98": 718,
+   "max": 1040,
+   "cells": 648307
+  },
+  "Sahibganj": {
+   "min": 4,
+   "p2": 22,
+   "p98": 283,
+   "max": 451,
+   "cells": 274042
+  },
+  "Saraikela-Kharsawan": {
+   "min": 118,
+   "p2": 141,
+   "p98": 625,
+   "max": 914,
+   "cells": 335569
+  },
+  "Simdega": {
+   "min": 202,
+   "p2": 237,
+   "p98": 595,
+   "max": 753,
+   "cells": 477563
+  }
+ },
+ "state": {
+  "min": -14,
+  "p2": 49,
+  "p98": 782,
+  "max": 1368,
+  "cells": 10181704
+ }
+}
