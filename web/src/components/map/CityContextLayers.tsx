@@ -2611,6 +2611,11 @@ export default function CityContextLayers({
   visibleRef.current = visible
   const pack = cityCode ? CONTEXT_PACKS[cityCode] : undefined
   const controlRef = useRef<ViewControl | null>(null)
+  // The "Ask the map" assistant (React, portalled into the map container). Actions run through the same
+  // controls the viewer uses: the layer switches and the district picker.
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatSlot, setChatSlot] = useState<HTMLElement | null>(null)
+  const [resultsSlot, setResultsSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!alive(map) || !pack) return
@@ -2793,7 +2798,6 @@ export default function CityContextLayers({
         // map already removed
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, pack, showViewControl])
 
   useEffect(() => {
@@ -2812,11 +2816,6 @@ export default function CityContextLayers({
     controlRef.current?.setVisible(visible)
   }, [map, pack, visible])
 
-  // The "Ask the map" assistant (React, portalled into the map container). Actions run through the same
-  // controls the viewer uses: the layer switches and the district picker.
-  const [chatOpen, setChatOpen] = useState(false)
-  const [chatSlot, setChatSlot] = useState<HTMLElement | null>(null)
-  const [resultsSlot, setResultsSlot] = useState<HTMLElement | null>(null)
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [chatOpen, sidePanel, footer])
   // The map follows its container when the side column opens or closes.
   useEffect(() => {
