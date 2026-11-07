@@ -166,7 +166,7 @@ area whose water reaches that point (upstream catchment), draws the path the wat
 and a card gives the area, the distance, the India-WRIS rivers along the way, the basin and the district. Works flat or in
 3D (the overlays follow the terrain). The click moves to the nearest stream within about 12 screen pixels (270 m to 2.2 km on the ground). White dashes run
 along the path in the direction of flow (still dashes if the system asks for reduced motion). It is listed as a layer so it appears in the layers card, the legend and the sources strip; it draws no fixed layer. Code: `ingest/scripts/jharkhand/hydrology.py` (offline), `web/src/lib/hydro.ts` (pure, tested),
-`web/src/components/map/waterTool.ts`, the button and card in `CityContextLayers.tsx`.
+`web/src/components/map/waterTool.ts`, the card and the layer switch in `web/src/components/map/context/ViewControl.ts`.
 
 **Method.** FABDEM 30 m averaged to 90 m (6000 x 6000 cells for 83-88 E, 21-26 N); the 25 India-WRIS major rivers lowered 8 m
 into it (stream burning, so the flow follows mapped channels through reservoirs and flats); pits and depressions filled and

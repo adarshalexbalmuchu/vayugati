@@ -107,10 +107,15 @@ const popupAt = async (lng, lat, zoom, layers) => {
   await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, ...Object.fromEntries(layers.map((l) => [l, true])) })}); window.__map.jumpTo({center:[${lng},${lat}],zoom:${zoom}}); 1`)
   await sleep(5000)
   const pt = JSON.parse(await js(`JSON.stringify(window.__map.project([${lng},${lat}]))`))
-  await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
-  await click(Math.round(pt.x), Math.round(pt.y))
-  await sleep(2500)
-  return await js(`(document.querySelector('.ctx-popup')||{}).textContent||''`)
+  // The first click after a layer is switched on can come before its tiles are built (slow software rendering): try again.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
+    await click(Math.round(pt.x), Math.round(pt.y))
+    await sleep(3000)
+    const text = await js(`(document.querySelector('.ctx-popup')||{}).textContent||''`)
+    if (text) return text
+  }
+  return ''
 }
 const dam = await popupAt(85.521, 24.324, 11, ['dams'])
 check('clicking a dam opens its popup', dam.includes('Large dam') && dam.includes('Tilaiya'), dam.slice(0, 50))
@@ -138,6 +143,7 @@ check('switching on a full-map picture switches the others off', !(await js(`[..
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, landcover: true })}); 1`)
 
 // the tilted state: a click on a district opens it
+await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`) // a popup left over from above would sit on the click
 await clickButton('3D')
 await until('Math.round(window.__map.getPitch())>=50', 40000)
 await sleep(3000)
