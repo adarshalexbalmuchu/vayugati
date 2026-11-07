@@ -1,0 +1,102 @@
+import * as maplibregl from '../../../lib/maplibre'
+import { type ColumnKind } from '../../../lib/columns'
+import type { CityContextLayerKey } from '../../../lib/contextLayers'
+import { FILES } from './pack'
+
+export const SRC = {
+  state: 'ctx-state',
+  districts: 'ctx-districts',
+  sources: 'ctx-sources',
+  roads: 'ctx-roads',
+  fires: 'ctx-fires',
+  stations: 'ctx-stations',
+  railways: 'ctx-railways',
+  rivers: 'ctx-rivers',
+  water: 'ctx-water',
+  protected: 'ctx-protected',
+  places: 'ctx-places',
+  landmarks: 'ctx-landmarks',
+  transport: 'ctx-transport',
+  power: 'ctx-power',
+  majorrivers: 'ctx-majorrivers',
+  basins: 'ctx-basins',
+  dams: 'ctx-dams',
+  blocks: 'ctx-blocks',
+  assembly: 'ctx-assembly',
+  monitors: 'ctx-monitors',
+  canals: 'ctx-canals',
+  seismic: 'ctx-seismic',
+  aquifers: 'ctx-aquifers',
+  coalmines: 'ctx-coalmines',
+  coalboundaries: 'ctx-coalboundaries',
+  coalplants: 'ctx-coalplants',
+} as const
+
+/** Which layer toggles a source feeds (for the loading / failed note next to a checkbox). */
+export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
+  'ctx-sources': ['industry'], 'ctx-roads': ['roads'], 'ctx-fires': ['fires'], 'ctx-railways': ['railways'],
+  'ctx-transport': ['railways'], 'ctx-rivers': ['water'], 'ctx-water': ['water'], 
+  'ctx-protected': ['protected'], 'ctx-places': ['places'],
+  'ctx-landmarks': ['landmarks'], 'ctx-power': ['power'],
+  'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
+  'ctx-blocks': ['blocks', 'groundwater'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-canals': ['canals'],
+  'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
+  'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
+}
+
+/** Layer ids per toggle. The state outline goes with the districts toggle. */
+export const LAYERS: Record<CityContextLayerKey, string[]> = {
+  districts: ['ctx-districts-fill', 'ctx-districts-line', 'ctx-state-line'],
+  landcover: ['ctx-landcover'],
+  nightlights: ['ctx-nightlights'],
+  satellite: [], // added and removed on demand (see ensureSatellite)
+  relief: [], // added and removed on demand (see ensureRelief)
+  protected: ['ctx-protected-fill', 'ctx-protected-line'],
+  water: ['ctx-water-fill', 'ctx-rivers-line'],
+  majorrivers: ['ctx-majorrivers-line', 'ctx-majorrivers-label'],
+  basins: ['ctx-basins-line', 'ctx-basins-label'],
+  dams: ['ctx-dams', 'ctx-dams-label'],
+  canals: ['ctx-canals-line'],
+  coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line'],
+  coalplants: ['ctx-coalplants', 'ctx-coalplants-label'],
+  seismic: ['ctx-seismic-fill'],
+  aquifers: ['ctx-aquifers-fill'],
+  groundwater: ['ctx-groundwater-fill'],
+  monitors: ['ctx-monitors'],
+  blocks: ['ctx-blocks-fill', 'ctx-blocks-line', 'ctx-blocks-label'],
+  constituencies: ['ctx-assembly-line', 'ctx-assembly-label'],
+  places: ['ctx-places-town', 'ctx-places-village', 'ctx-places-label-town', 'ctx-places-label-town2', 'ctx-places-label-town3', 'ctx-places-label-village'],
+  railways: ['ctx-railways-main', 'ctx-railways-siding', 'ctx-transport'],
+  roads: ['ctx-roads-line'],
+  power: ['ctx-power-line', 'ctx-power-sub'],
+  industry: ['ctx-plants'],
+  fires: ['ctx-fires'],
+  landmarks: ['ctx-landmarks', 'ctx-landmarks-label'],
+}
+
+/** 3D columns (see lib/columns.ts): wide ones for the state view, narrow ones from zoom 8.5. They are drawn only while the
+ *  map is in 3D and their layer is on, so they are not in LAYERS; the view control switches them (syncColumns). */
+export const COLUMN_DEFS: { kind: ColumnKind; key: CityContextLayerKey; file: keyof typeof FILES; popup: string; color: maplibregl.ExpressionSpecification | string }[] = [
+  { kind: 'mines', key: 'coalmines', file: 'coalmines', popup: 'ctx-coalmines',
+    color: ['match', ['get', 'status'], 'Operating', '#212121', 'Proposed', '#F9A825', 'Closed', '#C62828', '#8E8E8E'] },
+  { kind: 'plants', key: 'coalplants', file: 'coalplants', popup: 'ctx-coalplants', color: '#B23A48' },
+  { kind: 'dams', key: 'dams', file: 'dams', popup: 'ctx-dams', color: '#0B3C7D' },
+]
+export const columnLayerIds = (kind: ColumnKind) => [`ctx-col-${kind}-far`, `ctx-col-${kind}-near`]
+export const COLUMN_LAYER_IDS = COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind))
+export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind).map((id) => [id, d.popup])))
+
+/** Topmost first: a click shows the popup of the highest feature under it. */
+export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-plants', 'ctx-dams', 'ctx-monitors', 'ctx-fires', 'ctx-landmarks', 'ctx-transport',
+  'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-railways-main',
+  'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill',   'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
+
+/** District shading is only clickable zoomed out, so it never competes with
+ *  ward cells and mapped features in the city view. */
+export const DISTRICT_CLICK_MAX_ZOOM = 9
+
+/** Layers that are not tied to a toggle: the masks and the selected-district outline. */
+export const MASK_STATE = 'ctx-mask-state'
+export const MASK_DISTRICT = 'ctx-mask-district'
+export const DISTRICT_SELECTED = 'ctx-district-selected'
+export const MASK_COLOR = '#EFECE6'

@@ -1,0 +1,94 @@
+import type { FeatureCollection } from 'geojson'
+
+export interface ContextPack {
+  base: string
+  /** Label of the wider view, for the zoom control. */
+  regionLabel: string
+  /** [W, S, E, N] of the wider view (the state outline's extent). */
+  regionBounds: [number, number, number, number]
+}
+
+/** City codes with a context pack, and where its files are served from. */
+export const CONTEXT_PACKS: Record<string, ContextPack> = {
+  dhanbad: {
+    base: '/city-packs/jharkhand',
+    regionLabel: 'Jharkhand',
+    regionBounds: [83.33, 21.97, 87.98, 25.35],
+  },
+}
+
+export function hasContextPack(cityCode: string | null | undefined): boolean {
+  return cityCode != null && cityCode in CONTEXT_PACKS
+}
+
+export const FILES = {
+  state: 'state.geojson',
+  districts: 'districts.geojson',
+  sources: 'sources.geojson',
+  roads: 'roads.geojson',
+  fires: 'fires_firms_5d.geojson',
+  stations: 'stations.geojson',
+  railways: 'railways.geojson',
+  rivers: 'rivers.geojson',
+  water: 'water.geojson',
+  protected: 'protected.geojson',
+  places: 'places.geojson',
+  landmarks: 'landmarks.geojson',
+  transport: 'transport.geojson',
+  power: 'power.geojson',
+  majorrivers: 'majorrivers.geojson',
+  basins: 'basins.geojson',
+  dams: 'dams.geojson',
+  blocks: 'blocks.geojson',
+  assembly: 'assembly.geojson',
+  monitors: 'monitors.geojson',
+  canals: 'canals.geojson',
+  seismic: 'seismic.geojson',
+  aquifers: 'aquifers.geojson',
+  coalmines: 'coalmines.geojson',
+  coalboundaries: 'coalboundaries.geojson',
+  coalplants: 'coalplants.geojson',
+} as const
+/** Files the code itself needs (the state mask, district lookup and heat-detection dates). Everything else is given to
+ *  MapLibre as a URL, so each layer loads on its own: one slow or missing file cannot hold up the rest. */
+export const NEEDED = ['state', 'districts', 'fires', 'basins'] as const
+
+export interface LandcoverMeta {
+  coordinates: [[number, number], [number, number], [number, number], [number, number]]
+  classes: { value: number; label: string; color: string }[]
+  source: string
+}
+
+export type PackData = Record<(typeof NEEDED)[number], FeatureCollection>
+
+export const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+export const cache = new Map<string, Promise<PackData>>()
+
+export const landcoverCache = new Map<string, Promise<LandcoverMeta | null>>()
+export function loadLandcover(base: string): Promise<LandcoverMeta | null> {
+  let p = landcoverCache.get(base)
+  if (!p) {
+    p = fetch(`${base}/landcover_2021.json`)
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? (r.json() as Promise<LandcoverMeta>) : null))
+      .catch(() => null)
+    landcoverCache.set(base, p)
+  }
+  return p
+}
+
+export function loadPack(base: string): Promise<PackData> {
+  let p = cache.get(base)
+  if (!p) {
+    p = Promise.all(
+      NEEDED.map(async (k) => {
+        const res = await fetch(`${base}/${FILES[k]}`)
+        if (!res.ok) throw new Error(`${FILES[k]}: HTTP ${res.status}`)
+        return [k, (await res.json()) as FeatureCollection] as const
+      }),
+    ).then((entries) => Object.fromEntries(entries) as PackData)
+    p.catch(() => cache.delete(base))
+    cache.set(base, p)
+  }
+  return p
+}

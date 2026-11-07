@@ -1,0 +1,304 @@
+
+
+export const KIND_LABEL: Record<string, string> = {
+  mine: 'Mining or quarry area',
+  industrial: 'Industrial land',
+  power_plant: 'Power plant',
+  works: 'Large works',
+  city: 'City',
+  town: 'Town',
+  village: 'Village',
+  school: 'School',
+  college: 'College',
+  university: 'University',
+  hospital: 'Hospital',
+  clinic: 'Clinic',
+  peak: 'Hill peak',
+  waterfall: 'Waterfall',
+  dam: 'Dam',
+  rail_station: 'Railway station',
+  airport: 'Airport or airstrip',
+  substation: 'Electricity substation',
+  line: 'Power line',
+  built_up: 'Built-up area',
+  forest: 'Forest or woodland',
+  protected: 'Protected area',
+  water: 'Water body',
+  river: 'River',
+  canal: 'Canal',
+  main: 'Railway line',
+  siding: 'Railway siding or yard',
+}
+
+export interface VillageDetails {
+  fields: string[]
+  water_sources: string[]
+  villages: Record<string, (string | number | null)[]>
+}
+export const villageDetailsCache = new Map<string, Promise<VillageDetails | null>>()
+/** The Census village directory details (land use, water sources, ...), fetched once, the first time a village is clicked. */
+export function loadVillageDetails(base: string): Promise<VillageDetails | null> {
+  let p = villageDetailsCache.get(base)
+  if (!p) {
+    p = fetch(`${base}/village_details.json`)
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? (r.json() as Promise<VillageDetails>) : null))
+      .catch(() => null)
+    villageDetailsCache.set(base, p)
+  }
+  return p
+}
+
+/** Fill the village popup's details section when the file is in. */
+export function attachVillageDetails(node: HTMLElement, base: string) {
+  const slot = node.querySelector<HTMLElement>('[data-village-details]')
+  const code = slot?.dataset.villageDetails
+  if (!slot || !code) return
+  loadVillageDetails(base).then((d) => {
+    const row = d?.villages[code]
+    if (!d || !row) return
+    const v = (name: string) => row[d.fields.indexOf(name)]
+    const n = (x: unknown, dp = 0) => (x == null || x === '' ? null : Number(x).toLocaleString('en-IN', { maximumFractionDigits: dp }))
+    const line = (k: string, val: string) => {
+      const r = document.createElement('div')
+      r.className = 'flex items-baseline justify-between gap-3'
+      const a = document.createElement('span')
+      a.className = 'text-slate-500'
+      a.textContent = k
+      const b = document.createElement('span')
+      b.className = 'text-right font-medium text-slate-900'
+      b.textContent = val
+      r.append(a, b)
+      return r
+    }
+    const head = (t: string) => {
+      const h = document.createElement('p')
+      h.className = 'mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] font-medium uppercase tracking-wider text-slate-400'
+      h.textContent = t
+      return h
+    }
+    const box = document.createElement('div')
+    box.className = 'space-y-0.5'
+    if (v('gram_panchayat')) box.appendChild(line('Gram panchayat', String(v('gram_panchayat'))))
+    if (v('nearest_town')) box.appendChild(line('Nearest town', `${v('nearest_town')}${n(v('nearest_town_km')) ? `, ${n(v('nearest_town_km'))} km` : ''}`))
+    if (n(v('male')) && n(v('female'))) box.appendChild(line('Men / women', `${n(v('male'))} / ${n(v('female'))}`))
+    const land: [string, string][] = [['Net area sown', 'net_sown_ha'], ['Forest', 'forest_ha'], ['Irrigated', 'irrigated_ha'],
+      ['Fallow (current)', 'fallow_current_ha'], ['Fallow (other)', 'fallow_other_ha'], ['Culturable waste', 'culturable_waste_ha'],
+      ['Non-agricultural use', 'non_agricultural_ha'], ['Barren, uncultivable', 'barren_ha']]
+    const used = land.filter(([, f]) => Number(v(f)) > 0)
+    box.appendChild(head('Land use, hectares (Census 2011)'))
+    if (used.length) for (const [k, f] of used) box.appendChild(line(k, n(v(f)) ?? ''))
+    else box.appendChild(line('Recorded', 'none'))
+    const mask = Number(v('water_sources_mask'))
+    box.appendChild(head('Drinking water sources in the village'))
+    if (mask < 0) box.appendChild(line('Recorded', 'no'))
+    else {
+      const have = d.water_sources.filter((_, i) => (mask >> i) & 1)
+      const t = document.createElement('p')
+      t.className = 'text-slate-900'
+      t.textContent = have.length ? have.join(', ') : 'None of the listed sources'
+      box.appendChild(t)
+    }
+    slot.appendChild(box)
+  })
+}
+
+export const OSM_SOURCE = 'OpenStreetMap, mapped by volunteers (3 Nov 2026). May be incomplete or out of date.'
+
+/** A map popup in the platform's design: type label, name in the serif face, a few rows, source in the footer. */
+export function popupNode(props: Record<string, unknown>, layerId: string, district: string | null, basin: string | null = null): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'min-w-[180px] max-w-[250px] py-2.5 pl-3 pr-3 text-xs text-slate-700'
+  let eyebrow = ''
+  let title = ''
+  const rows: [string, string][] = []
+  let note = ''
+  let source = ''
+  const kind = KIND_LABEL[String(props.kind)] ?? ''
+  if (layerId === 'ctx-fires') {
+    eyebrow = 'Satellite heat detection'
+    title = String(props.date ?? 'Heat spot')
+    rows.push(['Time', props.daynight === 'N' ? 'Night pass' : 'Day pass'], ['Fire radiative power', `${props.frp ?? '—'} MW`])
+    if (district) rows.push(['District', district])
+    note = 'A 375 m pixel that was unusually hot: a coal fire, industrial heat, or crop or forest burning. Not a measured fire area.'
+    source = 'NASA FIRMS (VIIRS), dates in UTC'
+  } else if (layerId === 'ctx-dams') {
+    eyebrow = 'Large dam'
+    title = String(props.name || 'Large dam')
+    if (props.river) rows.push(['River', String(props.river)])
+    if (district) rows.push(['District', district])
+    if (props.height_m != null && props.height_m !== '') rows.push(['Height', `${props.height_m} m`])
+    if (props.storage_mcm != null && props.storage_mcm !== '') rows.push(['Reservoir capacity', `${props.storage_mcm} million m³`])
+    if (props.year) rows.push(['Completed', String(props.year)])
+    if (props.purpose) rows.push(['Purpose', String(props.purpose)])
+    if (props.owner) rows.push(['Managed by', String(props.owner)])
+    note = 'Large dams only; smaller dams are not in the register.'
+    source = `National Register of Large Dams (Central Water Commission), via India-WRIS${props.nrld ? `; register no. ${props.nrld}` : ''}.`
+  } else if (layerId === 'ctx-places-village' || layerId === 'ctx-places-town') {
+    const fmt = (v: unknown, d = 0) => (v == null || v === '' ? null : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d }))
+    const isVillage = props.kind === 'village'
+    eyebrow = isVillage ? 'Village' : `${props.kind === 'city' ? 'City' : 'Town'}${props.status ? ` · ${props.status}` : ''}`
+    title = String(props.name || eyebrow)
+    const pop = fmt(props.pop)
+    if (pop) rows.push(['Population (2011)', pop])
+    if (!isVillage && props.pop2001) rows.push(['Population (2001)', fmt(props.pop2001) ?? ''])
+    if (fmt(props.hh)) rows.push(['Households', fmt(props.hh) ?? ''])
+    if (fmt(props.km2, 2)) rows.push(['Area', `${fmt(props.km2, 2)} km²`])
+    if (!isVillage && fmt(props.density)) rows.push(['Density', `${fmt(props.density)} per km²`])
+    if (!isVillage && fmt(props.sex_ratio)) rows.push(['Sex ratio', `${fmt(props.sex_ratio)} females per 1,000 males`])
+    if (isVillage && props.block) rows.push(['Block', String(props.block)])
+    if (district) rows.push(['District', district])
+    source = `Census of India 2011 (${isVillage ? 'village' : 'town'} directory), via India-WRIS. Point is approximate.`
+  } else if (layerId === 'ctx-blocks-fill' || layerId === 'ctx-groundwater-fill') {
+    eyebrow = 'Block (CD block)'
+    title = String(props.name || 'Block')
+    if (props.district) rows.push(['District', String(props.district)])
+    if (props.gw_class) {
+      rows.push(['Ground water', String(props.gw_class).replace('Over Exploited', 'Over-exploited')])
+      if (props.gw_stage_pct != null && props.gw_stage_pct !== '') rows.push(['Drawn each year', `${Number(props.gw_stage_pct).toFixed(1)}% of what is replenished`])
+      if (props.gw_net_ham != null && props.gw_net_ham !== '') rows.push(['Net available', `${Number(props.gw_net_ham).toLocaleString('en-IN')} ham`])
+      if (props.gw_draft_ham != null && props.gw_draft_ham !== '') rows.push(['Drawn', `${Number(props.gw_draft_ham).toLocaleString('en-IN')} ham`])
+      note = 'ham = hectare-metre (10,000 m³). Block status is the 2020 assessment; it can differ from local conditions.'
+    } else {
+      note = 'No ground water assessment is listed for this block.'
+    }
+    source = 'Block boundary: India-WRIS. Ground water: Central Ground Water Board, Dynamic Ground Water Resources 2020, via India-WRIS.'
+  } else if (layerId === 'ctx-coalmines') {
+    const mt = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 3 })} million tonnes`)
+    eyebrow = `Coal mine · ${props.status ?? ''}${props.status_detail && props.status === 'Closed' ? ` (${props.status_detail})` : ''}`
+    title = String(props.name || 'Coal mine')
+    rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (mt(props.capacity_mtpa)) rows.push(['Capacity', `${mt(props.capacity_mtpa)} a year`])
+    if (mt(props.output_mt)) rows.push(['Output', `${mt(props.output_mt)}${props.output_year ? ` (${props.output_year})` : ''}`])
+    const how = [props.mine_type, props.method].filter(Boolean).join(', ')
+    if (how) rows.push(['Mine type', how])
+    if (props.coalfield) rows.push(['Coalfield', String(props.coalfield)])
+    if (props.coal_type) rows.push(['Coal', `${props.coal_type}${props.grade ? `, ${String(props.grade).toLowerCase()}` : ''}`])
+    if (props.opened) rows.push(['Opened', String(props.opened)])
+    if (props.workforce) rows.push(['Workforce', Number(props.workforce).toLocaleString('en-IN')])
+    if (props.expansion_mtpa) rows.push(['Expansion', `to ${mt(props.expansion_mtpa)} a year${props.expansion_status ? ` (${String(props.expansion_status).toLowerCase()})` : ''}`])
+    if (district) rows.push(['District', district])
+    note = `Location rated ${String(props.accuracy ?? 'unknown').toLowerCase()} by Global Energy Monitor. Mines of 1 million tonnes a year or more, and some smaller ones; not a complete list.`
+    source = `Global Energy Monitor, Global Coal Mine Tracker, August 2026 release (CC BY 4.0); mine ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-coalplants') {
+    const mw = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })} MW`)
+    eyebrow = `Coal power plant · ${String(props.status ?? '').replace(/^./, (c) => c.toUpperCase())}`
+    title = String(props.name || 'Coal power plant')
+    rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (mw(props.operating_mw)) rows.push(['Operating capacity', mw(props.operating_mw) ?? ''])
+    if (mw(props.total_mw) && props.total_mw !== props.operating_mw) rows.push(['All units listed', mw(props.total_mw) ?? ''])
+    if (props.technology) rows.push(['Technology', String(props.technology)])
+    if (props.captive) rows.push(['Captive use', String(props.captive)])
+    if (district) rows.push(['District', district])
+    note = String(props.units ?? '')
+    source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-coalboundaries-fill') {
+    eyebrow = 'Coal mine boundary'
+    title = String(props.name || 'Coal mine')
+    if (props.kind) rows.push(['Mining', String(props.kind)])
+    if (props.dated) rows.push(['Source dated', String(props.dated)])
+    if (district) rows.push(['District', district])
+    note = props.note ? String(props.note) : 'Outline as compiled by Global Energy Monitor.'
+    source = 'Global Energy Monitor, Coal Mine Boundaries and Methane Sources v1.0.2 (CC BY 4.0).'
+  } else if (layerId === 'ctx-seismic-fill') {
+    eyebrow = 'Earthquake zone'
+    title = `Zone ${props.zone}`
+    if (props.intensity) rows.push(['Intensity', String(props.intensity)])
+    note = 'Zones run from II (lowest) to V (highest). A regional zoning, not a local hazard assessment.'
+    source = 'Seismic zones of India, via India-WRIS.'
+  } else if (layerId === 'ctx-aquifers-fill') {
+    eyebrow = 'Major aquifer'
+    title = String(props.aquifer || 'Aquifer')
+    if (props.detail && props.detail !== props.aquifer) rows.push(['Type', String(props.detail)])
+    note = 'The main aquifer rock type of the area: a generalised map, not a well-level survey.'
+    source = 'Central Ground Water Board aquifer map, via India-WRIS.'
+  } else if (layerId === 'ctx-monitors') {
+    const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
+    eyebrow = label[String(props.kind)] ?? 'Monitoring station'
+    title = String(props.name || props.code || 'Station')
+    if (props.agency) rows.push(['Agency', String(props.agency)])
+    if (props.medium) rows.push(['Water', String(props.medium)])
+    if (props.block) rows.push(['Block', String(props.block)])
+    if (district) rows.push(['District', district])
+    note = 'A listed monitoring site. Readings are published on India-WRIS.'
+    source = 'India-WRIS water information system (agency as listed).'
+  } else if (layerId === 'ctx-canals-line') {
+    eyebrow = String(props.kind || 'Canal')
+    title = String(props.name || 'Canal')
+    if (props.project) rows.push(['Project', String(props.project)])
+    if (district) rows.push(['District', district])
+    source = 'India-WRIS (Central Water Commission), water-resource project canals.'
+  } else if (layerId === 'ctx-majorrivers-line') {
+    eyebrow = 'Major river'
+    title = String(props.name || 'River')
+    if (props.basin) rows.push(['River basin', `${props.basin}`])
+    if (props.sub_basin) rows.push(['Sub-basin', String(props.sub_basin)])
+    source = 'India-WRIS (Central Water Commission, Ministry of Jal Shakti).'
+  } else if (layerId === 'ctx-protected-fill' && props.category) {
+    eyebrow = `${props.category}${props.tiger_reserve === true || props.tiger_reserve === 'true' ? ' · Tiger reserve' : ''}`
+    title = String(props.name)
+    if (props.year) rows.push(['Notified', String(props.year)])
+    if (props.notified_km2 != null && props.notified_km2 !== '') rows.push(['Notified area', `${Number(props.notified_km2).toLocaleString('en-IN')} km²`])
+    if (district) rows.push(['District', district])
+    note = 'The outline is approximate and can cover more or less than the notified area.'
+    source = 'India-WRIS (Central Water Commission): list of wildlife sanctuaries and national parks.'
+  } else if (props.checked) {
+    eyebrow = kind || 'Checked site'
+    title = String(props.name)
+    if (props.operator) rows.push(['Operator', String(props.operator)])
+    if (props.capacity_mw) rows.push(['Capacity', `${Number(props.capacity_mw).toLocaleString('en-IN')} MW`])
+    if (district) rows.push(['District', district])
+    source = 'Location: OpenStreetMap. Name and operator checked by Vayu Gati, Nov 2026.'
+    if (props.capacity_mw) source += ' Capacity: Central Electricity Authority list, via the WRI Global Power Plant Database (2021 release; data about 2019-20), so it can lag units added or retired since.'
+  } else {
+    eyebrow = kind || 'Mapped feature'
+    title = String(props.name || kind || 'Mapped feature')
+    if (props.name === undefined || props.name === '') rows.push(['Name', 'not mapped'])
+    if (props.kind === 'peak' && props.ele) rows.push(['Height as mapped', `${props.ele} m`])
+    if (props.kind === 'line' && props.voltage) rows.push(['Voltage as mapped', `${props.voltage} V`])
+    if (district) rows.push(['District', district])
+    if (basin && (layerId === 'ctx-rivers-line' || layerId === 'ctx-water-fill')) rows.push(['River basin', basin])
+    const polygonLayers = ['ctx-protected-fill', 'ctx-water-fill']
+    if (polygonLayers.includes(layerId)) note = 'Outline as drawn by volunteers; approximate.'
+    source = OSM_SOURCE
+  }
+  const e = document.createElement('p')
+  e.className = 'pr-5 text-[10px] font-medium uppercase tracking-wider text-slate-400'
+  e.textContent = eyebrow
+  const t = document.createElement('p')
+  t.className = 'mt-0.5 pr-5 text-sm font-semibold leading-snug text-slate-900'
+  t.textContent = title
+  el.append(e, t)
+  if (rows.length) {
+    const dl = document.createElement('dl')
+    dl.className = 'mt-1.5 space-y-0.5'
+    for (const [k, v] of rows) {
+      const r = document.createElement('div')
+      r.className = 'flex items-baseline justify-between gap-3'
+      const dt = document.createElement('dt')
+      dt.className = 'text-slate-500'
+      dt.textContent = k
+      const dd = document.createElement('dd')
+      dd.className = 'text-right font-medium text-slate-900'
+      dd.textContent = v
+      r.append(dt, dd)
+      dl.appendChild(r)
+    }
+    el.appendChild(dl)
+  }
+  if (layerId === 'ctx-places-village') {
+    const slot = document.createElement('div')
+    slot.dataset.villageDetails = String(props.code ?? '')
+    el.appendChild(slot)
+  }
+  if (note) {
+    const n = document.createElement('p')
+    n.className = 'mt-1.5 whitespace-pre-line text-[11px] leading-snug text-slate-500'
+    n.textContent = note
+    el.appendChild(n)
+  }
+  const f = document.createElement('p')
+  f.className = 'mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-400'
+  f.textContent = source
+  el.appendChild(f)
+  return el
+}

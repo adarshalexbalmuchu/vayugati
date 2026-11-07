@@ -1,0 +1,1158 @@
+import { renderProfilePanel } from './profilePanel'
+import * as maplibregl from '../../../lib/maplibre'
+import type { Feature } from 'geojson'
+import { maptilerKey } from '../../../lib/basemaps'
+import { setSelectedDistrict } from '../../../lib/jhSelection'
+import { type WaterResult } from '../waterTool'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
+import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
+import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
+import { type ProfilesDoc, loadProfiles } from './profiles'
+import { DEM_MAXZOOM, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setLightDem } from './terrain'
+import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
+import { chevronIcon, glassify } from './dom'
+import { alive, bboxOf, maskOutside } from './geo'
+
+/** Jharkhand / city buttons, a district picker that shows the chosen
+ *  district in 3D (terrain, relief shading and satellite imagery, the rest
+ *  of the state dimmed), and a day-by-day player for the satellite heat
+ *  detections. Plain DOM so it can live inside MapLibre's control corners. */
+export class ViewControl implements maplibregl.IControl {
+  private el: HTMLDivElement | null = null
+  private map: maplibregl.Map | null = null
+  private districts: Feature[] = []
+  private selected: string | null = null
+  private select: HTMLSelectElement | null = null
+  private on3D = false
+  private prevTerrain: maplibregl.TerrainSpecification | null = null
+  private prevSky: maplibregl.SkySpecification | undefined = undefined
+  private panel3D: HTMLDivElement | null = null
+  private profileBox: HTMLDivElement | null = null
+  private dock: HTMLDivElement | null = null
+  private dockTabs: HTMLDivElement | null = null
+  private dockBtns: Partial<Record<'district' | 'ask', HTMLButtonElement>> = {}
+  private dockTab: 'district' | 'ask' = 'district'
+  private chatOpen = false
+  /** Where the chat panel renders (React portal). */
+  chatSlot: HTMLDivElement | null = null
+  /** A column beside the map the chat opens into on wide screens (instead of the floating dock). */
+  private side: HTMLElement | null = null
+  private toolbar: HTMLDivElement | null = null
+  private tab: 'overview' | 'nature' | 'sources' = 'overview'
+  private lcLegend: HTMLDivElement | null = null
+  private lcMeta: LandcoverMeta | null = null
+  private profiles: ProfilesDoc | null = null
+  private exaggeration = EXAGGERATION_3D
+  /** "Follow water": while on, a click on the map traces the water from that point instead of opening a popup. */
+  private waterOn = false
+  private waterBtn: HTMLButtonElement | null = null
+  private waterPanel: HTMLDivElement | null = null
+  private waterShown = false
+  private waterWrap: HTMLDivElement | null = null
+  /** Removes the water overlays from the map (set by the component that owns the map). */
+  waterClear: (() => void) | null = null
+  /** The whole state in 3D (the 3D button), with or without a district open. */
+  private stateMode = false
+  /** Light 3D (coarser elevation, no sky) for slow computers. */
+  private light = lowEndDevice()
+  private demMax = 0
+  private btn3D: HTMLButtonElement | null = null
+  /** Whether the district view shows satellite imagery (remembered between districts). */
+  private satellite = true
+  private satBox: HTMLInputElement | null = null
+  /** What entering 3D changed in the layer switches, to put back on leaving. */
+  private from3D: { applied: Partial<CityContextVisibility>; before: Partial<CityContextVisibility> } | null = null
+
+  constructor(
+    private pack: ContextPack,
+    /** The layer toggles, so leaving 3D keeps satellite/relief the viewer switched on. */
+    private wanted: () => CityContextVisibility,
+    /** Change layers from the control's own checkboxes. */
+    private onChange: (patch: Partial<CityContextVisibility>) => void,
+  ) {}
+
+  private layerInputs: Partial<Record<CityContextLayerKey, HTMLInputElement>> = {}
+  private layerNotes: Partial<Record<CityContextLayerKey, HTMLSpanElement>> = {}
+  private srcState = new Map<string, 'loading' | 'ok' | 'failed'>()
+  private layerCount: HTMLSpanElement | null = null
+  private toggleCount: HTMLSpanElement | null = null
+  private groupUi: { keys: CityContextLayerKey[]; count: HTMLSpanElement; dots: HTMLSpanElement }[] = []
+  private layersDetails: HTMLDetailsElement | null = null
+  private legendList: HTMLDivElement | null = null
+  private legendWrap: HTMLDetailsElement | null = null
+  private sourceBar: HTMLDivElement | null = null
+  private sourceList: HTMLSpanElement | null = null
+  private onCredits: (() => void) | null = null
+  private barObserver: ResizeObserver | null = null
+  private resultsWrap: HTMLDetailsElement | null = null
+  /** Where the assistant's answers (rankings, facts, overview) render, in the left card under the layers. */
+  resultsSlot: HTMLDivElement | null = null
+
+  /** Record a source's loading state and update the note next to the layers it feeds. */
+  setSourceState(sourceId: string, state: 'loading' | 'ok' | 'failed') {
+    this.srcState.set(sourceId, state)
+    for (const key of SRC_KEYS[sourceId] ?? []) this.updateNote(key)
+  }
+
+  private updateNote(key: CityContextLayerKey) {
+    const note = this.layerNotes[key]
+    if (!note) return
+    const ids = Object.entries(SRC_KEYS).filter(([, ks]) => ks.includes(key)).map(([id]) => id)
+    const states = ids.map((id) => this.srcState.get(id))
+    const on = this.wanted()[key]
+    if (states.includes('failed')) {
+      note.textContent = 'could not load'
+      note.className = 'shrink-0 text-[10px] font-semibold text-red-700'
+    } else if (on && states.some((x) => x !== 'ok')) {
+      note.textContent = 'loading…'
+      note.className = 'shrink-0 text-[10px] text-slate-400'
+    } else note.textContent = ''
+  }
+
+  /** Sync the checkboxes with the current visibility. */
+  setVisible(v: CityContextVisibility) {
+    for (const [k, input] of Object.entries(this.layerInputs)) input.checked = v[k as CityContextLayerKey]
+    if (this.satBox) this.satBox.checked = v.satellite
+    if (this.on3D && this.selected) this.satellite = v.satellite
+    this.renderLegend(v)
+    this.renderSources(v)
+    this.syncColumns()
+    for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
+    const nOn = Object.values(v).filter(Boolean).length
+    if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
+    if (this.toggleCount) this.toggleCount.textContent = String(nOn)
+    // Each group's header shows what is on inside it (colour chips and a count), so a closed group still tells you.
+    for (const g of this.groupUi) {
+      const on = g.keys.filter((k) => v[k])
+      g.count.textContent = on.length ? `${on.length}/${g.keys.length}` : ''
+      g.dots.replaceChildren(...on.slice(0, 6).map((k) => {
+        const d = document.createElement('span')
+        d.className = 'inline-block h-2 w-2 rounded-sm border border-slate-300'
+        d.style.background = CONTEXT_SWATCH[k]
+        return d
+      }))
+    }
+  }
+
+  /** The layer control: themed groups that open one by one (closed ones still show what is on), with defaults / all off. */
+  private buildLayerControl(): HTMLElement {
+    const wrap = document.createElement('details')
+    wrap.open = true
+    wrap.setAttribute('data-layers', '1')
+    this.layersDetails = wrap
+    wrap.className = 'rounded-lg border border-slate-200 bg-white'
+    const sum = document.createElement('summary')
+    sum.className = 'flex cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-1.5'
+    const st = document.createElement('span')
+    st.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    st.textContent = 'Map layers'
+    const count = document.createElement('span')
+    count.className = 'text-[11px] font-semibold tabular-nums text-slate-700'
+    this.layerCount = count
+    sum.append(st, count)
+    wrap.appendChild(sum)
+    const inner = document.createElement('div')
+    inner.className = 'border-t border-slate-200'
+    const quick = document.createElement('div')
+    quick.className = 'flex items-center justify-end gap-3 px-2.5 py-1 text-[11px]'
+    const qbtn = (label: string, patch: () => Partial<CityContextVisibility>) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = label
+      b.className = 'focus-ring rounded font-medium text-accent-600 hover:underline'
+      b.addEventListener('click', () => this.onChange(patch()))
+      quick.appendChild(b)
+    }
+    const all = (on: boolean) => Object.fromEntries(CONTEXT_LAYER_DEFS.map((d) => [d.key, on])) as CityContextVisibility
+    qbtn('Defaults', () => ({ ...DEFAULT_CONTEXT_VISIBLE }))
+    qbtn('All off', () => all(false))
+    inner.appendChild(quick)
+    this.groupUi = []
+    const defs = new Map(CONTEXT_LAYER_DEFS.map((d) => [d.key as CityContextLayerKey, d]))
+    for (const g of CONTEXT_GROUPS) {
+      const sec = document.createElement('details')
+      sec.className = 'group border-t border-slate-100'
+      const gs = document.createElement('summary')
+      gs.className = 'flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50'
+      const chev = document.createElement('span')
+      chev.className = 'text-[9px] text-slate-400 transition-transform group-open:rotate-90'
+      chev.textContent = '▶'
+      const gl = document.createElement('span')
+      gl.className = 'text-xs font-semibold text-slate-800'
+      gl.textContent = g.label
+      const dots = document.createElement('span')
+      dots.className = 'ml-auto flex items-center gap-0.5'
+      const gcount = document.createElement('span')
+      gcount.className = 'w-7 text-right text-[10px] tabular-nums text-slate-500'
+      gs.append(chev, gl, dots, gcount)
+      sec.appendChild(gs)
+      this.groupUi.push({ keys: [...g.keys], count: gcount, dots })
+      const list = document.createElement('div')
+      list.className = 'px-1.5 pb-1.5'
+      for (const key of g.keys) {
+        const d = defs.get(key)!
+        const row = document.createElement('label')
+        row.className = 'flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-[3px] hover:bg-slate-50'
+        row.title = d.note
+        const input = document.createElement('input')
+        input.type = 'checkbox'
+        input.className = 'h-3.5 w-3.5 shrink-0 accent-accent-500'
+        input.addEventListener('change', () => this.onChange({ [key]: input.checked }))
+        this.layerInputs[key] = input
+        const sw = document.createElement('span')
+        sw.className = 'h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300'
+        sw.style.background = CONTEXT_SWATCH[key]
+        const tx = document.createElement('span')
+        tx.className = 'min-w-0 flex-1 text-[12px] leading-tight text-slate-900'
+        tx.textContent = d.label
+        const note = document.createElement('span')
+        note.className = 'shrink-0 text-[10px]'
+        this.layerNotes[key] = note
+        row.append(input, sw, tx, note)
+        list.appendChild(row)
+      }
+      sec.appendChild(list)
+      inner.appendChild(sec)
+    }
+    wrap.appendChild(inner)
+    this.setVisible(this.wanted())
+    return wrap
+  }
+
+  onAdd(map: maplibregl.Map) {
+    this.map = map
+    // One column: the layers card, with the legend box under it.
+    const root = document.createElement('div')
+    root.className = 'maplibregl-ctrl flex w-[min(320px,calc(100vw-32px))] flex-col gap-2 text-xs text-slate-700'
+    const el = document.createElement('div')
+    el.className = 'relative w-full overflow-hidden rounded-lg'
+    root.appendChild(el)
+
+    // Header: title and collapse toggle (collapsed on small screens, where the card would cover the map).
+    const head = document.createElement('div')
+    head.className = 'flex items-center gap-2 px-2.5 py-2'
+    // The district picker is the card's heading: it reads "Whole Jharkhand" or the district's name, and opens the list.
+    const select = document.createElement('select')
+    // The ring shows for the keyboard only, not after a mouse click.
+    select.className = 'h-7 min-w-0 flex-1 cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
+    select.title = 'Go to a district (opens in 3D)'
+    select.setAttribute('aria-label', 'Go to a district (opens in 3D)')
+    select.addEventListener('change', () => this.selectDistrict(select.value || null))
+    this.select = select
+    this.fillSelect()
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    // The button says what it opens: a layers symbol and how many layers are on, then the arrow.
+    toggle.className = 'focus-ring flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 px-1.5 text-slate-600 hover:bg-slate-50'
+    const NS = 'http://www.w3.org/2000/svg'
+    const layersIcon = document.createElementNS(NS, 'svg')
+    layersIcon.setAttribute('viewBox', '0 0 24 24')
+    layersIcon.setAttribute('aria-hidden', 'true')
+    layersIcon.setAttribute('class', 'h-3.5 w-3.5 shrink-0')
+    for (const d of ['M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z',
+      'm20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845']) {
+      const path = document.createElementNS(NS, 'path')
+      path.setAttribute('d', d)
+      path.setAttribute('fill', 'none')
+      path.setAttribute('stroke', 'currentColor')
+      path.setAttribute('stroke-width', '2')
+      path.setAttribute('stroke-linecap', 'round')
+      path.setAttribute('stroke-linejoin', 'round')
+      layersIcon.appendChild(path)
+    }
+    const toggleCount = document.createElement('span')
+    toggleCount.className = 'min-w-[1ch] text-[11px] font-semibold tabular-nums text-slate-700'
+    this.toggleCount = toggleCount
+    const toggleIcon = chevronIcon('h-3.5 w-3.5 transition-transform')
+    toggle.append(layersIcon, toggleCount, toggleIcon)
+    const body = document.createElement('div')
+    body.className = 'max-h-[max(14rem,calc(100svh-24rem))] space-y-2 overflow-y-auto border-t border-slate-200 px-2.5 py-2.5'
+    const setOpen = (open: boolean) => {
+      body.style.display = open ? '' : 'none'
+      // The arrow points up while the card is open (click to close) and down while it is closed (click to open).
+      toggleIcon.style.transform = open ? 'rotate(180deg)' : ''
+      toggle.title = open ? 'Close the layers panel' : 'Open the layers panel'
+      toggle.setAttribute('aria-label', toggle.title)
+      toggle.setAttribute('aria-expanded', String(open))
+    }
+    toggle.addEventListener('click', () => setOpen(body.style.display === 'none'))
+    // The 3D button: the whole state tilted over terrain; off returns to the flat map.
+    const btn3D = document.createElement('button')
+    btn3D.type = 'button'
+    btn3D.textContent = '3D'
+    btn3D.addEventListener('click', () => this.toggleState3D())
+    this.btn3D = btn3D
+    this.sync3DButton()
+    head.append(select, btn3D, toggle)
+    el.append(head, body)
+    setOpen(typeof window === 'undefined' || window.innerWidth >= 640)
+
+    body.appendChild(this.buildLayerControl())
+
+    // Assistant answers: a drop-down section under the layers. The layers fold away when an answer arrives.
+    const rw = document.createElement('details')
+    rw.open = true
+    rw.className = 'rounded-lg border border-slate-200 bg-white'
+    rw.style.display = 'none'
+    const rsum = document.createElement('summary')
+    rsum.className = 'flex cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-2'
+    const rst = document.createElement('span')
+    rst.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    rst.textContent = 'Answers from the assistant'
+    rsum.appendChild(rst)
+    const rslot = document.createElement('div')
+    rslot.className = 'border-t border-slate-200 p-2.5'
+    rw.append(rsum, rslot)
+    body.appendChild(rw)
+    this.resultsWrap = rw
+    this.resultsSlot = rslot
+
+    // One dock for the district profile and the chat (tabs), so they never overlap. A bottom sheet on phones.
+    const dock = document.createElement('div')
+    dock.className = 'absolute bottom-[calc(var(--src-bar-h,0px)+7.5rem)] left-2 right-2 z-10 flex max-h-[60svh] flex-col overflow-hidden rounded-lg text-xs text-slate-700 md:bottom-auto md:left-auto md:right-16 md:top-3 md:max-h-[calc(100%-7.5rem)] md:w-[320px]'
+    dock.style.display = 'none'
+    const dockTabs = document.createElement('div')
+    dockTabs.className = 'flex gap-1 border-b border-slate-200 bg-slate-50/60 p-1.5'
+    dockTabs.style.display = 'none'
+    for (const k of ['district', 'ask'] as const) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.addEventListener('click', () => { this.dockTab = k; this.syncDock() })
+      dockTabs.appendChild(b)
+      this.dockBtns[k] = b
+    }
+    const profile = document.createElement('div')
+    profile.className = 'min-h-0 flex-1 overflow-y-auto p-2.5'
+    const chatSlot = document.createElement('div')
+    chatSlot.className = 'min-h-0 flex-1'
+    dock.append(dockTabs, profile, chatSlot)
+    map.getContainer().appendChild(dock)
+    // On a phone the dock is a sheet over the other panels: nearly opaque, so they do not show through.
+    glassify(dock, { tint: typeof window !== 'undefined' && window.innerWidth < 768 ? 0.97 : 0.78 })
+    this.dock = dock
+    this.dockTabs = dockTabs
+    this.profileBox = profile
+    this.chatSlot = chatSlot
+    // Bottom toolbar: the 3D controls (height scale, satellite).
+    const toolbar = document.createElement('div')
+    toolbar.className = 'absolute bottom-8 left-2 right-16 z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-lg px-3 py-2 text-xs text-slate-700 md:left-1/2 md:right-auto md:-translate-x-1/2'
+    toolbar.style.display = 'none'
+    map.getContainer().appendChild(toolbar)
+    glassify(toolbar, { tint: 0.78, distort: true })
+    this.toolbar = toolbar
+    // "Follow water": a button at the top of the map and, under it, the answer for the point clicked.
+    const water = document.createElement('div')
+    water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:bottom-[calc(var(--src-bar-h,0px)+4rem)] max-sm:left-auto max-sm:right-2 max-sm:top-auto max-sm:translate-x-0 max-sm:flex-col-reverse max-sm:items-end'
+    const wbtn = document.createElement('button')
+    wbtn.type = 'button'
+    wbtn.addEventListener('click', () => this.toggleWater())
+    const wpanel = document.createElement('div')
+    wpanel.className = 'w-[min(300px,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
+    wpanel.style.display = 'none'
+    wpanel.setAttribute('role', 'status')
+    wpanel.setAttribute('aria-live', 'polite')
+    water.append(wbtn, wpanel)
+    map.getContainer().appendChild(water)
+    this.waterBtn = wbtn
+    this.waterPanel = wpanel
+    this.waterWrap = water
+    this.syncWater()
+    loadProfiles(this.pack.base).then((d) => {
+      this.profiles = d
+      this.renderProfile()
+    })
+
+    // 3D view controls (only with a district open)
+    const panel = document.createElement('div')
+    panel.className = 'flex flex-wrap items-center gap-x-4 gap-y-1'
+    panel.style.display = 'none'
+    panel.title = 'Contours every 10–100 m with heights. Click the ground for its elevation. Right-drag or Ctrl-drag to tilt and turn.'
+    const ph = document.createElement('p')
+    ph.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    ph.textContent = '3D'
+    const hRow = document.createElement('label')
+    hRow.className = 'flex items-center gap-2'
+    const hText = document.createElement('span')
+    hText.className = 'w-[72px] shrink-0 font-semibold tabular-nums text-slate-900'
+    hText.textContent = `Heights ×${this.exaggeration}`
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.min = '1'
+    slider.max = '6'
+    slider.step = '0.5'
+    slider.value = String(this.exaggeration)
+    slider.className = 'w-28 accent-accent-500'
+    slider.setAttribute('aria-label', 'Height exaggeration')
+    slider.addEventListener('input', () => {
+      this.exaggeration = Number(slider.value)
+      hText.textContent = `Heights ×${this.exaggeration}`
+      const t = map.getTerrain()
+      if (this.on3D && t) map.setTerrain({ ...t, exaggeration: this.exaggeration })
+    })
+    hRow.append(hText, slider)
+    const satRow = document.createElement('label')
+    satRow.className = 'flex cursor-pointer items-center gap-2'
+    const satText = document.createElement('span')
+    satText.className = 'font-medium text-slate-700'
+    satText.textContent = 'Satellite imagery'
+    const sat = document.createElement('input')
+    sat.type = 'checkbox'
+    sat.checked = this.satellite
+    sat.className = 'h-4 w-4 accent-accent-500'
+    // The same switch as "Satellite imagery" in the layer card: one state, shown in both places.
+    sat.addEventListener('change', () => this.onChange({ satellite: sat.checked }))
+    this.satBox = sat
+    satRow.append(satText, sat)
+    // Light 3D for slow computers: coarser elevation tiles and no sky.
+    const lightRow = document.createElement('label')
+    lightRow.className = 'flex cursor-pointer items-center gap-2'
+    lightRow.title = 'Coarser terrain and no sky: smoother on slow computers'
+    const lightText = document.createElement('span')
+    lightText.className = 'font-medium text-slate-700'
+    lightText.textContent = 'Light'
+    const lightBox = document.createElement('input')
+    lightBox.type = 'checkbox'
+    lightBox.checked = this.light
+    lightBox.className = 'h-4 w-4 accent-accent-500'
+    lightBox.addEventListener('change', () => { this.light = lightBox.checked; if (this.on3D) this.apply3D() })
+    lightRow.append(lightText, lightBox)
+    panel.append(ph, hRow, satRow, lightRow)
+    toolbar.appendChild(panel)
+    this.panel3D = panel
+
+    // Legend: what the symbols of the layers that are on mean (the land-cover key appears here too)
+    const legend = document.createElement('details')
+    // Open on a wide screen; closed on a phone, where it would cover most of the map.
+    legend.open = typeof window === 'undefined' || window.innerWidth >= 640
+    // Its own box under the layers card, in the same column (the card is compact, so there is room).
+    legend.className = 'group relative w-full rounded-lg px-2.5 py-1.5 text-slate-700'
+    this.legendWrap = legend
+    const lsum = document.createElement('summary')
+    lsum.className = 'flex cursor-pointer list-none items-center justify-between gap-3'
+    const lst = document.createElement('span')
+    lst.className = 'text-[9px] font-bold uppercase tracking-widest text-slate-700'
+    lst.textContent = 'Legend'
+    // An arrow on the right shows that the box opens and closes with a click: it points down when closed, up when open.
+    const lchev = chevronIcon('h-3 w-3 shrink-0 text-slate-500 transition-transform group-open:rotate-180')
+    lsum.title = 'Click to open or close the legend'
+    lsum.append(lst, lchev)
+    const lbody = document.createElement('div')
+    lbody.className = 'mt-1 max-h-[min(32svh,17rem)] space-y-1.5 overflow-y-auto'
+    this.legendList = document.createElement('div')
+    this.legendList.className = 'space-y-[3px]'
+    const lc = document.createElement('div')
+    lc.style.display = 'none'
+    lbody.append(this.legendList, lc)
+    legend.append(lsum, lbody)
+    root.appendChild(legend)
+    glassify(legend, { tint: 0.8 })
+    this.lcLegend = lc
+    // Sources strip along the bottom edge: one line, the sources of the layers that are on. The map's own controls
+    // and the floating buttons sit above it.
+    const bar = document.createElement('div')
+    bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'
+    const bl = document.createElement('span')
+    bl.className = 'shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500'
+    bl.textContent = 'Sources'
+    const list = document.createElement('span')
+    // On a phone the strip shows two lines; a tap shows all of it.
+    list.className = 'min-w-0 flex-1 max-sm:line-clamp-2'
+    bar.addEventListener('click', () => list.classList.toggle('max-sm:line-clamp-2'))
+    bar.append(bl, list)
+    map.getContainer().appendChild(bar)
+    this.sourceBar = bar
+    this.sourceList = list
+    // The strip wraps to a second line on narrow screens, so the controls and buttons above it follow its height.
+    this.barObserver = new ResizeObserver(() => {
+      const h = bar.offsetHeight
+      const c = map.getContainer()
+      c.style.setProperty('--src-bar-h', `${h}px`)
+      for (const q of ['.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left']) {
+        const n = c.querySelector<HTMLElement>(q)
+        if (n) n.style.bottom = `${h}px`
+      }
+      toolbar.style.bottom = `${h + 8}px`
+    })
+    this.barObserver.observe(bar)
+    this.renderSources(this.wanted())
+    // Tile sources report their credit when they load, and a basemap switch changes it.
+    let credTimer = 0
+    this.onCredits = () => { window.clearTimeout(credTimer); credTimer = window.setTimeout(() => this.renderSources(this.wanted()), 400) }
+    map.on('sourcedata', this.onCredits)
+    this.renderLegend(this.wanted())
+    loadLandcover(this.pack.base).then((m) => {
+      this.lcMeta = m
+      this.refreshLegend()
+    })
+
+    map.on('styledata', this.reapply)
+    map.on('style.load', this.onStyleLoad)
+    glassify(el, { tint: 0.78 })
+    this.el = root
+    return root
+  }
+
+  private opened = false
+  /** Called once our layers are in: open on the whole state, once. */
+  afterLayersAdded() {
+    const map = this.map
+    if (this.opened || !alive(map) || this.selected) return
+    this.opened = true
+    map.resize()
+    const [w, s, e, n] = this.pack.regionBounds
+    map.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0, pitch: 0, bearing: 0, maxZoom: 8 })
+  }
+
+  /** Show the answers section (and fold the layers away), or hide it (and reopen the layers). */
+  showResults(show: boolean) {
+    if (!this.resultsWrap) return
+    this.resultsWrap.style.display = show ? '' : 'none'
+    if (show) {
+      this.resultsWrap.open = true
+      if (this.layersDetails) this.layersDetails.open = false
+    } else if (this.layersDetails) this.layersDetails.open = true
+  }
+
+  /** Open or close the chat in the dock. */
+  setChatOpen(open: boolean) {
+    this.chatOpen = open
+    if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
+    // On a phone the chat is a sheet over the bottom of the map: the Follow water button would sit on top of it.
+    if (this.waterWrap) this.waterWrap.style.display = open && !this.sideChat() && window.innerWidth < 640 ? 'none' : ''
+    this.syncDock()
+  }
+
+  /** True when the chat lives in the side column (wide screens with a side column), not in the floating dock. */
+  private sideChat(): boolean {
+    return this.side != null && typeof window !== 'undefined' && window.innerWidth >= 768
+  }
+
+  /** Give the chat a column beside the map (or take it away). The map narrows to make room. */
+  setSidePanel(side: HTMLElement | null) {
+    this.side = side
+    this.syncDock()
+  }
+
+  /** The dock shows the district profile and/or the chat; tabs appear only when both exist. */
+  private syncDock() {
+    const dock = this.dock
+    if (!dock) return
+    const hasD = !!this.selected
+    const side = this.sideChat()
+    const hasC = this.chatOpen && !side
+    dock.style.display = hasD || hasC ? '' : 'none'
+    this.syncSide(side)
+    const tab: 'district' | 'ask' = !hasD ? 'ask' : !hasC ? 'district' : this.dockTab
+    if (this.profileBox) this.profileBox.style.display = hasD && tab === 'district' ? '' : 'none'
+    if (this.chatSlot && !side) this.chatSlot.style.display = hasC && tab === 'ask' ? '' : 'none'
+    if (this.dockTabs) this.dockTabs.style.display = hasD && hasC ? '' : 'none'
+    const labels = { district: this.selected ?? 'District', ask: 'Ask the map' }
+    for (const k of ['district', 'ask'] as const) {
+      const b = this.dockBtns[k]
+      if (!b) continue
+      b.textContent = labels[k]
+      b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${tab === k ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`
+    }
+  }
+
+  /** Put the sources strip in a footer under the whole row (map and side column), or back on the map. */
+  setFooter(footer: HTMLElement | null) {
+    const bar = this.sourceBar
+    const map = this.map
+    if (!bar || !alive(map)) return
+    const c = map.getContainer()
+    if (footer) {
+      if (bar.parentElement !== footer) footer.appendChild(bar)
+      bar.className = 'flex w-full items-start gap-2 border-t border-slate-200/70 bg-white px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600'
+      this.barObserver?.disconnect()
+      // The map ends above the strip, so nothing on the map needs to clear it.
+      c.style.setProperty('--src-bar-h', '0px')
+      for (const q of ['.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left']) {
+        const n = c.querySelector<HTMLElement>(q)
+        if (n) n.style.bottom = ''
+      }
+      if (this.toolbar) this.toolbar.style.bottom = '0.75rem'
+    } else if (bar.parentElement !== c) {
+      c.appendChild(bar)
+      bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'
+      this.barObserver?.observe(bar)
+    }
+  }
+
+  /** Move the chat between the dock and the side column, and open or close the column. */
+  private syncSide(side: boolean) {
+    const slot = this.chatSlot
+    const col = this.side
+    if (!slot || !this.dock) return
+    if (side && col) {
+      if (slot.parentElement !== col) col.appendChild(slot)
+      slot.className = 'h-full text-xs text-slate-700'
+      slot.style.display = this.chatOpen ? '' : 'none'
+      col.style.width = this.chatOpen ? 'min(280px, 27vw)' : '0px'
+    } else {
+      if (col) col.style.width = '0px'
+      if (slot.parentElement !== this.dock) this.dock.appendChild(slot)
+      slot.className = 'min-h-0 flex-1'
+    }
+  }
+
+  get waterActive() {
+    return this.waterOn
+  }
+
+  private toggleWater() {
+    this.waterOn = !this.waterOn
+    if (!this.waterOn) this.clearWater()
+    this.syncWater()
+  }
+
+  private syncWater() {
+    const b = this.waterBtn
+    if (!b) return
+    const on = this.waterOn
+    b.className = `focus-ring flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-sm transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 bg-white/95 text-slate-700 hover:bg-white'}`
+    b.replaceChildren()
+    const NS = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(NS, 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('class', 'h-3.5 w-3.5')
+    svg.setAttribute('aria-hidden', 'true')
+    const path = document.createElementNS(NS, 'path')
+    path.setAttribute('d', 'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z')
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '2')
+    path.setAttribute('stroke-linecap', 'round')
+    path.setAttribute('stroke-linejoin', 'round')
+    svg.appendChild(path)
+    b.append(svg, document.createTextNode(on ? 'Following water: click the map' : 'Follow water'))
+    b.title = on ? 'Stop following water' : 'Click a point to see where its water comes from and where it goes'
+    b.setAttribute('aria-pressed', String(on))
+    const map = this.map
+    if (alive(map)) map.getCanvas().style.cursor = on ? 'crosshair' : ''
+    if (this.waterPanel && !this.waterShown) {
+      this.waterPanel.style.display = on ? '' : 'none'
+      if (on) this.waterPanel.textContent = 'Click a point on the map. You will see the area whose water reaches it, and the path the water takes from it.'
+    }
+  }
+
+  setWaterStatus(text: string) {
+    if (!this.waterPanel) return
+    this.waterPanel.style.display = ''
+    this.waterPanel.textContent = text
+  }
+
+  showWaterError(text: string) {
+    this.setWaterStatus(text)
+  }
+
+  clearWater() {
+    this.waterClear?.()
+    this.waterShown = false
+    if (this.waterPanel) this.waterPanel.style.display = 'none'
+    this.renderSources(this.wanted())
+  }
+
+  /** The answer for the clicked point, in plain words with its caveats. */
+  showWater(r: WaterResult) {
+    const panel = this.waterPanel
+    if (!panel) return
+    this.waterShown = true
+    panel.replaceChildren()
+    const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : n >= 10 ? n.toFixed(0) : n.toFixed(1))
+    const head = document.createElement('p')
+    head.className = 'mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    head.textContent = 'Where this water comes from and goes'
+    panel.appendChild(head)
+    const row = (k: string, v: string) => {
+      const d = document.createElement('div')
+      d.className = 'flex items-baseline justify-between gap-3 py-0.5'
+      const a = document.createElement('span')
+      a.className = 'shrink-0 text-slate-500'
+      a.textContent = k
+      const b = document.createElement('span')
+      b.className = 'text-right font-medium text-slate-900'
+      b.textContent = v
+      d.append(a, b)
+      panel.appendChild(d)
+    }
+    row('Water reaching this point', `${r.areaIsLowerBound ? 'at least ' : ''}${fmt(r.areaKm2)} km² of land`)
+    const ending: Record<WaterResult['end'], string> = {
+      'leaves-state': `${fmt(r.pathKm)} km, then it leaves Jharkhand`,
+      sink: `${fmt(r.pathKm)} km, to a low point with no outlet in the data`,
+      edge: `${fmt(r.pathKm)} km, to the edge of the mapped area`,
+      limit: `${fmt(r.pathKm)} km (path cut short)`,
+    }
+    row('Then it flows', ending[r.end])
+    row('River here', r.nearRiver ?? 'no major river (a stream or hillside)')
+    if (r.rivers.length) row('Rivers on its way', r.rivers.join(' → '))
+    else row('Rivers on its way', 'none of the major rivers')
+    if (r.basin) row('River basin', r.basin)
+    if (r.district) row('District', r.district)
+    if (r.snapped) {
+      const n = document.createElement('p')
+      n.className = 'mt-1 text-[10px] text-slate-400'
+      n.textContent = 'Your click was moved to the stream beside it.'
+      panel.appendChild(n)
+    }
+    const note = document.createElement('p')
+    note.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-500'
+    note.textContent = 'A terrain-based estimate (90 m), checked against the published catchment areas of four large dams (within 5%). It does not know dams, canals, drains or pumping, and can go wrong at reservoirs and on flat plains' +
+      (r.areaIsLowerBound ? '; the catchment also continues beyond the mapped area' : '') + '. Elevation: FABDEM (University of Bristol, CC BY-NC-SA 4.0). River names and basins: India-WRIS.'
+    panel.appendChild(note)
+    panel.style.display = ''
+    this.renderSources(this.wanted())
+  }
+
+  /** Columns show only in 3D, and only for layers that are on. */
+  syncColumns() {
+    const map = this.map
+    if (!alive(map)) return
+    const w = this.wanted()
+    for (const d of COLUMN_DEFS) {
+      for (const id of columnLayerIds(d.kind)) {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', this.on3D && w[d.key] ? 'visible' : 'none')
+      }
+    }
+  }
+
+  /** Show the bottom toolbar only while it has something to show. */
+  private syncToolbar() {
+    const t = this.toolbar
+    if (!t) return
+    const any = [this.panel3D].some((n) => n && n.style.display !== 'none')
+    t.style.display = any ? '' : 'none'
+  }
+
+  onRemove() {
+    setSelectedDistrict(null)
+    this.dock?.remove()
+    this.toolbar?.remove()
+    this.sourceBar?.remove()
+    this.waterWrap?.remove()
+    this.barObserver?.disconnect()
+    this.map?.getContainer().style.removeProperty('--src-bar-h')
+    if (this.onCredits) this.map?.off('sourcedata', this.onCredits)
+    for (const c of ['.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left']) {
+      const n = this.map?.getContainer().querySelector<HTMLElement>(c)
+      if (n) n.style.bottom = ''
+    }
+    this.map?.off('styledata', this.reapply)
+    this.map?.off('style.load', this.onStyleLoad)
+    if (this.on3D) this.leave3D()
+    this.el?.remove()
+    this.el = null
+    this.map = null
+  }
+
+  /** The legend: one line per symbol of each layer that is on, grouped by layer. */
+  private renderLegend(v: CityContextVisibility) {
+    const box = this.legendList
+    if (!box) return
+    box.replaceChildren()
+    let any = false
+    for (const def of CONTEXT_LAYER_DEFS) {
+      if (!v[def.key as CityContextLayerKey]) continue
+      const symbols = CONTEXT_LEGEND[def.key as CityContextLayerKey]
+      if (!symbols.length) continue
+      any = true
+      for (const s of symbols.filter((x) => !x.only3D || this.on3D)) {
+        const row = document.createElement('div')
+        row.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
+        const sw = document.createElement('span')
+        sw.className = 'flex h-2.5 w-4 shrink-0 items-center justify-center'
+        const mark = document.createElement('span')
+        if (s.shape === 'area') {
+          mark.className = 'block h-2.5 w-3 rounded-[2px] opacity-85'
+          mark.style.background = s.color
+        } else if (s.shape === 'line') {
+          mark.className = 'block h-[2px] w-4 rounded-full'
+          mark.style.background = s.color
+        } else if (s.shape === 'dash') {
+          mark.className = 'block h-0 w-4 border-t-2 border-dashed'
+          mark.style.borderColor = s.color
+        } else if (s.shape === 'ring') {
+          mark.className = 'block h-2 w-2 rounded-full border-[1.5px] bg-white'
+          mark.style.borderColor = s.color
+        } else if (s.shape === 'column') {
+          mark.className = 'block h-2.5 w-1.5 rounded-[1px]'
+          mark.style.background = s.color
+        } else if (s.shape === 'ramp') {
+          mark.className = 'block h-2 w-4 rounded-[2px]'
+          mark.style.background = s.color
+        } else {
+          mark.className = 'block h-2 w-2 rounded-full'
+          mark.style.background = s.color
+        }
+        sw.appendChild(mark)
+        const tx = document.createElement('span')
+        tx.textContent = s.label
+        row.append(sw, tx)
+        box.appendChild(row)
+      }
+    }
+    // nothing to explain: hide the box
+    if (this.legendWrap) this.legendWrap.style.display = any || v.landcover ? '' : 'none'
+  }
+
+  /** The credits the map's own tile sources ask for (basemap, satellite, night lights, terrain), read from the sources of
+   *  the layers that are drawn, as MapLibre's attribution control does. Falls back to the known basemap credit until the
+   *  tile sources have loaded. */
+  private mapCredits(): string[] {
+    const map = this.map
+    const out = new Set<string>()
+    if (alive(map)) {
+      for (const l of map.getStyle()?.layers ?? []) {
+        const src = (l as { source?: string }).source
+        if (!src || (l.layout as { visibility?: string } | undefined)?.visibility === 'none') continue
+        const a = (map.getSource(src) as { attribution?: string } | undefined)?.attribution
+        if (a) {
+          // The credit is HTML (links, &copy;): keep the text only.
+          out.add((new DOMParser().parseFromString(a, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim())
+        }
+      }
+    }
+    if (!out.size) out.add(maptilerKey() ? '© MapTiler © OpenStreetMap contributors' : '© Esri, HERE, Garmin, © OpenStreetMap contributors')
+    return [...out]
+  }
+
+  /** The sources strip: the map's own credits, then who the data of each layer that is on comes from. */
+  private renderSources(v: CityContextVisibility) {
+    const list = this.sourceList
+    if (!list) return
+    const credits = this.mapCredits()
+    const have = credits.join(' ').toLowerCase()
+    const names = [...activeSources(v), ...(this.selected ? DISTRICT_PROFILE_SOURCES : [])]
+      // a source already named in a map credit (e.g. © MapTiler, OpenStreetMap contributors) is not repeated
+      .filter((n, i, all) => all.indexOf(n) === i && !have.includes(n.replace(/^© /, '').replace(/ \(.*\)$/, '').toLowerCase()))
+    // The header's temperature and humidity (state and districts) come from Open-Meteo.
+    const water = this.waterShown ? ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'] : []
+    const all = [...credits, 'MapLibre', ...names, ...water, 'Header weather: Open-Meteo.com (CC BY 4.0)']
+    list.textContent = all.join('  ·  ')
+    list.title = all.join(', ')
+  }
+
+  /** Land-cover colour key, shown while that layer is on. */
+  refreshLegend() {
+    const box = this.lcLegend
+    if (!box) return
+    const on = this.wanted().landcover && this.lcMeta != null
+    box.style.display = on ? '' : 'none'
+    box.className = 'border-t border-slate-200 pt-1.5'
+    if (!on || box.childElementCount) return
+    const t = document.createElement('p')
+    t.className = 'mb-1 text-[8px] font-bold uppercase tracking-widest text-slate-500'
+    t.textContent = 'Land cover (ESA, 2021)'
+    box.appendChild(t)
+    const grid = document.createElement('div')
+    grid.className = 'grid grid-cols-1 gap-y-[3px]'
+    for (const c of this.lcMeta!.classes) {
+      const r = document.createElement('div')
+      r.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
+      const sw = document.createElement('span')
+      sw.className = 'inline-block h-2.5 w-3 shrink-0 rounded-[2px]'
+      sw.style.background = c.color
+      const tx = document.createElement('span')
+      tx.textContent = c.label
+      r.append(sw, tx)
+      grid.appendChild(r)
+    }
+    box.appendChild(grid)
+  }
+
+  get is3D() {
+    return this.on3D
+  }
+
+  get selectedName(): string | null {
+    return this.selected
+  }
+
+  /** Called once the pack is loaded. */
+  setPackData(data: PackData) {
+    this.districts = [...data.districts.features].sort((a, b) =>
+      String(a.properties?.name).localeCompare(String(b.properties?.name)))
+    this.fillSelect()
+  }
+
+  private fillSelect() {
+    const sel = this.select
+    if (!sel) return
+    sel.replaceChildren()
+    const all = document.createElement('option')
+    all.value = ''
+    all.textContent = `Whole ${this.pack.regionLabel}`
+    sel.appendChild(all)
+    for (const f of this.districts) {
+      const o = document.createElement('option')
+      o.value = String(f.properties?.name)
+      o.textContent = String(f.properties?.name)
+      sel.appendChild(o)
+    }
+    sel.value = this.selected ?? ''
+  }
+
+  /** Show one district in 3D (null: back to the flat state view). */
+  selectDistrict(name: string | null, fly = true, fromChat = false) {
+    const map = this.map
+    if (!alive(map)) return
+    const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
+    this.selected = f ? name : null
+    setSelectedDistrict(this.selected)
+    if (this.select) this.select.value = this.selected ?? ''
+    // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
+    if (this.selected) this.dockTab = fromChat && this.chatOpen ? 'ask' : 'district'
+    this.applySelection()
+    this.renderProfile()
+    this.renderSources(this.wanted())
+    this.syncDock()
+    if (f) {
+      if (!this.on3D) this.enter3D()
+      else this.districtLook(true)
+      this.goToBounds(bboxOf(f.geometry))
+    } else if (this.stateMode) {
+      // The 3D button is on: the whole state stays tilted.
+      if (!this.on3D) this.enter3D()
+      else this.districtLook(false)
+      if (fly) this.goToState()
+    } else {
+      if (this.on3D) this.leave3D()
+      if (fly) {
+        const [w, s, e, n] = this.pack.regionBounds
+        map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+      }
+    }
+  }
+
+  /** The selected district's facts, each with its source; NA where no
+   *  verified government figure exists. */
+  private renderProfile() {
+    const box = this.profileBox
+    if (!box) return
+    if (!this.selected) {
+      box.replaceChildren()
+      return
+    }
+    renderProfilePanel(box, {
+      name: this.selected,
+      doc: this.profiles,
+      getTab: () => this.tab,
+      setTab: (k) => { this.tab = k },
+      onBack: () => this.selectDistrict(null),
+    })
+  }
+
+  /** Fly to a district in 3D, fitted into the area the panels leave free, and
+   *  check on arrival that the camera really is over it (anything else that
+   *  moves the camera mid-flight would otherwise leave the view elsewhere). */
+  private goToBounds([w, s, e, n]: [number, number, number, number]) {
+    const map = this.map
+    if (!alive(map)) return
+    const c = map.getContainer()
+    const wide = c.clientWidth >= 768
+    const padding = wide
+      ? { top: 40, bottom: 110, left: 360, right: 360 } // left: layers card; right: docked profile panel + map buttons
+      : { top: 60, bottom: Math.round(c.clientHeight * 0.55) + 20, left: 30, right: 30 } // bottom sheet
+    const opts = { padding, pitch: 62, bearing: -25, maxZoom: 11.5 }
+    const bounds: maplibregl.LngLatBoundsLike = [[w, s], [e, n]]
+    map.fitBounds(bounds, { ...opts, duration: 1600 })
+    map.once('moveend', () => {
+      if (!alive(this.map) || !this.selected) return
+      const ctr = this.map.getCenter()
+      const mx = (e - w) * 0.35, my = (n - s) * 0.35
+      const over = ctr.lng > w - mx && ctr.lng < e + mx && ctr.lat > s - my && ctr.lat < n + my
+      if (!over) this.map.fitBounds(bounds, { ...opts, duration: 0 })
+    })
+  }
+
+  /** Mask and outline for the selected district. */
+  private applySelection() {
+    const map = this.map
+    if (!alive(map) || !map.getLayer(DISTRICT_SELECTED)) return
+    const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+    map.setFilter(DISTRICT_SELECTED, ['==', ['get', 'name'], this.selected ?? ''])
+    ;(map.getSource(MASK_DISTRICT) as maplibregl.GeoJSONSource | undefined)?.setData(f ? maskOutside(f.geometry) : EMPTY_FC)
+  }
+
+  /** Re-apply the district selection after our
+   *  layers are re-created (style reloads). */
+  private reapply = () => {
+    const map = this.map
+    if (!alive(map)) return
+    if (map.getLayer(DISTRICT_SELECTED)) {
+      const want = JSON.stringify(['==', ['get', 'name'], this.selected ?? ''])
+      if (JSON.stringify(map.getFilter(DISTRICT_SELECTED)) !== want) this.applySelection()
+    }
+  }
+
+  private onStyleLoad = () => {
+    // A basemap switch wipes imagery and relief; put 3D back if it was on.
+    if (this.on3D) this.apply3D()
+  }
+
+  /** The 3D button: the whole state tilted over terrain, or back to the flat map. */
+  private toggleState3D() {
+    if (this.on3D) {
+      this.stateMode = false
+      if (this.selected) this.selectDistrict(null)
+      else {
+        this.leave3D()
+        // Leaving 3D by the button flies back to the flat state view.
+        const map = this.map
+        const [w, s, e, n] = this.pack.regionBounds
+        if (alive(map)) map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+      }
+    } else {
+      this.stateMode = true
+      this.enter3D()
+      this.goToState()
+    }
+    this.sync3DButton()
+  }
+
+  private sync3DButton() {
+    const b = this.btn3D
+    if (!b) return
+    const on = this.on3D
+    b.className = `focus-ring h-7 shrink-0 rounded-md border px-2 text-[11px] font-bold transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`
+    b.title = on ? 'Back to the flat map' : 'Tilt the whole state over terrain (3D)'
+    b.setAttribute('aria-pressed', String(on))
+  }
+
+  /** Tilt and fit the whole state in the space the panels leave free. */
+  private goToState() {
+    const map = this.map
+    if (!alive(map)) return
+    const wide = map.getContainer().clientWidth >= 768
+    const [w, s, e, n] = this.pack.regionBounds
+    // fitBounds fits the flat footprint, which leaves a tilted state small: zoom in a little more than the fit.
+    const cam = map.cameraForBounds([[w, s], [e, n]], {
+      padding: wide ? { top: 20, bottom: 40, left: 360, right: 20 } : { top: 30, bottom: 110, left: 10, right: 10 },
+    })
+    if (cam?.center) {
+      map.easeTo({ center: cam.center, zoom: Math.min(8.6, (cam.zoom ?? 6.5) + 0.2), pitch: 58, bearing: -10, duration: 1400 })
+    }
+  }
+
+  /** Switching between a district and the whole state while in 3D: the district view shows satellite imagery; the whole
+   *  state keeps the viewer's own base picture. */
+  private districtLook(on: boolean) {
+    const f = this.from3D
+    if (!f) return
+    const w = this.wanted()
+    const keys = ['satellite', 'landcover', 'nightlights'] as const
+    if (on) {
+      const p = normalizeBaseImages({ satellite: this.satellite }, w)
+      for (const k of keys) if (!(k in f.before)) f.before[k] = w[k]
+      Object.assign(f.applied, p)
+      this.onChange(p)
+    } else {
+      const back: Partial<CityContextVisibility> = {}
+      for (const k of keys) {
+        if (k in f.applied && w[k] === f.applied[k] && f.before[k] !== f.applied[k]) back[k] = f.before[k]
+        delete f.applied[k]
+        delete f.before[k]
+      }
+      if (Object.keys(back).length) this.onChange(back)
+    }
+  }
+
+  /** Fewer labels while the map is tilted over the whole state: boundary names add little there and crowd the far edge. */
+  private applyThinning(flat: boolean) {
+    const map = this.map
+    if (!alive(map)) return
+    const tilted = !flat && map.getPitch() > 25 && map.getZoom() < 9
+    for (const [id, shown] of [['ctx-basins-label', 0.9], ['ctx-blocks-label', 1], ['ctx-assembly-label', 1], ['ctx-landmarks-label', 1]] as const) {
+      if (map.getLayer(id)) map.setPaintProperty(id, 'text-opacity', tilted ? 0 : shown)
+    }
+  }
+
+  private onTilt = () => this.applyThinning(false)
+
+  private enter3D() {
+    const map = this.map
+    if (!map) return
+    this.on3D = true
+    setLightDem(this.light)
+    this.prevTerrain = map.getTerrain()
+    this.prevSky = map.getSky()
+    // The 3D view shows relief (and, inside a district, satellite imagery): switch them on in the layer card too, so the
+    // card tells the truth, and remember what to put back on leaving.
+    const w = this.wanted()
+    const applied = normalizeBaseImages(this.selected ? { relief: true, satellite: this.satellite } : { relief: true }, w)
+    const before: Partial<CityContextVisibility> = {}
+    for (const k of Object.keys(applied) as CityContextLayerKey[]) before[k] = w[k]
+    this.from3D = { applied, before }
+    this.onChange(applied)
+    this.apply3D()
+    if (this.panel3D) this.panel3D.style.display = ''
+    this.syncToolbar()
+    this.sync3DButton()
+    this.syncColumns()
+    this.renderLegend(this.wanted())
+    map.on('pitch', this.onTilt)
+    map.on('zoom', this.onTilt)
+  }
+
+  private apply3D() {
+    const map = this.map
+    if (!alive(map)) return
+    setLightDem(this.light)
+    applyOnDemand(map, { ...this.wanted(), relief: true })
+    const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : DEM_SOURCE
+    // Light mode changes how fine the elevation tiles are: start the source again.
+    if (source === DEM_SOURCE && map.getSource(DEM_SOURCE) && this.demMax !== DEM_MAXZOOM()) {
+      try { map.setTerrain(null) } catch { /* nothing to remove */ }
+      map.removeSource(DEM_SOURCE)
+    }
+    if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) {
+      map.addSource(DEM_SOURCE, demSourceSpec())
+      this.demMax = DEM_MAXZOOM()
+    }
+    try {
+      map.setSky(this.light ? (this.prevSky ?? ({} as maplibregl.SkySpecification)) : SKY)
+    } catch {
+      // older styles without sky support
+    }
+    // setTerrain during an animation can crash MapLibre (maplibre-gl-js#6011,
+    // see MapView.tsx): wait for idle, then one more frame.
+    map.once('idle', () => requestAnimationFrame(() => {
+      if (this.on3D && this.map) this.map.setTerrain({ source, exaggeration: this.exaggeration })
+    }))
+  }
+
+  private leave3D() {
+    const map = this.map
+    if (!map) return
+    this.on3D = false
+    map.off('pitch', this.onTilt)
+    map.off('zoom', this.onTilt)
+    this.applyThinning(true)
+    // Put back the layers entering 3D switched, unless the viewer has since changed them.
+    const f = this.from3D
+    this.from3D = null
+    if (f) {
+      const now = this.wanted()
+      const back: Partial<CityContextVisibility> = {}
+      for (const k of Object.keys(f.applied) as CityContextLayerKey[]) if (now[k] === f.applied[k] && f.before[k] !== f.applied[k]) back[k] = f.before[k]
+      if (Object.keys(back).length) this.onChange(back)
+    }
+    const prev = this.prevTerrain
+    const done = () => {
+      try {
+        map.setTerrain(prev && map.getSource(prev.source) ? prev : null)
+        if (this.prevSky) map.setSky(this.prevSky)
+        if (!map.getTerrain() && map.getSource(DEM_SOURCE)) map.removeSource(DEM_SOURCE)
+      } catch {
+        // map is being removed
+      }
+    }
+    if (map.isMoving()) map.once('idle', () => requestAnimationFrame(done))
+    else done()
+    if (this.panel3D) this.panel3D.style.display = 'none'
+    this.syncToolbar()
+    this.sync3DButton()
+    this.syncColumns()
+    this.renderLegend(this.wanted())
+  }
+}

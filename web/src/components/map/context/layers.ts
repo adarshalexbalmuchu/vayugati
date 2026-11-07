@@ -1,0 +1,332 @@
+import * as maplibregl from '../../../lib/maplibre'
+import type { FeatureCollection } from 'geojson'
+import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
+import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
+import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
+import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
+import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
+import { alive, labelFont, maskOutside } from './geo'
+import { removeRelief, removeSatellite } from './terrain'
+
+export const columnCache = new Map<string, Promise<Record<ColumnKind, FeatureCollection>>>()
+export function loadColumns(base: string): Promise<Record<ColumnKind, FeatureCollection>> {
+  let p = columnCache.get(base)
+  if (!p) {
+    p = Promise.all(COLUMN_DEFS.map(async (d) => {
+      const res = await fetch(`${base}/${FILES[d.file]}`)
+      if (!res.ok) throw new Error(`${FILES[d.file]}: HTTP ${res.status}`)
+      return [d.kind, buildColumns(d.kind, (await res.json()) as FeatureCollection)] as const
+    })).then((e) => Object.fromEntries(e) as Record<ColumnKind, FeatureCollection>)
+    p.catch(() => columnCache.delete(base))
+    columnCache.set(base, p)
+  }
+  return p
+}
+
+/** Add the column layers (hidden: the view control shows them in 3D). Safe to call again after a style reload. */
+export async function addColumns(map: maplibregl.Map, base: string): Promise<void> {
+  const cols = await loadColumns(base)
+  if (!alive(map)) return
+  for (const d of COLUMN_DEFS) {
+    const src = `ctx-col-${d.kind}`
+    if (!map.getSource(src)) map.addSource(src, { type: 'geojson', data: cols[d.kind] })
+    for (const tier of ['far', 'near'] as const) {
+      const id = `ctx-col-${d.kind}-${tier}`
+      if (map.getLayer(id)) continue
+      map.addLayer({
+        id, type: 'fill-extrusion', source: src, filter: ['==', ['get', 'tier'], tier],
+        ...(tier === 'far' ? { maxzoom: COLUMN_NEAR_FROM_ZOOM } : { minzoom: COLUMN_NEAR_FROM_ZOOM }),
+        layout: { visibility: 'none' },
+        paint: { 'fill-extrusion-color': d.color as never, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92 },
+      }, map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined)
+    }
+  }
+}
+
+
+export function addAll(map: maplibregl.Map, data: PackData, visible: CityContextVisibility, landcover: LandcoverMeta | null, base: string) {
+  if (map.getSource(SRC.sources)) return
+  for (const [k, id] of Object.entries(SRC)) {
+    const needed = (NEEDED as readonly string[]).includes(k)
+    map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : `${base}/${FILES[k as keyof typeof FILES]}` })
+  }
+  const vis = (key: CityContextLayerKey) => (visible[key] ? 'visible' : 'none') as 'visible' | 'none'
+  syncBasemap(map, visible)
+  const font = labelFont(map)
+  // Rasters first (bottom): land cover, night lights.
+  if (landcover) {
+    map.addSource('ctx-landcover', { type: 'image', url: `${base}/landcover_2021.png`, coordinates: landcover.coordinates })
+    map.addLayer({ id: 'ctx-landcover', type: 'raster', source: 'ctx-landcover', layout: { visibility: vis('landcover') },
+      paint: { 'raster-opacity': 0.5, 'raster-resampling': 'nearest' } })
+  }
+  map.addSource('ctx-nightlights', {
+    type: 'raster',
+    tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'],
+    tileSize: 256,
+    maxzoom: 8,
+    attribution: 'Night lights: NASA Black Marble 2016 (NASA GIBS)',
+  })
+  map.addLayer({ id: 'ctx-nightlights', type: 'raster', source: 'ctx-nightlights', layout: { visibility: vis('nightlights') },
+    paint: { 'raster-opacity': 0.85 } })
+  // Areas
+  map.addLayer({ id: 'ctx-protected-fill', type: 'fill', source: SRC.protected, layout: { visibility: vis('protected') },
+    paint: { 'fill-color': '#1B5E20', 'fill-opacity': 0.12 } })
+  map.addLayer({ id: 'ctx-protected-line', type: 'line', source: SRC.protected, layout: { visibility: vis('protected') },
+    paint: { 'line-color': '#1B5E20', 'line-width': 1.4, 'line-dasharray': [3, 2] } })
+  map.addLayer({ id: 'ctx-coalboundaries-fill', type: 'fill', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
+    paint: { 'fill-color': '#212121', 'fill-opacity': 0.22 } })
+  map.addLayer({ id: 'ctx-coalboundaries-line', type: 'line', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
+    paint: { 'line-color': '#212121', 'line-width': 1.2 } })
+  map.addLayer({ id: 'ctx-seismic-fill', type: 'fill', source: SRC.seismic, layout: { visibility: vis('seismic') },
+    paint: { 'fill-color': ['match', ['get', 'zone'], 'II', '#FFE9A8', 'III', '#F9C46B', 'IV', '#F08A4B', 'V', '#D9534F', '#DDDDDD'], 'fill-opacity': 0.5 } })
+  map.addLayer({ id: 'ctx-aquifers-fill', type: 'fill', source: SRC.aquifers, layout: { visibility: vis('aquifers') },
+    paint: { 'fill-color': ['match', ['get', 'aquifer'], 'Sandstone', '#E8B77A', 'Alluvium', '#F2E08A', 'Gneiss', '#9CC5A1',
+      'Basement Gneissic Complex', '#9CC5A1', 'Schist', '#7FB69E', 'Basalt', '#6C7A89', 'Limestone', '#8EC9E8', 'Laterite', '#D98C5F',
+      '#B8A9C9'], 'fill-opacity': 0.55 } })
+  map.addLayer({ id: 'ctx-groundwater-fill', type: 'fill', source: SRC.blocks, layout: { visibility: vis('groundwater') },
+    paint: { 'fill-color': ['match', ['get', 'gw_class'], 'Safe', '#7CC576', 'Semi-Critical', '#F2D45C', 'Critical', '#F29B4B',
+      'Over Exploited', '#D9534F', '#BDBDBD'], 'fill-opacity': 0.55 } })
+  map.addLayer({ id: 'ctx-blocks-fill', type: 'fill', source: SRC.blocks, layout: { visibility: vis('blocks') },
+    paint: { 'fill-color': '#000000', 'fill-opacity': 0 } })
+  map.addLayer({ id: 'ctx-water-fill', type: 'fill', source: SRC.water, layout: { visibility: vis('water') },
+    paint: { 'fill-color': '#3B82C4', 'fill-opacity': 0.75 } })
+  map.addLayer({ id: 'ctx-basins-line', type: 'line', source: SRC.basins, layout: { visibility: vis('basins') },
+    paint: { 'line-color': '#5B7FA6', 'line-width': 1.1, 'line-opacity': 0.85, 'line-dasharray': [4, 3] } })
+  map.addLayer({ id: 'ctx-rivers-line', type: 'line', source: SRC.rivers, layout: { visibility: vis('water') },
+    paint: { 'line-color': '#3B82C4', 'line-width': ['interpolate', ['linear'], ['zoom'], 6,
+      ['match', ['get', 'kind'], 'river', 0.8, 0.4], 11, ['match', ['get', 'kind'], 'river', 2.4, 1.2]] } })
+  map.addLayer({ id: 'ctx-blocks-line', type: 'line', source: SRC.blocks, minzoom: 6.5, layout: { visibility: vis('blocks') },
+    paint: { 'line-color': '#7A7A7A', 'line-width': 0.9, 'line-dasharray': [3, 2] } })
+  map.addLayer({ id: 'ctx-assembly-line', type: 'line', source: SRC.assembly, minzoom: 6.5, layout: { visibility: vis('constituencies') },
+    paint: { 'line-color': '#7E57C2', 'line-width': 1.1, 'line-dasharray': [5, 3] } })
+  map.addLayer({ id: 'ctx-canals-line', type: 'line', source: SRC.canals, minzoom: 7, layout: { visibility: vis('canals') },
+    paint: { 'line-color': '#4FA3D9', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.7, 12, 2] } })
+  map.addLayer({ id: 'ctx-majorrivers-line', type: 'line', source: SRC.majorrivers, layout: { visibility: vis('majorrivers'), 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#1D6FB8', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 11, 3.2] } })
+  map.addLayer({
+    id: 'ctx-districts-fill',
+    type: 'fill',
+    source: SRC.districts,
+    layout: { visibility: vis('districts') },
+    // Near-transparent: the fill is only there so a district can be clicked.
+    paint: { 'fill-color': '#FFFFFF', 'fill-opacity': 0.01 },
+  })
+  map.addLayer({
+    id: 'ctx-districts-line',
+    type: 'line',
+    source: SRC.districts,
+    layout: { visibility: vis('districts') },
+    paint: { 'line-color': '#5B4A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 10, 1.4], 'line-opacity': 0.8 },
+  })
+  map.addLayer({
+    id: 'ctx-roads-line',
+    type: 'line',
+    source: SRC.roads,
+    minzoom: 7,
+    layout: { visibility: vis('roads') },
+    paint: {
+      'line-color': '#C0392B',
+      'line-opacity': 0.75,
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        7, ['match', ['get', 'highway'], ['motorway', 'trunk'], 1.2, 'primary', 0.7, 0.3],
+        11, ['match', ['get', 'highway'], ['motorway', 'trunk'], 2.4, 'primary', 1.6, 1],
+      ],
+    },
+  })
+  map.addLayer({ id: 'ctx-railways-siding', type: 'line', source: SRC.railways, filter: ['==', ['get', 'kind'], 'siding'],
+    minzoom: 9, layout: { visibility: vis('railways') }, paint: { 'line-color': '#7A4E2D', 'line-width': 1.1 } })
+  map.addLayer({ id: 'ctx-railways-main', type: 'line', source: SRC.railways, filter: ['!=', ['get', 'kind'], 'siding'],
+    layout: { visibility: vis('railways') },
+    paint: { 'line-color': '#2B2B2B', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 11, 2.4] } })
+  map.addLayer({ id: 'ctx-power-line', type: 'line', source: SRC.power, filter: ['==', ['get', 'kind'], 'line'],
+    layout: { visibility: vis('power') }, paint: { 'line-color': '#8E44AD', 'line-width': 1, 'line-opacity': 0.8 } })
+  map.addLayer({ id: 'ctx-power-sub', type: 'circle', source: SRC.power, filter: ['==', ['get', 'kind'], 'substation'],
+    minzoom: 8, layout: { visibility: vis('power') },
+    paint: { 'circle-radius': 3.5, 'circle-color': '#8E44AD', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } })
+  map.addLayer({ id: 'ctx-places-village', type: 'circle', source: SRC.places, filter: ['==', ['get', 'kind'], 'village'],
+    minzoom: 10, layout: { visibility: vis('places') },
+    paint: { 'circle-radius': 2.2, 'circle-color': '#5B4A3A', 'circle-opacity': 0.8 } })
+  map.addLayer({ id: 'ctx-places-town', type: 'circle', source: SRC.places, filter: ['in', ['get', 'kind'], ['literal', ['city', 'town']]],
+    layout: { visibility: vis('places') },
+    // 229 towns would pile up in the coalfield at state zoom: the larger ones first, smaller ones as you zoom in.
+    paint: { 'circle-radius': ['step', ['zoom'],
+      ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 100000], 4.5, 0],
+      8, ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 30000], 4, 0],
+      9.5, ['match', ['get', 'kind'], 'city', 5, 3.5]],
+      'circle-color': '#FFFFFF', 'circle-stroke-color': '#2E2219',
+      'circle-stroke-width': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 100000], 1.5, 0],
+        8, ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 30000], 1.5, 0], 9.5, 1.5] } })
+  map.addLayer({ id: 'ctx-transport', type: 'circle', source: SRC.transport, minzoom: 8, layout: { visibility: vis('railways') },
+    paint: { 'circle-radius': ['match', ['get', 'kind'], 'airport', 5, 3], 'circle-color': ['match', ['get', 'kind'], 'airport', '#00796B', '#2B2B2B'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } })
+  map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, minzoom: 7, layout: { visibility: vis('landmarks') },
+    paint: { 'circle-radius': 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1,
+      'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
+  map.addLayer({ id: 'ctx-coalmines', type: 'circle', source: SRC.coalmines, layout: { visibility: vis('coalmines') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'capacity_mtpa'], 0.5], 0, 3.5, 5, 6, 25, 10],
+      'circle-color': ['match', ['get', 'status'], 'Operating', '#212121', 'Proposed', '#F9A825', 'Closed', '#C62828', '#8E8E8E'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
+  map.addLayer({ id: 'ctx-coalplants', type: 'circle', source: SRC.coalplants, layout: { visibility: vis('coalplants') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'total_mw'], 100], 0, 5, 500, 7.5, 2000, 11],
+      'circle-color': '#B23A48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
+  map.addLayer({ id: 'ctx-monitors', type: 'circle', source: SRC.monitors, minzoom: 7, layout: { visibility: vis('monitors') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 12, 5],
+      'circle-color': ['match', ['get', 'kind'], 'groundwater_level', '#00796B', 'water_quality', '#C2185B', 'rainfall', '#0277BD', '#283593'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 0.9 } })
+  map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
+  if (font) {
+    map.addLayer({ id: 'ctx-coalplants-label', type: 'symbol', source: SRC.coalplants, minzoom: 8,
+      layout: { visibility: vis('coalplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
+        'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+      paint: { 'text-color': '#7A2430', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
+    map.addLayer({ id: 'ctx-coalmines-label', type: 'symbol', source: SRC.coalmines, minzoom: 9,
+      layout: { visibility: vis('coalmines'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1],
+        'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+      paint: { 'text-color': '#212121', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
+    map.addLayer({ id: 'ctx-blocks-label', type: 'symbol', source: SRC.blocks, minzoom: 8.5,
+      layout: { visibility: vis('blocks'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-max-width': 7, 'text-optional': true },
+      paint: { 'text-color': '#4A4A4A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
+    map.addLayer({ id: 'ctx-assembly-label', type: 'symbol', source: SRC.assembly, minzoom: 8,
+      layout: { visibility: vis('constituencies'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-max-width': 7, 'text-optional': true },
+      paint: { 'text-color': '#5E3FA0', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
+    map.addLayer({ id: 'ctx-basins-label', type: 'symbol', source: SRC.basins, minzoom: 6,
+      filter: ['!=', ['get', 'sub_basin'], ''], layout: { visibility: vis('basins'),
+        'text-field': ['get', 'sub_basin'], 'text-font': font, 'text-size': 10, 'text-max-width': 8, 'text-optional': true },
+      paint: { 'text-color': '#3F5F86', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2, 'text-opacity': 0.9 } })
+    map.addLayer({ id: 'ctx-majorrivers-label', type: 'symbol', source: SRC.majorrivers, minzoom: 7,
+      layout: { visibility: vis('majorrivers'), 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': font,
+        'text-size': 11, 'text-letter-spacing': 0.08, 'text-optional': true },
+      paint: { 'text-color': '#154F85', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } })
+    map.addLayer({ id: 'ctx-dams-label', type: 'symbol', source: SRC.dams, minzoom: 8,
+      filter: ['!=', ['get', 'name'], ''], layout: { visibility: vis('dams'), 'text-field': ['get', 'name'], 'text-font': font,
+        'text-size': 10, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-optional': true },
+      paint: { 'text-color': '#0B3C7D', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
+    // Town names in three tiers, matching the dots: the bigger town keeps its name when names collide.
+    const townKinds: maplibregl.ExpressionSpecification = ['in', ['get', 'kind'], ['literal', ['city', 'town']]]
+    const popOf: maplibregl.ExpressionSpecification = ['coalesce', ['get', 'pop'], 0]
+    const townLabel = (id: string, minzoom: number, extra: maplibregl.ExpressionSpecification[]) => map.addLayer({ id, type: 'symbol', source: SRC.places,
+      filter: ['all', townKinds, ...extra], minzoom, layout: { visibility: vis('places'),
+        'text-field': ['get', 'name'], 'text-font': font, 'text-size': ['match', ['get', 'kind'], 'city', 13, 11],
+        'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-optional': true, 'symbol-sort-key': ['-', 0, popOf] },
+      paint: { 'text-color': '#2E2219', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } })
+    townLabel('ctx-places-label-town', 6.5, [['>=', popOf, 100000]])
+    townLabel('ctx-places-label-town2', 8, [['<', popOf, 100000], ['>=', popOf, 30000]])
+    townLabel('ctx-places-label-town3', 9.5, [['<', popOf, 30000]])
+    map.addLayer({ id: 'ctx-places-label-village', type: 'symbol', source: SRC.places, filter: ['==', ['get', 'kind'], 'village'],
+      minzoom: 11.5, layout: { visibility: vis('places'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10,
+        'text-offset': [0, 0.7], 'text-anchor': 'top', 'text-optional': true },
+      paint: { 'text-color': '#4A3B2E', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
+    map.addLayer({ id: 'ctx-landmarks-label', type: 'symbol', source: SRC.landmarks, minzoom: 9,
+      filter: ['!=', ['get', 'name'], ''], layout: { visibility: vis('landmarks'),
+        'text-field': ['case', ['all', ['==', ['get', 'kind'], 'peak'], ['!=', ['get', 'ele'], '']],
+          ['concat', ['get', 'name'], ' (', ['get', 'ele'], ' m)'], ['get', 'name']],
+        'text-font': font, 'text-size': 10, 'text-offset': [0, 0.8], 'text-anchor': 'top', 'text-optional': true },
+      paint: { 'text-color': '#3E2723', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
+  }
+  map.addLayer({
+    id: 'ctx-plants',
+    type: 'circle',
+    source: SRC.sources,
+    filter: ['in', ['get', 'kind'], ['literal', ['power_plant', 'works']]],
+    layout: { visibility: vis('industry') },
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 10, 6],
+      'circle-color': '#FFBF00',
+      'circle-stroke-color': '#333',
+      'circle-stroke-width': 1.5,
+    },
+  })
+  map.addLayer({
+    id: 'ctx-fires',
+    type: 'circle',
+    source: SRC.fires,
+    layout: { visibility: vis('fires') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.5], 'circle-color': '#E4572E', 'circle-opacity': 0.85 },
+  })
+  // Everything outside the selected district is dimmed, and everything
+  // outside Jharkhand is covered: the platform shows Jharkhand only.
+  map.addSource(MASK_DISTRICT, { type: 'geojson', data: EMPTY_FC })
+  map.addLayer({ id: MASK_DISTRICT, type: 'fill', source: MASK_DISTRICT, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 0.5 } })
+  const stateGeom = data.state.features[0]?.geometry
+  map.addSource(MASK_STATE, { type: 'geojson', data: stateGeom ? maskOutside(stateGeom) : EMPTY_FC })
+  map.addLayer({ id: MASK_STATE, type: 'fill', source: MASK_STATE, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 1 } })
+  map.addLayer({
+    id: 'ctx-state-line',
+    type: 'line',
+    source: SRC.state,
+    layout: { visibility: vis('districts') },
+    paint: { 'line-color': '#2E2219', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.6] },
+  })
+  map.addLayer({
+    id: DISTRICT_SELECTED,
+    type: 'line',
+    source: SRC.districts,
+    filter: ['==', ['get', 'name'], ''],
+    paint: { 'line-color': '#B5542E', 'line-width': 3 },
+  })
+}
+
+/** The basemap draws things we also draw from our own data: administrative lines (in places they disagree with ours,
+ *  e.g. OSM's Kodarma is 35% too small), town names, roads, rivers, parks, forest shading. Two copies of one thing,
+ *  slightly apart, read as an error and clutter the points on top. So a basemap feature class is hidden while the same
+ *  class is shown from our data, and comes back when ours is switched off. A few classes (shops, trails, ...) have no
+ *  use here and are always hidden. Keyed by the source layer of the OpenMapTiles schema that the basemap styles use. */
+export type BasemapRule = { when: (v: CityContextVisibility) => boolean; id?: RegExp }
+export const BASEMAP_RULES: Record<string, BasemapRule[]> = {
+  boundary: [{ when: (v) => v.districts }],
+  place: [{ when: (v) => v.places }],
+  transportation: [{ when: (v) => v.railways, id: /rail/i }, { when: (v) => v.roads, id: /^(?!.*rail)/i }],
+  transportation_name: [{ when: (v) => v.roads }],
+  aeroway: [{ when: (v) => v.railways }],
+  aerodrome_label: [{ when: (v) => v.railways }],
+  waterway: [{ when: (v) => v.water }],
+  water: [{ when: (v) => v.water }],
+  water_name: [{ when: (v) => v.water }],
+  park: [{ when: (v) => v.protected }],
+  landcover: [{ when: (v) => v.landcover || v.satellite }],
+  globallandcover: [{ when: (v) => v.landcover || v.satellite }],
+  mountain_peak: [{ when: (v) => v.landmarks }],
+  contour: [{ when: (v) => v.relief }],
+  hillshade: [{ when: (v) => v.relief }],
+  poi: [{ when: () => true }],
+  outdoor_poi: [{ when: () => true }],
+  trail: [{ when: () => true }],
+}
+export const hiddenBasemap = new WeakMap<maplibregl.Map, Set<string>>()
+export function syncBasemap(map: maplibregl.Map, v: CityContextVisibility) {
+  const mine = hiddenBasemap.get(map) ?? new Set<string>()
+  for (const l of map.getStyle()?.layers ?? []) {
+    if (l.id.startsWith('ctx-')) continue
+    const rules = BASEMAP_RULES[(l as { 'source-layer'?: string })['source-layer'] ?? l.type]
+    if (!rules) continue
+    const hide = rules.some((r) => r.when(v) && (!r.id || r.id.test(l.id)))
+    const shown = map.getLayoutProperty(l.id, 'visibility') !== 'none'
+    if (hide && shown) {
+      map.setLayoutProperty(l.id, 'visibility', 'none')
+      mine.add(l.id)
+    } else if (!hide && !shown && mine.has(l.id)) {
+      map.setLayoutProperty(l.id, 'visibility', 'visible')
+      mine.delete(l.id)
+    }
+  }
+  hiddenBasemap.set(map, mine)
+}
+export function restoreBasemap(map: maplibregl.Map) {
+  for (const id of hiddenBasemap.get(map) ?? []) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible')
+  hiddenBasemap.delete(map)
+}
+
+export function removeAll(map: maplibregl.Map) {
+  restoreBasemap(map)
+  for (const id of [DISTRICT_SELECTED, MASK_STATE, MASK_DISTRICT]) if (map.getLayer(id)) map.removeLayer(id)
+  for (const ids of Object.values(LAYERS)) for (const id of ids) if (map.getLayer(id)) map.removeLayer(id)
+  for (const id of [...WATER_LAYER_IDS, ...COLUMN_LAYER_IDS]) if (map.getLayer(id)) map.removeLayer(id)
+  for (const id of WATER_SOURCE_IDS) if (map.getSource(id)) map.removeSource(id)
+  for (const d of COLUMN_DEFS) if (map.getSource(`ctx-col-${d.kind}`)) map.removeSource(`ctx-col-${d.kind}`)
+  for (const id of [...Object.values(SRC), MASK_STATE, MASK_DISTRICT, 'ctx-landcover', 'ctx-nightlights']) if (map.getSource(id)) map.removeSource(id)
+  removeSatellite(map)
+  removeRelief(map)
+}
