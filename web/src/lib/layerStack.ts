@@ -15,11 +15,11 @@ import { BASE_IMAGES, CONTEXT_LAYER_DEFS, type CityContextLayerKey } from './con
 /** Bottom to top. Excludes the base pictures (always at the bottom) and the water tool (it draws on top of its own accord). */
 export const DEFAULT_STACK: CityContextLayerKey[] = [
   // areas
-  'relief', 'seismic', 'aquifers', 'groundwater', 'protected', 'blocks', 'water', 'districts',
+  'relief', 'population', 'seismic', 'aquifers', 'groundwater', 'protected', 'blocks', 'surfacewater', 'water', 'districts',
   // lines
   'basins', 'canals', 'constituencies', 'majorrivers', 'roads', 'railways', 'power',
   // points
-  'places', 'landmarks', 'monitors', 'dams', 'coalmines', 'coalplants', 'industry', 'fires',
+  'places', 'education', 'health', 'services', 'localgov', 'landmarks', 'monitors', 'dams', 'coalmines', 'coalplants', 'industry', 'fires',
 ]
 
 /** Layers that are not in the order list: the base pictures, and the water tool. */

@@ -464,7 +464,10 @@ Kodarma, Hazaribagh, Sahibganj ...).
 5. Combine actions when natural: e.g. "show coal mines and rivers in Hazaribagh" is go_to(district Hazaribagh) then \
 set_layers(on coalmines, majorrivers). "Which district has the most forest?" is rank(forest_km2 desc). "Tell me about \
 Ranchi" is go_to(district) plus facts(area, population, forest_pct, highest_point).
-6. The coal mine and coal plant layers are a partial research list (only mines placed exactly), and the streams and \
+6. The facilities layers (education, health, services, localgov: schools, colleges, health centres, banks, fuel, bus stands, markets, \
+block and panchayat headquarters) are the Ministry of Rural Development's roads-programme survey: a partial list with no primary \
+schools, so you have NO counts, rankings or "how many schools / hospitals" for them: use unsupported for such questions and offer \
+to show the layer. The coal mine and coal plant layers are a partial research list (only mines placed exactly), and the streams and \
 roads come from OpenStreetMap volunteers. Both are incomplete, so you have NO counts, rankings or "how many" for \
 them: if asked how many coal mines or plants there are, or which district has the most, use unsupported and \
 explain that these are partial lists, then offer to show the layer. Likewise there is no "people near a mine" or \

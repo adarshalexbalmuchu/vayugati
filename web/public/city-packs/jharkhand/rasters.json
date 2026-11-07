@@ -1,0 +1,69 @@
+{
+ "coordinates": [
+  [
+   83.33127,
+   25.34882
+  ],
+  [
+   87.97858,
+   25.34882
+  ],
+  [
+   87.97858,
+   21.97076
+  ],
+  [
+   83.33127,
+   21.97076
+  ]
+ ],
+ "population": {
+  "image": "population.png",
+  "size": [
+   558,
+   405
+  ],
+  "legend": [
+   {
+    "label": "Sparse (about 100 per km2)",
+    "color": "#FCD278"
+   },
+   {
+    "label": "Moderate (about 400)",
+    "color": "#F09646"
+   },
+   {
+    "label": "Dense (about 1,000)",
+    "color": "#D25532"
+   },
+   {
+    "label": "Very dense (2,500 and more)",
+    "color": "#640F46"
+   }
+  ],
+  "source": "WorldPop 2020 1 km population grid for India (University of Southampton): a modelled estimate of people per km2",
+  "windowTotalMillion": 112.5
+ },
+ "surface_water": {
+  "image": "surface_water.png",
+  "size": [
+   6196,
+   4504
+  ],
+  "legend": [
+   {
+    "label": "Rarely water (flooded now and then)",
+    "color": "#6EB4EB"
+   },
+   {
+    "label": "Often water",
+    "color": "#2878D2"
+   },
+   {
+    "label": "Almost always water (lake, reservoir, wide river)",
+    "color": "#083082"
+   }
+  ],
+  "source": "JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about 90 m"
+ }
+}

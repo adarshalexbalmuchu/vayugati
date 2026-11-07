@@ -5,7 +5,32 @@ map, and later usable in a simulation sandbox. The credibility rule stands: only
 could mislead (see "Credibility rule" in `JHARKHAND_CITY_PACK.md`). Every layer follows the district rule, the order and opacity
 panel, and the sources strip automatically.
 
-## What the platform holds now (28 layers)
+## MVP decision (owner, 8 Nov 2026)
+
+**Licences are not a blocker for the MVP**: sources are used now and credited in the sources strip and in every popup; every licence
+and terms of use must be re-checked before a public launch (this file keeps the list). Credibility rules are unchanged (official or
+research-grade sources, no made-up values, partial lists shown without counts or rankings).
+
+## Added on 8 Nov 2026
+
+**PMGSY rural facilities** (Ministry of Rural Development, surveyed 2019-2021): 15,170 points in four layers, **Schools, colleges and
+ITIs** (4,937: high and higher secondary schools, degree colleges, ITIs; no primary schools), **Health facilities** (2,212),
+**Markets, banks, fuel and bus stands** (3,792), **Block and panchayat headquarters** (4,229). Built by
+`ingest/scripts/jharkhand/pmgsy_facilities.py` from a public copy of the Ministry's Jharkhand file
+(github.com/pratapvardhan/rural-facilities-pmgsy), because omms.nic.in and geosadak-pmgsy.nic.in did not resolve from the build
+machine; replace with the official download when reachable. Cleaned only by dropping 106 points outside the state and 99 exact
+repeats. Partial by design, so no counts or rankings (the assistant is told the same). **Not found:** PMGSY rural roads and
+habitations (only on the unreachable official host).
+
+**Surface water over time** (JRC Global Surface Water v1.4, European Commission, 1984-2021 occurrence, 30 m shown at about 90 m):
+where water has been seen and how often, so reservoirs, tanks and flood plains the river maps miss. **Population density**
+(WorldPop 2020, 1 km, University of Southampton): a modelled estimate; it totals 40.0 million for Jharkhand against 32.99 million in
+the 2011 Census (about 2% a year growth), and district ratios to Census 2011 run from 1.09 to 1.57, so it is shown for where people
+live, not for exact figures. Both built by `ingest/scripts/jharkhand/open_rasters.py` into `surface_water.png`, `population.png`
+and `rasters.json`; both are ordinary layers (district rule, order and opacity, sources strip). They are also inputs for the sandbox
+(flood-prone land, people exposed).
+
+## What the platform holds now (34 layers)
 
 Boundaries (state, districts, blocks, assembly constituencies); imagery and terrain (satellite, elevation colours, shaded relief and
 contours, ESA land cover, night lights); nature (protected areas, peaks and waterfalls); water (major rivers, basins, mapped streams
@@ -18,7 +43,7 @@ FSI, ESA, Global Energy Monitor, NASA, MapTiler, OpenStreetMap, Copernicus/FABDE
 
 | Source | What it gives | Access and licence found | Verdict |
 |---|---|---|---|
-| PMGSY rural data (GeoSadak open data; OMMAS "Facility Details") | Rural roads, habitations, about 7 lakh geo-tagged facilities (state by state), block boundaries | Released under the Government Open Data License - India; cite as "PMGSY Rural Dataset" with the OMMAS URL. One catalogue lists CC0, another the Open Government licence: read the licence on the download | **Go.** Official, free, coordinates. Check completeness per facility type before showing counts |
+| PMGSY rural data (GeoSadak open data; OMMAS "Facility Details") | Rural roads, habitations, about 7 lakh geo-tagged facilities (state by state), block boundaries. **Facilities added 8 Nov (see above); roads and habitations still to get** | Released under the Government Open Data License - India; cite as "PMGSY Rural Dataset" with the OMMAS URL. One catalogue lists CC0, another the Open Government licence: read the licence on the download | **Go.** Official, free, coordinates. Check completeness per facility type before showing counts |
 | Bhuvan (NRSC) land use land cover 1:50,000 | Shapefiles for 2005-06, 2011-12, 2015-16 | Download after approval of a request (National Geospatial Policy 2022); licence not stated in what I found | **Request.** Land cover change over time; ESA 10 m stays as the base |
 | GSI Bhukosh / National Geoscience Data Repository | Geology, minerals, geomorphology | Registration and terms required; one user report of failed shapefile downloads; licence not stated | **Try, then request.** Geology and mineral occurrence matter for Jharkhand |
 | UDISE+ school coordinates | Every school has a latitude and longitude in the survey | Aggregates are public; school-level coordinates are not openly released, as far as found | **Ask the state** (Education Project Council). Do not use volunteer-mapped schools (removed 6 Nov) |

@@ -41,6 +41,7 @@ export const FILES = {
   blocks: 'blocks.geojson',
   assembly: 'assembly.geojson',
   monitors: 'monitors.geojson',
+  facilities: 'facilities.geojson',
   canals: 'canals.geojson',
   seismic: 'seismic.geojson',
   aquifers: 'aquifers.geojson',

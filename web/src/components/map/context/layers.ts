@@ -171,6 +171,13 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-coalplants', type: 'circle', source: SRC.coalplants, layout: { visibility: vis('coalplants') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'total_mw'], 100], 0, 5, 500, 7.5, 2000, 11],
       'circle-color': '#B23A48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
+  // PMGSY facilities: one source, four layers by group (from zoom 8, because there are 15,000 of them)
+  for (const [group, color] of [['localgov', '#00ACC1'], ['services', '#546E7A'], ['education', '#5E35B1'], ['health', '#EC407A']] as const) {
+    map.addLayer({ id: `ctx-fac-${group}`, type: 'circle', source: SRC.facilities, minzoom: 8, filter: ['==', ['get', 'group'], group],
+      layout: { visibility: vis(group) },
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 4.5], 'circle-color': color,
+        'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 } })
+  }
   map.addLayer({ id: 'ctx-monitors', type: 'circle', source: SRC.monitors, minzoom: 7, layout: { visibility: vis('monitors') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 12, 5],
       'circle-color': ['match', ['get', 'kind'], 'groundwater_level', '#00796B', 'water_quality', '#C2185B', 'rainfall', '#0277BD', '#283593'],
@@ -322,6 +329,10 @@ export function restoreBasemap(map: maplibregl.Map) {
 
 export function removeAll(map: maplibregl.Map) {
   forgetStack(map)
+  for (const id of RASTER_IDS) {
+    if (map.getLayer(id)) map.removeLayer(id)
+    if (map.getSource(id)) map.removeSource(id)
+  }
   restoreBasemap(map)
   for (const id of [DISTRICT_SELECTED, MASK_STATE, MASK_DISTRICT]) if (map.getLayer(id)) map.removeLayer(id)
   for (const ids of Object.values(LAYERS)) for (const id of ids) if (map.getLayer(id)) map.removeLayer(id)
@@ -334,3 +345,31 @@ export function removeAll(map: maplibregl.Map) {
   removeElevation(map)
 }
 
+// ---- image layers made from open rasters (surface water, population) --------------------------------------------------------
+
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-population']
+const RASTERS: { key: 'surfacewater' | 'population'; id: string; meta: 'surface_water' | 'population' }[] = [
+  { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
+  { key: 'population', id: 'ctx-population', meta: 'population' },
+]
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string }; population?: { image: string } }
+const rasterCache = new Map<string, Promise<RasterMeta | null>>()
+
+/** Add the image layers (built by ingest/scripts/jharkhand/open_rasters.py). They arrive after the rest, so the layer-order step
+ *  (applyLayerStack) puts them in their place; call it after this resolves. */
+export async function addRasters(map: maplibregl.Map, base: string, visible: () => CityContextVisibility): Promise<void> {
+  let p = rasterCache.get(base)
+  if (!p) {
+    p = fetch(`${base}/rasters.json`).then((r) => (r.ok ? (r.json() as Promise<RasterMeta>) : null)).catch(() => null)
+    rasterCache.set(base, p)
+  }
+  const meta = await p
+  if (!meta || !alive(map)) return
+  for (const r of RASTERS) {
+    const m = meta[r.meta]
+    if (!m || map.getLayer(r.id)) continue
+    map.addSource(r.id, { type: 'image', url: `${base}/${m.image}`, coordinates: meta.coordinates })
+    map.addLayer({ id: r.id, type: 'raster', source: r.id, layout: { visibility: visible()[r.key] ? 'visible' : 'none' },
+      paint: { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' } }, map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined)
+  }
+}

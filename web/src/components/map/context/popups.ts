@@ -201,6 +201,14 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.detail && props.detail !== props.aquifer) rows.push(['Type', String(props.detail)])
     note = 'The main aquifer rock type of the area: a generalised map, not a well-level survey.'
     source = 'Central Ground Water Board aquifer map, via India-WRIS.'
+  } else if (layerId.startsWith('ctx-fac-')) {
+    eyebrow = String(props.type ?? 'Facility')
+    title = String(props.name || props.type || 'Facility')
+    if (props.habitation) rows.push(['Habitation', String(props.habitation)])
+    if (props.block) rows.push(['Block', String(props.block)])
+    if (district) rows.push(['District', district])
+    note = 'One of the facilities surveyed for the rural roads programme: not a complete list of facilities. The position is the survey\u2019s.'
+    source = `PMGSY Rural Facilities Dataset, Ministry of Rural Development, surveyed ${props.year ?? '2019 to 2021'}.`
   } else if (layerId === 'ctx-monitors') {
     const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
     eyebrow = label[String(props.kind)] ?? 'Monitoring station'

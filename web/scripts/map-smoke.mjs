@@ -133,6 +133,9 @@ check('clicking a dam opens its popup', dam.includes('Large dam') && dam.include
 const plant = JSON.parse(await js(`(async()=>{const f=(await (await fetch('/city-packs/jharkhand/coalplants.geojson')).json()).features[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
 const pl = await popupAt(plant.c[0], plant.c[1], 11, ['coalplants'])
 check('clicking a coal power plant opens its popup', pl.includes('Coal power plant') && pl.includes(plant.n.slice(0, 8)), pl.slice(0, 60))
+const fac = JSON.parse(await js(`(async()=>{const fs=(await (await fetch('/city-packs/jharkhand/facilities.geojson')).json()).features.filter(f=>f.properties.group==='health'&&f.geometry.coordinates[0]>85.2&&f.geometry.coordinates[0]<85.5&&f.geometry.coordinates[1]>23.3&&f.geometry.coordinates[1]<23.5);const f=fs[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
+const fp = await popupAt(fac.c[0], fac.c[1], 13, ['health'])
+check('clicking a PMGSY health facility opens its popup with the source', fp.includes('PMGSY Rural Facilities Dataset') && fp.includes('not a complete list'), fp.slice(0, 40))
 const vil = JSON.parse(await js(`(async()=>{const fs=(await (await fetch('/city-packs/jharkhand/places.geojson')).json()).features.filter(f=>f.properties.kind==='village'&&f.geometry.coordinates[0]>85.2&&f.geometry.coordinates[0]<85.4&&f.geometry.coordinates[1]>23.3&&f.geometry.coordinates[1]<23.4);const f=fs[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
 const vp = await popupAt(vil.c[0], vil.c[1], 13.5, ['places'])
 check('clicking a village opens its popup with land use and water sources', vp.includes('Village') && vp.includes('Land use') && vp.includes('Drinking water'), vp.slice(0, 40))
@@ -164,7 +167,7 @@ const rp = JSON.parse(await js(`JSON.stringify(window.__map.project([85.3,23.35]
 await click(Math.round(rp.x), Math.round(rp.y))
 check('in the tilted state a click on a district opens it', await until(`document.querySelector('select').value==='Ranchi'`, 30000), await js(`document.querySelector('select').value`))
 // the Heights slider changes the exaggeration
-await js(`(()=>{const r=document.querySelector('input[type=range]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(r,'5');r.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await js(`(()=>{const r=document.querySelector('input[aria-label="Height exaggeration"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(r,'5');r.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
 await sleep(2500)
 check('the Heights slider sets the exaggeration', (await js(`window.__map.getTerrain()?.exaggeration`)) === 5, String(await js(`window.__map.getTerrain()?.exaggeration`)))
 await clickButton('Whole state')
