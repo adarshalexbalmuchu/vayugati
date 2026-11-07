@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUp, MessageCircle, X } from 'lucide-react'
+import { ArrowUp, X } from 'lucide-react'
 import { askAssistant, type AssistantAction, type AssistantTurn, type MapStateForAssistant } from '../../lib/jhAssistant'
 import { factsFor, fieldSource, FIELD_DEFS, rankDistricts, stateOverview, type FactRow, type FactField, type OverviewRow, type ProfilesDoc, type RankRow } from '../../lib/jhFacts'
 
@@ -34,6 +34,19 @@ interface Msg {
   cards?: Card[]
   /** Data cards were shown in the left card's answers section. */
   moved?: boolean
+}
+
+/** The assistant's icon: a map pin with a four-point spark where its dot would be, and a small spark beside it. It says "the map
+ *  thinks" without the speech bubble every chatbot uses. */
+function MapSparkIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M19 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C8.54 20.19 3 14.99 3 10a8 8 0 0 1 16 0z"
+        fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M11 5.4 12.3 8.7 15.6 10 12.3 11.3 11 14.6 9.7 11.3 6.4 10 9.7 8.7z" fill="currentColor" />
+      <path d="M19.5 1.5 20.2 3.3 22 4 20.2 4.7 19.5 6.5 18.8 4.7 17 4 18.8 3.3z" fill="currentColor" />
+    </svg>
+  )
 }
 
 const SUGGESTIONS = [
@@ -250,7 +263,7 @@ export default function MapAssistant({
       {!open && createPortal(
         <button type="button" onClick={() => onOpenChange(true)}
           className="focus-ring absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-medium text-white shadow-card-lg hover:bg-accent-600 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-4 md:[.has-compass_&]:right-14">
-          <MessageCircle className="h-4 w-4" aria-hidden /> Ask the map
+          <MapSparkIcon className="h-5 w-5" /> Ask the map
         </button>,
         container,
       )}
