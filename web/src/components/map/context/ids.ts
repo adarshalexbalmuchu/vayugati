@@ -99,5 +99,20 @@ export const DISTRICT_CLICK_MAX_ZOOM = 9
 /** Layers that are not tied to a toggle: the masks and the selected-district outline. */
 export const MASK_STATE = 'ctx-mask-state'
 export const MASK_DISTRICT = 'ctx-mask-district'
+
+/**
+ * THE RULE (owner, 7 Nov 2026): with a district open, every layer shows inside that district only, and this holds for every
+ * layer added later too, unless the owner says a layer should show everywhere. It is enforced, not remembered:
+ *   - the cover (MASK_DISTRICT) is drawn above every layer, and keepBelowCover() (layers.ts) moves any `ctx-` layer that
+ *     lands above it back under it, so a new layer needs no extra code to be clipped;
+ *   - a layer that should show outside the open district must be listed here, with the reason;
+ *   - `npm run test:cover` switches on every layer in lib/contextLayers.ts, one at a time and all together, and checks that
+ *     nothing is drawn outside the district, so a new layer is tested the moment it is added to CONTEXT_LAYER_DEFS.
+ */
+export const SHOWS_OUTSIDE_DISTRICT: readonly string[] = [
+  'ctx-mask-state', // covers everything outside Jharkhand
+  'ctx-district-selected', // the open district's own outline
+  'ctx-state-line', // the state outline (context for where the district sits)
+]
 export const DISTRICT_SELECTED = 'ctx-district-selected'
 export const MASK_COLOR = '#EFECE6'

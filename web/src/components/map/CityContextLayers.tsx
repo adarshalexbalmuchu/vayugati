@@ -29,7 +29,7 @@ import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPa
 import { ViewControl } from './context/ViewControl'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
-import { addAll, addColumns, removeAll, syncBasemap } from './context/layers'
+import { addAll, addColumns, keepBelowCover, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
 import { attachVillageDetails, popupNode } from './context/popups'
 import { loadProfiles } from './context/profiles'
@@ -92,6 +92,7 @@ export default function CityContextLayers({
       try {
         addAll(map, data, visibleRef.current, landcover, pack.base)
         applyOnDemand(map, visibleRef.current)
+        keepBelowCover(map)
         controlRef.current?.afterLayersAdded()
         void addColumns(map, pack.base).then(() => controlRef.current?.syncColumns()).catch((err) => console.warn('[CityContextLayers] columns', err))
       } catch {
@@ -281,6 +282,7 @@ export default function CityContextLayers({
     }
     if (map.getSource(SRC.sources)) {
       applyOnDemand(map, visible)
+      keepBelowCover(map)
       // Basemap features are hidden only while ours of the same kind are shown.
       syncBasemap(map, visible)
     }

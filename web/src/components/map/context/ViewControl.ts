@@ -1,4 +1,5 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
+import { keepBelowCover } from './layers'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -1197,6 +1198,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     // Light 3D: no hillshade or contour lines (a second elevation source and many lines), and the terrain from coarse tiles.
     applyOnDemand(map, { ...this.wanted(), relief: !this.light })
+    keepBelowCover(map)
     const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : this.light ? DEM_LIGHT_SOURCE : DEM_SOURCE
     // Both terrain sources are kept once added, so switching Light only points the terrain at the other one.
     if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) map.addSource(DEM_SOURCE, demSourceSpec(14))

@@ -122,7 +122,9 @@ export function ensureRelief(map: maplibregl.Map, strong: boolean, onSatellite: 
       filter: ['in', ['get', 'nth_line'], ['literal', [5, 10]]],
       layout: { 'symbol-placement': 'line', 'text-field': ['concat', ['to-string', ['get', 'height']], ' m'],
         'text-font': font, 'text-size': 10, 'symbol-spacing': 350 },
-      paint: { 'text-color': '#3A2A1A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } })
+      paint: { 'text-color': '#3A2A1A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
+      // under the district cover (a layer added without a position lands on top of it and shows outside the open district)
+      map.getLayer('ctx-mask-district') ? 'ctx-mask-district' : undefined)
   }
 }
 

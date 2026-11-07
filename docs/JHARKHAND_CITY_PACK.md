@@ -26,6 +26,17 @@ The note below is the 5 November handover for the data; the platform has moved o
   excludes `maplibre-gl` from pre-bundling for the same reason. Pages are lazy-loaded, so MapLibre is only downloaded by
   the pages that draw a map.
 
+## Rule for every layer, now and later (owner, 7 Nov 2026)
+
+**With a district open, every layer shows inside that district only**, and a new layer must do the same unless the owner says it
+should show everywhere. It is enforced in code, so a new layer needs nothing extra: the district cover is drawn above all
+layers, `keepBelowCover()` moves any `ctx-` layer that lands above it back under it, and `SHOWS_OUTSIDE_DISTRICT`
+(`web/src/components/map/context/ids.ts`) is the only list of exceptions (the state outline, the open district's outline, the
+outside-Jharkhand cover). To add a layer: add it to `CONTEXT_LAYER_DEFS` (`web/src/lib/contextLayers.ts`) and `LAYERS`
+(`context/ids.ts`), then run `npm run test:cover` (switches on every layer alone and all together, and checks nothing is drawn
+outside the district) and `npm test` (`cover.test.ts`). The assistant needs nothing: "use <layer> for <district>" works for any
+layer it is given.
+
 ## Why
 
 Vayu Gati's pilot moves from Delhi to the Dhanbad–Jharia coalfield in Jharkhand (see the concept note,
