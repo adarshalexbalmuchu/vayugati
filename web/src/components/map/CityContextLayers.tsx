@@ -1479,7 +1479,8 @@ class ViewControl implements maplibregl.IControl {
     chatSlot.className = 'min-h-0 flex-1'
     dock.append(dockTabs, profile, chatSlot)
     map.getContainer().appendChild(dock)
-    glassify(dock, { tint: 0.78 })
+    // On a phone the dock is a sheet over the other panels: nearly opaque, so they do not show through.
+    glassify(dock, { tint: typeof window !== 'undefined' && window.innerWidth < 768 ? 0.97 : 0.78 })
     this.dock = dock
     this.dockTabs = dockTabs
     this.profileBox = profile
@@ -1493,13 +1494,15 @@ class ViewControl implements maplibregl.IControl {
     this.toolbar = toolbar
     // "Follow water": a button at the top of the map and, under it, the answer for the point clicked.
     const water = document.createElement('div')
-    water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5'
+    water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:bottom-[calc(var(--src-bar-h,0px)+4rem)] max-sm:left-auto max-sm:right-2 max-sm:top-auto max-sm:translate-x-0 max-sm:flex-col-reverse max-sm:items-end'
     const wbtn = document.createElement('button')
     wbtn.type = 'button'
     wbtn.addEventListener('click', () => this.toggleWater())
     const wpanel = document.createElement('div')
     wpanel.className = 'w-[min(300px,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
     wpanel.style.display = 'none'
+    wpanel.setAttribute('role', 'status')
+    wpanel.setAttribute('aria-live', 'polite')
     water.append(wbtn, wpanel)
     map.getContainer().appendChild(water)
     this.waterBtn = wbtn
@@ -1571,7 +1574,8 @@ class ViewControl implements maplibregl.IControl {
 
     // Legend: what the symbols of the layers that are on mean (the land-cover key appears here too)
     const legend = document.createElement('details')
-    legend.open = true
+    // Open on a wide screen; closed on a phone, where it would cover most of the map.
+    legend.open = typeof window === 'undefined' || window.innerWidth >= 640
     // Its own box under the layers card, in the same column (the card is compact, so there is room).
     legend.className = 'group relative w-full rounded-lg px-2.5 py-1.5 text-slate-700'
     this.legendWrap = legend
@@ -1603,7 +1607,9 @@ class ViewControl implements maplibregl.IControl {
     bl.className = 'shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500'
     bl.textContent = 'Sources'
     const list = document.createElement('span')
-    list.className = 'min-w-0 flex-1'
+    // On a phone the strip shows two lines; a tap shows all of it.
+    list.className = 'min-w-0 flex-1 max-sm:line-clamp-2'
+    bar.addEventListener('click', () => list.classList.toggle('max-sm:line-clamp-2'))
     bar.append(bl, list)
     map.getContainer().appendChild(bar)
     this.sourceBar = bar
@@ -1663,6 +1669,8 @@ class ViewControl implements maplibregl.IControl {
   setChatOpen(open: boolean) {
     this.chatOpen = open
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
+    // On a phone the chat is a sheet over the bottom of the map: the Follow water button would sit on top of it.
+    if (this.waterWrap) this.waterWrap.style.display = open && !this.sideChat() && window.innerWidth < 640 ? 'none' : ''
     this.syncDock()
   }
 
