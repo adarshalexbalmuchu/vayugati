@@ -13,7 +13,7 @@
  * self-contained for the remediation workspace.
  */
 import { useEffect, useRef, useState } from 'react'
-import * as maplibregl from 'maplibre-gl'
+import * as maplibregl from '../../lib/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { WardBoundary } from '../../lib/data'
 import { useCity } from '../../lib/city'

@@ -1,29 +1,32 @@
-import { Fragment } from 'react'
+import { Fragment, lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import RequireRole from './components/RequireRole'
 import { AuthProvider, roleHome, useAuth } from './lib/auth'
 import { CityProvider, useCity } from './lib/city'
 import { IngestHealthProvider } from './contexts/IngestHealthContext'
-import CitizenView from './pages/CitizenView'
-import CommandView from './pages/CommandView'
-import FieldView from './pages/FieldView'
-import AnalyticsView from './pages/AnalyticsView'
-import CitizensView from './pages/CitizensView'
-import IncidentsView from './pages/IncidentsView'
-import Login from './pages/Login'
-import MapPage from './pages/MapPage'
-import MissionsView from './pages/MissionsView'
-import OpsView from './pages/OpsView'
-import SensorsView from './pages/SensorsView'
-import TasksView from './pages/TasksView'
-import IncidentRemediationPage from './pages/IncidentRemediationPage'
 import SiteLayout from './site/SiteLayout'
-import SiteHome from './site/SiteHome'
-import PlatformPage from './site/PlatformPage'
-import AboutPage from './site/AboutPage'
-import ContactPage from './site/ContactPage'
-import EvidencePage from './site/EvidencePage'
+
+// Each page is its own chunk, loaded when its route opens: the map libraries (MapLibre is the biggest part of the app) are
+// only downloaded by the pages that draw a map, and the public site and the login do not carry the app's pages.
+const CitizenView = lazy(() => import('./pages/CitizenView'))
+const CommandView = lazy(() => import('./pages/CommandView'))
+const FieldView = lazy(() => import('./pages/FieldView'))
+const AnalyticsView = lazy(() => import('./pages/AnalyticsView'))
+const CitizensView = lazy(() => import('./pages/CitizensView'))
+const IncidentsView = lazy(() => import('./pages/IncidentsView'))
+const Login = lazy(() => import('./pages/Login'))
+const MapPage = lazy(() => import('./pages/MapPage'))
+const MissionsView = lazy(() => import('./pages/MissionsView'))
+const OpsView = lazy(() => import('./pages/OpsView'))
+const SensorsView = lazy(() => import('./pages/SensorsView'))
+const TasksView = lazy(() => import('./pages/TasksView'))
+const IncidentRemediationPage = lazy(() => import('./pages/IncidentRemediationPage'))
+const SiteHome = lazy(() => import('./site/SiteHome'))
+const PlatformPage = lazy(() => import('./site/PlatformPage'))
+const AboutPage = lazy(() => import('./site/AboutPage'))
+const ContactPage = lazy(() => import('./site/ContactPage'))
+const EvidencePage = lazy(() => import('./site/EvidencePage'))
 
 // "/app" -> the logged-in user's home view, or /login
 function Home() {
@@ -50,6 +53,7 @@ export default function App() {
         <BrowserRouter>
           <CityProvider>
           <CityScopedRoutes>
+          <Suspense fallback={<div className="flex h-screen items-center justify-center text-gray-500">Loading…</div>}>
           <Routes>
             <Route element={<SiteLayout />}>
               <Route path="/" element={<SiteHome />} />
@@ -161,6 +165,7 @@ export default function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
           </CityScopedRoutes>
           </CityProvider>
         </BrowserRouter>
