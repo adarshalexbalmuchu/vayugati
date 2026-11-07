@@ -39,8 +39,10 @@ layer it is given.
 
 ## Layer order and opacity (8 Nov 2026)
 
-In the layers card, **Order and opacity** lists the layers that are on, top of the list = top of the map, each with up and down
-arrows and an opacity slider (10 to 100%); the base picture (satellite, elevation, land cover, night lights) is always at the
+A button in the layers card's header (up and down arrows) opens a separate **Order and opacity** panel beside the card (a sheet under
+the card on a narrow screen). It lists the layers that are on, top of the list = top of the map; **drag a row by its grip** to
+move it (pointer events: mouse, finger or pen; the list scrolls while dragging), or use its up and down arrows (keyboard); each
+row has an opacity slider (10 to 100%); the base picture (satellite, elevation, land cover, night lights) is always at the
 bottom, with an opacity slider but no arrows; name labels always stay above the drawn layers; the district cover stays above
 everything (the district rule is unchanged). The default order puts areas under lines under points. The choice is kept in the
 browser (`localStorage`, key `vayugati.layerStack.v1`) and **Reset order and opacity** clears it. Code: `web/src/lib/layerStack.ts`

@@ -83,6 +83,19 @@ export function moveInStack(order: CityContextLayerKey[], key: CityContextLayerK
   return next
 }
 
+/** Drag a layer to a place in the list as the viewer sees it: index 0 is the top of the map, among the layers that are switched on.
+ *  The switched-off layers keep their places. */
+export function dragInStack(order: CityContextLayerKey[], key: CityContextLayerKey, toIndexTopFirst: number, isOn: (k: CityContextLayerKey) => boolean): CityContextLayerKey[] {
+  if (!order.includes(key) || !isOn(key)) return order
+  const visible = order.filter(isOn) // bottom first
+  const n = visible.length
+  const t = Math.min(n - 1, Math.max(0, Math.round(toIndexTopFirst)))
+  const without = visible.filter((k) => k !== key)
+  without.splice(n - 1 - t, 0, key)
+  let i = 0
+  return order.map((k) => (isOn(k) ? without[i++] : k))
+}
+
 export function withOpacity(s: LayerStack, key: CityContextLayerKey, value: number): LayerStack {
   const o = Math.min(1, Math.max(OPACITY_MIN, value))
   const opacity = { ...s.opacity }

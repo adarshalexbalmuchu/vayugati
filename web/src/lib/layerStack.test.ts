@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BASE_IMAGES, CONTEXT_LAYER_DEFS } from './contextLayers'
-import { DEFAULT_STACK, NOT_ORDERABLE, defaultStack, isDefaultStack, moveInStack, sanitizeStack, scaleOpacity, withOpacity } from './layerStack'
+import { DEFAULT_STACK, NOT_ORDERABLE, defaultStack, dragInStack, isDefaultStack, moveInStack, sanitizeStack, scaleOpacity, withOpacity } from './layerStack'
 
 describe('the default order', () => {
   it('lists every layer exactly once, except the base pictures and the water tool', () => {
@@ -81,5 +81,32 @@ describe('opacity', () => {
     const base = ['interpolate', ['linear'], ['zoom'], 9, 0.85, 13, ['match', ['get', 'x'], 1, 0.8, 0.5]]
     expect(scaleOpacity(base, 0.5)).toEqual(['interpolate', ['linear'], ['zoom'], 9, ['*', 0.5, 0.85], 13, ['*', 0.5, ['match', ['get', 'x'], 1, 0.8, 0.5]]])
     expect(scaleOpacity(['case', ['>', ['zoom'], 5], 1, 0], 0.5)).toBeUndefined()
+  })
+})
+
+describe('dragInStack', () => {
+  const order = ['a', 'b', 'c', 'd', 'e'] as never[]
+  const all = () => true
+
+  it('drops a layer at a place in the list as seen from the top (0 = top of the map)', () => {
+    expect(dragInStack(order, 'a' as never, 0, all)).toEqual(['b', 'c', 'd', 'e', 'a']) // to the top
+    expect(dragInStack(order, 'e' as never, 4, all)).toEqual(['e', 'a', 'b', 'c', 'd']) // to the bottom
+    expect(dragInStack(order, 'c' as never, 1, all)).toEqual(['a', 'b', 'd', 'c', 'e'])
+  })
+
+  it('leaves the order alone when dropped where it already is', () => {
+    expect(dragInStack(order, 'c' as never, 2, all)).toEqual(order)
+  })
+
+  it('keeps the switched-off layers where they are', () => {
+    const on = (k: string) => k !== 'b' && k !== 'd'
+    // switched on, top first: e, c, a. Drag a to the top.
+    expect(dragInStack(order, 'a' as never, 0, on as never)).toEqual(['c', 'b', 'e', 'd', 'a'])
+  })
+
+  it('clamps a drop outside the list and ignores a layer that is off', () => {
+    expect(dragInStack(order, 'e' as never, 99, all)).toEqual(['e', 'a', 'b', 'c', 'd']) // clamped to the bottom
+    expect(dragInStack(order, 'e' as never, -5, all)).toEqual(order) // clamped to the top, where it already is
+    expect(dragInStack(order, 'b' as never, 0, ((k: string) => k !== 'b') as never)).toEqual(order)
   })
 })

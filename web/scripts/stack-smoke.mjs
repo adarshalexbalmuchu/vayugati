@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Browser test of the layer order and opacity panel: moving a layer changes the real drawing order on the map, the opacity slider
+ * Browser test of the layer order and opacity panel (a separate panel opened from a button in the card header): dragging and moving a layer changes the real drawing order on the map, the opacity slider
  * changes the real paint, the choice is kept in the browser, Reset puts it back, and nothing leaks outside a district.
  *
  *   npm run dev            (in one terminal)
@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const chrome = spawn(CHROME, [
   '--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
+  '--window-size=1300,1100', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
 ], { stdio: 'ignore' })
 const done = (code) => { chrome.kill(); process.exit(code) }
 
@@ -57,15 +57,30 @@ await js(`localStorage.removeItem('vayugati.layerStack.v1'); 1`)
 const q = (expr) => js(`(()=>{const ids=window.__map.getStyle().layers.map(l=>l.id);const at=i=>ids.indexOf(i);return ${expr}})()`)
 await js(`window.__setVis({ elevation: true, landcover: false, groundwater: true, majorrivers: true, roads: true, industry: true, places: true }); 1`)
 await sleep(8000)
-await js(`document.querySelector('details[data-stack]').open = true; 1`)
+check('the panel is closed until the button is pressed', (await js(`getComputedStyle(document.querySelector('[data-stack]')).display`)) === 'none')
+await js(`document.querySelector('[aria-label="Order and opacity of the layers"]').click(); 1`)
+await sleep(800)
+check('the button opens a separate panel, outside the layers card', (await js(`(()=>{const p=document.querySelector('[data-stack]');const r=p.getBoundingClientRect();const c=document.querySelector('.maplibregl-ctrl-top-left > div').getBoundingClientRect();return getComputedStyle(p).display!=='none'&&r.left>=c.right-2&&r.right<=innerWidth&&r.bottom<=innerHeight})()`)))
 check('the panel lists the layers that are on, top of the map first, base picture last', (await js(`[...document.querySelectorAll('[data-stack-key]')].map(r=>r.dataset.stackKey).join(',')`)).endsWith(',elevation'))
 check('by default areas are under lines and points', await q(`at('ctx-groundwater-fill')<at('ctx-majorrivers-line') && at('ctx-majorrivers-line')<at('ctx-plants')`))
 check('the base picture is at the bottom and names are above the drawn layers', await q(`at('ctx-elevation')<at('ctx-groundwater-fill') && at('ctx-places-label-town')>at('ctx-plants')`))
 
-// move groundwater up above roads
-for (let i = 0; i < 12; i++) await js(`document.querySelector('[data-stack-key=groundwater] button[data-dir=up]')?.click(); 1`)
+// drag the ground water row to the top with the mouse
+const grip = JSON.parse(await js(`(()=>{const g=document.querySelector('[data-stack-key=groundwater] [data-grip]').getBoundingClientRect();const first=document.querySelector('[data-stack-key]').getBoundingClientRect();return JSON.stringify({x:g.x+g.width/2,y:g.y+g.height/2,top:first.top})})()`))
+const mouse = (type, x, y) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 })
+await mouse('mouseMoved', grip.x, grip.y)
+await mouse('mousePressed', grip.x, grip.y)
+for (let y = grip.y; y > grip.top - 6; y -= 8) { await mouse('mouseMoved', grip.x, y); await sleep(30) }
+await mouse('mouseMoved', grip.x, grip.top - 6)
+await mouse('mouseReleased', grip.x, grip.top - 6)
 await sleep(2500)
-check('moving a layer up changes the real drawing order', await q(`at('ctx-groundwater-fill')>at('ctx-roads-line') && at('ctx-groundwater-fill')>at('ctx-majorrivers-line')`))
+check('dragging a row to the top changes the real drawing order', await q(`at('ctx-groundwater-fill')>at('ctx-roads-line') && at('ctx-groundwater-fill')>at('ctx-majorrivers-line') && at('ctx-groundwater-fill')>at('ctx-plants')`))
+// the arrows still work (keyboard use): move it back down one
+await js(`document.querySelector('[data-stack-key=groundwater] button[data-dir=down]').click(); 1`)
+await sleep(2000)
+check('the arrow buttons still move a layer one place', await q(`at('ctx-groundwater-fill')<at('ctx-plants') && at('ctx-groundwater-fill')>at('ctx-roads-line')`))
+await js(`document.querySelector('[data-stack-key=groundwater] button[data-dir=up]').click(); 1`)
+await sleep(2000)
 check('the panel shows the new order (ground water first)', (await js(`[...document.querySelectorAll('[data-stack-key]')].map(r=>r.dataset.stackKey)[0]`)) === 'groundwater')
 check('names stay above even the moved layer', await q(`at('ctx-places-label-town')>at('ctx-groundwater-fill')`))
 check('the cover is still above everything', await q(`at('ctx-mask-district')>at('ctx-groundwater-fill') && at('ctx-mask-district')>at('ctx-plants')`))
@@ -100,7 +115,7 @@ const co = await js(`JSON.stringify(window.__map.getPaintProperty('ctx-contours-
 check('contour lines opacity is scaled at the zoom stops', !!co && co.includes('"*",0.4'), String(co).slice(0, 70))
 
 // reset
-await js(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Reset order')).click(); 1`)
+await js(`document.querySelector('[data-stack] button[title="Reset order and opacity"]').click(); 1`)
 await sleep(2500)
 check('Reset puts the order and opacity back and clears the saved choice', (await js(`localStorage.getItem('vayugati.layerStack.v1')`)) === null && Math.abs((await js(`window.__map.getPaintProperty('ctx-hillshade','hillshade-exaggeration')`)) - 0.85) < 0.02)
 

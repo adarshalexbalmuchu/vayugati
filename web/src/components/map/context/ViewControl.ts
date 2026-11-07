@@ -1,6 +1,6 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
-import { STORAGE_KEY, defaultStack, isDefaultStack, moveInStack, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
+import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -101,7 +101,9 @@ export class ViewControl implements maplibregl.IControl {
   /** The viewer's layer order and opacity (kept in the browser). */
   private stack: LayerStack = loadStack()
   private stackList: HTMLDivElement | null = null
-  private stackSummary: HTMLSpanElement | null = null
+  private stackBase: HTMLDivElement | null = null
+  private stackPanel: HTMLDivElement | null = null
+  private stackBtn: HTMLButtonElement | null = null
   private toggleCount: HTMLSpanElement | null = null
   private groupUi: { keys: CityContextLayerKey[]; count: HTMLSpanElement; dots: HTMLSpanElement }[] = []
   private layersDetails: HTMLDetailsElement | null = null
@@ -245,7 +247,6 @@ export class ViewControl implements maplibregl.IControl {
       sec.appendChild(list)
       inner.appendChild(sec)
     }
-    inner.appendChild(this.buildStackPanel())
     wrap.appendChild(inner)
     this.setVisible(this.wanted())
     return wrap
@@ -315,8 +316,18 @@ export class ViewControl implements maplibregl.IControl {
     btn3D.addEventListener('click', () => this.toggleState3D())
     this.btn3D = btn3D
     this.sync3DButton()
-    head.append(select, btn3D, toggle)
+    // The Order and opacity button: opens the panel beside this card.
+    const stackBtn = document.createElement('button')
+    stackBtn.type = 'button'
+    stackBtn.setAttribute('aria-label', 'Order and opacity of the layers')
+    stackBtn.setAttribute('aria-pressed', 'false')
+    stackBtn.className = 'focus-ring relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50'
+    stackBtn.innerHTML = '<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/></svg>'
+    stackBtn.addEventListener('click', () => this.toggleStackPanel())
+    this.stackBtn = stackBtn
+    head.append(select, btn3D, stackBtn, toggle)
     el.append(head, body)
+    this.buildStackPanel(map)
     setOpen(typeof window === 'undefined' || window.innerWidth >= 640)
 
     body.appendChild(this.buildLayerControl())
@@ -766,60 +777,153 @@ export class ViewControl implements maplibregl.IControl {
     this.renderStack()
   }
 
-  /** "Order and opacity": the layers that are on, top of the list = top of the map, each with arrows and an opacity slider. */
-  private buildStackPanel(): HTMLElement {
-    const det = document.createElement('details')
-    det.className = 'group border-t border-slate-100'
-    det.setAttribute('data-stack', '1')
-    const sum = document.createElement('summary')
-    sum.className = 'flex min-h-[24px] cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50'
-    sum.title = 'Choose which layer is drawn on top of which, and how see-through each one is'
-    sum.append(chevronIcon('h-3 w-3 shrink-0 text-slate-400 transition-transform -rotate-90 group-open:rotate-0'))
-    const t = document.createElement('span')
-    t.className = 'text-xs font-semibold text-slate-800'
-    t.textContent = 'Order and opacity'
-    const count = document.createElement('span')
-    count.className = 'ml-auto text-[10px] tabular-nums text-slate-500'
-    this.stackSummary = count
-    sum.append(t, count)
+  /** The Order and opacity panel: a separate panel beside the layers card, opened from the button in the card's header. */
+  private buildStackPanel(map: maplibregl.Map): void {
+    const panel = document.createElement('div')
+    panel.setAttribute('data-stack', '1')
+    panel.setAttribute('role', 'dialog')
+    panel.setAttribute('aria-label', 'Layer order and opacity')
+    // Beside the layers card on a wide screen; a sheet under the card on a narrow one.
+    panel.className = 'absolute z-20 flex max-h-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-lg text-xs text-slate-700 max-lg:inset-x-2 max-lg:top-[4.6rem] lg:left-[342px] lg:top-[10px] lg:w-[280px]'
+    panel.style.display = 'none'
+    const head = document.createElement('div')
+    head.className = 'flex items-center gap-2 border-b border-slate-200 px-3 py-2'
+    const title = document.createElement('div')
+    title.className = 'min-w-0 flex-1'
+    const t1 = document.createElement('p')
+    t1.className = 'text-sm font-bold leading-none text-slate-900'
+    t1.textContent = 'Order and opacity'
+    const t2 = document.createElement('p')
+    t2.className = 'mt-0.5 text-[10px] text-slate-500'
+    t2.textContent = 'Drag a layer up or down. Top of the list = top of the map.'
+    title.append(t1, t2)
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.className = 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100'
+    close.setAttribute('aria-label', 'Close order and opacity')
+    close.textContent = '×'
+    close.style.fontSize = '18px'
+    close.addEventListener('click', () => this.toggleStackPanel(false))
+    head.append(title, close)
     const body = document.createElement('div')
-    body.className = 'space-y-1 px-2.5 pb-2'
-    const hint = document.createElement('p')
-    hint.className = 'text-[10px] leading-snug text-slate-500'
-    hint.textContent = 'Top of the list is drawn on top of the map. Use the arrows to move a layer, and the slider to make it see-through. Names always stay on top.'
+    body.className = 'min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2.5 py-2'
     const list = document.createElement('div')
     list.className = 'space-y-1'
+    const base = document.createElement('div')
+    base.className = 'space-y-1'
     this.stackList = list
+    this.stackBase = base
+    this.wireDrag(list)
+    const foot = document.createElement('div')
+    foot.className = 'flex items-center justify-between gap-2 border-t border-slate-200 px-3 py-1.5'
+    const note = document.createElement('span')
+    note.className = 'text-[10px] leading-tight text-slate-400'
+    note.textContent = 'Names always stay on top.'
     const reset = document.createElement('button')
     reset.type = 'button'
-    reset.className = 'focus-ring rounded px-1.5 py-1.5 text-[11px] font-medium text-accent-600 hover:underline'
-    reset.textContent = 'Reset order and opacity'
+    reset.className = 'focus-ring shrink-0 rounded px-1.5 py-1.5 text-[11px] font-medium text-accent-600 hover:underline'
+    reset.textContent = 'Reset'
+    reset.title = 'Reset order and opacity'
     reset.addEventListener('click', () => this.changeStack(defaultStack()))
-    body.append(hint, list, reset)
-    det.append(sum, body)
+    foot.append(note, reset)
+    body.append(list, base)
+    panel.append(head, body, foot)
+    map.getContainer().appendChild(panel)
+    glassify(panel, { tint: 0.92 })
+    this.stackPanel = panel
     this.renderStack()
-    return det
+  }
+
+  toggleStackPanel(open?: boolean) {
+    const panel = this.stackPanel
+    if (!panel) return
+    const on = open ?? panel.style.display === 'none'
+    panel.style.display = on ? '' : 'none'
+    if (this.stackBtn) {
+      this.stackBtn.setAttribute('aria-pressed', String(on))
+      this.stackBtn.className = `focus-ring relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`
+    }
+    if (on) this.renderStack()
+  }
+
+  /** Drag to reorder: grab the grip of a row and move it; the others make room; letting go commits. Pointer events, so it works
+   *  with a mouse, a finger and a pen. The arrows stay for the keyboard. */
+  private wireDrag(list: HTMLDivElement) {
+    let drag: { row: HTMLElement; key: CityContextLayerKey } | null = null
+    const rows = () => [...list.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !!c.dataset.stackKey)
+    list.addEventListener('pointerdown', (e) => {
+      const grip = (e.target as HTMLElement).closest<HTMLElement>('[data-grip]')
+      const row = grip?.closest<HTMLElement>('[data-stack-key]')
+      if (!grip || !row || e.button > 0) return
+      drag = { row, key: row.dataset.stackKey as CityContextLayerKey }
+      list.setPointerCapture(e.pointerId)
+      row.classList.add('ring-2', 'ring-accent-500/40', 'shadow-md')
+      row.style.opacity = '0.95'
+      e.preventDefault()
+    })
+    list.addEventListener('pointermove', (e) => {
+      if (!drag) return
+      // near the top or bottom edge of the panel's scrolling area, scroll it, so a long list can be dragged across
+      const area = list.parentElement
+      if (area) {
+        const b = area.getBoundingClientRect()
+        if (e.clientY < b.top + 28) area.scrollTop -= 14
+        else if (e.clientY > b.bottom - 28) area.scrollTop += 14
+      }
+      const others = rows().filter((r) => r !== drag!.row)
+      const at = others.filter((r) => {
+        const b = r.getBoundingClientRect()
+        return b.top + b.height / 2 < e.clientY
+      }).length
+      const now = rows().indexOf(drag.row)
+      if (at !== now) list.insertBefore(drag.row, others[at] ?? null)
+    })
+    const end = (e: PointerEvent, commit: boolean) => {
+      if (!drag) return
+      const { row, key } = drag
+      drag = null
+      row.classList.remove('ring-2', 'ring-accent-500/40', 'shadow-md')
+      row.style.opacity = ''
+      try { list.releasePointerCapture(e.pointerId) } catch { /* already released */ }
+      if (commit) {
+        const to = rows().indexOf(row)
+        this.changeStack({ order: dragInStack(this.stack.order, key, to, (k) => this.wanted()[k]), opacity: this.stack.opacity })
+      } else this.renderStack()
+    }
+    list.addEventListener('pointerup', (e) => end(e, true))
+    list.addEventListener('pointercancel', (e) => end(e, false))
   }
 
   private renderStack() {
     const list = this.stackList
-    if (!list) return
+    const baseList = this.stackBase
+    if (!list || !baseList) return
     const v = this.wanted()
     const defs = new Map(CONTEXT_LAYER_DEFS.map((d) => [d.key as CityContextLayerKey, d]))
-    const row = (key: CityContextLayerKey, movable: boolean, caption?: string) => {
+    const row = (key: CityContextLayerKey, movable: boolean) => {
       const label = defs.get(key)?.label ?? key
       const r = document.createElement('div')
       r.className = 'rounded-md border border-slate-100 bg-white px-1.5 py-1'
       r.dataset.stackKey = key
       const top = document.createElement('div')
       top.className = 'flex items-center gap-1.5'
+      if (movable) {
+        // the grip: press and drag
+        const grip = document.createElement('span')
+        grip.dataset.grip = '1'
+        grip.className = 'flex h-6 w-4 shrink-0 cursor-grab touch-none items-center justify-center text-slate-400 hover:text-slate-600 active:cursor-grabbing'
+        grip.title = 'Drag to move'
+        grip.setAttribute('aria-hidden', 'true')
+        grip.innerHTML = '<svg viewBox="0 0 8 14" class="h-3.5 w-2" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg>'
+        top.appendChild(grip)
+      }
       const sw = document.createElement('span')
       sw.className = 'h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300'
       sw.style.background = CONTEXT_SWATCH[key]
       const name = document.createElement('span')
       name.className = 'min-w-0 flex-1 truncate text-[12px] text-slate-900'
       name.textContent = label
-      name.title = caption ? `${label} (${caption})` : label
+      name.title = label
       top.append(sw, name)
       if (movable) {
         const arrow = (dir: 'up' | 'down') => {
@@ -838,7 +942,7 @@ export class ViewControl implements maplibregl.IControl {
         const tag = document.createElement('span')
         tag.className = 'shrink-0 text-[9px] uppercase tracking-wider text-slate-400'
         tag.textContent = 'base'
-        tag.title = caption ?? ''
+        tag.title = 'Base picture: always at the bottom'
         top.appendChild(tag)
       }
       const line = document.createElement('div')
@@ -854,7 +958,7 @@ export class ViewControl implements maplibregl.IControl {
       const pct = document.createElement('span')
       pct.className = 'w-9 shrink-0 text-right text-[10px] tabular-nums text-slate-600'
       pct.textContent = `${slider.value}%`
-      // while dragging, update the map and the number without rebuilding the list (which would drop the slider)
+      // while dragging the slider, update the map and the number without rebuilding the list (which would drop the slider)
       slider.addEventListener('input', () => {
         pct.textContent = `${slider.value}%`
         this.stack = withOpacity(this.stack, key, Number(slider.value) / 100)
@@ -865,17 +969,22 @@ export class ViewControl implements maplibregl.IControl {
       r.append(top, line)
       return r
     }
-    const rows: HTMLElement[] = []
+    const movable: HTMLElement[] = []
     // top of the map first
-    for (const k of [...this.stack.order].reverse()) if (v[k]) rows.push(row(k, true))
-    for (const k of BASE_IMAGES) if (v[k]) rows.push(row(k, false, 'base picture, always at the bottom'))
-    list.replaceChildren(...rows)
-    if (this.stackSummary) this.stackSummary.textContent = rows.length ? `${rows.length} on` : ''
-    if (!rows.length) {
+    for (const k of [...this.stack.order].reverse()) if (v[k]) movable.push(row(k, true))
+    const base: HTMLElement[] = []
+    for (const k of BASE_IMAGES) if (v[k]) base.push(row(k, false))
+    list.replaceChildren(...movable)
+    baseList.replaceChildren(...base)
+    if (!movable.length && !base.length) {
       const none = document.createElement('p')
-      none.className = 'text-[11px] text-slate-400'
+      none.className = 'py-2 text-center text-[11px] text-slate-400'
       none.textContent = 'Switch layers on to arrange them.'
       list.appendChild(none)
+    }
+    if (this.stackBtn) {
+      const n = movable.length + base.length
+      this.stackBtn.title = `Order and opacity of the layers (${n} on)`
     }
   }
 
@@ -941,6 +1050,7 @@ export class ViewControl implements maplibregl.IControl {
     this.toolbar?.remove()
     this.sourceBar?.remove()
     this.waterWrap?.remove()
+    this.stackPanel?.remove()
     this.barObserver?.disconnect()
     this.map?.getContainer().style.removeProperty('--src-bar-h')
     if (this.onCredits) this.map?.off('sourcedata', this.onCredits)
