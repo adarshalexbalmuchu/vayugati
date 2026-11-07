@@ -25,6 +25,8 @@ export const CONTEXT_LAYER_DEFS = [
   { key: 'nightlights', label: 'Night lights (NASA Black Marble 2016)', on: false,
     note: 'Lights at night from NASA’s VIIRS satellite, 2016 composite (the latest global one NASA serves as map tiles). Towns, mines and industry glow.' },
   { key: 'satellite', label: 'Satellite imagery', on: false, note: 'MapTiler satellite imagery.' },
+  { key: 'elevation', label: 'Elevation (colours)', on: false,
+    note: 'Height above sea level as colours, from green (low) through yellow and brown to pale (high), for the whole state or, when a district is open, stretched across that district\u2019s own range so its hills and valleys show. The legend gives the numbers for the view you are in. Surface height from the MapTiler elevation model (about 30 m; it includes tree tops); the colour range comes from FABDEM bare-earth heights (University of Bristol), between the 2nd and 98th percentile so one spike does not flatten the scale. Click the map for the height at a point.' },
   { key: 'relief', label: 'Shaded relief and contours', on: false,
     note: 'Hill shading from the MapTiler elevation model (about 30 m grid, a surface model that includes tree tops), with contour lines every 10 to 100 m (from zoom 9).' },
   { key: 'protected', label: 'Protected areas', on: true,
@@ -83,7 +85,7 @@ export const DEFAULT_CONTEXT_VISIBLE = Object.fromEntries(
 
 /** Satellite imagery, land cover and night lights are full-map pictures that cover each other, so only one of them
  *  can be seen at a time. The one just switched on wins; the others in the same change are switched off. */
-export const BASE_IMAGES = ['satellite', 'landcover', 'nightlights'] as const satisfies readonly CityContextLayerKey[]
+export const BASE_IMAGES = ['satellite', 'landcover', 'nightlights', 'elevation'] as const satisfies readonly CityContextLayerKey[]
 export function normalizeBaseImages(
   patch: Partial<CityContextVisibility>,
   current: Partial<CityContextVisibility>,
@@ -108,7 +110,7 @@ export function isContextPanelKey(k: string): k is ContextPanelKey {
 /** Themes for the on-map layer control, and a colour swatch per layer. */
 export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
   { label: 'Boundaries', keys: ['districts', 'blocks', 'constituencies'] },
-  { label: 'Imagery and terrain', keys: ['satellite', 'relief', 'landcover', 'nightlights'] },
+  { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
   { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic'] },
@@ -118,7 +120,7 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
 ]
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
-  districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', landcover: '#006400',
+  districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
   canals: '#4FA3D9', coalmines: '#212121', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', blocks: '#7A7A7A', constituencies: '#7E57C2',
@@ -134,6 +136,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   nightlights: ['NASA Black Marble (GIBS)'],
   satellite: ['© MapTiler'],
   relief: ['© MapTiler', 'Copernicus DEM'],
+  elevation: ['© MapTiler', 'FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0), for the colour range'],
   protected: ['India-WRIS'],
   majorrivers: ['India-WRIS'],
   basins: ['India-WRIS'],
@@ -186,6 +189,7 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   nightlights: [{ shape: 'ramp', color: 'linear-gradient(90deg,#0b0b12,#f5d76e,#ffffff)', label: 'Lights at night: dark to bright' }],
   satellite: [],
   relief: [{ shape: 'line', color: '#6B4F2E', label: 'Contour line (10 to 100 m)' }],
+  elevation: [], // the colour scale is drawn from the current range (see ViewControl.renderLegend)
   protected: [{ shape: 'dash', color: '#1B5E20', label: 'Protected area (national park, sanctuary)' }],
   water: [
     { shape: 'area', color: '#3B82C4', label: 'Lake or reservoir (mapped)' },

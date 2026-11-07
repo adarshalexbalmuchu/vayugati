@@ -1,5 +1,6 @@
 import { loadHydro } from '../../../lib/hydro'
 import { renderProfilePanel } from './profilePanel'
+import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
 import { maptilerKey } from '../../../lib/basemaps'
@@ -8,8 +9,8 @@ import { type WaterResult } from '../waterTool'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
-import { type ProfilesDoc, loadProfiles } from './profiles'
-import { DEM_MAXZOOM, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setLightDem } from './terrain'
+import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
+import { DEM_MAXZOOM, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setLightDem , setElevationRange, updateElevationColors } from './terrain'
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { alive, bboxOf, maskOutside } from './geo'
@@ -46,6 +47,9 @@ export class ViewControl implements maplibregl.IControl {
   private exaggeration = EXAGGERATION_3D
   /** "Follow water": while on, a click on the map traces the water from that point instead of opening a popup. */
   private waterOn = false
+  /** Height ranges for the elevation colours (state and districts), and the range now shown. */
+  private elevRanges: ElevationRanges | null = null
+  private elevRange: [number, number] = [50, 780]
   private waterPanel: HTMLDivElement | null = null
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
@@ -357,6 +361,10 @@ export class ViewControl implements maplibregl.IControl {
     map.getContainer().appendChild(water)
     this.waterPanel = wpanel
     this.waterWrap = water
+    loadElevationRanges(this.pack.base).then((d) => {
+      this.elevRanges = d
+      this.syncElevation()
+    })
     loadProfiles(this.pack.base).then((d) => {
       this.profiles = d
       this.renderProfile()
@@ -715,6 +723,42 @@ export class ViewControl implements maplibregl.IControl {
     this.renderSources(this.wanted())
   }
 
+  /** The elevation colours stretch across the open district's own height range, or the whole state's. */
+  private syncElevation() {
+    const r = this.elevRanges
+    if (!r) return
+    const entry = (this.selected ? r.districts[this.selected] : null) ?? r.state
+    this.elevRange = elevationRangeOf(entry)
+    setElevationRange(this.elevRange[0], this.elevRange[1])
+    if (alive(this.map)) updateElevationColors(this.map)
+    this.renderLegend(this.wanted())
+  }
+
+  /** The colour scale for the legend: the bar and the heights it spans for the view you are in. */
+  private elevationLegend(): HTMLElement {
+    const [lo, hi] = this.elevRange
+    const box = document.createElement('div')
+    box.className = 'space-y-0.5'
+    const t = document.createElement('p')
+    t.className = 'text-[9px] font-medium text-slate-700'
+    t.textContent = `Height above sea level: ${this.selected ?? 'whole Jharkhand'}`
+    const bar = document.createElement('div')
+    bar.className = 'h-2 w-full rounded-[2px]'
+    bar.style.background = `linear-gradient(90deg, ${ELEVATION_COLORS.join(', ')})`
+    const nums = document.createElement('div')
+    nums.className = 'flex justify-between text-[9px] tabular-nums text-slate-600'
+    for (const v of [lo, Math.round((lo + hi) / 2 / 10) * 10, hi]) {
+      const x = document.createElement('span')
+      x.textContent = `${v} m`
+      nums.appendChild(x)
+    }
+    const note = document.createElement('p')
+    note.className = 'text-[8px] leading-tight text-slate-400'
+    note.textContent = 'Surface height (includes tree tops); the colours stretch across this area.'
+    box.append(t, bar, nums, note)
+    return box
+  }
+
   /** Columns show only in 3D, and only for layers that are on. */
   syncColumns() {
     const map = this.map
@@ -764,6 +808,11 @@ export class ViewControl implements maplibregl.IControl {
     let any = false
     for (const def of CONTEXT_LAYER_DEFS) {
       if (!v[def.key as CityContextLayerKey]) continue
+      if (def.key === 'elevation') {
+        any = true
+        box.appendChild(this.elevationLegend())
+        continue
+      }
       const symbols = CONTEXT_LEGEND[def.key as CityContextLayerKey]
       if (!symbols.length) continue
       any = true
@@ -915,11 +964,18 @@ export class ViewControl implements maplibregl.IControl {
     this.applySelection()
     this.renderProfile()
     this.renderSources(this.wanted())
+    this.syncElevation()
     this.syncDock()
     if (f) {
-      if (!this.on3D) this.enter3D()
-      else this.districtLook(true)
-      this.goToBounds(bboxOf(f.geometry))
+      // A district opens flat, with every layer as it is for the whole state, unless the 3D button is on.
+      if (this.stateMode) {
+        if (!this.on3D) this.enter3D()
+        else this.districtLook(true)
+        this.goToBounds(bboxOf(f.geometry))
+      } else {
+        if (this.on3D) this.leave3D()
+        this.fitDistrictFlat(bboxOf(f.geometry))
+      }
     } else if (this.stateMode) {
       // The 3D button is on: the whole state stays tilted.
       if (!this.on3D) this.enter3D()
@@ -1001,23 +1057,43 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */
+  /** The 3D button: the view (the whole state or the open district) tilted over terrain, or back to flat. */
   private toggleState3D() {
     if (this.on3D) {
       this.stateMode = false
-      if (this.selected) this.selectDistrict(null)
-      else {
-        this.leave3D()
-        // Leaving 3D by the button flies back to the flat state view.
-        const map = this.map
-        const [w, s, e, n] = this.pack.regionBounds
-        if (alive(map)) map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
-      }
+      this.leave3D()
+      // Leaving 3D flies back to the flat view of the same area.
+      this.flyFlat()
     } else {
       this.stateMode = true
       this.enter3D()
-      this.goToState()
+      const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+      if (f) this.goToBounds(bboxOf(f.geometry))
+      else this.goToState()
     }
     this.sync3DButton()
+  }
+
+  /** Flat view of the open district, or of the whole state. */
+  private flyFlat() {
+    const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+    if (f) this.fitDistrictFlat(bboxOf(f.geometry))
+    else {
+      const map = this.map
+      const [w, s, e, n] = this.pack.regionBounds
+      if (alive(map)) map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+    }
+  }
+
+  /** A district seen from above, in the space the layers card and the profile leave free. */
+  private fitDistrictFlat([w, s, e, n]: [number, number, number, number]) {
+    const map = this.map
+    if (!alive(map)) return
+    const wide = map.getContainer().clientWidth >= 768
+    const padding = wide
+      ? { top: 40, bottom: 60, left: 360, right: 360 }
+      : { top: 60, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 20, left: 20, right: 20 }
+    map.fitBounds([[w, s], [e, n]], { padding, pitch: 0, bearing: 0, duration: 1200, maxZoom: 11 })
   }
 
   private sync3DButton() {

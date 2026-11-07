@@ -190,6 +190,19 @@ directions, about 5-30 ms). Drainage from outside the grid is cut at its edge; t
 - Not done: Hydrography90m cross-check (licence unconfirmed), sub-catchment polygons, animated flow, a tool for "show only
   the main stem". Frame rate and the first-click 10 MB download on a slow connection are untested.
 
+## 6e. Elevation colours (7 Nov 2026)
+
+A layer **Elevation (colours)** in Imagery and terrain: height above sea level as colours (green low, yellow, brown, pale
+high), drawn on the GPU from the elevation tiles (MapLibre `color-relief`), no 3D needed. The colour range is stretched
+between the 2nd and 98th percentile heights of the area in view: the whole state (about 50 to 780 m) or, when a district is
+open, that district's own range (Ranchi about 220 to 720 m, Sahibganj about 20 to 290 m), so a district's hills show even
+though the state's range is wider. The legend shows the bar and the numbers for the view you are in. The ranges come from
+FABDEM (`ingest/scripts/jharkhand/elevation_ranges.py` -> `elevation_ranges.json`); the colours come from MapTiler's surface
+model (it includes tree tops), which is said in the legend. It is a full-map picture, so it excludes satellite, land cover
+and night lights. Clicking the map gives the height at the point. District views now open **flat** (tilt follows the 3D
+button), so every layer, including this one, works for each district and for the whole state without 3D. Tested in the
+browser for all 28 layers inside a district.
+
 ## 7. Risks
 
 - Browser speed with a tilted whole state: mitigated by PMTiles, label thinning and a light mode.

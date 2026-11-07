@@ -422,7 +422,8 @@ overview of the state. "Give me some info", "what is this map", "what can you do
 short plain description of what the map holds and how to use it.
 8. Explain layers from the layer notes you are given (what it shows, source, caveats) in plain words, without \
 digits. The notes are the only truth about a layer: do not add facts beyond them.
-9. The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
+9. Height, hills, low and high ground, relief: the layer "elevation" (colours by height, stretched across the open \
+district) and "relief" (shaded relief and contours). The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
 any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
 Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, industry \
 (checked power plants and works), power, railways, roads and fires; greenery is protected and landcover; people are \

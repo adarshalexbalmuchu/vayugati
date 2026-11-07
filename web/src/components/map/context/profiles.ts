@@ -1,3 +1,4 @@
+import type { ElevationRanges } from '../../../lib/elevationScale'
 
 
 /** district_profiles.json, built by ingest/scripts/jharkhand/district_profiles.py. */
@@ -55,3 +56,16 @@ export const LC_COLORS: Record<string, string> = {
 export const nf = new Intl.NumberFormat('en-IN')
 export const nf1 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
 export const NA = 'NA'
+
+const elevationCache = new Map<string, Promise<ElevationRanges | null>>()
+/** Height ranges of the state and each district (the colour scale of the elevation layer). */
+export function loadElevationRanges(base: string): Promise<ElevationRanges | null> {
+  let p = elevationCache.get(base)
+  if (!p) {
+    p = fetch(`${base}/elevation_ranges.json`)
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? (r.json() as Promise<ElevationRanges>) : null))
+      .catch(() => null)
+    elevationCache.set(base, p)
+  }
+  return p
+}

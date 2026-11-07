@@ -1,3 +1,4 @@
+import { elevationStops } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
 import { maptilerKey } from '../../../lib/basemaps'
 import type { CityContextVisibility } from '../../../lib/contextLayers'
@@ -65,6 +66,8 @@ export function applyOnDemand(map: maplibregl.Map, visible: CityContextVisibilit
   if (!alive(map)) return
   if (visible.satellite) ensureSatellite(map, true)
   else removeSatellite(map)
+  if (visible.elevation) ensureElevation(map)
+  else removeElevation(map)
   if (visible.relief) ensureRelief(map, !visible.satellite, visible.satellite)
   else removeRelief(map)
 }
@@ -134,4 +137,40 @@ export function removeRelief(map: maplibregl.Map) {
 
 export function anchorBelow(map: maplibregl.Map, id: string): string | undefined {
   return map.getLayer(id) ? id : map.getLayer('ctx-districts-fill') ? 'ctx-districts-fill' : undefined
+}
+
+// ---- elevation colours -----------------------------------------------------------------------------------------------
+
+const ELEV_SOURCE = 'ctx-elev-dem'
+const ELEV_LAYER = 'ctx-elevation'
+
+/** The colour range now shown (metres): the state's, or the open district's. Set by the view control. */
+let elevationRange: [number, number] = [50, 780]
+export function setElevationRange(lo: number, hi: number): void {
+  elevationRange = [lo, hi]
+}
+
+function elevationExpression(): maplibregl.ExpressionSpecification {
+  const stops = elevationStops(elevationRange[0], elevationRange[1])
+  return ['interpolate', ['linear'], ['elevation'], ...stops.flat()] as unknown as maplibregl.ExpressionSpecification
+}
+
+/** Height as colour, drawn by the GPU from the elevation tiles, under the vector layers. */
+export function ensureElevation(map: maplibregl.Map): void {
+  if (!alive(map)) return
+  if (!map.getSource(ELEV_SOURCE)) map.addSource(ELEV_SOURCE, demSourceSpec())
+  if (!map.getLayer(ELEV_LAYER)) {
+    map.addLayer({ id: ELEV_LAYER, type: 'color-relief', source: ELEV_SOURCE,
+      paint: { 'color-relief-color': elevationExpression(), 'color-relief-opacity': 0.82 } }, anchorBelow(map, 'ctx-protected-fill'))
+  }
+}
+
+/** Re-colour the layer after the range changed (a district was opened or closed). */
+export function updateElevationColors(map: maplibregl.Map): void {
+  if (alive(map) && map.getLayer(ELEV_LAYER)) map.setPaintProperty(ELEV_LAYER, 'color-relief-color', elevationExpression())
+}
+
+export function removeElevation(map: maplibregl.Map): void {
+  if (map.getLayer(ELEV_LAYER)) map.removeLayer(ELEV_LAYER)
+  if (map.getSource(ELEV_SOURCE)) map.removeSource(ELEV_SOURCE)
 }

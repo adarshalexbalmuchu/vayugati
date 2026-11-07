@@ -83,6 +83,25 @@ await sleep(4000)
 await clickButton('3D') // 3D off, back to flat
 check('3D button returns to the flat map', await until('Math.round(window.__map.getPitch())===0 && !window.__map.getTerrain()', 40000))
 
+// a district opens flat (3D is off) and every layer works there, with the elevation scale stretched to the district
+await js(`(()=>{const s=document.querySelector('select');s.value='Ranchi';s.dispatchEvent(new Event('change'));return 1})()`)
+check('a district opens flat when 3D is off', await until('Math.round(window.__map.getPitch())===0 && !window.__map.getTerrain() && document.body.textContent.includes("Population (2011)")', 40000))
+await sleep(3000)
+const deadInDistrict = []
+for (const k of keys) {
+  await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
+  await sleep(400)
+  const n = await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`)
+  if (!['districts', 'waterflow'].includes(k) && n < 1) deadInDistrict.push(k)
+}
+check(`all ${keys.length} layers switch on inside a district`, deadInDistrict.length === 0, deadInDistrict.join(', '))
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, elevation: true })}); 1`)
+check('the elevation colours show, with the district own scale in the legend', await until(`!!window.__map.getLayer('ctx-elevation') && document.body.textContent.includes('Height above sea level: Ranchi')`, 30000))
+const rangeDistrict = await js(`(document.body.textContent.match(/Height above sea level: Ranchi(.{0,40})/)||[])[1]||''`)
+await js(`(()=>{const s=document.querySelector('select');s.value='';s.dispatchEvent(new Event('change'));return 1})()`)
+check('the elevation scale goes back to the whole state', await until(`document.body.textContent.includes('Height above sea level: whole Jharkhand')`, 30000), rangeDistrict.trim())
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, landcover: true })}); 1`)
+
 // Follow water on the Damodar
 await js(`window.__map.jumpTo({center:[86.2,23.7],zoom:9.5}); 1`)
 await sleep(5000)

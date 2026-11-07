@@ -156,7 +156,8 @@ export default function CityContextLayers({
       // nothing else is under the pointer.
       const f = hits.find((h) => h.layer.id !== 'ctx-districts-fill') ?? hits[0]
       if (!f || (inDistrict && f.layer.id === 'ctx-districts-fill')) {
-        if (in3D) showElevation(e)
+        // On bare ground in 3D, or with the elevation colours on, a click gives the height there.
+        if (in3D || visibleRef.current.elevation) showElevation(e)
         return
       }
       if (f.layer.id === 'ctx-districts-fill' && controlRef.current) {

@@ -17,7 +17,7 @@ describe('Jharkhand layer legend', () => {
   })
 
   it('layers drawn as symbols have a legend; imagery layers are explained by their own key or notes', () => {
-    const drawn = CONTEXT_LAYER_DEFS.map((d) => d.key).filter((k) => !['landcover', 'satellite'].includes(k))
+    const drawn = CONTEXT_LAYER_DEFS.map((d) => d.key).filter((k) => !['landcover', 'satellite', 'elevation'].includes(k))
     for (const k of drawn) expect(CONTEXT_LEGEND[k].length, k).toBeGreaterThan(0)
   })
 })
@@ -36,8 +36,9 @@ describe('layer groups', () => {
 
 describe('normalizeBaseImages', () => {
   it('switching one full-map picture on switches the others off', () => {
-    expect(normalizeBaseImages({ satellite: true }, { landcover: true })).toEqual({ satellite: true, landcover: false, nightlights: false })
-    expect(normalizeBaseImages({ landcover: true }, { satellite: true })).toEqual({ landcover: true, satellite: false, nightlights: false })
+    expect(normalizeBaseImages({ satellite: true }, { landcover: true })).toEqual({ satellite: true, landcover: false, nightlights: false, elevation: false })
+    expect(normalizeBaseImages({ landcover: true }, { satellite: true })).toEqual({ landcover: true, satellite: false, nightlights: false, elevation: false })
+    expect(normalizeBaseImages({ elevation: true }, { landcover: true })).toEqual({ elevation: true, landcover: false, satellite: false, nightlights: false })
   })
 
   it('leaves other changes alone, and switching off', () => {

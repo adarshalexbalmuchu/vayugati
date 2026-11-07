@@ -50,6 +50,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   nightlights: ['ctx-nightlights'],
   satellite: [], // added and removed on demand (see ensureSatellite)
   relief: [], // added and removed on demand (see ensureRelief)
+  elevation: [], // added and removed on demand (see ensureElevation)
   protected: ['ctx-protected-fill', 'ctx-protected-line'],
   water: ['ctx-water-fill', 'ctx-rivers-line'],
   majorrivers: ['ctx-majorrivers-line', 'ctx-majorrivers-label'],

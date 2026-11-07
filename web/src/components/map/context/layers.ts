@@ -6,7 +6,7 @@ import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/co
 import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
 import { alive, labelFont, maskOutside } from './geo'
-import { removeRelief, removeSatellite } from './terrain'
+import { removeElevation, removeRelief, removeSatellite } from './terrain'
 
 export const columnCache = new Map<string, Promise<Record<ColumnKind, FeatureCollection>>>()
 export function loadColumns(base: string): Promise<Record<ColumnKind, FeatureCollection>> {
@@ -329,4 +329,5 @@ export function removeAll(map: maplibregl.Map) {
   for (const id of [...Object.values(SRC), MASK_STATE, MASK_DISTRICT, 'ctx-landcover', 'ctx-nightlights']) if (map.getSource(id)) map.removeSource(id)
   removeSatellite(map)
   removeRelief(map)
+  removeElevation(map)
 }
