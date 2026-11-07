@@ -102,7 +102,7 @@ export default function MapAssistant({
     for (const a of actions) {
       if (a.type === 'go_to') {
         if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: 'Showing the whole of Jharkhand' }) }
-        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); cards.push({ kind: 'done', text: `Showing ${a.name} district in 3D` }) }
+        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); cards.push({ kind: 'done', text: `Showing ${a.name} district` }) }
         else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); cards.push({ kind: 'done', text: `Flying to ${a.name}` }) }
       } else if (a.type === 'set_layers') {
         const patch: Record<string, boolean> = {}
@@ -119,7 +119,7 @@ export default function MapAssistant({
       } else if (a.type === 'rank') {
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
-        if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district in 3D` }) }
+        if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` }) }
       } else if (a.type === 'follow_water') {
         handlers.followWater(a.lng ?? null, a.lat ?? null)
         cards.push({

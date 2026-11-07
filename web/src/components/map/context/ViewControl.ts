@@ -242,8 +242,8 @@ export class ViewControl implements maplibregl.IControl {
     const select = document.createElement('select')
     // The ring shows for the keyboard only, not after a mouse click.
     select.className = 'h-7 min-w-0 flex-1 cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
-    select.title = 'Go to a district (opens in 3D)'
-    select.setAttribute('aria-label', 'Go to a district (opens in 3D)')
+    select.title = 'Show one district (every layer then shows inside it only)'
+    select.setAttribute('aria-label', 'Show one district (every layer then shows inside it only)')
     select.addEventListener('change', () => this.selectDistrict(select.value || null))
     this.select = select
     this.fillSelect()
@@ -612,6 +612,7 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!alive(map)) return
     this.waterOn = true
+    this.syncMask()
     map.getCanvas().style.cursor = 'crosshair'
     // The layer switch in the layers card follows the tool (the assistant can start it too).
     if (!this.wanted().waterflow) this.onChange({ waterflow: true })
@@ -634,6 +635,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Stop following water and remove its overlays. */
   stopWater() {
     this.waterOn = false
+    this.syncMask()
     if (this.wanted().waterflow) this.onChange({ waterflow: false })
     this.clearWater()
     const map = this.map
@@ -954,7 +956,7 @@ export class ViewControl implements maplibregl.IControl {
     sel.value = this.selected ?? ''
   }
 
-  /** Show one district in 3D (null: back to the flat state view). */
+  /** Show one district alone, with every layer inside it (flat, or tilted when the 3D button is on); null: the whole state. */
   selectDistrict(name: string | null, fly = true, fromChat = false) {
     const map = this.map
     if (!alive(map)) return
@@ -1041,6 +1043,14 @@ export class ViewControl implements maplibregl.IControl {
     const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
     map.setFilter(DISTRICT_SELECTED, ['==', ['get', 'name'], this.selected ?? ''])
     ;(map.getSource(MASK_DISTRICT) as maplibregl.GeoJSONSource | undefined)?.setData(f ? maskOutside(f.geometry) : EMPTY_FC)
+    this.syncMask()
+  }
+
+  /** With a district open, everything outside it is covered: every layer shows inside that district only. While water is
+   *  being followed the cover is lighter, because the water runs out of the district and the viewer needs to see where. */
+  private syncMask() {
+    const map = this.map
+    if (alive(map) && map.getLayer(MASK_DISTRICT)) map.setPaintProperty(MASK_DISTRICT, 'fill-opacity', this.waterOn ? 0.55 : 1)
   }
 
   /** Re-apply the district selection after our

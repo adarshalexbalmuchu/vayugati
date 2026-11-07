@@ -249,7 +249,7 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   // Everything outside the selected district is dimmed, and everything
   // outside Jharkhand is covered: the platform shows Jharkhand only.
   map.addSource(MASK_DISTRICT, { type: 'geojson', data: EMPTY_FC })
-  map.addLayer({ id: MASK_DISTRICT, type: 'fill', source: MASK_DISTRICT, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 0.5 } })
+  map.addLayer({ id: MASK_DISTRICT, type: 'fill', source: MASK_DISTRICT, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 1 } })
   const stateGeom = data.state.features[0]?.geometry
   map.addSource(MASK_STATE, { type: 'geojson', data: stateGeom ? maskOutside(stateGeom) : EMPTY_FC })
   map.addLayer({ id: MASK_STATE, type: 'fill', source: MASK_STATE, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 1 } })

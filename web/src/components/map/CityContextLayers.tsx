@@ -147,10 +147,12 @@ export default function CityContextLayers({
         traceWater(e.lngLat.lng, e.lngLat.lat)
         return
       }
+      const inDistrict = controlRef.current?.selectedName != null
+      // With a district open, the rest of the state is covered: a click there does nothing.
+      if (inDistrict && districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat) !== controlRef.current?.selectedName) return
       const layers = clickable()
       const hits = layers.length ? map.queryRenderedFeatures(e.point, { layers }) : []
       const in3D = controlRef.current?.is3D === true
-      const inDistrict = controlRef.current?.selectedName != null
       // queryRenderedFeatures returns topmost first. The district shading is drawn above the thematic areas and lines
       // (blocks, ground water, aquifers, protected areas, rivers), so it would swallow their clicks: it only wins when
       // nothing else is under the pointer.

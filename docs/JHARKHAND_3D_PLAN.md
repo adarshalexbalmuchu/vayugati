@@ -205,6 +205,16 @@ and night lights. Clicking the map gives the height at the point. District views
 button), so every layer, including this one, works for each district and for the whole state without 3D. Tested in the
 browser for all 28 layers inside a district.
 
+## 6f. A district shows alone (7 Nov 2026)
+
+Opening a district (picker, click, or the assistant) now covers everything outside it, so every layer shows **inside that
+district only**; nothing is built per district: one cover (the district's outline cut out of the state), so all 28 layers
+work for the whole state and for each of the 24 districts. Clicks outside the open district do nothing. While Follow water is on
+the cover is lighter (55%) so the water can be followed out of the district. "Whole state" removes the cover. The assistant
+handles "use / show <layer> for <district>" as go to the district, then switch the layer on (tested with the live model: "use the
+elevation layer for Dhanbad", "show rivers and coal mines in Hazaribagh", "show elevation for the whole state"). Layers still
+load for the whole state in the background; loading only a district's share is not done.
+
 ## 7. Risks
 
 - Browser speed with a tilted whole state: mitigated by PMTiles, label thinning and a light mode.

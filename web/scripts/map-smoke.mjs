@@ -95,6 +95,17 @@ for (const k of keys) {
   if (!['districts', 'waterflow'].includes(k) && n < 1) deadInDistrict.push(k)
 }
 check(`all ${keys.length} layers switch on inside a district`, deadInDistrict.length === 0, deadInDistrict.join(', '))
+// everything outside the open district is covered, and a click there does nothing
+check('with a district open the rest of the state is covered', (await js(`window.__map.getPaintProperty('ctx-mask-district','fill-opacity')`)) === 1)
+{
+  await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, dams: true })}); window.__map.jumpTo({center:[85.52,24.32],zoom:11}); 1`) // Tilaiya dam: in Hazaribagh, not Ranchi
+  await sleep(5000)
+  const dp = JSON.parse(await js(`JSON.stringify(window.__map.project([85.521,24.324]))`))
+  await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
+  await click(Math.round(dp.x), Math.round(dp.y))
+  await sleep(3000)
+  check('a click outside the open district opens nothing', !(await js(`!!document.querySelector('.ctx-popup')`)))
+}
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, elevation: true })}); 1`)
 check('the elevation colours show, with the district own scale in the legend', await until(`!!window.__map.getLayer('ctx-elevation') && document.body.textContent.includes('Height above sea level: Ranchi')`, 30000))
 const rangeDistrict = await js(`(document.body.textContent.match(/Height above sea level: Ranchi(.{0,40})/)||[])[1]||''`)
