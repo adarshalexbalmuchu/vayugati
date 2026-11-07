@@ -141,8 +141,10 @@ again returns to the flat map. A district can still be opened from inside it, an
 state, not to flat. Entering 3D switches relief on in the layer card (the card tells the truth); the district view also
 switches satellite on and land cover off (full-map pictures cover each other); leaving puts back what 3D changed unless
 the viewer changed it since. While the map is tilted and zoomed out, basin, block, constituency and landmark names are
-hidden. **Light** (3D bar): coarser elevation tiles (zoom 9 instead of 14) and no sky; on by default on computers with 4 or
-fewer cores, 4 GB or less memory, or a touch screen. In the tilted state view a click on a district opens it; inside a
+hidden. **Light** (3D bar; reworked 7 Nov 2026 after it "did nothing" visibly and glitched): terrain from a second, coarse
+elevation source (zoom 9; the terrain is pointed at it, never removed, so it cannot flash flat), hillshade and contour lines
+off (the layers card follows and leaving 3D puts the viewer's choice back), and the map drawn at standard pixel density (a sharp
+screen has four times the pixels). On by default on computers with 4 or fewer cores, 4 GB or less memory, or a touch screen. In the tilted state view a click on a district opens it; inside a
 district a click on bare ground reads its surface elevation.
 Not measured: frame rate on a real slow computer (the headless browser has no GPU); ask for a report from a real one.
 

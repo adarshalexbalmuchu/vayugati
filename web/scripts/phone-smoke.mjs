@@ -82,7 +82,7 @@ await until('Math.round(window.__map.getPitch())>=50', 40000)
 await sleep(2500)
 await report('3D on')
 check('Light mode starts on for a 2-core device', await js(`(()=>{const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()==='Light');return !!l&&l.querySelector('input').checked})()`))
-check('light 3D uses coarse elevation tiles (max zoom 9)', (await js(`window.__map.getSource('ctx-dem')?.maxzoom`)) === 9, String(await js(`window.__map.getSource('ctx-dem')?.maxzoom`)))
+check('light 3D uses the coarse terrain, no hillshade, standard pixel density', (await js(`window.__map.getTerrain()?.source`)) === 'ctx-dem-light' && !(await js(`!!window.__map.getLayer('ctx-hillshade')`)) && (await js(`window.__map.getPixelRatio()`)) === 1, String(await js(`window.__map.getTerrain()?.source+' '+window.__map.getPixelRatio()`)))
 await clickButton('3D')
 await sleep(2500)
 

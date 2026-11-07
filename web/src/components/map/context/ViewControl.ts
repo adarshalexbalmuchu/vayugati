@@ -10,7 +10,7 @@ import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, DEF
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
-import { DEM_MAXZOOM, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setLightDem , setElevationRange, updateElevationColors } from './terrain'
+import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setElevationRange, updateElevationColors } from './terrain'
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { alive, bboxOf, maskOutside } from './geo'
@@ -60,7 +60,6 @@ export class ViewControl implements maplibregl.IControl {
   private stateMode = false
   /** Light 3D (coarser elevation, no sky) for slow computers. */
   private light = lowEndDevice()
-  private demMax = 0
   private btn3D: HTMLButtonElement | null = null
   /** Whether the district view shows satellite imagery (remembered between districts). */
   private satellite = true
@@ -412,10 +411,10 @@ export class ViewControl implements maplibregl.IControl {
     sat.addEventListener('change', () => this.onChange({ satellite: sat.checked }))
     this.satBox = sat
     satRow.append(satText, sat)
-    // Light 3D for slow computers: coarser elevation tiles and no sky.
+    // Light 3D for slow computers: coarser terrain, no hillshade or contour lines, standard pixel density.
     const lightRow = document.createElement('label')
     lightRow.className = 'flex cursor-pointer items-center gap-2'
-    lightRow.title = 'Coarser terrain and no sky: smoother on slow computers'
+    lightRow.title = 'Faster on slow computers: coarser terrain, no hillshade or contour lines, standard pixel density'
     const lightText = document.createElement('span')
     lightText.className = 'font-medium text-slate-700'
     lightText.textContent = 'Light'
@@ -423,7 +422,7 @@ export class ViewControl implements maplibregl.IControl {
     lightBox.type = 'checkbox'
     lightBox.checked = this.light
     lightBox.className = 'h-4 w-4 accent-accent-500'
-    lightBox.addEventListener('change', () => { this.light = lightBox.checked; if (this.on3D) this.apply3D() })
+    lightBox.addEventListener('change', () => this.setLight(lightBox.checked))
     lightRow.append(lightText, lightBox)
     panel.append(ph, hRow, satRow, lightRow)
     toolbar.appendChild(panel)
@@ -1163,13 +1162,12 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!map) return
     this.on3D = true
-    setLightDem(this.light)
     this.prevTerrain = map.getTerrain()
     this.prevSky = map.getSky()
     // The 3D view shows relief (and, inside a district, satellite imagery): switch them on in the layer card too, so the
     // card tells the truth, and remember what to put back on leaving.
     const w = this.wanted()
-    const applied = normalizeBaseImages(this.selected ? { relief: true, satellite: this.satellite } : { relief: true }, w)
+    const applied = normalizeBaseImages(this.selected ? { relief: !this.light, satellite: this.satellite } : { relief: !this.light }, w)
     const before: Partial<CityContextVisibility> = {}
     for (const k of Object.keys(applied) as CityContextLayerKey[]) before[k] = w[k]
     this.from3D = { applied, before }
@@ -1187,28 +1185,40 @@ export class ViewControl implements maplibregl.IControl {
   private apply3D() {
     const map = this.map
     if (!alive(map)) return
-    setLightDem(this.light)
-    applyOnDemand(map, { ...this.wanted(), relief: true })
-    const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : DEM_SOURCE
-    // Light mode changes how fine the elevation tiles are: start the source again.
-    if (source === DEM_SOURCE && map.getSource(DEM_SOURCE) && this.demMax !== DEM_MAXZOOM()) {
-      try { map.setTerrain(null) } catch { /* nothing to remove */ }
-      map.removeSource(DEM_SOURCE)
-    }
-    if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) {
-      map.addSource(DEM_SOURCE, demSourceSpec())
-      this.demMax = DEM_MAXZOOM()
-    }
+    // Light 3D: no hillshade or contour lines (a second elevation source and many lines), and the terrain from coarse tiles.
+    applyOnDemand(map, { ...this.wanted(), relief: !this.light })
+    const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : this.light ? DEM_LIGHT_SOURCE : DEM_SOURCE
+    // Both terrain sources are kept once added, so switching Light only points the terrain at the other one.
+    if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) map.addSource(DEM_SOURCE, demSourceSpec(14))
+    if (source === DEM_LIGHT_SOURCE && !map.getSource(DEM_LIGHT_SOURCE)) map.addSource(DEM_LIGHT_SOURCE, demSourceSpec(9))
     try {
-      map.setSky(this.light ? (this.prevSky ?? ({} as maplibregl.SkySpecification)) : SKY)
+      map.setSky(SKY)
     } catch {
       // older styles without sky support
     }
+    this.applyPixelRatio()
     // setTerrain during an animation can crash MapLibre (maplibre-gl-js#6011,
     // see MapView.tsx): wait for idle, then one more frame.
     map.once('idle', () => requestAnimationFrame(() => {
       if (this.on3D && this.map) this.map.setTerrain({ source, exaggeration: this.exaggeration })
     }))
+  }
+
+  /** Light 3D draws at standard pixel density (a sharp screen has four times the pixels to draw); otherwise the screen's own. */
+  private applyPixelRatio() {
+    const map = this.map
+    if (!alive(map)) return
+    map.setPixelRatio(this.on3D && this.light ? 1 : window.devicePixelRatio || 1)
+  }
+
+  /** The Light checkbox in the 3D bar. */
+  private setLight(on: boolean) {
+    this.light = on
+    if (!this.on3D) return
+    // Light switches relief off (and back on); the layers card follows, and leaving 3D puts back the viewer's own choice.
+    if (this.from3D) this.from3D.applied.relief = !on
+    this.onChange({ relief: !on })
+    this.apply3D()
   }
 
   private leave3D() {
@@ -1218,6 +1228,7 @@ export class ViewControl implements maplibregl.IControl {
     map.off('pitch', this.onTilt)
     map.off('zoom', this.onTilt)
     this.applyThinning(true)
+    this.applyPixelRatio()
     // Put back the layers entering 3D switched, unless the viewer has since changed them.
     const f = this.from3D
     this.from3D = null
@@ -1232,7 +1243,7 @@ export class ViewControl implements maplibregl.IControl {
       try {
         map.setTerrain(prev && map.getSource(prev.source) ? prev : null)
         if (this.prevSky) map.setSky(this.prevSky)
-        if (!map.getTerrain() && map.getSource(DEM_SOURCE)) map.removeSource(DEM_SOURCE)
+        if (!map.getTerrain()) for (const id of [DEM_SOURCE, DEM_LIGHT_SOURCE]) if (map.getSource(id)) map.removeSource(id)
       } catch {
         // map is being removed
       }

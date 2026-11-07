@@ -14,17 +14,12 @@ export const CONTOUR_LABEL = 'ctx-contours-label'
 /** MapView's own terrain source on /map (MapTiler); reused when present. */
 export const MAPVIEW_DEM_SOURCE = 'maptiler-terrain-dem'
 export const DEM_SOURCE = 'ctx-dem'
+/** The same terrain at coarse detail, for Light 3D (a second source, so switching Light never removes the terrain). */
+export const DEM_LIGHT_SOURCE = 'ctx-dem-light'
 export const HILLSHADE_SOURCE = 'ctx-hillshade-dem'
 export const HILLSHADE_LAYER = 'ctx-hillshade'
 export const SAT_SOURCE = 'ctx-satellite'
 export const SAT_LAYER = 'ctx-satellite'
-
-/** Light 3D: coarser elevation tiles (fewer, smaller downloads and less drawing) for slow computers. */
-let lightDem = false
-export function setLightDem(v: boolean): void {
-  lightDem = v
-}
-export const DEM_MAXZOOM = () => (lightDem ? 9 : 14)
 
 /** A slow computer or a phone: start with the light 3D. */
 export function lowEndDevice(): boolean {
@@ -34,11 +29,12 @@ export function lowEndDevice(): boolean {
     (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
 }
 
-export function demSourceSpec(): maplibregl.RasterDEMSourceSpecification {
+/** Elevation tiles; `maxzoom` 14 is the full 30 m detail, 9 is the coarse tiles Light 3D uses. */
+export function demSourceSpec(maxzoom = 14): maplibregl.RasterDEMSourceSpecification {
   const key = maptilerKey()
   if (key) {
     // MapTiler Terrain RGB v2: a global 30 m-class elevation model.
-    return { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 512, maxzoom: DEM_MAXZOOM() }
+    return { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 512, maxzoom }
   }
   // Keyless fallback: AWS Open Data Terrain Tiles (SRTM and other public DEMs).
   return {
@@ -46,7 +42,7 @@ export function demSourceSpec(): maplibregl.RasterDEMSourceSpecification {
     tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
     encoding: 'terrarium',
     tileSize: 256,
-    maxzoom: DEM_MAXZOOM(),
+    maxzoom,
     attribution: 'Elevation: AWS Terrain Tiles (SRTM and others)',
   }
 }
