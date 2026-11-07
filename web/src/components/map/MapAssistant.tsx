@@ -16,6 +16,8 @@ export interface AssistantHandlers {
   zoom: (direction: 'in' | 'out') => void
   /** Trace the water at a point (fly there first); with no point, the next click on the map is traced. */
   followWater: (lng: number | null, lat: number | null) => void
+  /** Change how layers are drawn (opacity, order); returns a sentence per change made. */
+  styleLayers: (items: Extract<AssistantAction, { type: 'style_layers' }>['items'], reset: boolean) => string[]
 }
 
 
@@ -128,6 +130,8 @@ export default function MapAssistant({
             ? `Tracing the water from ${a.place ?? 'that point'}${a.river_name ? `, on the ${a.river_name}` : ''}: the answer is on the map`
             : 'Click a point on the map to follow its water',
         })
+      } else if (a.type === 'style_layers') {
+        for (const text of handlers.styleLayers(a.items ?? [], a.reset === true)) cards.push({ kind: 'done', text })
       } else if (a.type === 'zoom') {
         handlers.zoom(a.direction)
         cards.push({ kind: 'done', text: `Zoomed ${a.direction}` })
@@ -163,8 +167,8 @@ export default function MapAssistant({
     <div className={docked ? 'flex h-full flex-col' : 'flex h-[min(34rem,calc(100svh-15rem))] flex-col md:h-[min(34rem,calc(100svh-14rem))]'}>
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Ask the map</p>
-          <p className="text-base font-bold leading-none text-slate-900">Jharkhand assistant</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>
+          <p className="text-base font-bold leading-none text-slate-900">Map assistant</p>
         </div>
         <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="focus-ring rounded-md p-1 text-slate-500 hover:bg-slate-50">
           <X className="h-4 w-4" />

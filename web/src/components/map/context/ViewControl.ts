@@ -1,6 +1,6 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
-import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
+import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -768,6 +768,50 @@ export class ViewControl implements maplibregl.IControl {
   applyStack(visible?: CityContextVisibility) {
     const map = this.map
     if (alive(map)) applyLayerStack(map, this.stack, visible ?? this.wanted())
+  }
+
+  /** Restyle layers from the assistant: opacity and/or place in the order. Returns a plain sentence for each change made. */
+  styleLayers(items: { layer: string; opacity?: number | null; move?: 'top' | 'bottom' | 'up' | 'down' | 'above' | 'below' | null; relative_to?: string | null }[], reset = false): string[] {
+    const label = (k: string) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)?.label ?? k
+    if (reset) {
+      this.changeStack(defaultStack())
+      return ['Order and opacity back to the default']
+    }
+    const isBase = (k: string) => (BASE_IMAGES as readonly string[]).includes(k)
+    const done: string[] = []
+    let next = this.stack
+    const on = (k: CityContextLayerKey) => this.wanted()[k]
+    for (const it of items) {
+      const key = it.layer as CityContextLayerKey
+      if (typeof it.opacity === 'number') {
+        const pct = Math.max(10, Math.min(100, Math.round(it.opacity)))
+        next = withOpacity(next, key, pct / 100)
+        done.push(`${label(key)} at ${pct}% opacity`)
+      }
+      if (it.move) {
+        if (isBase(key)) {
+          done.push(`${label(key)} is a base picture and always stays at the bottom`)
+          continue
+        }
+        const ref = it.relative_to as CityContextLayerKey | null | undefined
+        let order = next.order
+        if (it.move === 'top' || it.move === 'bottom') order = placeEnd(order, key, it.move)
+        else if (it.move === 'up' || it.move === 'down') order = moveInStack(order, key, it.move, (k) => on(k) || k === key)
+        else if (ref && !isBase(ref)) order = placeRelative(order, key, ref, it.move)
+        else {
+          done.push(`${label(key)} could not be placed against ${ref ? label(ref) : 'that layer'}`)
+          continue
+        }
+        next = { order, opacity: next.opacity }
+        done.push(it.move === 'top' ? `${label(key)} moved to the top`
+          : it.move === 'bottom' ? `${label(key)} moved to the bottom`
+          : it.move === 'up' ? `${label(key)} moved up`
+          : it.move === 'down' ? `${label(key)} moved down`
+          : `${label(key)} placed ${it.move} ${label(ref ?? '')}`)
+      }
+    }
+    this.changeStack(next)
+    return done
   }
 
   private changeStack(next: LayerStack) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BASE_IMAGES, CONTEXT_LAYER_DEFS } from './contextLayers'
-import { DEFAULT_STACK, NOT_ORDERABLE, defaultStack, dragInStack, isDefaultStack, moveInStack, sanitizeStack, scaleOpacity, withOpacity } from './layerStack'
+import { DEFAULT_STACK, NOT_ORDERABLE, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, scaleOpacity, withOpacity } from './layerStack'
 
 describe('the default order', () => {
   it('lists every layer exactly once, except the base pictures and the water tool', () => {
@@ -108,5 +108,24 @@ describe('dragInStack', () => {
     expect(dragInStack(order, 'e' as never, 99, all)).toEqual(['e', 'a', 'b', 'c', 'd']) // clamped to the bottom
     expect(dragInStack(order, 'e' as never, -5, all)).toEqual(order) // clamped to the top, where it already is
     expect(dragInStack(order, 'b' as never, 0, ((k: string) => k !== 'b') as never)).toEqual(order)
+  })
+})
+
+describe('placeRelative and placeEnd', () => {
+  const order = ['a', 'b', 'c', 'd'] as never[]
+
+  it('puts a layer directly above or below another', () => {
+    expect(placeRelative(order, 'a' as never, 'c' as never, 'above')).toEqual(['b', 'c', 'a', 'd'])
+    expect(placeRelative(order, 'd' as never, 'b' as never, 'below')).toEqual(['a', 'd', 'b', 'c'])
+  })
+
+  it('ignores itself and unknown layers', () => {
+    expect(placeRelative(order, 'a' as never, 'a' as never, 'above')).toEqual(order)
+    expect(placeRelative(order, 'a' as never, 'zz' as never, 'above')).toEqual(order)
+  })
+
+  it('moves a layer to the top or the bottom of the whole order', () => {
+    expect(placeEnd(order, 'b' as never, 'top')).toEqual(['a', 'c', 'd', 'b'])
+    expect(placeEnd(order, 'c' as never, 'bottom')).toEqual(['c', 'a', 'b', 'd'])
   })
 })

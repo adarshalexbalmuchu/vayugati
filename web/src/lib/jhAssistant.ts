@@ -8,6 +8,7 @@ export type AssistantAction =
   | { type: 'facts'; district: string; fields: FactField[] }
   | { type: 'zoom'; direction: 'in' | 'out' }
   | { type: 'overview' }
+  | { type: 'style_layers'; items: { layer: string; opacity?: number | null; move?: 'top' | 'bottom' | 'up' | 'down' | 'above' | 'below' | null; relative_to?: string | null }[]; reset?: boolean }
   | { type: 'follow_water'; place?: string | null; river_name?: string | null; lng?: number | null; lat?: number | null }
   | { type: 'unsupported'; reason: string }
 

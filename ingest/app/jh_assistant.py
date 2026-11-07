@@ -104,12 +104,30 @@ class FollowWaterAction(BaseModel):
     river_name: str | None = None
 
 
+class LayerStyle(BaseModel):
+    layer: str = Field(max_length=40)
+    # opacity in percent, 10 to 100 (the browser also clamps it)
+    opacity: int | None = Field(default=None, ge=0, le=100)
+    move: Literal["top", "bottom", "up", "down", "above", "below"] | None = None
+    # for move above/below: the layer to put it above or below
+    relative_to: str | None = Field(default=None, max_length=40)
+
+
+class StyleLayersAction(BaseModel):
+    """Change how layers are drawn: how see-through each is, and which is drawn on top of which. Names stay on top and a
+    full-map picture (satellite, elevation, land cover, night lights) stays at the bottom; the browser enforces both."""
+    type: Literal["style_layers"]
+    items: list[LayerStyle] = Field(default_factory=list, max_length=8)
+    # put every layer back to the default order and full opacity
+    reset: bool = False
+
+
 class UnsupportedAction(BaseModel):
     type: Literal["unsupported"]
     reason: str
 
 
-Action = SetLayersAction | GoToAction | RankAction | FactsAction | ZoomAction | OverviewAction | FollowWaterAction | UnsupportedAction
+Action = SetLayersAction | GoToAction | RankAction | FactsAction | ZoomAction | OverviewAction | FollowWaterAction | StyleLayersAction | UnsupportedAction
 
 
 class AssistantResponse(BaseModel):
@@ -277,6 +295,8 @@ def _default_reply(actions: list) -> str:
             return "Here is an overview of Jharkhand from the checked data."
         if isinstance(a, FollowWaterAction):
             return "Tracing where the water comes from and where it goes."
+        if isinstance(a, StyleLayersAction):
+            return "Resetting how the layers are drawn." if a.reset else "Adjusting how the layers are drawn."
         if isinstance(a, ZoomAction):
             return f"Zooming {a.direction}."
         if isinstance(a, GoToAction) and a.name:
@@ -286,6 +306,34 @@ def _default_reply(actions: list) -> str:
 
 def _unsupported(reason: str) -> AssistantResponse:
     return AssistantResponse(reply=reason, actions=[UnsupportedAction(type="unsupported", reason=reason)])
+
+
+# these have no stacking position or opacity of their own: the water tool draws itself, and the districts toggle carries the
+# state outline, which always shows
+_NOT_STYLABLE = {"waterflow"}
+
+
+def _validate_style(a: StyleLayersAction, layer_keys: set[str]) -> Action:
+    """Keep only items about layers the client sent; a move needs a known reference layer when it says above or below."""
+    if a.reset:
+        return StyleLayersAction(type="style_layers", reset=True)
+    items: list[LayerStyle] = []
+    for it in a.items:
+        if it.layer not in layer_keys or it.layer in _NOT_STYLABLE:
+            continue
+        move, ref = it.move, it.relative_to
+        if move in ("above", "below"):
+            if not ref or ref not in layer_keys or ref in _NOT_STYLABLE or ref == it.layer:
+                move, ref = None, None
+        else:
+            ref = None
+        opacity = None if it.opacity is None else max(10, min(100, it.opacity))
+        if opacity is None and move is None:
+            continue
+        items.append(LayerStyle(layer=it.layer, opacity=opacity, move=move, relative_to=ref))
+    if not items:
+        return UnsupportedAction(type="unsupported", reason="I couldn't match that to a layer I can restyle.")
+    return StyleLayersAction(type="style_layers", items=items)
 
 
 def _validate_follow_water(a: FollowWaterAction) -> Action:
@@ -334,6 +382,8 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
                                              reason="I couldn't find that place on the map. Try a nearby town or the district."))
         elif isinstance(a, FollowWaterAction):
             out.append(_validate_follow_water(a))
+        elif isinstance(a, StyleLayersAction):
+            out.append(_validate_style(a, layer_keys))
         elif isinstance(a, FactsAction):
             d = resolve_district(a.district)
             out.append(FactsAction(type="facts", district=d, fields=list(dict.fromkeys(a.fields))) if d else
@@ -391,6 +441,12 @@ takes downstream (where it goes). Use it when asked where the water, a river, a 
 goes, flows or drains, or to "follow the water". place: the name of a town or village; river: optionally one of the \
 major rivers you are given, to put the point on that river. With no place and no river the viewer picks a point on the \
 map. This is a terrain-based estimate; never describe its results yourself (the app shows them).
+- style_layers: change how layers are drawn: items of {{layer, opacity (percent, 10 to 100), move (top, bottom, up, down, \
+above, below), relative_to (a layer key, for above/below)}}, or reset=true to put everything back. Use it for "make X \
+see-through / fainter / dimmer / 50 percent", "bring X to the front / on top", "send X to the back", "put rivers above \
+ground water". A layer must be on to be seen: if it is off (see the screen state), also use set_layers to switch it on. \
+Names always stay on top and the full-map pictures (satellite, elevation, land cover, night lights) always stay at the \
+bottom, so you cannot move those, but you can change their opacity.
 - unsupported: when the request can't be done, with a short honest reason.
 
 Rules, all of them important:

@@ -96,6 +96,21 @@ export function dragInStack(order: CityContextLayerKey[], key: CityContextLayerK
   return order.map((k) => (isOn(k) ? without[i++] : k))
 }
 
+/** Put `key` directly above or below `ref` in the order (bottom to top). Either layer may be switched off: the order covers all. */
+export function placeRelative(order: CityContextLayerKey[], key: CityContextLayerKey, ref: CityContextLayerKey, where: 'above' | 'below'): CityContextLayerKey[] {
+  if (key === ref || !order.includes(key) || !order.includes(ref)) return order
+  const rest = order.filter((k) => k !== key)
+  rest.splice(rest.indexOf(ref) + (where === 'above' ? 1 : 0), 0, key)
+  return rest
+}
+
+/** Top or bottom of the whole order (a layer that is off goes there too, so it is there when switched on). */
+export function placeEnd(order: CityContextLayerKey[], key: CityContextLayerKey, end: 'top' | 'bottom'): CityContextLayerKey[] {
+  if (!order.includes(key)) return order
+  const rest = order.filter((k) => k !== key)
+  return end === 'top' ? [...rest, key] : [key, ...rest]
+}
+
 export function withOpacity(s: LayerStack, key: CityContextLayerKey, value: number): LayerStack {
   const o = Math.min(1, Math.max(OPACITY_MIN, value))
   const opacity = { ...s.opacity }

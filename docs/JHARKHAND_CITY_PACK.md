@@ -52,6 +52,14 @@ strength follows its slider), the panel in `ViewControl.ts`. **Adding a layer:**
 (`context/ids.ts`, plus `ON_DEMAND` in `stack.ts` for layers added later). `npm run test:stack` checks order, opacity, saving and
 reset in the browser. Not covered by the opacity slider: name labels (they stay readable).
 
+**By chat.** The assistant has a `style_layers` action (`ingest/app/jh_assistant.py`): opacity in percent, move to the top or
+bottom, up or down, above or below another layer, or reset. The server keeps only layers the browser sent (the water tool is
+refused), clamps opacity to 10-100%, and needs a known reference layer for above/below; the browser enforces that base pictures
+stay at the bottom (their opacity can still change) and names on top. A dimmed or moved layer that is off is switched on too.
+Tested with the real model: "make the elevation layer 40 percent", "bring the rivers to the front", "put roads above ground water",
+"reset the layer order", "move the satellite layer on top" (refused, with the reason). The panel is titled "Vayu Gati / Map
+assistant" and the button stays "Ask the map".
+
 ## Why
 
 Vayu Gati's pilot moves from Delhi to the Dhanbad–Jharia coalfield in Jharkhand (see the concept note,

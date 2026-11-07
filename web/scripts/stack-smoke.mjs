@@ -119,6 +119,25 @@ await js(`document.querySelector('[data-stack] button[title="Reset order and opa
 await sleep(2500)
 check('Reset puts the order and opacity back and clears the saved choice', (await js(`localStorage.getItem('vayugati.layerStack.v1')`)) === null && Math.abs((await js(`window.__map.getPaintProperty('ctx-hillshade','hillshade-exaggeration')`)) - 0.85) < 0.02)
 
+// the assistant can restyle layers (a fixed reply unless ASSISTANT_URL points at an ingest service running the current code)
+await js(`window.__setVis({ groundwater: true, roads: true, relief: false }); 1`)
+await sleep(5000)
+await js(`[...document.querySelectorAll('[data-stack] button')].find(b=>b.getAttribute('aria-label')==='Close order and opacity')?.click(); 1`)
+await clickButton('Ask the map')
+await sleep(1500)
+const LIVE = process.env.ASSISTANT_URL
+await js(LIVE
+  ? `(()=>{const f=window.fetch;window.fetch=(u,o)=>f(String(u).includes('/jharkhand/ask')?${JSON.stringify(LIVE)}+'/jharkhand/ask':u,o);return 1})()`
+  : `(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Adjusting the layers.',actions:[{type:'style_layers',items:[{layer:'groundwater',opacity:40,move:'top'}],reset:false}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
+await js(`(()=>{const i=document.querySelector('aside input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(LIVE ? 'make ground water 40 percent and bring it to the front' : 'dim ground water')});i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await sleep(300)
+await js(`document.querySelector('aside button[aria-label="Send"]').click(); 1`)
+check('the assistant restyles layers: the chat says what changed', await until(`document.querySelector('aside').innerText.includes('opacity')`, 90000))
+await sleep(2500)
+const gwo = await js(`window.__map.getPaintProperty('ctx-groundwater-fill','fill-opacity')`)
+check('the assistant set the real opacity (ground water 0.55 x 0.4) and moved it to the top', Math.abs(gwo - 0.22) < 0.01 && await q(`at('ctx-groundwater-fill')>at('ctx-roads-line')`), String(gwo))
+check('the panel heading is Map assistant', (await js(`document.querySelector('aside').innerText`)).includes('Map assistant'))
+
 const errs = JSON.parse(await js('JSON.stringify(window.__errs)'))
 check('no errors in the page', errs.length === 0, errs.slice(0, 2).join(' | '))
 const failed = results.filter((r) => !r).length

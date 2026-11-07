@@ -188,3 +188,43 @@ def test_a_close_spelling_of_a_town_resolves():
 def test_a_made_up_name_is_still_not_guessed():
     assert ja.resolve_place("Nowhereville") is None
     assert ja.resolve_place("Xyzzy") is None
+
+
+def style(*items, reset=False):
+    return ja.StyleLayersAction(type="style_layers", items=list(items), reset=reset)
+
+
+def item(layer, **kw):
+    return ja.LayerStyle(layer=layer, **kw)
+
+
+def test_style_layers_keeps_known_layers_and_clamps_opacity():
+    r = ja.validate(resp("Dimming.", style(item("water", opacity=5), item("bogus", opacity=50), item("fires", move="top"))), LAYERS)
+    a = r.actions[0]
+    assert a.type == "style_layers"
+    assert [(i.layer, i.opacity, i.move) for i in a.items] == [("water", 10, None), ("fires", None, "top")]
+
+
+def test_style_layers_above_needs_a_known_reference_layer():
+    ok = ja.validate(resp("ok", style(item("water", move="above", relative_to="fires"))), LAYERS).actions[0]
+    assert ok.items[0].move == "above" and ok.items[0].relative_to == "fires"
+    bad = ja.validate(resp("ok", style(item("water", opacity=40, move="above", relative_to="nope"))), LAYERS).actions[0]
+    assert bad.items[0].move is None and bad.items[0].opacity == 40
+    same = ja.validate(resp("ok", style(item("water", move="below", relative_to="water"))), LAYERS).actions[0]
+    assert same.type == "unsupported"
+
+
+def test_style_layers_with_nothing_usable_is_unsupported_and_reset_passes():
+    assert ja.validate(resp("x", style(item("bogus", opacity=50))), LAYERS).actions[0].type == "unsupported"
+    assert ja.validate(resp("x", style(item("water"))), LAYERS).actions[0].type == "unsupported"
+    assert ja.validate(resp("Resetting.", style(reset=True)), LAYERS).actions[0].reset is True
+
+
+def test_the_water_tool_cannot_be_restyled():
+    layers = LAYERS | {"waterflow"}
+    assert ja.validate(resp("x", style(item("waterflow", opacity=40))), layers).actions[0].type == "unsupported"
+
+
+def test_style_layers_reply_with_digits_is_replaced():
+    r = ja.validate(resp("Set to 40 percent.", style(item("water", opacity=40))), LAYERS)
+    assert not any(ch.isdigit() for ch in r.reply)

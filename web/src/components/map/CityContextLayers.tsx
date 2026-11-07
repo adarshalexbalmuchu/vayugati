@@ -337,6 +337,7 @@ export default function CityContextLayers({
         }),
         onResults: (has) => controlRef.current?.showResults(has),
         followWater: (lng, lat) => controlRef.current?.startWater(lng, lat),
+        styleLayers: (items, reset) => controlRef.current?.styleLayers(items, reset) ?? [],
         zoom: (direction) => (direction === 'in' ? map.zoomIn({ duration: 600 }) : map.zoomOut({ duration: 600 })),
       }}
     />

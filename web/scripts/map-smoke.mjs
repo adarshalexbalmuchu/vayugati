@@ -187,7 +187,7 @@ await sleep(1000)
 
 // the assistant opens beside the map
 await clickButton('Ask the map')
-check('the assistant opens as a side panel', await until(`document.body.textContent.includes('Jharkhand assistant') && document.querySelector('aside').clientWidth>200`, 10000))
+check('the assistant opens as a side panel', await until(`document.body.textContent.includes('Map assistant') && document.querySelector('aside').clientWidth>200`, 10000))
 
 // the assistant starts Follow water (the model's answer is a fixed one unless ASSISTANT_URL is set)
 // With ASSISTANT_URL set (an ingest service running the current code, e.g. http://localhost:8001) the real model answers.
