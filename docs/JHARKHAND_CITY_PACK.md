@@ -16,6 +16,8 @@ The note below is the 5 November handover for the data; the platform has moved o
 - **Data build:** `ingest/scripts/jharkhand/` (`build_layers.py`, `wris_fetch.py`, `district_profiles.py`, `fabdem_fetch.py`,
   `hydrology.py`). The water grids in `web/public/city-packs/jharkhand/water/` come from `hydrology.py`.
 - **Run and check:** `cd web && npm run dev | npx tsc -b --noEmit | npm test | npm run lint | npm run build`.
+  `npm run test:map` (with `npm run dev` running) opens the map in headless Chrome and checks all 26 layers, 3D and columns,
+  a district, Follow water and the assistant (10 checks, about 2 minutes; set `CHROME` or `URL` if needed).
   MapLibre must be imported from `src/lib/maplibre.ts` (it sets the worker URL that MapLibre 6 needs); `vite.config.ts`
   excludes `maplibre-gl` from pre-bundling for the same reason. Pages are lazy-loaded, so MapLibre is only downloaded by
   the pages that draw a map.

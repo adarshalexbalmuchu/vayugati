@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+/**
+ * Browser smoke test of the Jharkhand map: opens map-smoke.html in headless Chrome and checks that every layer switches
+ * on, 3D and the columns work, a district opens, Follow water answers, and the assistant panel opens, with no errors.
+ *
+ *   npm run dev            (in one terminal)
+ *   npm run test:map       (in another)
+ *
+ * Needs Chrome (set CHROME to its path if it is not in the usual place) and the dev server (set URL if it is not on 5173).
+ * Dependency-free: it talks to Chrome over the DevTools protocol with Node's own WebSocket. Software rendering is slow, so
+ * the waits are long.
+ */
+import { spawn } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const URL = process.env.URL ?? 'http://localhost:5173/map-smoke.html'
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const PORT = 9444
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const chrome = spawn(CHROME, [
+  '--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
+], { stdio: 'ignore' })
+const done = (code) => { chrome.kill(); process.exit(code) }
+
+let targets
+for (let i = 0; i < 40; i++) {
+  try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch { /* not up yet */ }
+  await sleep(500)
+}
+const page = targets?.find((t) => t.type === 'page')
+if (!page) { console.error('Could not start Chrome. Set CHROME to its path.'); done(2) }
+const ws = new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res) => ws.addEventListener('open', res))
+let id = 0
+const pending = new Map()
+ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id) } })
+const call = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })) })
+const js = async (expr) => {
+  const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'script error')
+  return r.result?.result?.value
+}
+const click = async (x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }) }
+const until = async (expr, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js(expr)) return true; await sleep(500) } return false }
+const clickButton = (text) => js(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes(${JSON.stringify(text)}));if(!b)return false;b.click();return true})()`)
+
+const results = []
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`) }
+const errorsNow = async () => JSON.parse(await js('JSON.stringify(window.__errs)'))
+
+await call('Page.navigate', { url: URL })
+check('map loads and its layers are added', await until('!!window.__map && !!window.__map.getSource && !!window.__map.getSource("ctx-state")', 60000))
+await sleep(3000)
+
+// every layer switches on alone and shows at least one drawn layer
+const keys = JSON.parse(await js('JSON.stringify(window.__keys)'))
+const off = Object.fromEntries(keys.map((k) => [k, false]))
+const dead = []
+for (const k of keys) {
+  await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
+  await sleep(400)
+  const n = await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`)
+  if (k !== 'districts' && n < 1) dead.push(k)
+}
+check(`all ${keys.length} layers switch on`, dead.length === 0, dead.join(', '))
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, coalmines: true, coalplants: true, dams: true })}); 1`)
+
+// 3D and columns
+await clickButton('3D')
+check('3D button tilts the state over terrain', await until('Math.round(window.__map.getPitch())>=50 && !!window.__map.getTerrain()', 40000))
+await sleep(2000)
+check('3D columns are shown', (await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-col')&&l.layout.visibility==='visible').length`)) >= 3)
+
+// a district
+await js(`(()=>{const s=document.querySelector('select');s.value='Ranchi';s.dispatchEvent(new Event('change'));return 1})()`)
+check('a district opens with its profile', await until(`document.body.textContent.includes('Population (2011)')`, 40000))
+await clickButton('Whole state')
+await sleep(4000)
+await clickButton('3D') // 3D off, back to flat
+check('3D button returns to the flat map', await until('Math.round(window.__map.getPitch())===0 && !window.__map.getTerrain()', 40000))
+
+// Follow water on the Damodar
+await js(`window.__map.jumpTo({center:[86.2,23.7],zoom:9.5}); 1`)
+await sleep(5000)
+await clickButton('Follow water')
+const p = JSON.parse(await js(`JSON.stringify(window.__map.project([86.2,23.715]))`))
+await click(Math.round(p.x), Math.round(p.y))
+check('Follow water answers for a point on a river', await until(`document.body.textContent.includes('Where this water comes from')`, 60000))
+check('the catchment and the path are drawn', await js(`!!window.__map.getLayer('ctx-water-catch') && !!window.__map.getLayer('ctx-water-path-line')`))
+await clickButton('Following water')
+
+// the assistant opens beside the map
+await clickButton('Ask the map')
+check('the assistant opens as a side panel', await until(`document.body.textContent.includes('Jharkhand assistant') && document.querySelector('aside').clientWidth>200`, 10000))
+
+const errs = await errorsNow()
+check('no errors in the page', errs.length === 0, errs.slice(0, 3).join(' | '))
+const failed = results.filter((r) => !r).length
+console.log(failed ? `\n${failed} of ${results.length} checks failed` : `\nall ${results.length} checks passed`)
+done(failed ? 1 : 0)
