@@ -37,7 +37,7 @@ export interface WaterLookups {
 const CATCH = 'ctx-water-catch'
 const PATH = 'ctx-water-path'
 const POINT = 'ctx-water-point'
-export const WATER_LAYER_IDS = [POINT, `${PATH}-line`, `${PATH}-casing`, CATCH]
+export const WATER_LAYER_IDS = [POINT, `${PATH}-flow`, `${PATH}-line`, `${PATH}-casing`, CATCH]
 export const WATER_SOURCE_IDS = [POINT, PATH, CATCH]
 
 // ---- India-WRIS river names ------------------------------------------------------------------------------------------
@@ -87,7 +87,42 @@ export function nearestRiver(segs: Seg[], lng: number, lat: number, maxM: number
 
 // ---- drawing ---------------------------------------------------------------------------------------------------------
 
+// White dashes that run along the path, downstream, over the dark line: the classic dash-array animation. The dashes
+// move in the direction the line is drawn, and the path is drawn from the point downstream.
+const DASH_STEPS: number[][] = [
+  [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+  [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5],
+]
+let flowTimer = 0
+
+function stopFlowAnimation(): void {
+  if (flowTimer) cancelAnimationFrame(flowTimer)
+  flowTimer = 0
+}
+
+function startFlowAnimation(map: maplibregl.Map): void {
+  stopFlowAnimation()
+  const id = `${PATH}-flow`
+  // People who ask their system for less motion get still dashes.
+  if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let step = -1
+  const tick = (t: number) => {
+    if (!map.getLayer(id)) {
+      flowTimer = 0
+      return
+    }
+    const next = Math.floor(t / 70) % DASH_STEPS.length
+    if (next !== step) {
+      step = next
+      try { map.setPaintProperty(id, 'line-dasharray', DASH_STEPS[step]) } catch { /* the map is going away */ }
+    }
+    flowTimer = requestAnimationFrame(tick)
+  }
+  flowTimer = requestAnimationFrame(tick)
+}
+
 export function clearWaterOverlay(map: maplibregl.Map): void {
+  stopFlowAnimation()
   for (const id of WATER_LAYER_IDS) if (map.getLayer(id)) map.removeLayer(id)
   for (const id of WATER_SOURCE_IDS) if (map.getSource(id)) map.removeSource(id)
 }
@@ -139,7 +174,10 @@ export async function followWater(
   const grid = await loadHydro(base)
   const cell = cellOf(grid, lng, lat)
   if (!cell) return { error: 'That point is outside the mapped area.' }
-  const s = snapToStream(grid, cell.r, cell.c, 6)
+  // Snap to the stream within about 12 screen pixels of the click (so a click that just misses a river still finds it),
+  // between 3 and 25 cells (270 m to 2.2 km).
+  const metresPerPixel = (78271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom()
+  const s = snapToStream(grid, cell.r, cell.c, Math.max(3, Math.min(25, Math.round((12 * metresPerPixel) / 90))))
   const up = upstreamOf(grid, s.r, s.c)
   const down = followDownstream(grid, s.r, s.c)
   const start = lngLatOf(grid, s.r, s.c)
@@ -171,6 +209,8 @@ export async function followWater(
   map.addSource(PATH, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.length > 1 ? coords : [start, start] } } })
   map.addLayer({ id: `${PATH}-casing`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 6 } }, before)
   map.addLayer({ id: `${PATH}-line`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B3C7D', 'line-width': 3 } }, before)
+  map.addLayer({ id: `${PATH}-flow`, type: 'line', source: PATH, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 1.6, 'line-opacity': 0.9, 'line-dasharray': DASH_STEPS[0] } }, before)
+  startFlowAnimation(map)
   map.addSource(POINT, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: start } } })
   map.addLayer({ id: POINT, type: 'circle', source: POINT, paint: { 'circle-radius': 6, 'circle-color': '#FFFFFF', 'circle-stroke-color': '#0B3C7D', 'circle-stroke-width': 3 } }, before)
 
