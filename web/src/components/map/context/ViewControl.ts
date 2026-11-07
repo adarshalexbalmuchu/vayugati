@@ -1,3 +1,4 @@
+import { loadHydro } from '../../../lib/hydro'
 import { renderProfilePanel } from './profilePanel'
 import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
@@ -603,6 +604,8 @@ export class ViewControl implements maplibregl.IControl {
   private toggleWater() {
     this.waterOn = !this.waterOn
     if (!this.waterOn) this.clearWater()
+    // Start the 10 MB flow data download now, so the first click does not wait for it.
+    else void loadHydro(this.pack.base).catch(() => { /* reported when a point is clicked */ })
     this.syncWater()
   }
 
