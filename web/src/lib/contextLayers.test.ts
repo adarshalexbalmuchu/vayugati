@@ -10,6 +10,10 @@ describe('Jharkhand layer legend', () => {
     }
   })
 
+  it('keeps every layer note within what the assistant service accepts (500 characters)', () => {
+    for (const d of CONTEXT_LAYER_DEFS) expect(d.note.length, d.key).toBeLessThanOrEqual(500)
+  })
+
   it('every symbol is described in words', () => {
     for (const [key, symbols] of Object.entries(CONTEXT_LEGEND)) {
       for (const s of symbols) expect(s.label.length, key).toBeGreaterThanOrEqual(3)

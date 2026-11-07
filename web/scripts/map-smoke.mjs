@@ -118,8 +118,12 @@ await sleep(1000)
 await clickButton('Ask the map')
 check('the assistant opens as a side panel', await until(`document.body.textContent.includes('Jharkhand assistant') && document.querySelector('aside').clientWidth>200`, 10000))
 
-// the assistant starts Follow water: the model's answer is replaced by a fixed one, so this checks the browser side only
-await js(`(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Tracing the water from Bokaro.',actions:[{type:'follow_water',place:'Bokaro',river_name:null,lng:86.139,lat:23.67}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
+// the assistant starts Follow water (the model's answer is a fixed one unless ASSISTANT_URL is set)
+// With ASSISTANT_URL set (an ingest service running the current code, e.g. http://localhost:8001) the real model answers.
+const LIVE = process.env.ASSISTANT_URL
+await js(LIVE
+  ? `(()=>{const f=window.fetch;window.fetch=(u,o)=>f(String(u).includes('/jharkhand/ask')?${JSON.stringify(LIVE)}+'/jharkhand/ask':u,o);return 1})()`
+  : `(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Tracing the water from Bokaro.',actions:[{type:'follow_water',place:'Bokaro',river_name:null,lng:86.139,lat:23.67}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
 await js(`(()=>{const i=document.querySelector('aside input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'Where does the water from Bokaro go?');i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
 await sleep(300)
 await js(`document.querySelector('aside button[aria-label="Send"]').click(); 1`)
