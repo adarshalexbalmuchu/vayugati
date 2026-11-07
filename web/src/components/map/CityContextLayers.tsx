@@ -72,6 +72,7 @@ export default function CityContextLayers({
   visibleRef.current = visible
   const pack = cityCode ? CONTEXT_PACKS[cityCode] : undefined
   const controlRef = useRef<ViewControl | null>(null)
+  const traceWaterRef = useRef<((lng: number, lat: number, radiusCells?: number) => void) | null>(null)
   // The "Ask the map" assistant (React, portalled into the map container). Actions run through the same
   // controls the viewer uses: the layer switches and the district picker.
   const [chatOpen, setChatOpen] = useState(false)
@@ -125,19 +126,25 @@ export default function CityContextLayers({
         val.textContent = h == null ? 'Not available' : `${h.toLocaleString('en-IN')} m`
       })
     }
-    const onClick = (e: maplibregl.MapMouseEvent) => {
-      // "Follow water" is on: the click traces water instead of opening a popup.
+    /** Trace the water from a point and show the answer on the water card. */
+    const traceWater = (lng: number, lat: number, radiusCells?: number) => {
       const ctrl = controlRef.current
-      if (ctrl?.waterActive) {
-        ctrl.setWaterStatus('Tracing the water (the first time this loads about 10 MB of terrain data)…')
-        const look = {
-          inState: (lng: number, lat: number) => polygonAt(data?.state, lng, lat) != null,
-          district: (lng: number, lat: number) => districtAt(data?.districts, lng, lat),
-          basin: (lng: number, lat: number) => basinAt(data?.basins, lng, lat),
-        }
-        followWater(map, pack.base, e.lngLat.lng, e.lngLat.lat, look)
-          .then((r) => ('error' in r ? ctrl.showWaterError(r.error) : ctrl.showWater(r)))
-          .catch((err) => { console.warn('[CityContextLayers] water', err); ctrl.showWaterError('The flow data could not be loaded.') })
+      if (!ctrl) return
+      ctrl.setWaterStatus('Tracing the water (the first time this loads about 10 MB of terrain data)…')
+      const look = {
+        inState: (x: number, y: number) => polygonAt(data?.state, x, y) != null,
+        district: (x: number, y: number) => districtAt(data?.districts, x, y),
+        basin: (x: number, y: number) => basinAt(data?.basins, x, y),
+      }
+      followWater(map, pack.base, lng, lat, look, radiusCells)
+        .then((r) => ('error' in r ? ctrl.showWaterError(r.error) : ctrl.showWater(r)))
+        .catch((err) => { console.warn('[CityContextLayers] water', err); ctrl.showWaterError('The flow data could not be loaded.') })
+    }
+    traceWaterRef.current = traceWater
+    const onClick = (e: maplibregl.MapMouseEvent) => {
+      // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
+      if (controlRef.current?.waterActive) {
+        traceWater(e.lngLat.lng, e.lngLat.lat)
         return
       }
       const layers = clickable()
@@ -240,6 +247,7 @@ export default function CityContextLayers({
     map.on('rotate', syncCompass)
     controlRef.current = ctrl
     ctrl.waterClear = () => { if (alive(map)) clearWaterOverlay(map) }
+    ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
     setChatSlot(ctrl.chatSlot)
     setResultsSlot(ctrl.resultsSlot)
     if (map.getSource(SRC.sources)) ctrl.afterLayersAdded()
@@ -318,6 +326,7 @@ export default function CityContextLayers({
           view3d: controlRef.current?.is3D === true,
         }),
         onResults: (has) => controlRef.current?.showResults(has),
+        followWater: (lng, lat) => controlRef.current?.startWater(lng, lat),
         zoom: (direction) => (direction === 'in' ? map.zoomIn({ duration: 600 }) : map.zoomOut({ duration: 600 })),
       }}
     />

@@ -64,7 +64,7 @@ for (const k of keys) {
   await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
   await sleep(400)
   const n = await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`)
-  if (k !== 'districts' && n < 1) dead.push(k)
+  if (!['districts', 'waterflow'].includes(k) && n < 1) dead.push(k)
 }
 check(`all ${keys.length} layers switch on`, dead.length === 0, dead.join(', '))
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, coalmines: true, coalplants: true, dams: true })}); 1`)
@@ -86,16 +86,25 @@ check('3D button returns to the flat map', await until('Math.round(window.__map.
 // Follow water on the Damodar
 await js(`window.__map.jumpTo({center:[86.2,23.7],zoom:9.5}); 1`)
 await sleep(5000)
-await clickButton('Follow water')
+await js(`window.__setVis({ waterflow: true }); 1`) // the Water flow layer switch
+await sleep(1500)
 const p = JSON.parse(await js(`JSON.stringify(window.__map.project([86.2,23.715]))`))
 await click(Math.round(p.x), Math.round(p.y))
 check('Follow water answers for a point on a river', await until(`document.body.textContent.includes('Where this water comes from')`, 60000))
 check('the catchment and the path are drawn', await js(`!!window.__map.getLayer('ctx-water-catch') && !!window.__map.getLayer('ctx-water-path-line')`))
-await clickButton('Following water')
+await js(`(()=>{const b=document.querySelector('[aria-label="Close the water trace"]');if(b)b.click();return 1})()`)
+await sleep(1000)
 
 // the assistant opens beside the map
 await clickButton('Ask the map')
 check('the assistant opens as a side panel', await until(`document.body.textContent.includes('Jharkhand assistant') && document.querySelector('aside').clientWidth>200`, 10000))
+
+// the assistant starts Follow water: the model's answer is replaced by a fixed one, so this checks the browser side only
+await js(`(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Tracing the water from Bokaro.',actions:[{type:'follow_water',place:'Bokaro',river_name:null,lng:86.139,lat:23.67}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
+await js(`(()=>{const i=document.querySelector('aside input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'Where does the water from Bokaro go?');i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await sleep(300)
+await js(`document.querySelector('aside button[aria-label="Send"]').click(); 1`)
+check('the assistant can start Follow water (and the layer switch follows)', await until(`document.body.textContent.includes('Where this water comes from') && document.body.textContent.includes('the answer is on the map')`, 90000))
 
 const errs = await errorsNow()
 check('no errors in the page', errs.length === 0, errs.slice(0, 3).join(' | '))

@@ -144,3 +144,47 @@ def test_fields_are_only_authoritative_ones():
     forbidden = ("n_", "near_", "heat")
     assert not [f for f in ja.FIELDS if f.startswith(forbidden)]
     assert not hasattr(ja, "NearAction")
+
+
+def test_follow_water_resolves_place_and_river_on_the_server():
+    r = ja.validate(resp("Tracing the water.", ja.FollowWaterAction(type="follow_water", place="Bokaro", river="Damodar", lng=1.0, lat=2.0)), LAYERS)
+    a = r.actions[0]
+    assert a.type == "follow_water" and a.river_name == "Damodar" and a.place
+    # the model's own coordinates are ignored; the point is a vertex of the river line, near the place
+    assert 84 < a.lng < 88 and 21 < a.lat < 26
+
+
+def test_follow_water_place_only_uses_the_place_coordinates():
+    p = ja.resolve_place("Ranchi")
+    a = ja.validate(resp("ok", ja.FollowWaterAction(type="follow_water", place="Ranchi")), LAYERS).actions[0]
+    assert (a.lng, a.lat) == (p["lng"], p["lat"]) and a.river_name is None
+
+
+def test_follow_water_unknown_place_or_river_is_refused():
+    assert ja.validate(resp("x", ja.FollowWaterAction(type="follow_water", place="Nowhereville")), LAYERS).actions[0].type == "unsupported"
+    assert ja.validate(resp("x", ja.FollowWaterAction(type="follow_water", place="Ranchi", river="Amazon")), LAYERS).actions[0].type == "unsupported"
+
+
+def test_follow_water_with_no_place_lets_the_viewer_pick():
+    a = ja.validate(resp("Pick a point.", ja.FollowWaterAction(type="follow_water")), LAYERS).actions[0]
+    assert a.type == "follow_water" and a.lng is None and a.lat is None
+
+
+def test_follow_water_has_a_digit_free_fallback_reply():
+    r = ja.validate(resp("It is 5 km.", ja.FollowWaterAction(type="follow_water", place="Ranchi")), LAYERS)
+    assert not any(ch.isdigit() for ch in r.reply)
+
+
+def test_major_rivers_are_listed():
+    names = ja.river_names()
+    assert "Damodar" in names and len(names) >= 20
+
+
+def test_a_close_spelling_of_a_town_resolves():
+    p = ja.resolve_place("Hazaribagh")
+    assert p is not None and p["name"].lower().startswith("hazaribag")
+
+
+def test_a_made_up_name_is_still_not_guessed():
+    assert ja.resolve_place("Nowhereville") is None
+    assert ja.resolve_place("Xyzzy") is None

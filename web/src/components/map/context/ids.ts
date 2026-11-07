@@ -54,6 +54,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   water: ['ctx-water-fill', 'ctx-rivers-line'],
   majorrivers: ['ctx-majorrivers-line', 'ctx-majorrivers-label'],
   basins: ['ctx-basins-line', 'ctx-basins-label'],
+  waterflow: [], // drawn on demand by the water tool (waterTool.ts), not a fixed layer
   dams: ['ctx-dams', 'ctx-dams-label'],
   canals: ['ctx-canals-line'],
   coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line'],

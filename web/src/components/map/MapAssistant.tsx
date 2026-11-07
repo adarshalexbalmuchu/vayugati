@@ -14,6 +14,8 @@ export interface AssistantHandlers {
   /** Tell the map whether answers are being shown in the side panel (it folds the layers away). */
   onResults: (has: boolean) => void
   zoom: (direction: 'in' | 'out') => void
+  /** Trace the water at a point (fly there first); with no point, the next click on the map is traced. */
+  followWater: (lng: number | null, lat: number | null) => void
 }
 
 
@@ -40,6 +42,7 @@ const SUGGESTIONS = [
   'Which district gets the most rain?',
   'Winter wind direction in Ranchi',
   'Take me to Jhumri Tilaiya',
+  'Where does the water from Bokaro go?',
 ]
 
 const label = (key: string, layers: { key: string; label: string }[]) => layers.find((l) => l.key === key)?.label ?? key
@@ -117,6 +120,14 @@ export default function MapAssistant({
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
         if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district in 3D` }) }
+      } else if (a.type === 'follow_water') {
+        handlers.followWater(a.lng ?? null, a.lat ?? null)
+        cards.push({
+          kind: 'done',
+          text: a.lng != null
+            ? `Tracing the water from ${a.place ?? 'that point'}${a.river_name ? `, on the ${a.river_name}` : ''}: the answer is on the map`
+            : 'Click a point on the map to follow its water',
+        })
       } else if (a.type === 'zoom') {
         handlers.zoom(a.direction)
         cards.push({ kind: 'done', text: `Zoomed ${a.direction}` })

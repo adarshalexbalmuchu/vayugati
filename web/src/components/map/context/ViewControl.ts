@@ -46,12 +46,12 @@ export class ViewControl implements maplibregl.IControl {
   private exaggeration = EXAGGERATION_3D
   /** "Follow water": while on, a click on the map traces the water from that point instead of opening a popup. */
   private waterOn = false
-  private waterBtn: HTMLButtonElement | null = null
   private waterPanel: HTMLDivElement | null = null
-  private waterShown = false
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
   waterClear: (() => void) | null = null
+  /** Traces the water at a point (set by the component that owns the map; the optional number is the snap radius in cells). */
+  waterTrace: ((lng: number, lat: number, radiusCells?: number) => void) | null = null
   /** The whole state in 3D (the 3D button), with or without a district open. */
   private stateMode = false
   /** Light 3D (coarser elevation, no sky) for slow computers. */
@@ -118,6 +118,9 @@ export class ViewControl implements maplibregl.IControl {
     this.renderLegend(v)
     this.renderSources(v)
     this.syncColumns()
+    // The Water flow layer switch starts and stops following water.
+    if (v.waterflow && !this.waterOn) this.startWater(null, null)
+    else if (!v.waterflow && this.waterOn) this.stopWater()
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
     const nOn = Object.values(v).filter(Boolean).length
     if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
@@ -341,23 +344,19 @@ export class ViewControl implements maplibregl.IControl {
     map.getContainer().appendChild(toolbar)
     glassify(toolbar, { tint: 0.78, distort: true })
     this.toolbar = toolbar
-    // "Follow water": a button at the top of the map and, under it, the answer for the point clicked.
+    // Follow water: no button. The assistant starts it ("where does the water from Bokaro go?"); the card for the answer
+    // sits at the top of the map and has its own close button.
     const water = document.createElement('div')
     water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:bottom-[calc(var(--src-bar-h,0px)+4rem)] max-sm:left-auto max-sm:right-2 max-sm:top-auto max-sm:translate-x-0 max-sm:flex-col-reverse max-sm:items-end'
-    const wbtn = document.createElement('button')
-    wbtn.type = 'button'
-    wbtn.addEventListener('click', () => this.toggleWater())
     const wpanel = document.createElement('div')
     wpanel.className = 'w-[min(300px,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
     wpanel.style.display = 'none'
     wpanel.setAttribute('role', 'status')
     wpanel.setAttribute('aria-live', 'polite')
-    water.append(wbtn, wpanel)
+    water.append(wpanel)
     map.getContainer().appendChild(water)
-    this.waterBtn = wbtn
     this.waterPanel = wpanel
     this.waterWrap = water
-    this.syncWater()
     loadProfiles(this.pack.base).then((d) => {
       this.profiles = d
       this.renderProfile()
@@ -601,48 +600,57 @@ export class ViewControl implements maplibregl.IControl {
     return this.waterOn
   }
 
-  private toggleWater() {
-    this.waterOn = !this.waterOn
-    if (!this.waterOn) this.clearWater()
-    // Start the 10 MB flow data download now, so the first click does not wait for it.
-    else void loadHydro(this.pack.base).catch(() => { /* reported when a point is clicked */ })
-    this.syncWater()
+  /** Follow water: with a point, fly there and trace it; with none, the next click on the map is traced. Started by the
+   *  assistant (there is no button). */
+  startWater(lng: number | null, lat: number | null) {
+    const map = this.map
+    if (!alive(map)) return
+    this.waterOn = true
+    map.getCanvas().style.cursor = 'crosshair'
+    // The layer switch in the layers card follows the tool (the assistant can start it too).
+    if (!this.wanted().waterflow) this.onChange({ waterflow: true })
+    // Start the 10 MB flow data download now, so the answer does not wait for it.
+    void loadHydro(this.pack.base).catch(() => { /* reported when a point is traced */ })
+    if (lng != null && lat != null) {
+      this.setWaterStatus('Tracing the water (the first time this loads about 10 MB of terrain data)…')
+      map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 9.5), duration: 1200 })
+      map.once('moveend', () => this.waterTrace?.(lng, lat, 14))
+    } else {
+      this.setWaterStatus('Click a point on the map. You will see the area whose water reaches it, and the path the water takes from it.')
+    }
   }
 
-  private syncWater() {
-    const b = this.waterBtn
-    if (!b) return
-    const on = this.waterOn
-    b.className = `focus-ring flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-sm transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 bg-white/95 text-slate-700 hover:bg-white'}`
-    b.replaceChildren()
-    const NS = 'http://www.w3.org/2000/svg'
-    const svg = document.createElementNS(NS, 'svg')
-    svg.setAttribute('viewBox', '0 0 24 24')
-    svg.setAttribute('class', 'h-3.5 w-3.5')
-    svg.setAttribute('aria-hidden', 'true')
-    const path = document.createElementNS(NS, 'path')
-    path.setAttribute('d', 'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z')
-    path.setAttribute('fill', 'none')
-    path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '2')
-    path.setAttribute('stroke-linecap', 'round')
-    path.setAttribute('stroke-linejoin', 'round')
-    svg.appendChild(path)
-    b.append(svg, document.createTextNode(on ? 'Following water: click the map' : 'Follow water'))
-    b.title = on ? 'Stop following water' : 'Click a point to see where its water comes from and where it goes'
-    b.setAttribute('aria-pressed', String(on))
+  /** Stop following water and remove its overlays. */
+  stopWater() {
+    this.waterOn = false
+    if (this.wanted().waterflow) this.onChange({ waterflow: false })
+    this.clearWater()
     const map = this.map
-    if (alive(map)) map.getCanvas().style.cursor = on ? 'crosshair' : ''
-    if (this.waterPanel && !this.waterShown) {
-      this.waterPanel.style.display = on ? '' : 'none'
-      if (on) this.waterPanel.textContent = 'Click a point on the map. You will see the area whose water reaches it, and the path the water takes from it.'
-    }
+    if (alive(map)) map.getCanvas().style.cursor = ''
+  }
+
+  /** A close button for the water card (the card is the only control: there is no Follow water button). */
+  private waterClose(): HTMLButtonElement {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'focus-ring absolute right-1.5 top-1.5 rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+    b.setAttribute('aria-label', 'Close the water trace')
+    b.title = 'Close the water trace'
+    b.textContent = '×'
+    b.style.fontSize = '16px'
+    b.style.lineHeight = '1'
+    b.addEventListener('click', () => this.stopWater())
+    return b
   }
 
   setWaterStatus(text: string) {
     if (!this.waterPanel) return
     this.waterPanel.style.display = ''
-    this.waterPanel.textContent = text
+    this.waterPanel.classList.add('relative')
+    const t = document.createElement('p')
+    t.className = 'pr-5'
+    t.textContent = text
+    this.waterPanel.replaceChildren(t, this.waterClose())
   }
 
   showWaterError(text: string) {
@@ -651,7 +659,6 @@ export class ViewControl implements maplibregl.IControl {
 
   clearWater() {
     this.waterClear?.()
-    this.waterShown = false
     if (this.waterPanel) this.waterPanel.style.display = 'none'
     this.renderSources(this.wanted())
   }
@@ -660,11 +667,12 @@ export class ViewControl implements maplibregl.IControl {
   showWater(r: WaterResult) {
     const panel = this.waterPanel
     if (!panel) return
-    this.waterShown = true
     panel.replaceChildren()
+    panel.classList.add('relative')
+    panel.appendChild(this.waterClose())
     const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : n >= 10 ? n.toFixed(0) : n.toFixed(1))
     const head = document.createElement('p')
-    head.className = 'mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    head.className = 'mb-1 pr-5 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
     head.textContent = 'Where this water comes from and goes'
     panel.appendChild(head)
     const row = (k: string, v: string) => {
@@ -829,8 +837,7 @@ export class ViewControl implements maplibregl.IControl {
       // a source already named in a map credit (e.g. © MapTiler, OpenStreetMap contributors) is not repeated
       .filter((n, i, all) => all.indexOf(n) === i && !have.includes(n.replace(/^© /, '').replace(/ \(.*\)$/, '').toLowerCase()))
     // The header's temperature and humidity (state and districts) come from Open-Meteo.
-    const water = this.waterShown ? ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'] : []
-    const all = [...credits, 'MapLibre', ...names, ...water, 'Header weather: Open-Meteo.com (CC BY 4.0)']
+    const all = [...credits, 'MapLibre', ...names, 'Header weather: Open-Meteo.com (CC BY 4.0)']
     list.textContent = all.join('  ·  ')
     list.title = all.join(', ')
   }

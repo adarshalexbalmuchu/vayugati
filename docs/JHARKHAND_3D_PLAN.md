@@ -158,12 +158,14 @@ MapLibre's `fill-extrusion` follows the terrain, so each column stands on the gr
 
 ## 6d. Phase 3, first slice: "Follow water" (7 Nov 2026)
 
-**What it is.** A *Follow water* button at the top of the Jharkhand map. Switch it on and click any point: the map shades the
+**What it is.** There is no button on the map (decided 7 Nov 2026): the tool is started from the assistant ("where does the
+water from Bokaro go?" or "follow the Damodar at Ramgarh": the server resolves the place and river, the browser flies there
+and traces) or from the **Water flow (click the map)** switch in the layers card (Rivers and water), after which any click
+is traced. The card has its own close button, which also switches the layer off. With the tool on, click any point: the map shades the
 area whose water reaches that point (upstream catchment), draws the path the water takes from it until it leaves Jharkhand,
 and a card gives the area, the distance, the India-WRIS rivers along the way, the basin and the district. Works flat or in
 3D (the overlays follow the terrain). The click moves to the nearest stream within about 12 screen pixels (270 m to 2.2 km on the ground). White dashes run
-along the path in the direction of flow (still dashes if the system asks for reduced motion). Not a layer: it is a tool, so the
-layer list is unchanged. Code: `ingest/scripts/jharkhand/hydrology.py` (offline), `web/src/lib/hydro.ts` (pure, tested),
+along the path in the direction of flow (still dashes if the system asks for reduced motion). It is listed as a layer so it appears in the layers card, the legend and the sources strip; it draws no fixed layer. Code: `ingest/scripts/jharkhand/hydrology.py` (offline), `web/src/lib/hydro.ts` (pure, tested),
 `web/src/components/map/waterTool.ts`, the button and card in `CityContextLayers.tsx`.
 
 **Method.** FABDEM 30 m averaged to 90 m (6000 x 6000 cells for 83-88 E, 21-26 N); the 25 India-WRIS major rivers lowered 8 m

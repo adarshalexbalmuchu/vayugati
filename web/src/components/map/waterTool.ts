@@ -169,7 +169,7 @@ function kmBetween(a: [number, number], b: [number, number]): number {
 }
 
 export async function followWater(
-  map: maplibregl.Map, base: string, lng: number, lat: number, look: WaterLookups,
+  map: maplibregl.Map, base: string, lng: number, lat: number, look: WaterLookups, snapRadiusCells?: number,
 ): Promise<WaterResult | { error: string }> {
   const grid = await loadHydro(base)
   const cell = cellOf(grid, lng, lat)
@@ -177,7 +177,7 @@ export async function followWater(
   // Snap to the stream within about 12 screen pixels of the click (so a click that just misses a river still finds it),
   // between 3 and 25 cells (270 m to 2.2 km).
   const metresPerPixel = (78271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom()
-  const s = snapToStream(grid, cell.r, cell.c, Math.max(3, Math.min(25, Math.round((12 * metresPerPixel) / 90))))
+  const s = snapToStream(grid, cell.r, cell.c, snapRadiusCells ?? Math.max(3, Math.min(25, Math.round((12 * metresPerPixel) / 90))))
   const up = upstreamOf(grid, s.r, s.c)
   const down = followDownstream(grid, s.r, s.c)
   const start = lngLatOf(grid, s.r, s.c)

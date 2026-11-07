@@ -92,12 +92,24 @@ class OverviewAction(BaseModel):
     type: Literal["overview"]
 
 
+class FollowWaterAction(BaseModel):
+    """Trace the water at a point: the area whose water reaches it and the path it takes downstream. The point is a named
+    place, optionally moved onto one of the major rivers; with neither, the viewer picks a point on the map."""
+    type: Literal["follow_water"]
+    place: str | None = None
+    river: str | None = None
+    # filled by validate(): server-resolved coordinates (the model never supplies any)
+    lng: float | None = None
+    lat: float | None = None
+    river_name: str | None = None
+
+
 class UnsupportedAction(BaseModel):
     type: Literal["unsupported"]
     reason: str
 
 
-Action = SetLayersAction | GoToAction | RankAction | FactsAction | ZoomAction | OverviewAction | UnsupportedAction
+Action = SetLayersAction | GoToAction | RankAction | FactsAction | ZoomAction | OverviewAction | FollowWaterAction | UnsupportedAction
 
 
 class AssistantResponse(BaseModel):
@@ -178,6 +190,50 @@ def resolve_district(name: str | None) -> str | None:
     return a if a in names else None
 
 
+_rivers_cache: list[dict] | None = None
+
+
+def rivers() -> list[dict]:
+    """The India-WRIS major rivers: name, normalised name and every vertex (lng, lat)."""
+    global _rivers_cache
+    if _rivers_cache is None:
+        _rivers_cache = []
+        try:
+            fc = json.load(open(PACK_DIR / "majorrivers.geojson"))
+            by_name: dict[str, dict] = {}
+            for f in fc["features"]:
+                name = f["properties"].get("name")
+                g = f["geometry"]
+                parts = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+                if name:
+                    r = by_name.setdefault(name, {"name": name, "norm": _norm(name), "points": []})
+                    for part in parts:
+                        r["points"].extend((x, y) for x, y in part)
+            _rivers_cache = list(by_name.values())
+        except (OSError, ValueError, KeyError):
+            _rivers_cache = []
+    return _rivers_cache
+
+
+def river_names() -> list[str]:
+    return sorted(r["name"] for r in rivers())
+
+
+def resolve_river(name: str | None) -> dict | None:
+    if not name:
+        return None
+    n = _norm(name)
+    exact = [r for r in rivers() if r["norm"] == n]
+    return exact[0] if exact else None
+
+
+def nearest_vertex(points: list[tuple[float, float]], lng: float, lat: float) -> tuple[float, float]:
+    """The vertex of a river line nearest to a point (planar distance, fine at this scale)."""
+    import math
+    k = math.cos(math.radians(lat))
+    return min(points, key=lambda p: ((p[0] - lng) * k) ** 2 + (p[1] - lat) ** 2)
+
+
 _KIND_RANK = {"city": 0, "town": 1, "village": 2}
 
 
@@ -195,6 +251,13 @@ def resolve_place(name: str | None) -> dict | None:
     pref = [p for p in ps if p["norm"].startswith(n)]
     if len({p["norm"] for p in pref}) == 1:
         return sorted(pref, key=lambda p: _KIND_RANK.get(p["kind"], 3))[0]
+    # A close spelling of a city or town (the Census writes "Hazaribag", the district is "Hazaribagh"): only towns and
+    # cities, only a clearly best match, so a village name is never guessed.
+    import difflib
+    big = {p["norm"]: p for p in ps if p["kind"] in ("city", "town")}
+    close = difflib.get_close_matches(n, list(big), n=2, cutoff=0.88)
+    if close and (len(close) == 1 or difflib.SequenceMatcher(None, n, close[0]).ratio() - difflib.SequenceMatcher(None, n, close[1]).ratio() > 0.05):
+        return big[close[0]]
     return None
 
 
@@ -212,6 +275,8 @@ def _default_reply(actions: list) -> str:
             return f"Showing facts for {a.district} from the checked data."
         if isinstance(a, OverviewAction):
             return "Here is an overview of Jharkhand from the checked data."
+        if isinstance(a, FollowWaterAction):
+            return "Tracing where the water comes from and where it goes."
         if isinstance(a, ZoomAction):
             return f"Zooming {a.direction}."
         if isinstance(a, GoToAction) and a.name:
@@ -221,6 +286,28 @@ def _default_reply(actions: list) -> str:
 
 def _unsupported(reason: str) -> AssistantResponse:
     return AssistantResponse(reply=reason, actions=[UnsupportedAction(type="unsupported", reason=reason)])
+
+
+def _validate_follow_water(a: FollowWaterAction) -> Action:
+    """Resolve the place and river on the server. A named place that cannot be found is refused; no place and no river
+    means the viewer picks the point on the map."""
+    place = resolve_place(a.place) if a.place else None
+    if a.place and not place:
+        return UnsupportedAction(type="unsupported", reason="I couldn't find that place on the map. Try a nearby town.")
+    river = resolve_river(a.river) if a.river else None
+    if a.river and not river:
+        return UnsupportedAction(type="unsupported", reason="I don't have that river among the major rivers on the map.")
+    if river and place:
+        lng, lat = nearest_vertex(river["points"], place["lng"], place["lat"])
+    elif river:
+        pts = river["points"]
+        lng, lat = pts[len(pts) // 2]  # no place named: the middle of the river's mapped line
+    elif place:
+        lng, lat = place["lng"], place["lat"]
+    else:
+        return FollowWaterAction(type="follow_water")
+    return FollowWaterAction(type="follow_water", place=place["name"] if place else None,
+                             river_name=river["name"] if river else None, lng=lng, lat=lat)
 
 
 def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantResponse:
@@ -245,6 +332,8 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
                 out.append(GoToAction(type="go_to", kind="place", name=p["name"], lng=p["lng"], lat=p["lat"]) if p else
                            UnsupportedAction(type="unsupported",
                                              reason="I couldn't find that place on the map. Try a nearby town or the district."))
+        elif isinstance(a, FollowWaterAction):
+            out.append(_validate_follow_water(a))
         elif isinstance(a, FactsAction):
             d = resolve_district(a.district)
             out.append(FactsAction(type="facts", district=d, fields=list(dict.fromkeys(a.fields))) if d else
@@ -297,6 +386,11 @@ climate (not a town's weather). Rank only on numeric fields; the wind-direction 
 user explicitly asks to see or go to the winner ("show it", "take me there", "open it").
 - zoom: zoom the map in or out one step (direction in/out).
 - overview: a summary of the whole state from the checked data (the app computes the figures).
+- follow_water: trace the water at a place: the area whose water reaches it (where it comes from) and the path the water \
+takes downstream (where it goes). Use it when asked where the water, a river, a stream or rain at a place comes from, \
+goes, flows or drains, or to "follow the water". place: the name of a town or village; river: optionally one of the \
+major rivers you are given, to put the point on that river. With no place and no river the viewer picks a point on the \
+map. This is a terrain-based estimate; never describe its results yourself (the app shows them).
 - unsupported: when the request can't be done, with a short honest reason.
 
 Rules, all of them important:
@@ -328,7 +422,9 @@ overview of the state. "Give me some info", "what is this map", "what can you do
 short plain description of what the map holds and how to use it.
 8. Explain layers from the layer notes you are given (what it shows, source, caveats) in plain words, without \
 digits. The notes are the only truth about a layer: do not add facts beyond them.
-9. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, industry \
+9. The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
+any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
+Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, industry \
 (checked power plants and works), power, railways, roads and fires; greenery is protected and landcover; people are \
 places.
 """
@@ -356,7 +452,8 @@ def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapSt
     layer_keys = {l.key for l in layers}
     layer_lines = "\n".join(f"- {l.key}: {l.label}" + (f" ({l.note})" if l.note else "") for l in layers)
     messages = [{"role": t.role, "content": t.text} for t in history[-MAX_HISTORY:]]
-    messages.append({"role": "user", "content": f"Layers (key: label (note)):\n{layer_lines}\n{_state_block(state, layers)}\nMessage: {question}"})
+    river_line = ", ".join(river_names())
+    messages.append({"role": "user", "content": f"Layers (key: label (note)):\n{layer_lines}\nMajor rivers: {river_line}\n{_state_block(state, layers)}\nMessage: {question}"})
     # the API needs the first message to be from the user
     while messages and messages[0]["role"] != "user":
         messages.pop(0)
