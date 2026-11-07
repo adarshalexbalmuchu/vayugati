@@ -102,6 +102,60 @@ await js(`(()=>{const s=document.querySelector('select');s.value='';s.dispatchEv
 check('the elevation scale goes back to the whole state', await until(`document.body.textContent.includes('Height above sea level: whole Jharkhand')`, 30000), rangeDistrict.trim())
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, landcover: true })}); 1`)
 
+// clicks on things open the right popup
+const popupAt = async (lng, lat, zoom, layers) => {
+  await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, ...Object.fromEntries(layers.map((l) => [l, true])) })}); window.__map.jumpTo({center:[${lng},${lat}],zoom:${zoom}}); 1`)
+  await sleep(5000)
+  const pt = JSON.parse(await js(`JSON.stringify(window.__map.project([${lng},${lat}]))`))
+  await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
+  await click(Math.round(pt.x), Math.round(pt.y))
+  await sleep(2500)
+  return await js(`(document.querySelector('.ctx-popup')||{}).textContent||''`)
+}
+const dam = await popupAt(85.521, 24.324, 11, ['dams'])
+check('clicking a dam opens its popup', dam.includes('Large dam') && dam.includes('Tilaiya'), dam.slice(0, 50))
+const plant = JSON.parse(await js(`(async()=>{const f=(await (await fetch('/city-packs/jharkhand/coalplants.geojson')).json()).features[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
+const pl = await popupAt(plant.c[0], plant.c[1], 11, ['coalplants'])
+check('clicking a coal power plant opens its popup', pl.includes('Coal power plant') && pl.includes(plant.n.slice(0, 8)), pl.slice(0, 60))
+const vil = JSON.parse(await js(`(async()=>{const fs=(await (await fetch('/city-packs/jharkhand/places.geojson')).json()).features.filter(f=>f.properties.kind==='village'&&f.geometry.coordinates[0]>85.2&&f.geometry.coordinates[0]<85.4&&f.geometry.coordinates[1]>23.3&&f.geometry.coordinates[1]<23.4);const f=fs[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
+const vp = await popupAt(vil.c[0], vil.c[1], 13.5, ['places'])
+check('clicking a village opens its popup with land use and water sources', vp.includes('Village') && vp.includes('Land use') && vp.includes('Drinking water'), vp.slice(0, 40))
+
+// the layers card: Defaults and All off, and the full-map pictures cover each other
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true })}); 1`)
+await clickButton('Defaults')
+await sleep(1200)
+const defaultsOn = await js(`[...document.querySelectorAll('label input[type=checkbox]')].filter(i=>i.checked&&i.closest('label')&&!/Satellite imagery$/.test(i.closest('label').textContent.trim()||'')).length`)
+check('Defaults restores the starting layers', defaultsOn >= 6, `${defaultsOn} on`)
+await clickButton('All off')
+await sleep(1200)
+check('All off switches every layer off', (await js(`[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Map layers'))?.textContent||''`)).includes('0 of'), '')
+await js(`window.__setVis(${JSON.stringify({ ...off, landcover: true })}); 1`)
+await sleep(800)
+await js(`[...document.querySelectorAll('label')].find(l=>/Elevation \\(colours\\)/.test(l.textContent)).querySelector('input').click(); 1`)
+await sleep(1200)
+check('switching on a full-map picture switches the others off', !(await js(`[...document.querySelectorAll('label')].find(l=>/Land cover/.test(l.textContent)).querySelector('input').checked`)))
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, landcover: true })}); 1`)
+
+// the tilted state: a click on a district opens it
+await clickButton('3D')
+await until('Math.round(window.__map.getPitch())>=50', 40000)
+await sleep(3000)
+await js(`window.__map.jumpTo({center:[85.3,23.35],zoom:7.8,pitch:58,bearing:-10}); 1`)
+await sleep(4000)
+const rp = JSON.parse(await js(`JSON.stringify(window.__map.project([85.3,23.35]))`))
+await click(Math.round(rp.x), Math.round(rp.y))
+check('in the tilted state a click on a district opens it', await until(`document.querySelector('select').value==='Ranchi'`, 30000), await js(`document.querySelector('select').value`))
+// the Heights slider changes the exaggeration
+await js(`(()=>{const r=document.querySelector('input[type=range]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(r,'5');r.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await sleep(2500)
+check('the Heights slider sets the exaggeration', (await js(`window.__map.getTerrain()?.exaggeration`)) === 5, String(await js(`window.__map.getTerrain()?.exaggeration`)))
+await clickButton('Whole state')
+await sleep(3000)
+await clickButton('3D')
+await until('Math.round(window.__map.getPitch())===0', 40000)
+await sleep(1500)
+
 // Follow water on the Damodar
 await js(`window.__map.jumpTo({center:[86.2,23.7],zoom:9.5}); 1`)
 await sleep(5000)

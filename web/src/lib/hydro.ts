@@ -187,10 +187,40 @@ export function upstreamOf(g: HydroGrid, r: number, c: number, maxCells = 15_000
 
 // ---- loading -------------------------------------------------------------------------------------------------------
 
+// Progress of the first download (about 10 MB), for a "Loading terrain data: 40%" message on a slow connection.
+type ProgressFn = (fraction: number) => void
+const progressListeners = new Set<ProgressFn>()
+export function onHydroProgress(fn: ProgressFn): () => void {
+  progressListeners.add(fn)
+  return () => progressListeners.delete(fn)
+}
+const bytes = { loaded: 0, total: 0 }
+const report = () => { if (bytes.total > 0) progressListeners.forEach((f) => f(Math.min(1, bytes.loaded / bytes.total))) }
+
+async function readAll(res: Response): Promise<Uint8Array<ArrayBuffer>> {
+  if (!res.ok) throw new Error(`${res.url}: HTTP ${res.status}`)
+  bytes.total += Number(res.headers.get('content-length') ?? 0)
+  if (!res.body) return new Uint8Array(await res.arrayBuffer())
+  const reader = res.body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    parts.push(value)
+    size += value.length
+    bytes.loaded += value.length
+    report()
+  }
+  const out = new Uint8Array(new ArrayBuffer(size))
+  let at = 0
+  for (const p of parts) { out.set(p, at); at += p.length }
+  return out
+}
+
 /** Our files are gzip bytes in a plain .bin file. If a server or a dev proxy already decoded one, it is used as it is. */
 async function gunzip(res: Response): Promise<Uint8Array> {
-  if (!res.ok) throw new Error(`${res.url}: HTTP ${res.status}`)
-  const raw = new Uint8Array(await res.arrayBuffer())
+  const raw = await readAll(res)
   if (!(raw[0] === 0x1f && raw[1] === 0x8b)) return raw
   const out = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   return new Uint8Array(out)

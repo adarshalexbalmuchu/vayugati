@@ -35,7 +35,7 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   const tt = el('div', 'min-w-0')
   tt.append(el('p', 'truncate text-base font-bold leading-tight text-slate-900', name))
   tt.firstElementChild?.setAttribute('title', `${name} district profile`)
-  const back = el('button', 'focus-ring shrink-0 rounded-md border border-slate-300 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50', 'Whole state')
+  const back = el('button', 'focus-ring shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50', 'Whole state')
   ;(back as HTMLButtonElement).type = 'button'
   back.addEventListener('click', () => opts.onBack())
   top.append(tt, back)

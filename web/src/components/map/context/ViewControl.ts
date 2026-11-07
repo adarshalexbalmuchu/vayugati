@@ -1,4 +1,4 @@
-import { loadHydro } from '../../../lib/hydro'
+import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -167,7 +167,7 @@ export class ViewControl implements maplibregl.IControl {
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = label
-      b.className = 'focus-ring rounded font-medium text-accent-600 hover:underline'
+      b.className = 'focus-ring rounded px-1.5 py-1.5 font-medium text-accent-600 hover:underline'
       b.addEventListener('click', () => this.onChange(patch()))
       quick.appendChild(b)
     }
@@ -351,9 +351,10 @@ export class ViewControl implements maplibregl.IControl {
     // Follow water: no button. The assistant starts it ("where does the water from Bokaro go?"); the card for the answer
     // sits at the top of the map and has its own close button.
     const water = document.createElement('div')
-    water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:bottom-[calc(var(--src-bar-h,0px)+4rem)] max-sm:left-auto max-sm:right-2 max-sm:top-auto max-sm:translate-x-0 max-sm:flex-col-reverse max-sm:items-end'
+    // Top centre of the map; on a phone, just under the layers card and the legend bar, across the width (the bottom is taken by the district and chat sheets).
+    water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:left-2 max-sm:right-2 max-sm:top-[6.5rem] max-sm:translate-x-0 max-sm:items-stretch'
     const wpanel = document.createElement('div')
-    wpanel.className = 'w-[min(300px,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
+    wpanel.className = 'max-h-[45svh] w-[min(300px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
     wpanel.style.display = 'none'
     wpanel.setAttribute('role', 'status')
     wpanel.setAttribute('aria-live', 'polite')
@@ -436,7 +437,7 @@ export class ViewControl implements maplibregl.IControl {
     legend.className = 'group relative w-full rounded-lg px-2.5 py-1.5 text-slate-700'
     this.legendWrap = legend
     const lsum = document.createElement('summary')
-    lsum.className = 'flex cursor-pointer list-none items-center justify-between gap-3'
+    lsum.className = 'flex min-h-[24px] cursor-pointer list-none items-center justify-between gap-3'
     const lst = document.createElement('span')
     lst.className = 'text-[9px] font-bold uppercase tracking-widest text-slate-700'
     lst.textContent = 'Legend'
@@ -525,8 +526,6 @@ export class ViewControl implements maplibregl.IControl {
   setChatOpen(open: boolean) {
     this.chatOpen = open
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
-    // On a phone the chat is a sheet over the bottom of the map: the Follow water button would sit on top of it.
-    if (this.waterWrap) this.waterWrap.style.display = open && !this.sideChat() && window.innerWidth < 640 ? 'none' : ''
     this.syncDock()
   }
 
@@ -619,6 +618,11 @@ export class ViewControl implements maplibregl.IControl {
     if (!this.wanted().waterflow) this.onChange({ waterflow: true })
     // Start the 10 MB flow data download now, so the answer does not wait for it.
     void loadHydro(this.pack.base).catch(() => { /* reported when a point is traced */ })
+    // On a slow connection the first answer waits for the download: say how far it is.
+    const stop = onHydroProgress((f) => {
+      if (this.waterPanel && !this.waterPanel.querySelector('dl, [data-answer]') && f < 1) this.setWaterStatus(`Loading the terrain flow data for the first time: ${Math.round(f * 100)}%`)
+      if (f >= 1) stop()
+    })
     if (lng != null && lat != null) {
       this.setWaterStatus('Tracing the water (the first time this loads about 10 MB of terrain data)…')
       map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 9.5), duration: 1200 })
@@ -641,7 +645,7 @@ export class ViewControl implements maplibregl.IControl {
   private waterClose(): HTMLButtonElement {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'focus-ring absolute right-1.5 top-1.5 rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+    b.className = 'focus-ring absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700'
     b.setAttribute('aria-label', 'Close the water trace')
     b.title = 'Close the water trace'
     b.textContent = '×'

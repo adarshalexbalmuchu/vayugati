@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint src",
-    "test:map": "node scripts/map-smoke.mjs"
+    "test:map": "node scripts/map-smoke.mjs",
+    "test:delhi-maps": "node scripts/delhi-maps-smoke.mjs",
+    "test:phone": "node scripts/phone-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",
