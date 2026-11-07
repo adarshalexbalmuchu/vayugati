@@ -249,7 +249,10 @@ export default function CityContextLayers({
     map.addControl(nav, 'bottom-right')
     const compass = map.getContainer().querySelector('.maplibregl-ctrl-compass')?.parentElement ?? null
     const syncCompass = () => {
-      if (compass) compass.style.display = map.getPitch() > 1 || Math.abs(map.getBearing()) > 1 ? '' : 'none'
+      const shown = map.getPitch() > 1 || Math.abs(map.getBearing()) > 1
+      if (compass) compass.style.display = shown ? '' : 'none'
+      // the Ask the map button steps aside for the compass (it shares the bottom-right corner)
+      map.getContainer().classList.toggle('has-compass', shown)
     }
     syncCompass()
     map.on('pitch', syncCompass)
