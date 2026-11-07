@@ -3,9 +3,10 @@ import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
-import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SHOWS_OUTSIDE_DISTRICT, SRC } from './ids'
+import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
 import { alive, labelFont, maskOutside } from './geo'
+import { forgetStack } from './stack'
 import { removeElevation, removeRelief, removeSatellite } from './terrain'
 
 export const columnCache = new Map<string, Promise<Record<ColumnKind, FeatureCollection>>>()
@@ -320,6 +321,7 @@ export function restoreBasemap(map: maplibregl.Map) {
 }
 
 export function removeAll(map: maplibregl.Map) {
+  forgetStack(map)
   restoreBasemap(map)
   for (const id of [DISTRICT_SELECTED, MASK_STATE, MASK_DISTRICT]) if (map.getLayer(id)) map.removeLayer(id)
   for (const ids of Object.values(LAYERS)) for (const id of ids) if (map.getLayer(id)) map.removeLayer(id)
@@ -332,15 +334,3 @@ export function removeAll(map: maplibregl.Map) {
   removeElevation(map)
 }
 
-/** Keep every `ctx-` layer under the district cover (see the rule in ids.ts). Layers can arrive above the cover when they
- *  are added later without a position (satellite, relief, labels, tools); this moves them back, so a new layer is clipped to
- *  the open district without any code of its own. Cheap: it only moves what is out of place. */
-export function keepBelowCover(map: maplibregl.Map): void {
-  if (!alive(map) || !map.getLayer(MASK_DISTRICT)) return
-  const layers = map.getStyle()?.layers ?? []
-  const coverAt = layers.findIndex((l) => l.id === MASK_DISTRICT)
-  if (coverAt < 0) return
-  for (const l of layers.slice(coverAt + 1)) {
-    if (l.id.startsWith('ctx-') && !SHOWS_OUTSIDE_DISTRICT.includes(l.id)) map.moveLayer(l.id, MASK_DISTRICT)
-  }
-}

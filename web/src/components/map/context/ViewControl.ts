@@ -1,5 +1,6 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
-import { keepBelowCover } from './layers'
+import { applyLayerStack } from './stack'
+import { STORAGE_KEY, defaultStack, isDefaultStack, moveInStack, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -7,7 +8,7 @@ import type { Feature } from 'geojson'
 import { maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
-import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
@@ -15,6 +16,23 @@ import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY,
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { alive, bboxOf, maskOutside } from './geo'
+
+function loadStack(): LayerStack {
+  try {
+    return sanitizeStack(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
+  } catch {
+    return defaultStack()
+  }
+}
+
+function saveStack(s: LayerStack): void {
+  try {
+    if (isDefaultStack(s)) localStorage.removeItem(STORAGE_KEY)
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+  } catch {
+    // storage blocked: the order still works for this visit
+  }
+}
 
 /** Jharkhand / city buttons, a district picker that shows the chosen
  *  district in 3D (terrain, relief shading and satellite imagery, the rest
@@ -80,6 +98,10 @@ export class ViewControl implements maplibregl.IControl {
   private layerNotes: Partial<Record<CityContextLayerKey, HTMLSpanElement>> = {}
   private srcState = new Map<string, 'loading' | 'ok' | 'failed'>()
   private layerCount: HTMLSpanElement | null = null
+  /** The viewer's layer order and opacity (kept in the browser). */
+  private stack: LayerStack = loadStack()
+  private stackList: HTMLDivElement | null = null
+  private stackSummary: HTMLSpanElement | null = null
   private toggleCount: HTMLSpanElement | null = null
   private groupUi: { keys: CityContextLayerKey[]; count: HTMLSpanElement; dots: HTMLSpanElement }[] = []
   private layersDetails: HTMLDetailsElement | null = null
@@ -122,6 +144,7 @@ export class ViewControl implements maplibregl.IControl {
     this.renderLegend(v)
     this.renderSources(v)
     this.syncColumns()
+    this.renderStack()
     // The Water flow layer switch starts and stops following water.
     if (v.waterflow && !this.waterOn) this.startWater(null, null)
     else if (!v.waterflow && this.waterOn) this.stopWater()
@@ -222,6 +245,7 @@ export class ViewControl implements maplibregl.IControl {
       sec.appendChild(list)
       inner.appendChild(sec)
     }
+    inner.appendChild(this.buildStackPanel())
     wrap.appendChild(inner)
     this.setVisible(this.wanted())
     return wrap
@@ -729,6 +753,132 @@ export class ViewControl implements maplibregl.IControl {
     this.renderSources(this.wanted())
   }
 
+  /** Apply the viewer's order and opacity to the map (called whenever layers are added or switched). */
+  applyStack(visible?: CityContextVisibility) {
+    const map = this.map
+    if (alive(map)) applyLayerStack(map, this.stack, visible ?? this.wanted())
+  }
+
+  private changeStack(next: LayerStack) {
+    this.stack = next
+    saveStack(next)
+    this.applyStack()
+    this.renderStack()
+  }
+
+  /** "Order and opacity": the layers that are on, top of the list = top of the map, each with arrows and an opacity slider. */
+  private buildStackPanel(): HTMLElement {
+    const det = document.createElement('details')
+    det.className = 'group border-t border-slate-100'
+    det.setAttribute('data-stack', '1')
+    const sum = document.createElement('summary')
+    sum.className = 'flex min-h-[24px] cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50'
+    sum.title = 'Choose which layer is drawn on top of which, and how see-through each one is'
+    sum.append(chevronIcon('h-3 w-3 shrink-0 text-slate-400 transition-transform -rotate-90 group-open:rotate-0'))
+    const t = document.createElement('span')
+    t.className = 'text-xs font-semibold text-slate-800'
+    t.textContent = 'Order and opacity'
+    const count = document.createElement('span')
+    count.className = 'ml-auto text-[10px] tabular-nums text-slate-500'
+    this.stackSummary = count
+    sum.append(t, count)
+    const body = document.createElement('div')
+    body.className = 'space-y-1 px-2.5 pb-2'
+    const hint = document.createElement('p')
+    hint.className = 'text-[10px] leading-snug text-slate-500'
+    hint.textContent = 'Top of the list is drawn on top of the map. Use the arrows to move a layer, and the slider to make it see-through. Names always stay on top.'
+    const list = document.createElement('div')
+    list.className = 'space-y-1'
+    this.stackList = list
+    const reset = document.createElement('button')
+    reset.type = 'button'
+    reset.className = 'focus-ring rounded px-1.5 py-1.5 text-[11px] font-medium text-accent-600 hover:underline'
+    reset.textContent = 'Reset order and opacity'
+    reset.addEventListener('click', () => this.changeStack(defaultStack()))
+    body.append(hint, list, reset)
+    det.append(sum, body)
+    this.renderStack()
+    return det
+  }
+
+  private renderStack() {
+    const list = this.stackList
+    if (!list) return
+    const v = this.wanted()
+    const defs = new Map(CONTEXT_LAYER_DEFS.map((d) => [d.key as CityContextLayerKey, d]))
+    const row = (key: CityContextLayerKey, movable: boolean, caption?: string) => {
+      const label = defs.get(key)?.label ?? key
+      const r = document.createElement('div')
+      r.className = 'rounded-md border border-slate-100 bg-white px-1.5 py-1'
+      r.dataset.stackKey = key
+      const top = document.createElement('div')
+      top.className = 'flex items-center gap-1.5'
+      const sw = document.createElement('span')
+      sw.className = 'h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300'
+      sw.style.background = CONTEXT_SWATCH[key]
+      const name = document.createElement('span')
+      name.className = 'min-w-0 flex-1 truncate text-[12px] text-slate-900'
+      name.textContent = label
+      name.title = caption ? `${label} (${caption})` : label
+      top.append(sw, name)
+      if (movable) {
+        const arrow = (dir: 'up' | 'down') => {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.className = 'focus-ring flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50'
+          b.setAttribute('aria-label', `Move ${label} ${dir === 'up' ? 'up, towards the top' : 'down, towards the bottom'}`)
+          b.title = dir === 'up' ? 'Move up (draw on top of more)' : 'Move down (draw under more)'
+          b.dataset.dir = dir
+          b.appendChild(chevronIcon(`h-3 w-3 ${dir === 'up' ? 'rotate-180' : ''}`))
+          b.addEventListener('click', () => this.changeStack({ order: moveInStack(this.stack.order, key, dir, (k) => this.wanted()[k]), opacity: this.stack.opacity }))
+          return b
+        }
+        top.append(arrow('up'), arrow('down'))
+      } else {
+        const tag = document.createElement('span')
+        tag.className = 'shrink-0 text-[9px] uppercase tracking-wider text-slate-400'
+        tag.textContent = 'base'
+        tag.title = caption ?? ''
+        top.appendChild(tag)
+      }
+      const line = document.createElement('div')
+      line.className = 'mt-0.5 flex items-center gap-2'
+      const slider = document.createElement('input')
+      slider.type = 'range'
+      slider.min = '10'
+      slider.max = '100'
+      slider.step = '5'
+      slider.value = String(Math.round((this.stack.opacity[key] ?? 1) * 100))
+      slider.className = 'h-4 min-w-0 flex-1 accent-accent-500'
+      slider.setAttribute('aria-label', `Opacity of ${label}`)
+      const pct = document.createElement('span')
+      pct.className = 'w-9 shrink-0 text-right text-[10px] tabular-nums text-slate-600'
+      pct.textContent = `${slider.value}%`
+      // while dragging, update the map and the number without rebuilding the list (which would drop the slider)
+      slider.addEventListener('input', () => {
+        pct.textContent = `${slider.value}%`
+        this.stack = withOpacity(this.stack, key, Number(slider.value) / 100)
+        this.applyStack()
+      })
+      slider.addEventListener('change', () => saveStack(this.stack))
+      line.append(slider, pct)
+      r.append(top, line)
+      return r
+    }
+    const rows: HTMLElement[] = []
+    // top of the map first
+    for (const k of [...this.stack.order].reverse()) if (v[k]) rows.push(row(k, true))
+    for (const k of BASE_IMAGES) if (v[k]) rows.push(row(k, false, 'base picture, always at the bottom'))
+    list.replaceChildren(...rows)
+    if (this.stackSummary) this.stackSummary.textContent = rows.length ? `${rows.length} on` : ''
+    if (!rows.length) {
+      const none = document.createElement('p')
+      none.className = 'text-[11px] text-slate-400'
+      none.textContent = 'Switch layers on to arrange them.'
+      list.appendChild(none)
+    }
+  }
+
   /** The elevation colours stretch across the open district's own height range, or the whole state's. */
   private syncElevation() {
     const r = this.elevRanges
@@ -1198,7 +1348,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     // Light 3D: no hillshade or contour lines (a second elevation source and many lines), and the terrain from coarse tiles.
     applyOnDemand(map, { ...this.wanted(), relief: !this.light })
-    keepBelowCover(map)
+    applyLayerStack(map, this.stack, this.wanted())
     const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : this.light ? DEM_LIGHT_SOURCE : DEM_SOURCE
     // Both terrain sources are kept once added, so switching Light only points the terrain at the other one.
     if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) map.addSource(DEM_SOURCE, demSourceSpec(14))

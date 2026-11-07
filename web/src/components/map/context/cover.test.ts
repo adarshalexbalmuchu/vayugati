@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONTEXT_LAYER_DEFS } from '../../../lib/contextLayers'
 import { COLUMN_LAYER_IDS, LAYERS, MASK_DISTRICT, SHOWS_OUTSIDE_DISTRICT } from './ids'
-import { keepBelowCover } from './layers'
+import { keepBelowCover } from './stack'
 
 /** A tiny stand-in for the map: an ordered list of layer ids, with the two calls keepBelowCover makes. */
 function fakeMap(order: string[]) {

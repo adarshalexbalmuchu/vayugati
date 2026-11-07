@@ -20,7 +20,7 @@ The note below is the 5 November handover for the data; the platform has moved o
   on the allowed origins, so a production build must be served on port 5173 to test it):
   `npm run test:map` (all layers on the state and inside a district, 3D and columns, the elevation scale, popups, the layers
   card buttons, Follow water, the assistant; set `ASSISTANT_URL=http://localhost:8001` to let a running ingest service with
-  the current code answer instead of a fixed reply), `npm run test:phone` (390 px: no overlaps in each state, Light 3D
+  the current code answer instead of a fixed reply), `npm run test:stack` (layer order and opacity), `npm run test:phone` (390 px: no overlaps in each state, Light 3D
   default, control names, touch targets), `npm run test:delhi-maps` (the Delhi pages' maps on the current MapLibre).
   MapLibre must be imported from `src/lib/maplibre.ts` (it sets the worker URL that MapLibre 6 needs); `vite.config.ts`
   excludes `maplibre-gl` from pre-bundling for the same reason. Pages are lazy-loaded, so MapLibre is only downloaded by
@@ -36,6 +36,19 @@ outside-Jharkhand cover). To add a layer: add it to `CONTEXT_LAYER_DEFS` (`web/s
 (`context/ids.ts`), then run `npm run test:cover` (switches on every layer alone and all together, and checks nothing is drawn
 outside the district) and `npm test` (`cover.test.ts`). The assistant needs nothing: "use <layer> for <district>" works for any
 layer it is given.
+
+## Layer order and opacity (8 Nov 2026)
+
+In the layers card, **Order and opacity** lists the layers that are on, top of the list = top of the map, each with up and down
+arrows and an opacity slider (10 to 100%); the base picture (satellite, elevation, land cover, night lights) is always at the
+bottom, with an opacity slider but no arrows; name labels always stay above the drawn layers; the district cover stays above
+everything (the district rule is unchanged). The default order puts areas under lines under points. The choice is kept in the
+browser (`localStorage`, key `vayugati.layerStack.v1`) and **Reset order and opacity** clears it. Code: `web/src/lib/layerStack.ts`
+(pure, tested), `web/src/components/map/context/stack.ts` (moves the real layers and scales their paint opacity; shaded relief
+strength follows its slider), the panel in `ViewControl.ts`. **Adding a layer:** add its key to `DEFAULT_STACK` in `layerStack.ts`
+(or `BASE_IMAGES` if it is a full-map picture); a unit test fails otherwise; give it its map layer ids in `LAYERS`
+(`context/ids.ts`, plus `ON_DEMAND` in `stack.ts` for layers added later). `npm run test:stack` checks order, opacity, saving and
+reset in the browser. Not covered by the opacity slider: name labels (they stay readable).
 
 ## Why
 

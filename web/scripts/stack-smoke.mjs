@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * Browser test of the layer order and opacity panel: moving a layer changes the real drawing order on the map, the opacity slider
+ * changes the real paint, the choice is kept in the browser, Reset puts it back, and nothing leaks outside a district.
+ *
+ *   npm run dev            (in one terminal)
+ *   npm run test:stack     (in another)
+ *
+ * Needs Chrome (set CHROME to its path if it is not in the usual place) and the dev server (set URL if it is not on 5173).
+ * Dependency-free: it talks to Chrome over the DevTools protocol with Node's own WebSocket. Software rendering is slow, so
+ * the waits are long.
+ */
+import { spawn } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const URL = process.env.URL ?? 'http://localhost:5173/map-smoke.html'
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const PORT = 9449
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const chrome = spawn(CHROME, [
+  '--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
+], { stdio: 'ignore' })
+const done = (code) => { chrome.kill(); process.exit(code) }
+
+let targets
+for (let i = 0; i < 40; i++) {
+  try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch { /* not up yet */ }
+  await sleep(500)
+}
+const page = targets?.find((t) => t.type === 'page')
+if (!page) { console.error('Could not start Chrome. Set CHROME to its path.'); done(2) }
+const ws = new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res) => ws.addEventListener('open', res))
+let id = 0
+const pending = new Map()
+ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id) } })
+const call = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })) })
+const js = async (expr) => {
+  const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'script error')
+  return r.result?.result?.value
+}
+const click = async (x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }) }
+const until = async (expr, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js(expr)) return true; await sleep(500) } return false }
+const clickButton = (text) => js(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes(${JSON.stringify(text)}));if(!b)return false;b.click();return true})()`)
+
+const results = []
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`) }
+await call('Page.navigate', { url: URL })
+await until('!!window.__map && !!window.__map.getSource && !!window.__map.getSource("ctx-state")', 60000)
+await sleep(3000)
+await js(`localStorage.removeItem('vayugati.layerStack.v1'); 1`)
+const q = (expr) => js(`(()=>{const ids=window.__map.getStyle().layers.map(l=>l.id);const at=i=>ids.indexOf(i);return ${expr}})()`)
+await js(`window.__setVis({ elevation: true, landcover: false, groundwater: true, majorrivers: true, roads: true, industry: true, places: true }); 1`)
+await sleep(8000)
+await js(`document.querySelector('details[data-stack]').open = true; 1`)
+check('the panel lists the layers that are on, top of the map first, base picture last', (await js(`[...document.querySelectorAll('[data-stack-key]')].map(r=>r.dataset.stackKey).join(',')`)).endsWith(',elevation'))
+check('by default areas are under lines and points', await q(`at('ctx-groundwater-fill')<at('ctx-majorrivers-line') && at('ctx-majorrivers-line')<at('ctx-plants')`))
+check('the base picture is at the bottom and names are above the drawn layers', await q(`at('ctx-elevation')<at('ctx-groundwater-fill') && at('ctx-places-label-town')>at('ctx-plants')`))
+
+// move groundwater up above roads
+for (let i = 0; i < 12; i++) await js(`document.querySelector('[data-stack-key=groundwater] button[data-dir=up]')?.click(); 1`)
+await sleep(2500)
+check('moving a layer up changes the real drawing order', await q(`at('ctx-groundwater-fill')>at('ctx-roads-line') && at('ctx-groundwater-fill')>at('ctx-majorrivers-line')`))
+check('the panel shows the new order (ground water first)', (await js(`[...document.querySelectorAll('[data-stack-key]')].map(r=>r.dataset.stackKey)[0]`)) === 'groundwater')
+check('names stay above even the moved layer', await q(`at('ctx-places-label-town')>at('ctx-groundwater-fill')`))
+check('the cover is still above everything', await q(`at('ctx-mask-district')>at('ctx-groundwater-fill') && at('ctx-mask-district')>at('ctx-plants')`))
+
+// opacity
+await js(`(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [k,v] of [['groundwater','30'],['elevation','50']]){const s=document.querySelector('[data-stack-key='+k+'] input[type=range]');set.call(s,v);s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}return 1})()`)
+await sleep(2000)
+const gw = await js(`window.__map.getPaintProperty('ctx-groundwater-fill','fill-opacity')`)
+const el = await js(`window.__map.getPaintProperty('ctx-elevation','color-relief-opacity')`)
+check('the opacity slider changes the real paint (ground water 0.55 x 0.3)', Math.abs(gw - 0.165) < 0.01, String(gw))
+check('opacity works on the base picture too (elevation 0.82 x 0.5)', Math.abs(el - 0.41) < 0.01, String(el))
+
+// kept in the browser, and applied again after a reload
+const saved = await js(`localStorage.getItem('vayugati.layerStack.v1')`)
+check('the choice is saved in the browser', !!saved && saved.includes('groundwater'))
+await call('Page.navigate', { url: URL })
+await until('!!window.__map && !!window.__map.getSource && !!window.__map.getSource("ctx-state")', 60000)
+await sleep(3000)
+await js(`window.__setVis({ elevation: true, landcover: false, groundwater: true, majorrivers: true, roads: true }); 1`)
+await sleep(8000)
+check('after a reload the saved order is applied', await q(`at('ctx-groundwater-fill')>at('ctx-roads-line')`))
+check('after a reload the saved opacity is applied', Math.abs((await js(`window.__map.getPaintProperty('ctx-groundwater-fill','fill-opacity')`)) - 0.165) < 0.01)
+
+// the contour and shaded-relief layers follow the relief switch
+await js(`window.__setVis({ elevation: false, landcover: false, groundwater: false, majorrivers: false, roads: false, relief: true }); 1`)
+await sleep(9000)
+await js(`(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const s=document.querySelector('[data-stack-key=relief] input[type=range]');set.call(s,'40');s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
+await sleep(2000)
+const hs = await js(`window.__map.getPaintProperty('ctx-hillshade','hillshade-exaggeration')`)
+check('shaded relief strength follows its opacity slider (0.85 x 0.4)', Math.abs(hs - 0.34) < 0.02, String(hs))
+const co = await js(`JSON.stringify(window.__map.getPaintProperty('ctx-contours-line','line-opacity'))`)
+check('contour lines opacity is scaled at the zoom stops', !!co && co.includes('"*",0.4'), String(co).slice(0, 70))
+
+// reset
+await js(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Reset order')).click(); 1`)
+await sleep(2500)
+check('Reset puts the order and opacity back and clears the saved choice', (await js(`localStorage.getItem('vayugati.layerStack.v1')`)) === null && Math.abs((await js(`window.__map.getPaintProperty('ctx-hillshade','hillshade-exaggeration')`)) - 0.85) < 0.02)
+
+const errs = JSON.parse(await js('JSON.stringify(window.__errs)'))
+check('no errors in the page', errs.length === 0, errs.slice(0, 2).join(' | '))
+const failed = results.filter((r) => !r).length
+console.log(failed ? `\n${failed} of ${results.length} checks failed` : `\nall ${results.length} checks passed`)
+done(failed ? 1 : 0)
