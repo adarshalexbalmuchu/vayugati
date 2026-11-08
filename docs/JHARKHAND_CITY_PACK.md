@@ -313,3 +313,12 @@ Removed: heat detections, schools and colleges, health facilities (PMGSY). Chang
 with ground water status (`blocks_2025.py`; this also re-runs from `build_layers.py pack`, together with the named-only OpenStreetMap
 water and the water body counts, so a pack rebuild no longer overwrites them); district profiles use FABDEM for heights, the 2025
 ground water and the Global Energy Monitor coal plants. Layers: 32.
+
+## Map provider trial, 9 Nov 2026 (hybrid, not yet pushed)
+
+`VITE_BASEMAP_PROVIDER` (default `free`; set `maptiler` to go back): the street map is OpenFreeMap (Liberty, Dark, Positron styles; free,
+no key, no limits, attribution shown by the map), terrain, hill shading, 3D and the elevation colours use AWS Terrain Tiles (free), and the
+point elevation lookup uses the same tiles. MapTiler is then used only for satellite imagery (primary, 1-2 m, Maxar) and contours, and only
+while a key is accepted; without one, satellite comes from Esri World Imagery (also Maxar-based; its terms for a public site are not
+confirmed, so check before launch) and contours are simply not drawn. Esri and OpenFreeMap are credited by the map's attribution.
+EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0, free only for non-commercial use) is a regional fallback, not wired in.

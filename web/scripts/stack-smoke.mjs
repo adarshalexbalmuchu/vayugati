@@ -111,8 +111,11 @@ await js(`(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.proto
 await sleep(2000)
 const hs = await js(`window.__map.getPaintProperty('ctx-hillshade','hillshade-exaggeration')`)
 check('shaded relief strength follows its opacity slider (0.85 x 0.4)', Math.abs(hs - 0.34) < 0.02, String(hs))
-const co = await js(`JSON.stringify(window.__map.getPaintProperty('ctx-contours-line','line-opacity'))`)
-check('contour lines opacity is scaled at the zoom stops', !!co && co.includes('"*",0.4'), String(co).slice(0, 70))
+// contours are MapTiler vector tiles: drawn only while a key is accepted
+if (await js(`!!window.__map.getLayer('ctx-contours-line')`)) {
+  const co = await js(`JSON.stringify(window.__map.getPaintProperty('ctx-contours-line','line-opacity'))`)
+  check('contour lines opacity is scaled at the zoom stops', !!co && co.includes('"*",0.4'), String(co).slice(0, 70))
+} else console.log('SKIP  contour lines opacity (no MapTiler key, so no contours are drawn)')
 
 // reset
 await js(`document.querySelector('[data-stack] button[title="Reset order and opacity"]').click(); 1`)

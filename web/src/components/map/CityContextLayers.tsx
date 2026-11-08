@@ -33,6 +33,7 @@ import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
+import { basemapProvider, maptilerKey } from '../../lib/basemaps'
 import { attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
 import { loadProfiles } from './context/profiles'
 export { CONTEXT_PACKS, hasContextPack } from './context/pack'
@@ -125,7 +126,7 @@ export default function CityContextLayers({
       if (!extra) {
         const src = document.createElement('p')
         src.className = 'mt-1 text-[10px] leading-none text-slate-400'
-        src.textContent = 'MapTiler terrain, about 30 m grid; includes tree tops'
+        src.textContent = basemapProvider() === 'maptiler' && maptilerKey() ? 'MapTiler terrain, about 30 m grid; includes tree tops' : 'AWS Terrain Tiles (SRTM and others), about 30 m grid; includes tree tops'
         el.appendChild(src)
       }
       popup.setLngLat(e.lngLat).setDOMContent(el).addTo(map)

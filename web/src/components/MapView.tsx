@@ -3,7 +3,8 @@ import * as maplibregl from '../lib/maplibre'
 import type { StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FALLBACK_STYLE, maptilerKey } from '../lib/basemaps'
+import { FALLBACK_STYLE } from '../lib/basemaps'
+import { demSourceSpec } from './map/context/terrain'
 import { useCity } from '../lib/city'
 import WindParticles from './WindParticles'
 import CityContextLayers from './map/CityContextLayers'
@@ -1185,16 +1186,8 @@ export default function MapView({
     // vegetation/land-use below. Delhi's relief is subtle (the Ridge) but
     // real and meteorologically relevant to local dispersion.
     const addTerrain = () => {
-      const key = maptilerKey()
-      if (!key) return
-      if (!map.getSource(TERRAIN_SOURCE_ID)) {
-        map.addSource(TERRAIN_SOURCE_ID, {
-          type: 'raster-dem',
-          url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`,
-          tileSize: 512,
-          maxzoom: 12, // the model is about 30 m: zoom 12 holds all its detail, 13 and 14 are 4 and 16 times the requests
-        })
-      }
+      // AWS Terrain Tiles by default (no quota); MapTiler terrain only with VITE_BASEMAP_PROVIDER=maptiler. Zoom 12 holds all of a 30 m model's detail.
+      if (!map.getSource(TERRAIN_SOURCE_ID)) map.addSource(TERRAIN_SOURCE_ID, demSourceSpec(12))
       // setTerrain() while an animation is in flight (pitch/bearing easeTo
       // and fitBounds below both run a 600ms animation on every mount,
       // whether or not their start/end values actually differ) can crash

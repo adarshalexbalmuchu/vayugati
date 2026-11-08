@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The key choice keeps module state, so each test loads a fresh copy of the module.
-async function load(main: string, backup: string, statuses: Record<string, number | 'offline'>) {
+async function load(main: string, backup: string, statuses: Record<string, number | 'offline'>, provider = 'maptiler') {
   vi.resetModules()
+  vi.stubEnv('VITE_BASEMAP_PROVIDER', provider)
   vi.stubEnv('VITE_MAPTILER_KEY', main)
   vi.stubEnv('VITE_MAPTILER_KEY_BACKUP', backup)
   const calls: string[] = []

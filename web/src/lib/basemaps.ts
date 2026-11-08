@@ -130,14 +130,33 @@ export async function chooseMaptilerKey(): Promise<void> {
 /** Whether a given mode can actually be selected right now - only
  *  Operational Light works without a configured API key. */
 export function isBasemapAvailable(mode: BasemapMode): boolean {
+  if (openFreeMapStyle(mode)) return true
   if (mode === 'operational-light') return true
   return maptilerKey() != null
+}
+
+/** Which service draws the street map and terrain. "free" (the default): OpenFreeMap street map and AWS Terrain Tiles, no key and no
+ *  quota; MapTiler stays only for satellite imagery and contours when a key is accepted. "maptiler": everything from MapTiler as before. */
+export type BasemapProvider = 'free' | 'maptiler'
+export function basemapProvider(): BasemapProvider {
+  return import.meta.env.VITE_BASEMAP_PROVIDER === 'maptiler' ? 'maptiler' : 'free'
+}
+
+const OPEN_FREE_MAP_STYLES: Partial<Record<BasemapMode, string>> = {
+  'operational-light': 'positron', 'operational-dark': 'dark', terrain: 'liberty', 'minimal-grey': 'positron',
+}
+/** The OpenFreeMap style address for a look, or null when that look needs satellite imagery or the provider is MapTiler. */
+export function openFreeMapStyle(mode: BasemapMode): string | null {
+  const name = OPEN_FREE_MAP_STYLES[mode]
+  return basemapProvider() === 'free' && name ? `https://tiles.openfreemap.org/styles/${name}` : null
 }
 
 /** The style to hand to maplibregl.Map for a given mode - a MapTiler style
  *  URL when a key is configured, otherwise the keyless CARTO fallback
  *  (defensive - callers should gate on isBasemapAvailable first). */
 export function resolveStyleUrl(mode: BasemapMode): string | StyleSpecification {
+  const free = openFreeMapStyle(mode)
+  if (free) return free
   const key = maptilerKey()
   if (key == null) return FALLBACK_STYLE
   const option = BASEMAP_OPTIONS.find((o) => o.mode === mode) ?? BASEMAP_OPTIONS[0]

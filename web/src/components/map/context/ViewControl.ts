@@ -5,7 +5,7 @@ import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
-import { maptilerKey } from '../../../lib/basemaps'
+import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
@@ -1217,7 +1217,7 @@ export class ViewControl implements maplibregl.IControl {
         }
       }
     }
-    if (!out.size) out.add(maptilerKey() ? '© MapTiler © OpenStreetMap contributors' : '© Esri, HERE, Garmin, © OpenStreetMap contributors')
+    if (!out.size) out.add(basemapProvider() === 'free' ? '© OpenFreeMap © OpenMapTiles Data from OpenStreetMap' : maptilerKey() ? '© MapTiler © OpenStreetMap contributors' : '© Esri, HERE, Garmin, © OpenStreetMap contributors')
     return [...out]
   }
 

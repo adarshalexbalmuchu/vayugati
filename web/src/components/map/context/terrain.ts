@@ -1,6 +1,6 @@
 import { elevationStops } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
-import { maptilerKey } from '../../../lib/basemaps'
+import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import type { CityContextVisibility } from '../../../lib/contextLayers'
 import { alive, labelFont } from './geo'
 
@@ -32,7 +32,7 @@ export function lowEndDevice(): boolean {
 /** Elevation tiles. The model is about 30 m, which zoom 12 tiles already show in full (zoom 13 and 14 would be 4 and 16 times the
  *  requests for the same data); 9 is the coarse tiles Light 3D uses. */
 export function demSourceSpec(maxzoom = 12): maplibregl.RasterDEMSourceSpecification {
-  const key = maptilerKey()
+  const key = basemapProvider() === 'maptiler' ? maptilerKey() : null // the free provider uses AWS terrain, which costs no quota
   if (key) {
     // MapTiler Terrain RGB v2: a global 30 m-class elevation model.
     return { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 512, maxzoom }
@@ -72,8 +72,13 @@ export function applyOnDemand(map: maplibregl.Map, visible: CityContextVisibilit
 /** Satellite imagery under the vector layers. */
 export function ensureSatellite(map: maplibregl.Map, visible = true) {
   const key = maptilerKey()
-  if (!key || !alive(map)) return
-  if (!map.getSource(SAT_SOURCE)) {
+  if (!alive(map)) return
+  if (!key && !map.getSource(SAT_SOURCE)) {
+    // No MapTiler key (or it was refused): Esri World Imagery, also Maxar-based, 1 m or better in most places (terms to confirm for public use)
+    map.addSource(SAT_SOURCE, { type: 'raster', tiles: ['https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256, maxzoom: 19, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community' })
+  }
+  if (key && !map.getSource(SAT_SOURCE)) {
     map.addSource(SAT_SOURCE, { type: 'raster', url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${key}`,
       // The tiles are 512 px, so one tile covers a whole screen area at a quarter of the requests that declaring 256 would
       // cost (that fetches one zoom level deeper: 4 times the tiles). Slightly softer on a retina screen; saves the quota.
