@@ -3,11 +3,11 @@
   "area_km2": "Survey of India calculated area, in FSI India State of Forest Report 2023, Jharkhand Table 10.11.3 (Kodarma and Hazaribagh: the district websites' own figures, see the note on each)",
   "forest": "Forest Survey of India, India State of Forest Report 2023 (published Dec 2024), Jharkhand Table 10.11.3",
   "population_2011": "Census of India 2011, Table A-02 (Office of the Registrar General & Census Commissioner)",
-  "elevation": "Copernicus DEM GLO-90 (ESA), 90 m grid, a surface model (it includes tree tops, so heights under forest can read a few metres high); median and highest cell inside the district outline, computed by Vayu Gati. Checked: Giridih 1,361 m (Parasnath, about 1,350-1,365 m), Bokaro 975 m (Lugu, about 980 m)",
-  "power_plants": "Power plants and large works whose names and operators were checked by Vayu Gati, Nov 2026; locations from OpenStreetMap",
+  "elevation": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), a bare-earth model (forests and buildings removed from Copernicus GLO-30) averaged to 90 m; median and highest cell inside the district outline, computed by Vayu Gati. A 90 m grid averages away summits: checked against published peaks, Parasnath (Giridih) 1,367 m against about 1,350-1,365 m, Lugu (Bokaro) 964 m against about 980 m",
+  "coal_plants": "Global Energy Monitor, Global Coal Plant Tracker (July 2026 release, CC BY 4.0): coal-fired plants only, with owner, capacity and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
   "monitors": "CPCB real-time feed (continuous, 5 Nov 2026); CPCB NAMP station list 19.11.2024 (manual); JSPCB tender JSPCB/CAAQMS/2025-26 of 6.12.2025 (planned)",
   "mining_area_km2": "No official district-wise figure found",
-  "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2020 (stage of extraction = yearly draft as a share of the net yearly availability), via India-WRIS (Ministry of Jal Shakti)",
+  "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
   "climate": "ERA5 reanalysis (ECMWF / Copernicus Climate Change Service), hourly 10 m wind and precipitation, 2015-2024, via Open-Meteo archive API. About a 30 km grid: the climate of the area, not a measurement at a town. Wind direction is where the wind blows FROM.",
   "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency); shares computed by Vayu Gati at about 180 m over the district outline",
   "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file"
@@ -24,22 +24,33 @@
    "forest_moderately_dense_km2": 231.4,
    "forest_open_km2": 281.97,
    "elevation_median_m": 274,
-   "elevation_max_m": 975,
-   "power_plants": [
+   "elevation_max_m": 964,
+   "coal_plants": [
     {
-     "name": "Chandrapura Thermal Power Station",
-     "operator": "Damodar Valley Corporation (DVC)"
+     "name": "Chandrapura power station",
+     "owner": "Damodar Valley Corp; Damodar Valley Corp (50%); Coal India Ltd (50%)",
+     "mw": 2490.0,
+     "status": "operating"
     },
     {
      "name": "Bokaro Thermal Power Station",
-     "operator": "Damodar Valley Corporation (DVC)"
+     "owner": "Damodar Valley Corp",
+     "mw": 1130.0,
+     "status": "operating"
     },
     {
-     "name": "Tenughat Thermal Power Station",
-     "operator": "Tenughat Vidyut Nigam Ltd (TVNL), Government of Jharkhand"
+     "name": "Tenughat power station",
+     "owner": "Tenughat Vidyut Nigam Ltd",
+     "mw": 420.0,
+     "status": "operating"
+    },
+    {
+     "name": "Bokaro Steel City Thermal Power Station",
+     "owner": "Bokaro Power Supply Company Pvt Ltd",
+     "mw": 326.0,
+     "status": "operating"
     }
    ],
-   "large_works": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -54,14 +65,14 @@
     "Permanent water": 2.4
    },
    "groundwater": {
-    "stage_pct": 43.9,
-    "net_ham": 22338,
-    "draft_ham": 9801,
+    "stage_pct": 49.5,
+    "net_ham": 18585,
+    "draft_ham": 9191,
     "blocks": {
      "Over Exploited": 1,
-     "Safe": 7,
-     "Semi-Critical": 1
-    }
+     "Safe": 8
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1456,
@@ -124,15 +135,16 @@
    "forest_very_dense_km2": 254.32,
    "forest_moderately_dense_km2": 838.17,
    "forest_open_km2": 706.9,
-   "elevation_median_m": 412,
-   "elevation_max_m": 819,
-   "power_plants": [
+   "elevation_median_m": 411,
+   "elevation_max_m": 814,
+   "coal_plants": [
     {
-     "name": "North Karanpura Super Thermal Power Project",
-     "operator": "NTPC Ltd"
+     "name": "North Karanpura power station",
+     "owner": "NTPC Ltd",
+     "mw": 1980.0,
+     "status": "operating"
     }
    ],
-   "large_works": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -147,12 +159,13 @@
     "Permanent water": 0.3
    },
    "groundwater": {
-    "stage_pct": 35.0,
-    "net_ham": 23604,
-    "draft_ham": 8270,
+    "stage_pct": 41.5,
+    "net_ham": 23464,
+    "draft_ham": 9739,
     "blocks": {
      "Safe": 12
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1225,
@@ -215,10 +228,9 @@
    "forest_very_dense_km2": 0.03,
    "forest_moderately_dense_km2": 13.18,
    "forest_open_km2": 192.45,
-   "elevation_median_m": 234,
-   "elevation_max_m": 726,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 233,
+   "elevation_max_m": 718,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -233,13 +245,14 @@
     "Permanent water": 1.2
    },
    "groundwater": {
-    "stage_pct": 52.1,
-    "net_ham": 14269,
-    "draft_ham": 7439,
+    "stage_pct": 54.2,
+    "net_ham": 15908,
+    "draft_ham": 8626,
     "blocks": {
-     "Safe": 9,
-     "Semi-Critical": 1
-    }
+     "Safe": 7,
+     "Semi-Critical": 3
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1274,
@@ -302,22 +315,14 @@
    "forest_very_dense_km2": 0.0,
    "forest_moderately_dense_km2": 43.62,
    "forest_open_km2": 177.58,
-   "elevation_median_m": 203,
+   "elevation_median_m": 202,
    "elevation_max_m": 723,
-   "power_plants": [
+   "coal_plants": [
     {
      "name": "Maithon Right Bank Thermal Power Station",
-     "operator": "Maithon Power Ltd, a Tata Power (74%) and DVC (26%) joint venture"
-    }
-   ],
-   "large_works": [
-    {
-     "name": "ACC Sindri cement grinding unit",
-     "operator": "ACC Ltd (Adani Group)"
-    },
-    {
-     "name": "HURL Sindri fertiliser plant",
-     "operator": "Hindustan Urvarak & Rasayan Ltd (HURL)"
+     "owner": "Maithon Power Ltd",
+     "mw": 1050.0,
+     "status": "operating"
     }
    ],
    "monitors_continuous_in_feed": 2,
@@ -334,16 +339,17 @@
     "Permanent water": 2.7
    },
    "groundwater": {
-    "stage_pct": 67.1,
-    "net_ham": 23577,
-    "draft_ham": 15824,
+    "stage_pct": 74.6,
+    "net_ham": 26369,
+    "draft_ham": 19681,
     "blocks": {
-     "Safe": 5,
+     "Safe": 3,
      "Critical": 1,
-     "Semi-Critical": 1,
-     "Over Exploited": 1,
-     "Not Assessed": 1
-    }
+     "Semi-Critical": 3,
+     "Over Exploited": 2,
+     "Not assessed": 1
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1505,
@@ -407,9 +413,8 @@
    "forest_moderately_dense_km2": 252.54,
    "forest_open_km2": 336.28,
    "elevation_median_m": 169,
-   "elevation_max_m": 498,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 494,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -424,12 +429,13 @@
     "Permanent water": 1.3
    },
    "groundwater": {
-    "stage_pct": 22.1,
-    "net_ham": 25366,
-    "draft_ham": 5616,
+    "stage_pct": 21.4,
+    "net_ham": 29974,
+    "draft_ham": 6423,
     "blocks": {
      "Safe": 10
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1385,
@@ -492,10 +498,9 @@
    "forest_very_dense_km2": 129.75,
    "forest_moderately_dense_km2": 419.54,
    "forest_open_km2": 906.31,
-   "elevation_median_m": 299,
-   "elevation_max_m": 1160,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 298,
+   "elevation_max_m": 1161,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -510,13 +515,14 @@
     "Permanent water": 1.6
    },
    "groundwater": {
-    "stage_pct": 33.2,
-    "net_ham": 27991,
-    "draft_ham": 9286,
+    "stage_pct": 37.3,
+    "net_ham": 26611,
+    "draft_ham": 9913,
     "blocks": {
      "Safe": 18,
      "Semi-Critical": 1
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1353,
@@ -580,9 +586,8 @@
    "forest_moderately_dense_km2": 333.39,
    "forest_open_km2": 489.61,
    "elevation_median_m": 317,
-   "elevation_max_m": 1361,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 1367,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 2,
@@ -597,12 +602,14 @@
     "Permanent water": 0.5
    },
    "groundwater": {
-    "stage_pct": 34.1,
-    "net_ham": 38822,
-    "draft_ham": 13255,
+    "stage_pct": 40.3,
+    "net_ham": 37877,
+    "draft_ham": 15262,
     "blocks": {
-     "Safe": 13
-    }
+     "Safe": 12,
+     "Semi-Critical": 1
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1192,
@@ -665,15 +672,16 @@
    "forest_very_dense_km2": 13.52,
    "forest_moderately_dense_km2": 275.09,
    "forest_open_km2": 141.87,
-   "elevation_median_m": 114,
-   "elevation_max_m": 570,
-   "power_plants": [
+   "elevation_median_m": 113,
+   "elevation_max_m": 566,
+   "coal_plants": [
     {
-     "name": "Godda Ultra Supercritical Thermal Power Plant",
-     "operator": "Adani Power (Adani Group)"
+     "name": "Adani Godda power station",
+     "owner": "Adani Power Ltd",
+     "mw": 1600.0,
+     "status": "operating"
     }
    ],
-   "large_works": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -688,12 +696,13 @@
     "Permanent water": 0.2
    },
    "groundwater": {
-    "stage_pct": 20.6,
-    "net_ham": 19334,
-    "draft_ham": 3989,
+    "stage_pct": 22.2,
+    "net_ham": 21383,
+    "draft_ham": 4757,
     "blocks": {
      "Safe": 9
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1244,
@@ -757,9 +766,8 @@
    "forest_moderately_dense_km2": 587.15,
    "forest_open_km2": 559.79,
    "elevation_median_m": 641,
-   "elevation_max_m": 1121,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 1114,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -774,12 +782,13 @@
     "Permanent water": 0.6
    },
    "groundwater": {
-    "stage_pct": 15.4,
-    "net_ham": 33214,
-    "draft_ham": 5122,
+    "stage_pct": 18.3,
+    "net_ham": 31457,
+    "draft_ham": 5764,
     "blocks": {
      "Safe": 12
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1474,
@@ -842,10 +851,9 @@
    "forest_very_dense_km2": 233.2,
    "forest_moderately_dense_km2": 467.06,
    "forest_open_km2": 941.28,
-   "elevation_median_m": 442,
-   "elevation_max_m": 845,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 441,
+   "elevation_max_m": 839,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -860,13 +868,14 @@
     "Permanent water": 1.0
    },
    "groundwater": {
-    "stage_pct": 37.4,
-    "net_ham": 29843,
-    "draft_ham": 11153,
+    "stage_pct": 37.1,
+    "net_ham": 32044,
+    "draft_ham": 11887,
     "blocks": {
-     "Safe": 15,
-     "Semi-Critical": 1
-    }
+     "Semi-Critical": 1,
+     "Safe": 15
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1275,
@@ -930,9 +939,8 @@
    "forest_moderately_dense_km2": 20.28,
    "forest_open_km2": 87.21,
    "elevation_median_m": 167,
-   "elevation_max_m": 354,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 355,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -947,12 +955,13 @@
     "Permanent water": 2.0
    },
    "groundwater": {
-    "stage_pct": 41.0,
-    "net_ham": 8328,
-    "draft_ham": 3418,
+    "stage_pct": 46.8,
+    "net_ham": 8314,
+    "draft_ham": 3892,
     "blocks": {
      "Safe": 6
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1413,
@@ -1015,10 +1024,9 @@
    "forest_very_dense_km2": 77.18,
    "forest_moderately_dense_km2": 358.61,
    "forest_open_km2": 515.92,
-   "elevation_median_m": 540,
-   "elevation_max_m": 867,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 538,
+   "elevation_max_m": 866,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -1033,12 +1041,13 @@
     "Permanent water": 0.2
    },
    "groundwater": {
-    "stage_pct": 25.6,
-    "net_ham": 12312,
-    "draft_ham": 3147,
+    "stage_pct": 27.9,
+    "net_ham": 12424,
+    "draft_ham": 3471,
     "blocks": {
      "Safe": 6
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1472,
@@ -1101,15 +1110,16 @@
    "forest_very_dense_km2": 76.98,
    "forest_moderately_dense_km2": 359.87,
    "forest_open_km2": 258.89,
-   "elevation_median_m": 353,
-   "elevation_max_m": 670,
-   "power_plants": [
+   "elevation_median_m": 352,
+   "elevation_max_m": 665,
+   "coal_plants": [
     {
      "name": "Koderma Thermal Power Station",
-     "operator": "Damodar Valley Corporation (DVC)"
+     "owner": "Damodar Valley Corp",
+     "mw": 2600.0,
+     "status": "operating"
     }
    ],
-   "large_works": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -1124,12 +1134,15 @@
     "Permanent water": 1.1
    },
    "groundwater": {
-    "stage_pct": 56.7,
-    "net_ham": 6405,
-    "draft_ham": 3633,
+    "stage_pct": 62.7,
+    "net_ham": 6567,
+    "draft_ham": 4119,
     "blocks": {
-     "Safe": 6
-    }
+     "Safe": 4,
+     "Semi-Critical": 1,
+     "Critical": 1
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1173,
@@ -1192,10 +1205,9 @@
    "forest_very_dense_km2": 485.48,
    "forest_moderately_dense_km2": 1291.23,
    "forest_open_km2": 606.49,
-   "elevation_median_m": 491,
-   "elevation_max_m": 1152,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 488,
+   "elevation_max_m": 1154,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 2,
@@ -1210,12 +1222,13 @@
     "Permanent water": 0.4
    },
    "groundwater": {
-    "stage_pct": 28.3,
-    "net_ham": 22061,
-    "draft_ham": 6247,
+    "stage_pct": 29.1,
+    "net_ham": 22949,
+    "draft_ham": 6678,
     "blocks": {
      "Safe": 9
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1312,
@@ -1278,10 +1291,9 @@
    "forest_very_dense_km2": 170.65,
    "forest_moderately_dense_km2": 219.34,
    "forest_open_km2": 113.18,
-   "elevation_median_m": 677,
-   "elevation_max_m": 1112,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 676,
+   "elevation_max_m": 1104,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -1296,12 +1308,13 @@
     "Permanent water": 0.2
    },
    "groundwater": {
-    "stage_pct": 14.8,
-    "net_ham": 17052,
-    "draft_ham": 2522,
+    "stage_pct": 15.3,
+    "net_ham": 18171,
+    "draft_ham": 2783,
     "blocks": {
      "Safe": 7
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1399,
@@ -1365,9 +1378,8 @@
    "forest_moderately_dense_km2": 168.77,
    "forest_open_km2": 114.53,
    "elevation_median_m": 70,
-   "elevation_max_m": 585,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 582,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -1383,12 +1395,13 @@
     "Herbaceous wetland": 0.0
    },
    "groundwater": {
-    "stage_pct": 13.8,
-    "net_ham": 22015,
-    "draft_ham": 3050,
+    "stage_pct": 15.3,
+    "net_ham": 23530,
+    "draft_ham": 3603,
     "blocks": {
      "Safe": 6
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1598,
@@ -1451,10 +1464,16 @@
    "forest_very_dense_km2": 68.02,
    "forest_moderately_dense_km2": 544.14,
    "forest_open_km2": 605.76,
-   "elevation_median_m": 261,
-   "elevation_max_m": 659,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 260,
+   "elevation_max_m": 652,
+   "coal_plants": [
+    {
+     "name": "Palamau Plant power station",
+     "owner": "Grasim Industries Ltd",
+     "mw": 60.0,
+     "status": "operating"
+    }
+   ],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -1469,12 +1488,13 @@
     "Permanent water": 1.3
    },
    "groundwater": {
-    "stage_pct": 31.5,
-    "net_ham": 32055,
-    "draft_ham": 10089,
+    "stage_pct": 36.5,
+    "net_ham": 31415,
+    "draft_ham": 11467,
     "blocks": {
-     "Safe": 20
-    }
+     "Safe": 21
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1265,
@@ -1537,10 +1557,9 @@
    "forest_very_dense_km2": 467.43,
    "forest_moderately_dense_km2": 1348.49,
    "forest_open_km2": 1561.77,
-   "elevation_median_m": 386,
-   "elevation_max_m": 942,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 381,
+   "elevation_max_m": 937,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 1,
    "monitors_planned_jspcb": 1,
@@ -1555,12 +1574,13 @@
     "Permanent water": 0.3
    },
    "groundwater": {
-    "stage_pct": 8.8,
-    "net_ham": 45026,
-    "draft_ham": 3965,
+    "stage_pct": 13.6,
+    "net_ham": 38120,
+    "draft_ham": 5195,
     "blocks": {
      "Safe": 18
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1583,
@@ -1623,15 +1643,28 @@
    "forest_very_dense_km2": 53.52,
    "forest_moderately_dense_km2": 587.2,
    "forest_open_km2": 428.26,
-   "elevation_median_m": 150,
-   "elevation_max_m": 916,
-   "power_plants": [
+   "elevation_median_m": 149,
+   "elevation_max_m": 895,
+   "coal_plants": [
     {
      "name": "Jojobera Power Plant",
-     "operator": "Tata Power"
+     "owner": "Tata Power Company Ltd",
+     "mw": 547.5,
+     "status": "operating"
+    },
+    {
+     "name": "Jamshedpur Works power station",
+     "owner": "Tata Steel Ltd",
+     "mw": 90.0,
+     "status": "operating"
+    },
+    {
+     "name": "Jojobera Cement Plant power station",
+     "owner": "Nuvoco Vistas Corporation Ltd",
+     "mw": 30.0,
+     "status": "operating"
     }
    ],
-   "large_works": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 2,
    "monitors_planned_jspcb": 0,
@@ -1646,13 +1679,14 @@
     "Permanent water": 1.0
    },
    "groundwater": {
-    "stage_pct": 23.4,
-    "net_ham": 26114,
-    "draft_ham": 6105,
+    "stage_pct": 29.6,
+    "net_ham": 26306,
+    "draft_ham": 7784,
     "blocks": {
      "Safe": 10,
-     "Over Exploited": 1
-    }
+     "Over Exploited": 2
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1553,
@@ -1716,9 +1750,21 @@
    "forest_moderately_dense_km2": 113.29,
    "forest_open_km2": 197.09,
    "elevation_median_m": 371,
-   "elevation_max_m": 1041,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 1021,
+   "coal_plants": [
+    {
+     "name": "Patratu JSEB power station",
+     "owner": "Patratu Vidyut Utpadan Nigam Ltd",
+     "mw": 4840.0,
+     "status": "operating"
+    },
+    {
+     "name": "Gola power station",
+     "owner": "Inland Power Ltd",
+     "mw": 63.0,
+     "status": "operating"
+    }
+   ],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -1733,13 +1779,15 @@
     "Permanent water": 1.4
    },
    "groundwater": {
-    "stage_pct": 55.3,
-    "net_ham": 11458,
-    "draft_ham": 6339,
+    "stage_pct": 62.0,
+    "net_ham": 10589,
+    "draft_ham": 6568,
     "blocks": {
-     "Semi-Critical": 2,
-     "Safe": 3
-    }
+     "Safe": 4,
+     "Over Exploited": 1,
+     "Critical": 1
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1351,
@@ -1802,10 +1850,9 @@
    "forest_very_dense_km2": 63.57,
    "forest_moderately_dense_km2": 349.76,
    "forest_open_km2": 727.13,
-   "elevation_median_m": 594,
-   "elevation_max_m": 1043,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 592,
+   "elevation_max_m": 1040,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 1,
    "monitors_planned_jspcb": 1,
@@ -1820,14 +1867,15 @@
     "Permanent water": 0.8
    },
    "groundwater": {
-    "stage_pct": 41.5,
-    "net_ham": 39441,
-    "draft_ham": 16369,
+    "stage_pct": 45.9,
+    "net_ham": 36589,
+    "draft_ham": 16788,
     "blocks": {
      "Safe": 15,
-     "Semi-Critical": 2,
-     "Critical": 1
-    }
+     "Critical": 2,
+     "Semi-Critical": 2
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1457,
@@ -1890,10 +1938,9 @@
    "forest_very_dense_km2": 18.12,
    "forest_moderately_dense_km2": 262.43,
    "forest_open_km2": 311.9,
-   "elevation_median_m": 57,
-   "elevation_max_m": 459,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 56,
+   "elevation_max_m": 450,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 1,
@@ -1909,12 +1956,13 @@
     "Herbaceous wetland": 0.6
    },
    "groundwater": {
-    "stage_pct": 15.2,
-    "net_ham": 25959,
-    "draft_ham": 3950,
+    "stage_pct": 16.3,
+    "net_ham": 28316,
+    "draft_ham": 4611,
     "blocks": {
-     "Safe": 7
-    }
+     "Safe": 9
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1501,
@@ -1978,9 +2026,15 @@
    "forest_moderately_dense_km2": 213.75,
    "forest_open_km2": 345.82,
    "elevation_median_m": 203,
-   "elevation_max_m": 913,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_max_m": 914,
+   "coal_plants": [
+    {
+     "name": "Mahadev Prasad Super Thermal Power Plant",
+     "owner": "Adhunik Power and Natural Resources Ltd",
+     "mw": 540.0,
+     "status": "operating"
+    }
+   ],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 1,
    "monitors_planned_jspcb": 1,
@@ -1995,12 +2049,13 @@
     "Permanent water": 3.2
    },
    "groundwater": {
-    "stage_pct": 19.5,
-    "net_ham": 16430,
-    "draft_ham": 3210,
+    "stage_pct": 24.2,
+    "net_ham": 15948,
+    "draft_ham": 3860,
     "blocks": {
      "Safe": 9
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1648,
@@ -2063,10 +2118,9 @@
    "forest_very_dense_km2": 22.37,
    "forest_moderately_dense_km2": 342.69,
    "forest_open_km2": 881.45,
-   "elevation_median_m": 413,
-   "elevation_max_m": 755,
-   "power_plants": [],
-   "large_works": [],
+   "elevation_median_m": 412,
+   "elevation_max_m": 753,
+   "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 0,
    "monitors_planned_jspcb": 0,
@@ -2080,12 +2134,13 @@
     "Permanent water": 0.8
    },
    "groundwater": {
-    "stage_pct": 12.4,
-    "net_ham": 21416,
-    "draft_ham": 2648,
+    "stage_pct": 15.8,
+    "net_ham": 20496,
+    "draft_ham": 3241,
     "blocks": {
      "Safe": 10
-    }
+    },
+    "year": 2025
    },
    "climate": {
     "rain_annual_mm": 1701,

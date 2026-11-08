@@ -7,7 +7,6 @@ export const SRC = {
   state: 'ctx-state',
   districts: 'ctx-districts',
   roads: 'ctx-roads',
-  fires: 'ctx-fires',
   railways: 'ctx-railways',
   rivers: 'ctx-rivers',
   water: 'ctx-water',
@@ -32,12 +31,12 @@ export const SRC = {
 
 /** Which layer toggles a source feeds (for the loading / failed note next to a checkbox). */
 export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
-  'ctx-roads': ['roads'], 'ctx-fires': ['fires'], 'ctx-railways': ['railways'],
+  'ctx-roads': ['roads'], 'ctx-railways': ['railways'],
   'ctx-transport': ['railways'], 'ctx-rivers': ['water'], 'ctx-water': ['water'], 
   'ctx-protected': ['protected'], 'ctx-places': ['places'],
   'ctx-landmarks': ['landmarks'], 'ctx-power': ['power'],
   'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
-  'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-facilities': ['education', 'health', 'services', 'localgov'], 'ctx-canals': ['canals'],
+  'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
   'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
   'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
 }
@@ -67,8 +66,6 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   watermonths: ['ctx-watermonths', 'ctx-watermonths-lo'],
   waterbodies: ['ctx-waterbodies'],
   population: ['ctx-population'],
-  education: ['ctx-fac-education'],
-  health: ['ctx-fac-health'],
   services: ['ctx-fac-services'],
   localgov: ['ctx-fac-localgov'],
   blocks: ['ctx-blocks-fill', 'ctx-blocks-line', 'ctx-blocks-label'],
@@ -77,7 +74,6 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   railways: ['ctx-railways-main', 'ctx-railways-siding', 'ctx-transport'],
   roads: ['ctx-roads-line'],
   power: ['ctx-power-line', 'ctx-power-sub'],
-  fires: ['ctx-fires'],
   landmarks: ['ctx-landmarks', 'ctx-landmarks-label'],
 }
 
@@ -94,9 +90,9 @@ export const COLUMN_LAYER_IDS = COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind
 export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind).map((id) => [id, d.popup])))
 
 /** Topmost first: a click shows the popup of the highest feature under it. */
-export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-dams', 'ctx-fac-health', 'ctx-fac-education', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-fires', 'ctx-landmarks', 'ctx-transport',
+export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
   'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-railways-main',
-  'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
+  'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-population', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
 
 /** District shading is only clickable zoomed out, so it never competes with
  *  ward cells and mapped features in the city view. */

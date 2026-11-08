@@ -44,43 +44,17 @@ DEM = REPO / "ingest" / "data" / "dem" / "copernicus90"
 COP_URL = "https://copernicus-dem-90m.s3.amazonaws.com"
 
 
-def _cop_tile(lat: int, lon: int) -> Path | None:
-    """Copernicus GLO-90 1x1 degree tile with south-west corner (lat, lon); None if ESA publishes none."""
-    name = f"Copernicus_DSM_COG_30_N{lat:02d}_00_E{lon:03d}_00_DEM"
-    p = DEM / f"{name}.tif"
-    if not p.exists():
-        r = httpx.get(f"{COP_URL}/{name}/{name}.tif", timeout=120)
-        if r.status_code == 404:
-            return None
-        r.raise_for_status()
-        DEM.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(r.content)
-    return p
-
-
 def _elevation_stats(geom) -> tuple[int, int]:
-    """Median and highest DEM cell inside the outline. The lowest cell is not used: it falls on open-cast
-    pit floors (a surface model sees the pit) and river water (Ganga: below 0 m), not on ground level."""
+    """Median and highest cell of the FABDEM 90 m grid inside the outline (the same bare-earth model the water flow uses; Copernicus GLO-90
+    was dropped on 9 Nov 2026, district values agree within a few metres). The lowest cell is not used: it falls on pit floors and river
+    water, not on ground level."""
     import rasterio
     from rasterio.mask import mask
 
-    w, s, e, n = geom.bounds
-    values = []
-    for lat in range(math.floor(s), math.floor(n) + 1):
-        for lon in range(math.floor(w), math.floor(e) + 1):
-            path = _cop_tile(lat, lon)
-            if path is None:
-                continue
-            with rasterio.open(path) as src:
-                part = geom.intersection(shapely.box(*src.bounds))
-                if part.is_empty:
-                    continue
-                arr, _ = mask(src, [mapping(part)], crop=True, filled=True, nodata=-32767)
-                v = arr[0][arr[0] > -32767]
-                if v.size:
-                    values.append(v.astype(np.float32))
-    allv = np.concatenate(values)
-    return round(float(np.median(allv))), round(float(allv.max()))
+    with rasterio.open(OUT / "hydro" / "dem90.tif") as src:
+        arr, _ = mask(src, [mapping(geom)], crop=True, filled=True, nodata=-9999)
+    v = arr[0][arr[0] > -9000]
+    return round(float(np.median(v))), round(float(v.max()))
 
 
 # Where the forest report's area and the district's own official figure disagree (found 6 Nov 2026).
@@ -97,8 +71,8 @@ def main() -> None:
     isfr = {r["district"]: r for r in csv.DictReader(open(SRC / "isfr2023_district_forest.csv"))}
     census = {r["district"]: int(r["population_2011"]) for r in csv.DictReader(open(SRC / "census2011_population.csv"))
               if r["district_code"] != "000"}
-    plants = [f for f in json.load(open(OUT / "state_sources_osm.geojson"))["features"]
-              if f["properties"].get("checked")]
+    # coal-fired power plants of the Global Energy Monitor tracker (the layer on the map); no partial list of other plants is shown
+    plants = json.load(open(WEB / "coalplants.geojson"))["features"]
     missing = [d["properties"]["name"] for d in districts if d["properties"]["name"] not in isfr or
                d["properties"]["name"] not in census]
     assert not missing, f"district names not matched: {missing}"
@@ -113,25 +87,18 @@ def main() -> None:
     gw_path = SRC / "wris" / "gwr_districts.geojson"
     if gw_path.exists():
         gw_dist = [(make_valid(shape(f["geometry"])), f["properties"]) for f in json.load(open(gw_path))["features"]]
-    blocks_path = OUT / "state_blocks.geojson"
+    blocks_path = WEB / "blocks.geojson"  # 2025 blocks from blocks_2025.py
     block_feats = json.load(open(blocks_path))["features"] if blocks_path.exists() else []
 
     def groundwater(geom, name):
-        best, share = None, 0.0
-        for g2, props in gw_dist:
-            u = geom.union(g2).area
-            if u and geom.intersection(g2).area / u > share:
-                best, share = props, geom.intersection(g2).area / u
-        if best is None or share < 0.7:
-            return None
-        counts = {}
-        for b in block_feats:
-            if b["properties"].get("district") == name and b["properties"].get("gw_class"):
-                counts[b["properties"]["gw_class"]] = counts.get(b["properties"]["gw_class"], 0) + 1
-        return {"stage_pct": round(float(best["sod"]), 1) if best.get("sod") is not None else None,
-                "net_ham": round(float(best["nagwa"])) if best.get("nagwa") is not None else None,
-                "draft_ham": round(float(best["agwd_tot"])) if best.get("agwd_tot") is not None else None,
-                "blocks": counts}
+        # the sum of the district's blocks in the CGWB 2025 assessment (blocks.geojson from blocks_2025.py)
+        bl = [b["properties"] for b in block_feats if b["properties"].get("district") == name]
+        net = sum(b.get("gw_net_ham") or 0 for b in bl)
+        draft = sum(b.get("gw_draft_ham") or 0 for b in bl)
+        counts: dict[str, int] = {}
+        for b in bl:
+            counts[b["gw_class"]] = counts.get(b["gw_class"], 0) + 1
+        return {"stage_pct": round(100 * draft / net, 1) if net else None, "net_ham": round(net), "draft_ham": round(draft), "blocks": counts, "year": 2025}
 
     profiles = {}
     for d in districts:
@@ -156,8 +123,8 @@ def main() -> None:
             "forest_open_km2": float(f["open_forest_km2"]),
             "elevation_median_m": med,
             "elevation_max_m": hi,
-            "power_plants": [{"name": x["name"], "operator": x["operator"]} for x in in_plants if x["kind"] == "power_plant"],
-            "large_works": [{"name": x["name"], "operator": x["operator"]} for x in in_plants if x["kind"] == "works"],
+            "coal_plants": sorted([{"name": x["name"], "owner": x.get("owner") or None, "mw": x.get("total_mw"), "status": x.get("status")}
+                                   for x in in_plants], key=lambda x: -(x["mw"] or 0)),
             "monitors_continuous_in_feed": p.get("continuous_in_feed"),
             "monitors_manual_namp": p.get("manual_namp"),
             "monitors_planned_jspcb": p.get("planned_caaqms"),
@@ -175,16 +142,15 @@ def main() -> None:
                         "(Kodarma and Hazaribagh: the district websites\' own figures, see the note on each)",
             "forest": "Forest Survey of India, India State of Forest Report 2023 (published Dec 2024), Jharkhand Table 10.11.3",
             "population_2011": "Census of India 2011, Table A-02 (Office of the Registrar General & Census Commissioner)",
-            "elevation": "Copernicus DEM GLO-90 (ESA), 90 m grid, a surface model (it includes tree tops, so heights under forest can read a few metres high); median and highest cell inside the district "
-                         "outline, computed by Vayu Gati. Checked: Giridih 1,361 m (Parasnath, about 1,350-1,365 m), "
-                         "Bokaro 975 m (Lugu, about 980 m)",
-            "power_plants": "Power plants and large works whose names and operators were checked by Vayu Gati, Nov 2026; "
-                            "locations from OpenStreetMap",
+            "elevation": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), a bare-earth model (forests and buildings removed from Copernicus GLO-30) averaged to 90 m; "
+                         "median and highest cell inside the district outline, computed by Vayu Gati. A 90 m grid averages away summits: checked against "
+                         "published peaks, Parasnath (Giridih) 1,367 m against about 1,350-1,365 m, Lugu (Bokaro) 964 m against about 980 m",
+            "coal_plants": "Global Energy Monitor, Global Coal Plant Tracker (July 2026 release, CC BY 4.0): coal-fired plants only, with owner, "
+                           "capacity and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
             "monitors": "CPCB real-time feed (continuous, 5 Nov 2026); CPCB NAMP station list 19.11.2024 (manual); "
                         "JSPCB tender JSPCB/CAAQMS/2025-26 of 6.12.2025 (planned)",
             "mining_area_km2": "No official district-wise figure found",
-            "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2020 (stage of extraction = "
-                           "yearly draft as a share of the net yearly availability), via India-WRIS (Ministry of Jal Shakti)",
+            "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
             "climate": climate["source"],
             "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency); shares computed by Vayu Gati at "
                          "about 180 m over the district outline",

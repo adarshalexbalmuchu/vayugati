@@ -15,7 +15,7 @@ rankings.
 
 Cleaning (nothing else is edited): points outside the state outline are dropped (106), exact repeats are dropped (100), values are
 trimmed. Output: web/public/city-packs/jharkhand/facilities.geojson, one point per facility with a `group` property:
-education, health, services, localgov. Raw file: data/jharkhand/sources/pmgsy/ (kept out of git if large).
+services, localgov (schools and health facilities were removed on 9 Nov 2026, see GROUPS). Raw file: data/jharkhand/sources/pmgsy/ (kept out of git if large).
 """
 from __future__ import annotations
 
@@ -34,16 +34,9 @@ PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
 URL = "https://raw.githubusercontent.com/pratapvardhan/rural-facilities-pmgsy/master/pmgsy_facilities_jharkhand.csv"
 
 # facility subcategory -> (group, short label shown in the popup)
+# Schools, colleges, ITIs and health facilities were taken out on 9 Nov 2026: the survey is not a register (mostly public, names as typed,
+# no primary schools), so it can mislead about where schools and clinics are. Add them back only from a complete official register.
 GROUPS: dict[str, tuple[str, str]] = {
-    "High School - General": ("education", "High school"),
-    "High School - Girls": ("education", "High school (girls)"),
-    "Higher Secondary School": ("education", "Higher secondary school"),
-    "Degree College": ("education", "Degree college"),
-    "ITI": ("education", "Industrial training institute (ITI)"),
-    "Primary Health Centre": ("health", "Primary health centre"),
-    "Community Health Centre": ("health", "Community health centre"),
-    "Bedded Hospital": ("health", "Hospital"),
-    "Veterinary Hospital": ("health", "Veterinary hospital"),
     "Bank": ("services", "Bank"),
     "Fuel Station": ("services", "Fuel station"),
     "Bus Stand": ("services", "Bus stand"),

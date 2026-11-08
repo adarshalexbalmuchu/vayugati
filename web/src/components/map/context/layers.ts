@@ -2,6 +2,7 @@ import * as maplibregl from '../../../lib/maplibre'
 import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
+import { POPULATION_BREAKS, POPULATION_COLORS } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
@@ -105,6 +106,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'line-color': '#4FA3D9', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.7, 12, 2] } })
   map.addLayer({ id: 'ctx-majorrivers-line', type: 'line', source: SRC.majorrivers, layout: { visibility: vis('majorrivers'), 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#1D6FB8', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 11, 3.2] } })
+  // population density by district (Census 2011): the district outlines in classes
+  map.addLayer({ id: 'ctx-population', type: 'fill', source: SRC.districts, layout: { visibility: vis('population') },
+    paint: { 'fill-color': ['step', ['coalesce', ['get', 'density2011'], 0], POPULATION_COLORS[0],
+      ...POPULATION_BREAKS.flatMap((b, i) => [b, POPULATION_COLORS[i + 1]])] as unknown as maplibregl.ExpressionSpecification, 'fill-opacity': 0.72 } })
   map.addLayer({
     id: 'ctx-districts-fill',
     type: 'fill',
@@ -229,13 +234,6 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
         'text-font': font, 'text-size': 10, 'text-offset': [0, 0.8], 'text-anchor': 'top', 'text-optional': true },
       paint: { 'text-color': '#3E2723', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
   }
-  map.addLayer({
-    id: 'ctx-fires',
-    type: 'circle',
-    source: SRC.fires,
-    layout: { visibility: vis('fires') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.5], 'circle-color': '#E4572E', 'circle-opacity': 0.85 },
-  })
   // Everything outside the selected district is dimmed, and everything
   // outside Jharkhand is covered: the platform shows Jharkhand only.
   map.addSource(MASK_DISTRICT, { type: 'geojson', data: EMPTY_FC })
@@ -332,17 +330,16 @@ export function removeAll(map: maplibregl.Map) {
 }
 
 // ---- layers added the first time they are switched on (so the start-up download stays small) -------------------------------------
-//   the PMGSY facilities (3.4 MB), and the images made from open rasters (surface water 3 MB, population 0.3 MB)
+//   the PMGSY facilities, and the images made from open rasters (surface water and months with water)
 
-const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo', 'ctx-population']
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo']
 const RASTER_SPLIT_ZOOM = 10.5
-const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A'], ['education', '#5E35B1'], ['health', '#EC407A']] as const
-const RASTERS: { key: 'surfacewater' | 'watermonths' | 'population'; id: string; meta: 'surface_water' | 'water_months' | 'population' }[] = [
+const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A']] as const
+const RASTERS: { key: 'surfacewater' | 'watermonths'; id: string; meta: 'surface_water' | 'water_months' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
   { key: 'watermonths', id: 'ctx-watermonths', meta: 'water_months' },
-  { key: 'population', id: 'ctx-population', meta: 'population' },
 ]
-interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string }; population?: { image: string; image_lo?: string } }
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string } }
 const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so

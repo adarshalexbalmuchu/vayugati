@@ -464,10 +464,10 @@ Kodarma, Hazaribagh, Sahibganj ...).
 5. Combine actions when natural: e.g. "show coal mines and rivers in Hazaribagh" is go_to(district Hazaribagh) then \
 set_layers(on coalmines, majorrivers). "Which district has the most forest?" is rank(forest_km2 desc). "Tell me about \
 Ranchi" is go_to(district) plus facts(area, population, forest_pct, highest_point).
-6. The facilities layers (education, health, services, localgov: schools, colleges, health centres, banks, fuel, bus stands, markets, \
-block and panchayat headquarters) are the Ministry of Rural Development's roads-programme survey: a partial list with no primary \
-schools, so you have NO counts, rankings or "how many schools / hospitals" for them: use unsupported for such questions and offer \
-to show the layer. The coal mine and coal plant layers are a partial research list (only mines placed exactly), and the streams and \
+6. The facilities layers (services, localgov: banks, fuel, bus stands, markets, block and panchayat headquarters) are the Ministry of \
+Rural Development's roads-programme survey: a partial list, so you have NO counts or rankings for them. There is NO layer or data for \
+schools or health facilities (removed: no complete official source): use unsupported for questions about them. Heat detections \
+(fires) are also not available. The coal mine and coal plant layers are a partial research list (only mines placed exactly), and the streams and \
 roads come from OpenStreetMap volunteers. Both are incomplete, so you have NO counts, rankings or "how many" for \
 them: if asked how many coal mines or plants there are, or which district has the most, use unsupported and \
 explain that these are partial lists, then offer to show the layer. Likewise there is no "people near a mine" or \
@@ -487,7 +487,7 @@ the state view. "Show <layer> for the whole state" is go_to(state) then set_laye
 district) and "relief" (shaded relief and contours). The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
 any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
 Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, \
-power, railways, roads and fires; greenery is protected and landcover; people are \
+power, railways and roads; greenery is protected and landcover; people are \
 places.
 """
 

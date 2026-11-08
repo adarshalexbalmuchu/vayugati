@@ -19,7 +19,7 @@ export const DEFAULT_STACK: CityContextLayerKey[] = [
   // lines
   'basins', 'canals', 'constituencies', 'majorrivers', 'roads', 'railways', 'power',
   // points
-  'places', 'education', 'health', 'services', 'localgov', 'landmarks', 'monitors', 'dams', 'coalmines', 'coalplants', 'fires',
+  'places', 'services', 'localgov', 'landmarks', 'monitors', 'dams', 'coalmines', 'coalplants',
 ]
 
 /** Layers that are not in the order list: the base pictures, and the water tool. */

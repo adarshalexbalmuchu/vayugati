@@ -25,7 +25,6 @@ export const FILES = {
   state: 'state.geojson',
   districts: 'districts.geojson',
   roads: 'roads.geojson',
-  fires: 'fires_firms_5d.geojson',
   railways: 'railways.geojson',
   rivers: 'rivers.geojson',
   water: 'water.geojson',
@@ -50,7 +49,7 @@ export const FILES = {
 } as const
 /** Files the code itself needs (the state mask, district lookup and heat-detection dates). Everything else is given to
  *  MapLibre as a URL, so each layer loads on its own: one slow or missing file cannot hold up the rest. */
-export const NEEDED = ['state', 'districts', 'fires', 'basins'] as const
+export const NEEDED = ['state', 'districts', 'basins'] as const
 
 export interface LandcoverMeta {
   coordinates: [[number, number], [number, number], [number, number], [number, number]]

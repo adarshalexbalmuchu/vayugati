@@ -235,10 +235,10 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   } else csec.appendChild(el('p', 'text-slate-300', NA))
   panes.nature.appendChild(csec)
 
-  // Ground water (CGWB 2020)
+  // Ground water (CGWB 2025)
   const gw = p.groundwater
   const gsec = el('div', '')
-  gsec.appendChild(label('Ground water (CGWB 2020)'))
+  gsec.appendChild(label('Ground water (CGWB 2025)'))
   if (gw && gw.stage_pct != null) {
     const stats = el('div', 'grid grid-cols-2 gap-1')
     const stat = (k: string, v: string) => {
@@ -265,8 +265,9 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
     if (sub) r.appendChild(el('p', 'mt-0.5 text-right text-[10px] leading-snug text-slate-500', sub))
     rows.appendChild(r)
   }
-  const sites = [...p.power_plants, ...p.large_works]
-  row('Power plants and works', sites.length ? String(sites.length) : 'None checked', sites.map((x) => x.name).join(' · ') || undefined)
+  const coal = p.coal_plants ?? []
+  row('Coal-fired power plants', String(coal.length),
+    coal.map((x) => `${x.name}${x.mw ? ` ${Math.round(x.mw).toLocaleString('en-IN')} MW` : ''}`).join(' \u00B7 ') || 'None in the Global Energy Monitor tracker')
   row('Public air monitors', p.monitors_continuous_in_feed == null ? NA : `${p.monitors_continuous_in_feed} continuous · ${p.monitors_manual_namp ?? NA} manual`,
     p.monitors_planned_jspcb ? `${p.monitors_planned_jspcb} continuous planned (JSPCB tender, Dec 2025)` : undefined)
   panes.overview.appendChild(rows)
@@ -278,7 +279,7 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   det.appendChild(label('Where each figure comes from'))
   const ul = el('ul', 'space-y-2 text-[11px] leading-snug text-slate-500')
   for (const [k, lab] of [['area_km2', 'Area'], ['population_2011', 'Population'], ['forest', 'Forest'], ['elevation', 'Elevation'],
-    ['landcover', 'Land cover'], ['power_plants', 'Plants and works'],
+    ['landcover', 'Land cover'], ['coal_plants', 'Coal power plants'],
     ['monitors', 'Monitors'], ['climate', 'Rain and wind'], ['groundwater', 'Ground water'], ['outline', 'Outline']] as const) {
     if (src[k]) {
       const li = el('li', '')

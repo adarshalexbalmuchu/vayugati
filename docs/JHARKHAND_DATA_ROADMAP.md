@@ -128,6 +128,40 @@ Goal (owner): for a river, its origin, how much water it carries, where it goes,
   releases; then the River report (source, course, basin, dams, observed flow) as designed; `river_reports.py` holds the start.
   Raw downloads are in `data/jharkhand/sources/{nwdp,cwc,hydrorivers}/` (git-ignored).
 
+## Sourcing research, 9 Nov 2026 (what exists, what is needed)
+
+**Power plants (all fuels, as much public information as possible).** Global Energy Monitor, Global Integrated Power Tracker, September
+2026 release (coal, gas, hydro, solar, wind, bioenergy, nuclear; unit capacity, status, owner, fuel, start year, retirement, geolocation):
+the page gives no direct link (a form); download by hand to `data/jharkhand/sources/gem/`. Already held: Global Coal Plant Tracker
+(July 2026), which adds coal source, combustion technology, capacity factor and CO2 estimates per plant. India-specific adds: CEA
+"Unit wise FGD implementation status" (flue gas desulphurisation by unit; latest sheet found is November 2023,
+cea.nic.in/wp-content/uploads/tprm/2023/11/Unit_wise_FGD_implementation_status_and_summary_sheet_November_2023.pdf; look for a newer one),
+CEA monthly broad status reports of plants under construction, and CEA daily coal stock and generation reports (not fetched). The SO2
+compliance deadline for coal plants was reported as 31 Dec 2026 (Lok Sabha reply, Feb 2024; check).
+
+**Coal and mining.** (1) GEM Global Coal Mine Tracker (held): 91 of 151 mines placed exactly. (2) Mining footprints: Maus et al. 2022,
+"Global-scale mining polygons (Version 2)", PANGAEA 10.1594/PANGAEA.942325, CC BY-SA 4.0, Sentinel-2 2019 imagery, 44,929 polygons
+worldwide, overall accuracy 88%, no mineral or status field, only within 10 km of mines in the S&P database. Downloaded and cut to
+Jharkhand (`data/jharkhand/sources/mining/`, 246 polygons, 416 km2: 124 near a GEM coal mine or boundary = 176 km2, 122 elsewhere = 240 km2, of
+which one 150 km2 polygon in Gumla, probably bauxite, to be checked). Not yet a layer (owner to decide). (3) Production by mine and
+company: Ministry of Coal (coal.gov.in) quarterly and annual reports and the Coal Controller's Organisation; mine-wise tables not confirmed.
+(4) Other minerals and minor minerals (sand, stone, brick earth): District Survey Reports on each district mining office page (for
+example Deoghar, Latehar, Pakur on nic.in), the state JIMMS portal (599 working minor mineral leases in Nov 2023, CAG Report 4 of 2025),
+and the Indian Bureau of Mines Indian Minerals Yearbook, Jharkhand chapter (ibm.gov.in). (5) Coal fires: Jharia counts differ by source
+(67 fires in 45 projects in the Master Plan; 27 surface fires in 2025 per the Ministry of Coal); NRSC fire maps (1989 to 2017) and a 2020
+Landsat comparison are in reports (bcclweb.in/masterplan/FireDrilling.pdf), no open vector file found.
+
+**Brick kilns.** No open dataset found for Jharkhand. Research exists on satellite detection in the Indo-Gangetic Plain (Lee et al.
+2021 for Bangladesh; arXiv 2402.13796 and 2406.10723, 28 districts in 5 states), without a published location file. Options: JSPCB
+consent list (request), DSR brick earth leases, or our own detection from Sentinel-2.
+
+**Schools and health.** No complete open geocoded source: UDISE+ holds school coordinates only inside school forms (no bulk export found);
+the ABDM Health Facility Registry (facility.abdm.gov.in) has a public dashboard but no found export. Route: ask JEPC (schools) and NHM
+Jharkhand / the HFR team (health).
+
+**Night lights.** NASA GIBS serves Black Marble for 2012 and 2016 only. Recent annual composites: NASA VNP46A4 (2024 or later; LAADS
+DAAC, needs a free Earthdata login and token) or the Earth Observation Group VIIRS annual composites.
+
 ## Suggested order
 
 1. **PMGSY roads, habitations and facilities** (verified open). Adds rural roads and, if complete enough, schools and health facilities

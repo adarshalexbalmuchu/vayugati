@@ -14,8 +14,7 @@ export interface DistrictProfile {
   forest_open_km2: number | null
   elevation_median_m: number | null
   elevation_max_m: number | null
-  power_plants: { name: string; operator: string }[]
-  large_works: { name: string; operator: string }[]
+  coal_plants: { name: string; owner: string | null; mw: number | null; status: string | null }[]
   monitors_continuous_in_feed: number | null
   monitors_manual_namp: number | null
   monitors_planned_jspcb: number | null

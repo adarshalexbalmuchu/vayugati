@@ -149,14 +149,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   let note = ''
   let source = ''
   const kind = KIND_LABEL[String(props.kind)] ?? ''
-  if (layerId === 'ctx-fires') {
-    eyebrow = 'Satellite heat detection'
-    title = String(props.date ?? 'Heat spot')
-    rows.push(['Time', props.daynight === 'N' ? 'Night pass' : 'Day pass'], ['Fire radiative power', `${props.frp ?? '—'} MW`])
-    if (district) rows.push(['District', district])
-    note = 'A 375 m pixel that was unusually hot: a coal fire, industrial heat, or crop or forest burning. Not a measured fire area.'
-    source = 'NASA FIRMS (VIIRS), dates in UTC'
-  } else if (layerId === 'ctx-dams') {
+  if (layerId === 'ctx-dams') {
     eyebrow = 'Large dam'
     title = String(props.name || 'Large dam')
     if (props.river) rows.push(['River', String(props.river)])
@@ -176,8 +169,8 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     const pop = fmt(props.pop)
     if (pop) rows.push(['Population (2011)', pop])
     if (!isVillage && props.pop2001) rows.push(['Population (2001)', fmt(props.pop2001) ?? ''])
-    if (fmt(props.hh)) rows.push(['Households', fmt(props.hh) ?? ''])
-    if (fmt(props.km2, 2)) rows.push(['Area', `${fmt(props.km2, 2)} km²`])
+    if (fmt(props.hh)) rows.push(['Households (2011)', fmt(props.hh) ?? ''])
+    if (fmt(props.km2, 2)) rows.push(['Area (Census 2011)', `${fmt(props.km2, 2)} km²`])
     if (!isVillage && fmt(props.density)) rows.push(['Density', `${fmt(props.density)} per km²`])
     if (!isVillage && fmt(props.sex_ratio)) rows.push(['Sex ratio', `${fmt(props.sex_ratio)} females per 1,000 males`])
     if (isVillage && props.block) rows.push(['Block', String(props.block)])
@@ -192,11 +185,18 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
       if (props.gw_stage_pct != null && props.gw_stage_pct !== '') rows.push(['Drawn each year', `${Number(props.gw_stage_pct).toFixed(1)}% of what is replenished`])
       if (props.gw_net_ham != null && props.gw_net_ham !== '') rows.push(['Net available', `${Number(props.gw_net_ham).toLocaleString('en-IN')} ham`])
       if (props.gw_draft_ham != null && props.gw_draft_ham !== '') rows.push(['Drawn', `${Number(props.gw_draft_ham).toLocaleString('en-IN')} ham`])
-      note = 'ham = hectare-metre (10,000 m³). Block status is the 2020 assessment; it can differ from local conditions.'
+      note = 'ham = hectare-metre (10,000 m³). Block status is the CGWB assessment of 2025; it can differ from local conditions.'
     } else {
       note = 'No ground water assessment is listed for this block.'
     }
-    source = 'Block boundary: India-WRIS. Ground water: Central Ground Water Board, Dynamic Ground Water Resources 2020, via India-WRIS.'
+    source = 'Block boundary: India-WRIS. Block outline and ground water: Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS.'
+  } else if (layerId === 'ctx-population') {
+    eyebrow = 'District \u00B7 population density'
+    title = String(props.name || 'District')
+    rows.push(['Population (2011)', Number(props.pop2011).toLocaleString('en-IN')])
+    rows.push(['Density (2011)', `${Number(props.density2011).toLocaleString('en-IN', { maximumFractionDigits: 0 })} people per km\u00B2`])
+    note = 'Census of India 2011, the latest census: today\u2019s population is higher. Density is the district total divided by its Survey of India area.'
+    source = 'Census of India 2011, Table A-02 (Registrar General and Census Commissioner); area from the Forest Survey of India, State of Forest Report 2023.'
   } else if (layerId === 'ctx-coalmines') {
     const mt = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 3 })} million tonnes`)
     eyebrow = `Coal mine · ${props.status ?? ''}${props.status_detail && props.status === 'Closed' ? ` (${props.status_detail})` : ''}`
@@ -219,12 +219,20 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     eyebrow = `Coal power plant · ${String(props.status ?? '').replace(/^./, (c) => c.toUpperCase())}`
     title = String(props.name || 'Coal power plant')
     rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (props.parent) rows.push(['Parent', String(props.parent)])
     if (mw(props.operating_mw)) rows.push(['Operating capacity', mw(props.operating_mw) ?? ''])
     if (mw(props.total_mw) && props.total_mw !== props.operating_mw) rows.push(['All units listed', mw(props.total_mw) ?? ''])
     if (props.technology) rows.push(['Technology', String(props.technology)])
+    if (props.first_start) rows.push(['First unit started', String(props.first_start)])
+    const src = [props.coal_source, props.minemouth === 'yes' ? 'mine-mouth plant' : ''].filter(Boolean).join(', ')
+    if (src) rows.push(['Coal source', src + (props.coal_type ? ` (${props.coal_type})` : '')])
+    if (props.coal_source_notes && props.coal_source_notes !== props.coal_source) rows.push(['Coal source notes', String(props.coal_source_notes)])
     if (props.captive) rows.push(['Captive use', String(props.captive)])
+    if (props.location) rows.push(['Location', String(props.location)])
     if (district) rows.push(['District', district])
-    note = String(props.units ?? '')
+    if (props.annual_co2_mt != null && props.annual_co2_mt !== '') rows.push(['Annual CO\u2082 (GEM estimate)', `${Number(props.annual_co2_mt).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`])
+    if (props.capacity_factor != null && props.capacity_factor !== '') rows.push(['Capacity factor (GEM estimate)', `${Math.round(Number(props.capacity_factor) * 100)}%`])
+    note = `${String(props.units ?? '')}${props.units ? '\n' : ''}CO\u2082 and capacity factor are Global Energy Monitor estimates from capacity and a standard heat rate, not measured output. Flue gas controls and stack emissions are not in this tracker.`
     source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
   } else if (layerId === 'ctx-coalboundaries-fill') {
     eyebrow = 'Coal mine boundary'

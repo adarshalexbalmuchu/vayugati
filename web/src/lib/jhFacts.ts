@@ -56,7 +56,7 @@ const ISFR = 'Forest Survey of India, ISFR 2023'
 const ESA = 'ESA WorldCover 2021 (satellite, 10 m); shares computed by Vayu Gati'
 const DEM = 'Copernicus DEM (ESA), 90 m grid; a surface model that includes tree tops; computed by Vayu Gati'
 
-const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources 2020, via India-WRIS'
+const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS'
 const ERA5 = 'ERA5 reanalysis (ECMWF / Copernicus), 2015-2024, about a 30 km grid: the area\'s climate, not a town\'s'
 
 export const FIELD_DEFS: Record<FactField, FieldDef> = {

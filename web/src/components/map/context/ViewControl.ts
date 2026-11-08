@@ -787,7 +787,7 @@ export class ViewControl implements maplibregl.IControl {
         d.append(a, b)
         gw.appendChild(d)
       }
-      if (g.gwClass) gwRow('Block status (CGWB 2020)', g.gwClass + (g.stagePct != null ? `, ${g.stagePct.toFixed(0)}% of the yearly recharge drawn` : ''))
+      if (g.gwClass) gwRow('Block status (CGWB 2025)', g.gwClass + (g.stagePct != null ? `, ${g.stagePct.toFixed(0)}% of the yearly recharge drawn` : ''))
       if (g.aquifer) gwRow('Main aquifer rock', g.aquifer)
     })
     const note = document.createElement('p')

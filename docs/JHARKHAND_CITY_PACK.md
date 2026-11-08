@@ -305,3 +305,11 @@ The free plan allows 100,000 requests a month per account; the main key ran out 
 - The two satellite water pictures (surface water over time, months with water) have a coarser copy for zoomed-out views (`*_lo.png`,
   360 m, highest value per block): below zoom 10.5 the 90 m picture is thinner than a screen pixel and thin rivers drop out. Rivers are
   therefore drawn wider than they are when zoomed out. Built by `open_rasters.py` (`image_lo` in `rasters.json`).
+
+## Layer changes of 9 Nov 2026
+
+Removed: heat detections, schools and colleges, health facilities (PMGSY). Changed: population density is the Census 2011 by district
+(`districts.geojson` carries `pop2011` and `density2011`, built by `district_density.py`); blocks are the 264 CGWB 2025 assessment units
+with ground water status (`blocks_2025.py`; this also re-runs from `build_layers.py pack`, together with the named-only OpenStreetMap
+water and the water body counts, so a pack rebuild no longer overwrites them); district profiles use FABDEM for heights, the 2025
+ground water and the Global Energy Monitor coal plants. Layers: 32.

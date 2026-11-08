@@ -1265,10 +1265,26 @@ def gem() -> None:
         owners = sorted({_gem_owner(u.get("Owner")) for u in us if u.get("Owner")})
         techs = sorted({u["Combustion technology"] for u in us if u.get("Combustion technology") and u["Combustion technology"] != "unknown"})
         captive = sorted({u["Captive industry use"] for u in us if u.get("Captive industry use")})
+        # more of what the tracker holds (all from Global Energy Monitor; the CO2 and capacity factor are its estimates, not measurements)
+        parents = sorted({_gem_owner(u.get("Parent")) for u in us if u.get("Parent")})
+        sources = sorted({str(u["Coal source"]).strip() for u in us if u.get("Coal source") and str(u["Coal source"]).strip() != "unknown"})
+        snotes = sorted({" ".join(str(u["Coal source notes"]).split()) for u in us if u.get("Coal source notes")
+                         and str(u["Coal source notes"]).strip().lower() != "unknown"})
+        coaltypes = sorted({str(u["Coal type"]).strip() for u in us if u.get("Coal type") and str(u["Coal type"]).strip() != "unknown"})
+        starts = [int(u["Start year"]) for u in us if u.get("Start year")]
+        co2 = [u["Annual CO2 (million tonnes / annum)"] for u in live if u.get("Annual CO2 (million tonnes / annum)")]
+        cf = [u["Capacity factor"] for u in live if u.get("Capacity factor")]
         pfeats.append(_feat(pt, id=lid, name=str(u0["Plant name"]).strip(), status=status,
                             operating_mw=round(sum(u["Capacity (MW)"] or 0 for u in live), 1) or None,
                             total_mw=round(sum(u["Capacity (MW)"] or 0 for u in us), 1),
                             owner="; ".join(owners), technology=", ".join(techs), captive=", ".join(captive),
+                            parent="; ".join(p for p in parents if p and p not in owners),
+                            coal_source=", ".join(sources), coal_source_notes=" | ".join(snotes)[:300], coal_type=", ".join(coaltypes),
+                            minemouth=("yes" if any(str(u.get("Minemouth")).lower() == "yes" for u in us) else ""),
+                            location=str(u0.get("Location") or "").strip(), first_start=min(starts) if starts else None,
+                            annual_co2_mt=round(sum(co2), 2) if co2 else None,
+                            capacity_factor=round(sum(cf) / len(cf), 2) if cf else None,
+                            wiki=str(u0.get("Wiki URL") or ""),
                             units="\n".join(lines[:14]) + (f"\n+{len(lines) - 14} more units" if len(lines) > 14 else ""),
                             accuracy=u0.get("Location accuracy")))
     _save("state_coalplants.geojson", _fc(pfeats))
@@ -1293,7 +1309,7 @@ def pack() -> None:
         with open(web / out_name, "w") as fh:
             json.dump(_round(_fc(feats + across)), fh, separators=(",", ":"), ensure_ascii=False)
         print(f"pack {out_name}: {len(feats)} in Jharkhand + {len(across)} across the border")
-    for name in ("state.geojson", "districts.geojson", "fires_firms_5d.geojson", "stations.geojson"):
+    for name in ("state.geojson", "districts.geojson", "stations.geojson"):  # heat detections are no longer shipped (9 Nov 2026)
         shutil.copy(OUT / name, web / name)
     for layer in ("railways", "rivers", "water", "protected", "places", "landmarks",
                   "transport", "power", "dams", "basins", "majorrivers", "blocks", "assembly",
@@ -1307,8 +1323,22 @@ def pack() -> None:
         shutil.copy(OUT / "village_details.json", web / "village_details.json")
 
 
+    # Files this step copies over from data/ are replaced by newer builds: run them again so the pack keeps the 2025 blocks with ground
+    # water, the district density, the named-only OpenStreetMap water and the water body counts (9 Nov 2026).
+    import subprocess
+    import sys
+
+    here = Path(__file__).resolve().parent
+    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py"):
+        if script == "water_bodies.py" and not (REPO / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json").exists():
+            print("skip water_bodies.py (raw census file not downloaded)")
+            continue
+        subprocess.run([sys.executable, "-I", str(here / script)], check=True)
+
+
 STEPS = {"boundaries": boundaries, "stations": stations, "fires": fires, "osm": osm, "osm_state": osm_state,
          "curate": curate, "osm_base": osm_base, "landcover": landcover, "wris": wris, "wris_census": wris_census, "gem": gem, "pack": pack}
+
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or ["all"]

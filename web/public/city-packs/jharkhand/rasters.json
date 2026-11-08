@@ -74,32 +74,5 @@
    }
   ],
   "source": "JRC Global Surface Water v1.4 seasonality, 2021 (European Commission JRC / Copernicus), 30 m, shown at about 90 m"
- },
- "population": {
-  "image": "population.png",
-  "size": [
-   558,
-   405
-  ],
-  "legend": [
-   {
-    "label": "Sparse (about 100 per km2)",
-    "color": "#FCD278"
-   },
-   {
-    "label": "Moderate (about 400)",
-    "color": "#F09646"
-   },
-   {
-    "label": "Dense (about 1,000)",
-    "color": "#D25532"
-   },
-   {
-    "label": "Very dense (2,500 and more)",
-    "color": "#640F46"
-   }
-  ],
-  "source": "WorldPop 2020 1 km population grid for India (University of Southampton): a modelled estimate of people per km2",
-  "windowTotalMillion": 112.5
  }
 }
