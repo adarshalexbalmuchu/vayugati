@@ -10,7 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_MAPTILER_KEY?: string
   /** A second MapTiler key (another account), used when the first is refused - see chooseMaptilerKey in web/src/lib/basemaps.ts */
   readonly VITE_MAPTILER_KEY_BACKUP?: string
-  /** "free" (default): OpenFreeMap street map and AWS terrain; "maptiler": everything from MapTiler - see web/src/lib/basemaps.ts */
+  /** "smart" (default), "free" or "maptiler" - see web/src/lib/basemaps.ts */
   readonly VITE_BASEMAP_PROVIDER?: string
 }
 

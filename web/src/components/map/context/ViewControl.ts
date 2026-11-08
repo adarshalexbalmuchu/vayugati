@@ -1217,7 +1217,7 @@ export class ViewControl implements maplibregl.IControl {
         }
       }
     }
-    if (!out.size) out.add(basemapProvider() === 'free' ? '© OpenFreeMap © OpenMapTiles Data from OpenStreetMap' : maptilerKey() ? '© MapTiler © OpenStreetMap contributors' : '© Esri, HERE, Garmin, © OpenStreetMap contributors')
+    if (!out.size) out.add(basemapProvider() === 'free' || (basemapProvider() === 'smart' && !maptilerKey()) ? '© OpenFreeMap © OpenMapTiles Data from OpenStreetMap' : maptilerKey() ? '© MapTiler © OpenStreetMap contributors' : '© Esri, HERE, Garmin, © OpenStreetMap contributors')
     return [...out]
   }
 

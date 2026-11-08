@@ -11,8 +11,8 @@ async function load(provider: string, key = '') {
 describe('basemap provider', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('the free provider is the default and draws the street map from OpenFreeMap, with no key', async () => {
-    const m = await load('')
+  it('the free provider draws the street map from OpenFreeMap, with no key', async () => {
+    const m = await load('free')
     expect(m.basemapProvider()).toBe('free')
     expect(m.resolveStyleUrl('terrain')).toBe('https://tiles.openfreemap.org/styles/liberty')
     expect(m.resolveStyleUrl('operational-dark')).toBe('https://tiles.openfreemap.org/styles/dark')
@@ -34,5 +34,39 @@ describe('basemap provider', () => {
     const none = await load('maptiler')
     expect(none.isBasemapAvailable('operational-dark')).toBe(false)
     expect(none.resolveStyleUrl('terrain')).toBe(none.FALLBACK_STYLE)
+  })
+
+  it('smart is the default: MapTiler street maps with a key, OpenFreeMap without one', async () => {
+    const keyed = await load('', 'abc')
+    expect(keyed.basemapProvider()).toBe('smart')
+    expect(keyed.resolveStyleUrl('operational-dark')).toContain('api.maptiler.com/maps/dataviz-dark')
+    const none = await load('')
+    expect(none.resolveStyleUrl('operational-dark')).toBe('https://tiles.openfreemap.org/styles/dark')
+  })
+
+  it('smart re-points the style terrain heights to free tiles, caps satellite and tags the style layers', async () => {
+    const m = await load('', 'abc')
+    const style = {
+      version: 8 as const,
+      sources: {
+        'terrain-rgb': { type: 'raster-dem' as const, url: 'https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=abc', tileSize: 256 },
+        sat: { type: 'raster' as const, url: 'https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=abc' },
+        planet: { type: 'vector' as const, url: 'https://api.maptiler.com/tiles/v3/tiles.json?key=abc' },
+      },
+      layers: [{ id: 'bg', type: 'background' as const }, { id: 'hill', type: 'hillshade' as const, source: 'terrain-rgb' }],
+    }
+    const out = m.prepareStyle(undefined as never, style)
+    expect((out.sources['terrain-rgb'] as { tiles: string[] }).tiles[0]).toContain('elevation-tiles-prod/terrarium')
+    expect((out.sources.sat as { maxzoom: number }).maxzoom).toBe(m.SATELLITE_MAX_ZOOM)
+    expect(out.sources.planet).toEqual(style.sources.planet)
+    expect(out.layers.every((l) => (l.metadata as Record<string, boolean>)[m.BASEMAP_LAYER_FLAG])).toBe(true)
+    expect(style.layers[0]).not.toHaveProperty('metadata') // the input is not edited
+  })
+
+  it('the maptiler provider leaves the style sources alone (only tags the layers)', async () => {
+    const m = await load('maptiler', 'abc')
+    const src = { type: 'raster-dem' as const, url: 'https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=abc' }
+    const out = m.prepareStyle(undefined as never, { version: 8, sources: { t: src }, layers: [] })
+    expect(out.sources.t).toEqual(src)
   })
 })

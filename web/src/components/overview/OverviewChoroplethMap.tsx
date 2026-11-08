@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CityKpiRow from './CityKpiRow'
 import { GlassSurface } from '../GlassSurface'
-import { FALLBACK_STYLE, isBasemapAvailable, resolveStyleUrl } from '../../lib/basemaps'
+import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
 import { useCity } from '../../lib/city'
 import CityContextLayers from '../map/CityContextLayers'
 import { DEFAULT_CONTEXT_VISIBLE } from '../../lib/contextLayers'
@@ -273,6 +273,7 @@ export default function OverviewChoroplethMap({
       container: containerRef.current,
       refreshExpiredTiles: false, // fewer tile requests: a tile is fetched once per visit
       style: isBasemapAvailable('terrain') ? resolveStyleUrl('terrain') : FALLBACK_STYLE,
+      transformStyle: prepareStyle,
       center: city.center,
       zoom: city.defaultZoom + OVERVIEW_ZOOM_OFFSET,
       attributionControl: false,

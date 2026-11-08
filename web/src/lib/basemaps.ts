@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl'
+import type { RasterDEMSourceSpecification, StyleSpecification, TransformStyleFunction } from 'maplibre-gl'
 
 /**
  * Basemap style resolution for the Map page (MapTiler-backed, Phase 14).
@@ -135,11 +135,53 @@ export function isBasemapAvailable(mode: BasemapMode): boolean {
   return maptilerKey() != null
 }
 
-/** Which service draws the street map and terrain. "free" (the default): OpenFreeMap street map and AWS Terrain Tiles, no key and no
- *  quota; MapTiler stays only for satellite imagery and contours when a key is accepted. "maptiler": everything from MapTiler as before. */
-export type BasemapProvider = 'free' | 'maptiler'
+/** Which service draws the map.
+ *  "smart" (the default): MapTiler's street maps, satellite imagery and contour lines, which are the parts where its quality matters,
+ *  while everything that only costs requests goes elsewhere: terrain heights (hill shading, colours, 3D, flow) come from AWS Terrain
+ *  Tiles (no key, no quota; checked against published peak heights), the map style's own hill shading is re-pointed to the same free
+ *  tiles, hidden street tiles are not fetched under satellite imagery, and satellite stops at zoom 18. When MapTiler refuses every key
+ *  the street map falls back to OpenFreeMap instead of the grey Esri canvas.
+ *  "free": OpenFreeMap street map and AWS terrain, MapTiler only for satellite and contours (smallest quota use, plainer street map).
+ *  "maptiler": everything from MapTiler, as before the trial (the most requests). */
+export type BasemapProvider = 'smart' | 'free' | 'maptiler'
 export function basemapProvider(): BasemapProvider {
-  return import.meta.env.VITE_BASEMAP_PROVIDER === 'maptiler' ? 'maptiler' : 'free'
+  const v = import.meta.env.VITE_BASEMAP_PROVIDER
+  return v === 'maptiler' || v === 'free' ? v : 'smart'
+}
+
+/** AWS Open Data Terrain Tiles (Terrarium encoding): the free elevation source. 256 px tiles; zoom 12 shows the whole 30 m model. */
+export function awsTerrainSource(maxzoom = 12): RasterDEMSourceSpecification {
+  return {
+    type: 'raster-dem',
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    encoding: 'terrarium',
+    tileSize: 256,
+    maxzoom,
+    attribution: 'Elevation: AWS Terrain Tiles (SRTM and others)',
+  }
+}
+
+/** Satellite imagery is real photographs up to about zoom 17 or 18 in most of India; deeper levels are the same pixels enlarged,
+ *  at 4 times the requests per zoom step. */
+export const SATELLITE_MAX_ZOOM = 18
+
+/** Marks a layer as part of the map style (as opposed to a layer the app adds), so the app can tell them apart. */
+export const BASEMAP_LAYER_FLAG = 'vg:basemap'
+
+/** Applied to every style the app loads (MapLibre `transformStyle`, kept for later setStyle calls): tags the style's own layers and,
+ *  with the smart provider, re-points MapTiler's terrain-height source (used by its hill shading) to the free AWS tiles and caps
+ *  MapTiler satellite imagery at SATELLITE_MAX_ZOOM. Pure: returns a changed copy, never edits the style it was given. */
+export const prepareStyle: TransformStyleFunction = (_previous, next) => {
+  const sources = { ...next.sources }
+  if (basemapProvider() === 'smart') {
+    for (const [id, src] of Object.entries(sources)) {
+      const url = (src as { url?: string }).url ?? ''
+      if (src.type === 'raster-dem' && /terrain-rgb/.test(url)) sources[id] = awsTerrainSource()
+      else if (src.type === 'raster' && /tiles\/satellite/.test(url)) sources[id] = { ...src, maxzoom: SATELLITE_MAX_ZOOM }
+    }
+  }
+  const layers = next.layers.map((l) => ({ ...l, metadata: { ...(l.metadata as object | undefined), [BASEMAP_LAYER_FLAG]: true } }))
+  return { ...next, sources, layers }
 }
 
 const OPEN_FREE_MAP_STYLES: Partial<Record<BasemapMode, string>> = {
@@ -148,7 +190,10 @@ const OPEN_FREE_MAP_STYLES: Partial<Record<BasemapMode, string>> = {
 /** The OpenFreeMap style address for a look, or null when that look needs satellite imagery or the provider is MapTiler. */
 export function openFreeMapStyle(mode: BasemapMode): string | null {
   const name = OPEN_FREE_MAP_STYLES[mode]
-  return basemapProvider() === 'free' && name ? `https://tiles.openfreemap.org/styles/${name}` : null
+  const p = basemapProvider()
+  // "smart" uses OpenFreeMap only when no MapTiler key is accepted (instead of the grey Esri canvas)
+  const use = p === 'free' || (p === 'smart' && maptilerKey() == null)
+  return use && name ? `https://tiles.openfreemap.org/styles/${name}` : null
 }
 
 /** The style to hand to maplibregl.Map for a given mode - a MapTiler style

@@ -9,7 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import '../index.css'
 import CityContextLayers from '../components/map/CityContextLayers'
 import { CONTEXT_LAYER_DEFS, DEFAULT_CONTEXT_VISIBLE, type CityContextVisibility } from '../lib/contextLayers'
-import { resolveStyleUrl } from '../lib/basemaps'
+import { prepareStyle, resolveStyleUrl } from '../lib/basemaps'
 
 const errors: string[] = []
 const w = window as unknown as Record<string, unknown>
@@ -30,7 +30,7 @@ function Smoke() {
   const [vis, setVis] = useState<CityContextVisibility>({ ...DEFAULT_CONTEXT_VISIBLE })
   useEffect(() => {
     if (!el) return
-    const m = new maplibregl.Map({ container: el, style: resolveStyleUrl('terrain'), center: [85.3, 23.6], zoom: 7, fadeDuration: 0, attributionControl: false, pitchWithRotate: true, dragRotate: false })
+    const m = new maplibregl.Map({ container: el, style: resolveStyleUrl('terrain'), transformStyle: prepareStyle, center: [85.3, 23.6], zoom: 7, fadeDuration: 0, attributionControl: false, pitchWithRotate: true, dragRotate: false })
     m.on('error', (e) => errors.push(`map error: ${String(e.error?.message).slice(0, 160)}`))
     m.on('load', () => setMap(m))
     w.__map = m

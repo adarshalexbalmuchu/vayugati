@@ -314,11 +314,33 @@ with ground water status (`blocks_2025.py`; this also re-runs from `build_layers
 water and the water body counts, so a pack rebuild no longer overwrites them); district profiles use FABDEM for heights, the 2025
 ground water and the Global Energy Monitor coal plants. Layers: 32.
 
-## Map provider trial, 9 Nov 2026 (hybrid, not yet pushed)
+## Map provider: "smart" (default), 9 Nov 2026
 
-`VITE_BASEMAP_PROVIDER` (default `free`; set `maptiler` to go back): the street map is OpenFreeMap (Liberty, Dark, Positron styles; free,
-no key, no limits, attribution shown by the map), terrain, hill shading, 3D and the elevation colours use AWS Terrain Tiles (free), and the
-point elevation lookup uses the same tiles. MapTiler is then used only for satellite imagery (primary, 1-2 m, Maxar) and contours, and only
-while a key is accepted; without one, satellite comes from Esri World Imagery (also Maxar-based; its terms for a public site are not
-confirmed, so check before launch) and contours are simply not drawn. Esri and OpenFreeMap are credited by the map's attribution.
-EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0, free only for non-commercial use) is a regional fallback, not wired in.
+`VITE_BASEMAP_PROVIDER` has three values (code in `web/src/lib/basemaps.ts`, `prepareStyle`):
+
+- **smart (default).** MapTiler stays where its quality shows: the street maps (dataviz, dataviz-dark, outdoor-v2, backdrop, hybrid),
+  satellite imagery and contour lines. Everything that only costs requests goes elsewhere or is not fetched:
+  1. Terrain heights (our hill shading, elevation colours, 3D, point heights) come from AWS Terrain Tiles, free (checked against published
+     peak heights on 9 Nov 2026: Parasnath 1,338 m at the point against about 1,350 to 1,365 published; Ranchi 641 to 651 m against about 650).
+  2. MapTiler's own style (outdoor-v2, backdrop) also pulls its hill-shading heights from MapTiler; `prepareStyle` points that source at
+     the same free AWS tiles (the hill shade looks the same, nothing is requested from MapTiler for it).
+  3. While satellite is on, the style's own layers underneath are switched off (they are fully covered), so their tiles are not fetched
+     (`syncBasemap` in `context/layers.ts`, using the `vg:basemap` flag `prepareStyle` puts on the style's layers).
+  4. Satellite stops at zoom 18 (`SATELLITE_MAX_ZOOM`): deeper levels are the same pixels enlarged at 4 times the requests per step.
+  5. Without an accepted MapTiler key the street map is OpenFreeMap (not the grey Esri canvas) and satellite is Esri World Imagery.
+- **free.** OpenFreeMap street map plus AWS terrain; MapTiler only for satellite and contours. Smallest quota use, plainer street map.
+- **maptiler.** Everything from MapTiler, as before the trial (the most requests).
+
+Measured with `web/scripts/request-profile.mjs` (counts requests while answering MapTiler from saved copies, so it costs no quota), on one
+journey: page load, pan and zoom across Dhanbad, Ranchi and Jamshedpur, satellite at zoom 14 and 16, relief and elevation colours and a 3D tilt.
+
+| Step | maptiler (before) | smart |
+|---|---|---|
+| Page load | 39 | 29 |
+| Pan and zoom tour | 87 | 58 |
+| Satellite, zoom 14 and 16 | 51 | 15 |
+| Relief, elevation colours, 3D | 266 | 75 |
+| **MapTiler requests in all** | **443** | **177** (-60%) |
+
+The free providers (AWS terrain, plus OpenFreeMap or Esri when used) have no quota. Esri World Imagery terms for a public site are not
+confirmed (check before launch). EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0) is a possible fallback, not wired in.

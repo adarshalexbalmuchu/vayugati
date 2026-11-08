@@ -1,6 +1,6 @@
 import { elevationStops } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
-import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
+import { SATELLITE_MAX_ZOOM, awsTerrainSource, basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import type { CityContextVisibility } from '../../../lib/contextLayers'
 import { alive, labelFont } from './geo'
 
@@ -37,15 +37,8 @@ export function demSourceSpec(maxzoom = 12): maplibregl.RasterDEMSourceSpecifica
     // MapTiler Terrain RGB v2: a global 30 m-class elevation model.
     return { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 512, maxzoom }
   }
-  // Keyless fallback: AWS Open Data Terrain Tiles (SRTM and other public DEMs).
-  return {
-    type: 'raster-dem',
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-    encoding: 'terrarium',
-    tileSize: 256,
-    maxzoom,
-    attribution: 'Elevation: AWS Terrain Tiles (SRTM and others)',
-  }
+  // AWS Open Data Terrain Tiles (SRTM and other public models): no key, no quota
+  return awsTerrainSource(maxzoom)
 }
 
 export const SKY: maplibregl.SkySpecification = {
@@ -76,13 +69,13 @@ export function ensureSatellite(map: maplibregl.Map, visible = true) {
   if (!key && !map.getSource(SAT_SOURCE)) {
     // No MapTiler key (or it was refused): Esri World Imagery, also Maxar-based, 1 m or better in most places (terms to confirm for public use)
     map.addSource(SAT_SOURCE, { type: 'raster', tiles: ['https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256, maxzoom: 19, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community' })
+      tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community' })
   }
   if (key && !map.getSource(SAT_SOURCE)) {
     map.addSource(SAT_SOURCE, { type: 'raster', url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${key}`,
       // The tiles are 512 px, so one tile covers a whole screen area at a quarter of the requests that declaring 256 would
       // cost (that fetches one zoom level deeper: 4 times the tiles). Slightly softer on a retina screen; saves the quota.
-      tileSize: 512 })
+      tileSize: 512, maxzoom: SATELLITE_MAX_ZOOM })
   }
   if (!map.getLayer(SAT_LAYER)) {
     map.addLayer({ id: SAT_LAYER, type: 'raster', source: SAT_SOURCE,

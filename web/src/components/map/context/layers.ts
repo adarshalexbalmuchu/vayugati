@@ -1,4 +1,5 @@
 import * as maplibregl from '../../../lib/maplibre'
+import { BASEMAP_LAYER_FLAG } from '../../../lib/basemaps'
 import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
@@ -280,8 +281,11 @@ export function syncBasemap(map: maplibregl.Map, v: CityContextVisibility) {
   for (const l of map.getStyle()?.layers ?? []) {
     if (l.id.startsWith('ctx-')) continue
     const rules = BASEMAP_RULES[(l as { 'source-layer'?: string })['source-layer'] ?? l.type]
-    if (!rules) continue
-    const hide = rules.some((r) => r.when(v) && (!r.id || r.id.test(l.id)))
+    // Satellite imagery covers the whole style underneath, so every layer of the style is switched off while it is on: MapLibre then
+    // fetches none of their tiles (about a third of the requests of a satellite session). Layers the app added itself are not touched.
+    const covered = v.satellite && l.type !== 'background' && !!(l.metadata as Record<string, unknown> | undefined)?.[BASEMAP_LAYER_FLAG]
+    if (!rules && !covered && !mine.has(l.id)) continue
+    const hide = covered || (rules?.some((r) => r.when(v) && (!r.id || r.id.test(l.id))) ?? false)
     const shown = map.getLayoutProperty(l.id, 'visibility') !== 'none'
     if (hide && shown) {
       map.setLayoutProperty(l.id, 'visibility', 'none')
