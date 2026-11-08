@@ -203,7 +203,10 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     source = 'Central Ground Water Board aquifer map, via India-WRIS.'
   } else if (layerId.startsWith('ctx-fac-')) {
     eyebrow = String(props.type ?? 'Facility')
-    title = String(props.name || props.type || 'Facility')
+    // the names were typed by survey staff: when one is only a generic word ("school", "Education", "phc"), show the type instead
+    const typed = String(props.name ?? '').trim()
+    const generic = typed.length < 4 || /^(school|education|medical|health|hospital|college|high ?school( general)?|primary school|middle school|phc|chc|bank|bus ?stand|fuel ?station|iti|degree college|higher secondary school)$/i.test(typed)
+    title = generic ? String(props.type ?? 'Facility') : typed
     if (props.habitation) rows.push(['Habitation', String(props.habitation)])
     if (props.block) rows.push(['Block', String(props.block)])
     if (district) rows.push(['District', district])

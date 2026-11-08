@@ -19,7 +19,14 @@ ITIs** (4,937: high and higher secondary schools, degree colleges, ITIs; no prim
 `ingest/scripts/jharkhand/pmgsy_facilities.py` from a public copy of the Ministry's Jharkhand file
 (github.com/pratapvardhan/rural-facilities-pmgsy), because omms.nic.in and geosadak-pmgsy.nic.in did not resolve from the build
 machine; replace with the official download when reachable. Cleaned only by dropping 106 points outside the state and 99 exact
-repeats. Partial by design, so no counts or rankings (the assistant is told the same). **Not found:** PMGSY rural roads and
+repeats. Partial by design, so no counts or rankings (the assistant is told the same).
+**What it covers (checked 8 Nov from the names):** a field survey, not a register of government institutions. Of 4,937 education points
+603 have names that mark government schools and about 94 look private, trust or mission run (DAV, St Mary's, Saraswati Vidya Mandir,
+public schools); the rest are generic. Health: 1,618 primary and 267 community health centres, 231 veterinary hospitals and only 96
+hospitals, with a handful of private nursing homes. Names were typed by survey staff (some are only "school" or "Education"); the
+popup then shows the facility type. **Private schools and hospitals are therefore not systematically covered.** A complete picture needs:
+UDISE+ (all schools, school-level coordinates not public: ask the state), the Health Facility Registry / Clinical Establishments
+registry (private hospitals: check access), or volunteer-mapped OpenStreetMap labelled as such (decide with the owner). **Not found:** PMGSY rural roads and
 habitations (only on the unreachable official host).
 
 **Surface water over time** (JRC Global Surface Water v1.4, European Commission, 1984-2021 occurrence, 30 m shown at about 90 m):
