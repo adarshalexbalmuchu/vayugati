@@ -14,6 +14,9 @@ export interface HydroMeta {
   nrow: number
   snapKm2: number
   source: string
+  /** Very flat ground: the land falls under flatDropM metres over about flatKm km of flow (direction less certain). */
+  flatDropM?: number
+  flatKm?: number
 }
 
 export interface HydroGrid {
@@ -22,6 +25,8 @@ export interface HydroGrid {
   dir: Uint8Array
   /** log2-scaled drainage cells * 10 for cells draining at least snapKm2; 0 elsewhere. */
   acc: Uint8Array
+  /** 1 on very flat ground (see HydroMeta.flatDropM), one byte per cell; absent if the file did not load. */
+  flat?: Uint8Array
 }
 
 // direction index -> [row step, column step]; row grows southwards
@@ -31,6 +36,11 @@ const DC = [0, 1, 1, 0, -1, -1, -1, 0, 1]
 const OPPOSITE = [0, 5, 6, 7, 8, 1, 2, 3, 4]
 
 const KM_PER_DEG = 111.32
+
+/** Whether a cell is on very flat ground, where the direction of flow is less certain than the elevation model's error allows. */
+export function isFlat(g: HydroGrid, r: number, c: number): boolean {
+  return g.flat != null && g.flat[r * g.meta.ncol + c] === 1
+}
 
 export function cellOf(g: HydroGrid, lng: number, lat: number): { r: number; c: number } | null {
   const c = Math.floor((lng - g.meta.west) / g.meta.cellDeg)
@@ -241,8 +251,10 @@ export function loadHydro(base: string): Promise<HydroGrid> {
         fetch(`${base}/water/flowdir.bin`).then(gunzip),
         fetch(`${base}/water/flowacc.bin`).then(gunzip),
       ])
+      // optional: without it the answer just has no flat-ground note
+      const flat = await fetch(`${base}/water/flowflat.bin`).then(gunzip).catch(() => undefined)
       if (dir.length !== meta.nrow * meta.ncol || acc.length !== dir.length) throw new Error('hydro grid size does not match its description')
-      return { meta, dir, acc }
+      return { meta, dir, acc, flat: flat && flat.length === dir.length ? flat : undefined }
     })()
     p.catch(() => gridCache.delete(base))
     gridCache.set(base, p)

@@ -188,6 +188,7 @@ const p = JSON.parse(await js(`JSON.stringify(window.__map.project([86.2,23.715]
 await click(Math.round(p.x), Math.round(p.y))
 check('Follow water answers for a point on a river', await until(`document.body.textContent.includes('Surface flow from this point')`, 60000))
 check('the answer says it is surface flow only and adds the ground water status of the block', await until(`document.body.textContent.includes('Surface flow only') && document.body.textContent.includes('Ground water here') && document.body.textContent.includes('Block status (CGWB 2020)')`, 30000))
+check('the answer says how much of the path runs over very flat ground', await until(`document.body.textContent.includes('Very flat ground on the path')`, 30000))
 check('the catchment and the path are drawn', await js(`!!window.__map.getLayer('ctx-water-catch') && !!window.__map.getLayer('ctx-water-path-line')`))
 await js(`(()=>{const b=document.querySelector('[aria-label="Close the water trace"]');if(b)b.click();return 1})()`)
 await sleep(1000)

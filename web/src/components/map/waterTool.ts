@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl'
-import { cellOf, followDownstream, loadHydro, lngLatOf, snapToStream, upstreamOf } from '../../lib/hydro'
+import { cellOf, followDownstream, isFlat, loadHydro, lngLatOf, snapToStream, upstreamOf } from '../../lib/hydro'
 
 /**
  * "Follow water": click a point on the Jharkhand map; the map shows the area whose water reaches it (upstream catchment) and
@@ -26,6 +26,10 @@ export interface WaterResult {
   nearRiver: string | null
   basin: string | null
   district: string | null
+  /** Length of the path on very flat ground, km (null if the flat grid is not available) and what "very flat" means. */
+  flatKm: number | null
+  flatDropM: number | null
+  flatSpanKm: number | null
 }
 
 export interface WaterLookups {
@@ -37,8 +41,9 @@ export interface WaterLookups {
 const CATCH = 'ctx-water-catch'
 const PATH = 'ctx-water-path'
 const POINT = 'ctx-water-point'
-export const WATER_LAYER_IDS = [POINT, `${PATH}-flow`, `${PATH}-line`, `${PATH}-casing`, CATCH]
-export const WATER_SOURCE_IDS = [POINT, PATH, CATCH]
+const FLAT = 'ctx-water-flat'
+export const WATER_LAYER_IDS = [POINT, `${PATH}-flow`, FLAT, `${PATH}-line`, `${PATH}-casing`, CATCH]
+export const WATER_SOURCE_IDS = [POINT, PATH, FLAT, CATCH]
 
 // ---- India-WRIS river names ------------------------------------------------------------------------------------------
 
@@ -194,7 +199,22 @@ export async function followWater(
     coords.push(p)
   }
   let pathKm = 0
-  for (let i = 1; i < coords.length; i++) pathKm += kmBetween(coords[i - 1], coords[i])
+  let flatKm = 0
+  const flatRuns: [number, number][][] = []
+  let run: [number, number][] = []
+  for (let i = 1; i < coords.length; i++) {
+    const d = kmBetween(coords[i - 1], coords[i])
+    pathKm += d
+    if (isFlat(grid, down.cells[i - 1].r, down.cells[i - 1].c)) {
+      flatKm += d
+      if (run.length === 0) run.push(coords[i - 1])
+      run.push(coords[i])
+    } else if (run.length) {
+      flatRuns.push(run)
+      run = []
+    }
+  }
+  if (run.length) flatRuns.push(run)
 
   const segs = await loadRivers(base)
   const rivers: string[] = []
@@ -209,6 +229,11 @@ export async function followWater(
   map.addSource(PATH, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.length > 1 ? coords : [start, start] } } })
   map.addLayer({ id: `${PATH}-casing`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 6 } }, before)
   map.addLayer({ id: `${PATH}-line`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B3C7D', 'line-width': 3 } }, before)
+  // stretches where the land is too flat for the elevation model to give the direction: amber dashes over the dark line
+  if (grid.flat) {
+    map.addSource(FLAT, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: flatRuns } } })
+    map.addLayer({ id: FLAT, type: 'line', source: FLAT, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#F59E0B', 'line-width': 3, 'line-dasharray': [1.2, 1.2] } }, before)
+  }
   map.addLayer({ id: `${PATH}-flow`, type: 'line', source: PATH, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 1.6, 'line-opacity': 0.9, 'line-dasharray': DASH_STEPS[0] } }, before)
   startFlowAnimation(map)
   map.addSource(POINT, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: start } } })
@@ -218,6 +243,7 @@ export async function followWater(
     lng: start[0], lat: start[1], snapped: s.snapped,
     areaKm2: up.areaKm2, areaIsLowerBound: up.touchesEdge || up.truncated,
     pathKm, end: leaves ? 'leaves-state' : down.end, rivers,
+    flatKm: grid.flat ? flatKm : null, flatDropM: grid.meta.flatDropM ?? null, flatSpanKm: grid.meta.flatKm ?? null,
     nearRiver: nearestRiver(segs, start[0], start[1], 400),
     basin: look.basin(start[0], start[1]), district: look.district(start[0], start[1]),
   }

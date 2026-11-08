@@ -230,6 +230,7 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   waterflow: [
     { shape: 'area', color: '#2563EB', label: 'Area whose water reaches the clicked point' },
     { shape: 'line', color: '#0B3C7D', label: 'Path of the water downstream' },
+    { shape: 'dash', color: '#F59E0B', label: 'Very flat stretch: direction less certain' },
   ],
   dams: [
     { shape: 'dot', color: '#0B3C7D', label: 'Large dam' },

@@ -8,5 +8,8 @@
  "accDecode": "drainage cells = 2 ** (byte / 10); 0 = less than snapKm2 or none",
  "snapKm2": 1.0,
  "streamKm2": 10.0,
+ "flat": "flowflat.bin: 1 where the land falls under 10 m over about 11 km of flow (direction less certain)",
+ "flatDropM": 10,
+ "flatKm": 10.9,
  "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), averaged to 90 m; India-WRIS major rivers lowered 8 m into it (stream burning); D8 flow after filling depressions (pysheds); computed by Vayu Gati"
 }

@@ -750,6 +750,15 @@ export class ViewControl implements maplibregl.IControl {
     else row('Rivers on its way', 'none of the major rivers')
     if (r.basin) row('River basin', r.basin)
     if (r.district) row('District', r.district)
+    if (r.flatKm != null && r.flatDropM != null && r.flatSpanKm != null) {
+      row('Very flat ground on the path', r.flatKm < 0.5 ? 'none' : `${fmt(r.flatKm)} km of ${fmt(r.pathKm)} km (amber dashes)`)
+      if (r.flatKm >= 0.5) {
+        const f = document.createElement('p')
+        f.className = 'mt-0.5 text-[10px] leading-snug text-slate-500'
+        f.textContent = `Where the land falls less than ${r.flatDropM} m in about ${fmt(r.flatSpanKm)} km, the direction is a guess: that is within the elevation model\u2019s own error. The path there follows the mapped river, and the catchment can be off near it.`
+        panel.appendChild(f)
+      }
+    }
     if (r.snapped) {
       const n = document.createElement('p')
       n.className = 'mt-1 text-[10px] text-slate-400'

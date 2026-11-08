@@ -103,6 +103,31 @@ only), NWIC evapotranspiration and soil moisture (2018, 2020), UDYAM MSME units 
   coordinates), air quality (2004 and 2015, named stations), NFHS-4 (2015-16, district columns), polluted river stretches (nine rows), evapotranspiration and
   soil moisture (district daily series 2018 and 2020: possible sandbox inputs later).
 
+## River reports: paused for lack of open data (9 Nov 2026)
+
+Goal (owner): for a river, its origin, how much water it carries, where it goes, what it is used for and what is left for the sea. Decision
+(owner, 9 Nov 2026): keep it here for now, because the data is not open. What was found (all checked 8-9 Nov 2026):
+
+- **Observed flow, open:** National Water Data Portal (nwdp.nwic.gov.in, NWIC, Ministry of Jal Shakti; CKAN API, no key; script
+  `ingest/scripts/jharkhand/nwdp_fetch.py`). Only 5 CWC gauges in Jharkhand have daily discharge: Tilga (Brahmani, 59 m3/s, 1979-2026),
+  Muri (22), Adityapur on the Kharkai (91), Jamshedpur (218) and Ghatsila (215) on the Subarnarekha. Downstream: Jaraikela on the Koel
+  (Odisha, 134 m3/s, 1972-2026, 51 full years; the GloFAS model gave 135 there), Gomlai 358 and Jenapur 525 (Brahmani), Rajghat 291 and
+  Jamsholaghat 322 (Subarnarekha). The Jharkhand Water Department's own discharge table has 19 rows (Tamar); its telemetry gives
+  river level at 3 stations, 2 ground water wells and about 4 rain gauges, no flow.
+- **Registered but not published:** India-WRIS lists 285 surface-water stations in Jharkhand (DVC 79, CPCB 73, CWC 71, Jharkhand 56). The
+  Damodar system (Damodar, Barakar, Konar) and most other rivers have no open flow. CWC marks the Lower Ganga year books "Classified";
+  requests go through https://cdrc.cwc.gov.in (register, request format, secrecy undertaking). **Classified data may not be reproduced in
+  any publication** (only results of analysis), so even if released it could not be shown on the public map.
+- **Reservoirs:** the CWC weekly bulletin (open) lists Jharkhand's six reservoirs (Tenughat, Konar, Maithon, Panchet Hill, Tilaiya,
+  Getalsud) with level, live storage, share of capacity, last year and 10-year average. The portal's daily reservoir dataset has no Jharkhand rows.
+- **Ruled out:** the GUARDIAN sub-daily discharge dataset (210 stations): its Jharkhand-area stations are the same Subarnarekha and Brahmani ones.
+- **Not built:** modelled flow for rivers without a gauge (GloFAS via Open-Meteo, validated at Jaraikela), the HydroRIVERS route to the sea
+  (the Asia file is in `data/jharkhand/sources/hydrorivers/`), the reservoir storage series from the weekly bulletins, water quality
+  (CPCB and CWC stations), NRSC water spread of reservoirs (on the portal, not read yet). Water use has no open source.
+- **To resume:** data requests to CWC (classified; analysis only), DVC and the Jharkhand Water Resources Department for flow and reservoir
+  releases; then the River report (source, course, basin, dams, observed flow) as designed; `river_reports.py` holds the start.
+  Raw downloads are in `data/jharkhand/sources/{nwdp,cwc,hydrorivers}/` (git-ignored).
+
 ## Suggested order
 
 1. **PMGSY roads, habitations and facilities** (verified open). Adds rural roads and, if complete enough, schools and health facilities

@@ -242,3 +242,10 @@ a river's water "really begins". The panel says so and, apart from the flow answ
 the main aquifer rock at the point (both existing layers; the status is per block, not per point). A real ground water link would need
 water level readings (India-WRIS, CGWB), a spring inventory and a baseflow estimate; none is in the platform yet. Candidate next step that
 needs no new modelling: show which streams carry water all year or only part of it (JRC Global Surface Water seasonality).
+
+**Very flat ground (9 Nov 2026).** Water runs the way the elevation says, but where the land falls only a few metres over many kilometres the
+direction is within the elevation model's own error (FABDEM is good to a few metres). `hydrology.py pack burn` now also writes
+`water/flowflat.bin` (1 where the land falls under 10 m over about 11 km of flow, measured on the raw elevation, not the burned one). Measured:
+1.9% of Jharkhand is that flat, but 15 to 50% of the length of lowland rivers (Gumani, Sanjai, Barakar, Damodar). The Follow water panel
+gives the km of the path on such ground and draws those stretches as amber dashes; it says the path there follows the mapped river and the
+catchment can be off. Tested: 94.1% of cells flow to a lower cell, 5.3% to one at the same height, 0.02% uphill by more than 5 m.

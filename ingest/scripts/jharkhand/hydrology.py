@@ -187,6 +187,47 @@ PACK_W, PACK_E, PACK_S, PACK_N = 83.05, 88.0, 21.75, 25.6
 SNAP_KM2 = 1.0  # cells draining less than this carry no accumulation byte (so the file compresses well)
 
 
+FLAT_STEPS = 128   # about 11.8 km of flow (7 doublings of the one-step pointer)
+FLAT_DROP_M = 10   # a stretch where the land falls under this over FLAT_STEPS is "very flat": its direction is within the elevation model's error
+
+
+def flat_flags() -> np.ndarray:
+    """1 where the land falls less than FLAT_DROP_M over the next FLAT_STEPS cells of flow (about 12 km), else 0.
+
+    Water only runs the way the elevation says: where the fall over about 12 km is a few metres, smaller than the error of the elevation
+    model (FABDEM is good to a few metres), the direction is a guess the data cannot support. Measured 9 Nov 2026: 1.9% of Jharkhand is
+    this flat, but 15 to 50% of the length of some lowland rivers (Gumani, Sanjai, Barakar). Uses the raw (not burned) elevation. A cell whose
+    flow runs out of the grid within the window is not flagged (the window is cut short there, not flat)."""
+    import rasterio
+
+    fdir = np.load(OUT / f"fdir{SUFFIX}.npy")
+    with rasterio.open(OUT / "dem90.tif") as r:
+        dem = r.read(1).astype(np.float32)
+    h, w = fdir.shape
+    dr = np.zeros(260, dtype=np.int8)
+    dc = np.zeros(260, dtype=np.int8)
+    ok = np.zeros(260, dtype=bool)
+    for k, (a, b) in {64: (-1, 0), 128: (-1, 1), 1: (0, 1), 2: (1, 1), 4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1)}.items():
+        dr[k], dc[k], ok[k] = a, b, True
+    f = np.clip(fdir, 0, 259).astype(np.int16)
+    go = ok[f]
+    rr = np.arange(h, dtype=np.int32)[:, None] + np.where(go, dr[f], 0)
+    cc = np.arange(w, dtype=np.int32)[None, :] + np.where(go, dc[f], 0)
+    edge_out = (rr < 0) | (rr >= h) | (cc < 0) | (cc >= w)
+    nxt = (np.clip(rr, 0, h - 1) * w + np.clip(cc, 0, w - 1)).astype(np.int32).ravel()
+    nxt[edge_out.ravel()] = np.flatnonzero(edge_out.ravel())  # a flow that leaves the grid stays on its last cell
+    jump = nxt
+    for _ in range(int(np.log2(FLAT_STEPS))):
+        jump = jump[jump]  # pointer doubling: after 7 rounds each cell points 128 steps along its flow
+    end = jump.reshape(h, w)
+    end_r, end_c = end // w, end % w
+    at_edge = (end_r == 0) | (end_r == h - 1) | (end_c == 0) | (end_c == w - 1)
+    drop = dem - dem.ravel()[jump].reshape(h, w)
+    flat = (drop < FLAT_DROP_M) & ~at_edge & (dem > -100)
+    print(f"flat: {flat.mean() * 100:.1f}% of the grid, {int(flat.sum())} cells")
+    return flat.astype(np.uint8)
+
+
 def pack() -> None:
     """The files the browser loads on demand (only when the water tool is first used): direction index (1-8, 0 none) and a
     log2-scaled accumulation that exists only for cells draining at least SNAP_KM2 (0 elsewhere), one byte per cell,
@@ -203,7 +244,8 @@ def pack() -> None:
     acc = np.load(OUT / f"acc{SUFFIX}.npy")
     lg = np.clip(np.round(np.log2(np.maximum(acc, 1)) * 10), 0, 255).astype(np.uint8)
     lg[_area_km2(acc) < SNAP_KM2] = 0
-    for name, a in (("flowdir", idx[r0:r1, c0:c1]), ("flowacc", lg[r0:r1, c0:c1])):
+    flat = flat_flags()
+    for name, a in (("flowdir", idx[r0:r1, c0:c1]), ("flowacc", lg[r0:r1, c0:c1]), ("flowflat", flat[r0:r1, c0:c1])):
         (PACK / f"{name}.bin").write_bytes(gzip.compress(np.ascontiguousarray(a).tobytes(), 9))
         print(name, a.shape, (PACK / f"{name}.bin").stat().st_size // 1024, "KB")
     meta = {
@@ -211,6 +253,8 @@ def pack() -> None:
         "directions": "1 E, 2 SE, 3 S, 4 SW, 5 W, 6 NW, 7 N, 8 NE; 0 no outflow",
         "accDecode": "drainage cells = 2 ** (byte / 10); 0 = less than snapKm2 or none",
         "snapKm2": SNAP_KM2, "streamKm2": STREAM_KM2,
+        "flat": f"flowflat.bin: 1 where the land falls under {FLAT_DROP_M} m over about {FLAT_STEPS * CELL_DEG * 111.32 * 0.92:.0f} km of flow (direction less certain)",
+        "flatDropM": FLAT_DROP_M, "flatKm": round(FLAT_STEPS * CELL_DEG * 111.32 * 0.92, 1),
         "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), averaged to 90 m; India-WRIS major rivers lowered 8 m into it (stream burning); D8 flow after filling depressions (pysheds); computed by Vayu Gati",
     }
     (PACK / "hydro.json").write_text(json.dumps(meta, indent=1))
