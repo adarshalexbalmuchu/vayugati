@@ -159,8 +159,9 @@ consent list (request), DSR brick earth leases, or our own detection from Sentin
 the ABDM Health Facility Registry (facility.abdm.gov.in) has a public dashboard but no found export. Route: ask JEPC (schools) and NHM
 Jharkhand / the HFR team (health).
 
-**Night lights.** NASA GIBS serves Black Marble for 2012 and 2016 only. Recent annual composites: NASA VNP46A4 (2024 or later; LAADS
-DAAC, needs a free Earthdata login and token) or the Earth Observation Group VIIRS annual composites.
+**Night lights (done 9 Nov 2026).** NASA GIBS serves Black Marble for 2012 and 2016 only, so the layer now uses the 2025 annual composite
+VNP46A4 v2.0 (granule h26v06, downloaded by hand from LAADS DAAC after Earthdata login; scripted download failed with a valid token because
+the LAADS application was not approved on the account). Built by `ingest/scripts/jharkhand/night_lights.py` (needs h5py).
 
 ## Suggested order
 

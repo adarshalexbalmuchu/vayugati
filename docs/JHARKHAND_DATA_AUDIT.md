@@ -75,5 +75,6 @@ vintage. 3. Move to the air data audit with the live CPCB and OpenAQ feeds.
 - **Elevation**: two models with clear roles. MapTiler Terrain draws the map (hill shading, 3D, contours, colours); FABDEM gives every
   number (district heights, colour ranges, water flow). Copernicus GLO-90 is dropped (district values agreed within a few metres).
 - **Schools and health points removed** (PMGSY survey is not a register). Villages and towns say 2011 in every popup row.
-- **Not done, needs your input**: night lights (the latest NASA tile is 2016; the annual 2024 or 2025 needs a free NASA Earthdata login);
-  all-fuel power plants (GEM Integrated Power Tracker, a form download); a complete school and health source.
+- **Night lights** now NASA Black Marble 2025 (VNP46A4, 15 arc-second, annual composite), built by `night_lights.py` from the granule
+  downloaded by hand from LAADS (the Earthdata token did not work for scripted download; the account needs the LAADS application approved).
+- **Not done, needs your input**: all-fuel power plants (GEM Integrated Power Tracker, a form download); a complete school and health source.

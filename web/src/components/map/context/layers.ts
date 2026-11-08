@@ -62,15 +62,6 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     map.addLayer({ id: 'ctx-landcover', type: 'raster', source: 'ctx-landcover', layout: { visibility: vis('landcover') },
       paint: { 'raster-opacity': 0.5, 'raster-resampling': 'nearest' } })
   }
-  map.addSource('ctx-nightlights', {
-    type: 'raster',
-    tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'],
-    tileSize: 256,
-    maxzoom: 8,
-    attribution: 'Night lights: NASA Black Marble 2016 (NASA GIBS)',
-  })
-  map.addLayer({ id: 'ctx-nightlights', type: 'raster', source: 'ctx-nightlights', layout: { visibility: vis('nightlights') },
-    paint: { 'raster-opacity': 0.85 } })
   // Areas
   map.addLayer({ id: 'ctx-protected-fill', type: 'fill', source: SRC.protected, layout: { visibility: vis('protected') },
     paint: { 'fill-color': '#1B5E20', 'fill-opacity': 0.12 } })
@@ -332,14 +323,15 @@ export function removeAll(map: maplibregl.Map) {
 // ---- layers added the first time they are switched on (so the start-up download stays small) -------------------------------------
 //   the PMGSY facilities, and the images made from open rasters (surface water and months with water)
 
-const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo']
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo', 'ctx-nightlights']
 const RASTER_SPLIT_ZOOM = 10.5
 const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A']] as const
-const RASTERS: { key: 'surfacewater' | 'watermonths'; id: string; meta: 'surface_water' | 'water_months' }[] = [
+const RASTERS: { key: 'surfacewater' | 'watermonths' | 'nightlights'; id: string; meta: 'surface_water' | 'water_months' | 'night_lights'; resampling?: 'nearest' | 'linear' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
   { key: 'watermonths', id: 'ctx-watermonths', meta: 'water_months' },
+  { key: 'nightlights', id: 'ctx-nightlights', meta: 'night_lights', resampling: 'linear' }, // NASA Black Marble 2025, smooth when zoomed in
 ]
-interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string } }
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string }; night_lights?: { image: string; image_lo?: string; coordinates?: [[number, number], [number, number], [number, number], [number, number]] } }
 const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so
@@ -386,9 +378,10 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
       // Zoomed out, a 90 m picture is thinner than a screen pixel and a river drops out: below zoom 10.5 a coarser copy (360 m, highest
       // value of each block) is drawn instead, so thin rivers stay visible; the full one takes over when zoomed in.
       const split = m.image_lo ? RASTER_SPLIT_ZOOM : null
-      map.addSource(r.id, { type: 'image', url: `${base}/${m.image}`, coordinates: meta.coordinates })
+      const coords = ('coordinates' in m && m.coordinates) || meta.coordinates // a picture with its own frame (night lights) names it
+      map.addSource(r.id, { type: 'image', url: `${base}/${m.image}`, coordinates: coords })
       map.addLayer({ id: r.id, type: 'raster', source: r.id, ...(split ? { minzoom: split } : {}), layout: { visibility: vis },
-        paint: { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' } }, before)
+        paint: { 'raster-opacity': 0.9, 'raster-resampling': r.resampling ?? 'nearest' } }, before)
       if (m.image_lo) {
         map.addSource(`${r.id}-lo`, { type: 'image', url: `${base}/${m.image_lo}`, coordinates: meta.coordinates })
         map.addLayer({ id: `${r.id}-lo`, type: 'raster', source: `${r.id}-lo`, maxzoom: split ?? 24, layout: { visibility: vis },

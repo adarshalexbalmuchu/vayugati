@@ -74,5 +74,49 @@
    }
   ],
   "source": "JRC Global Surface Water v1.4 seasonality, 2021 (European Commission JRC / Copernicus), 30 m, shown at about 90 m"
+ },
+ "night_lights": {
+  "image": "night_lights_2025.png",
+  "size": [
+   1115,
+   811
+  ],
+  "coordinates": [
+   [
+    83.33333333333333,
+    25.35
+   ],
+   [
+    87.97916666666667,
+    25.35
+   ],
+   [
+    87.97916666666667,
+    21.97083333333333
+   ],
+   [
+    83.33333333333333,
+    21.97083333333333
+   ]
+  ],
+  "legend": [
+   {
+    "label": "Dark",
+    "color": "#1E2860"
+   },
+   {
+    "label": "Lit",
+    "color": "#AA692D"
+   },
+   {
+    "label": "Bright",
+    "color": "#FAC34B"
+   },
+   {
+    "label": "Very bright",
+    "color": "#FFFAE4"
+   }
+  ],
+  "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), log scale"
  }
 }
