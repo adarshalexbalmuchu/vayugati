@@ -271,6 +271,7 @@ export default function OverviewChoroplethMap({
     // Falls back to the keyless Esri tiles with no config needed.
     const map = new maplibregl.Map({
       container: containerRef.current,
+      refreshExpiredTiles: false, // fewer tile requests: a tile is fetched once per visit
       style: isBasemapAvailable('terrain') ? resolveStyleUrl('terrain') : FALLBACK_STYLE,
       center: city.center,
       zoom: city.defaultZoom + OVERVIEW_ZOOM_OFFSET,

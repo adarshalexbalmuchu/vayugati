@@ -15,6 +15,7 @@ import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles
 import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setElevationRange, updateElevationColors } from './terrain'
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
+import { groundwaterAt } from './groundwater'
 import { alive, bboxOf, maskOutside } from './geo'
 
 function loadStack(): LayerStack {
@@ -722,7 +723,7 @@ export class ViewControl implements maplibregl.IControl {
     const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : n >= 10 ? n.toFixed(0) : n.toFixed(1))
     const head = document.createElement('p')
     head.className = 'mb-1 pr-5 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
-    head.textContent = 'Where this water comes from and goes'
+    head.textContent = 'Surface flow from this point'
     panel.appendChild(head)
     const row = (k: string, v: string) => {
       const d = document.createElement('div')
@@ -736,14 +737,14 @@ export class ViewControl implements maplibregl.IControl {
       d.append(a, b)
       panel.appendChild(d)
     }
-    row('Water reaching this point', `${r.areaIsLowerBound ? 'at least ' : ''}${fmt(r.areaKm2)} km² of land`)
+    row('Land draining to this point', `${r.areaIsLowerBound ? 'at least ' : ''}${fmt(r.areaKm2)} km² of land`)
     const ending: Record<WaterResult['end'], string> = {
       'leaves-state': `${fmt(r.pathKm)} km, then it leaves Jharkhand`,
       sink: `${fmt(r.pathKm)} km, to a low point with no outlet in the data`,
       edge: `${fmt(r.pathKm)} km, to the edge of the mapped area`,
       limit: `${fmt(r.pathKm)} km (path cut short)`,
     }
-    row('Then it flows', ending[r.end])
+    row('Surface water then flows', ending[r.end])
     row('River here', r.nearRiver ?? 'no major river (a stream or hillside)')
     if (r.rivers.length) row('Rivers on its way', r.rivers.join(' → '))
     else row('Rivers on its way', 'none of the major rivers')
@@ -755,9 +756,34 @@ export class ViewControl implements maplibregl.IControl {
       n.textContent = 'Your click was moved to the stream beside it.'
       panel.appendChild(n)
     }
+    // Ground water is not part of the flow estimate: show what the CGWB data says here, apart from it, when it has loaded.
+    const gw = document.createElement('div')
+    gw.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5'
+    panel.appendChild(gw)
+    void groundwaterAt(this.pack.base, r.lng, r.lat).then((g) => {
+      if (!g || !gw.isConnected) return
+      const h = document.createElement('p')
+      h.className = 'mb-0.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+      h.textContent = 'Ground water here (not in the flow above)'
+      gw.appendChild(h)
+      const gwRow = (k: string, val: string) => {
+        const d = document.createElement('div')
+        d.className = 'flex items-baseline justify-between gap-3 py-0.5'
+        const a = document.createElement('span')
+        a.className = 'shrink-0 text-slate-500'
+        a.textContent = k
+        const b = document.createElement('span')
+        b.className = 'text-right font-medium text-slate-900'
+        b.textContent = val
+        d.append(a, b)
+        gw.appendChild(d)
+      }
+      if (g.gwClass) gwRow('Block status (CGWB 2020)', g.gwClass + (g.stagePct != null ? `, ${g.stagePct.toFixed(0)}% of the yearly recharge drawn` : ''))
+      if (g.aquifer) gwRow('Main aquifer rock', g.aquifer)
+    })
     const note = document.createElement('p')
     note.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-500'
-    note.textContent = 'A terrain-based estimate (90 m), checked against the published catchment areas of four large dams (within 5%). It does not know dams, canals, drains or pumping, and can go wrong at reservoirs and on flat plains' +
+    note.textContent = 'Surface flow only: where rain running over the ground gathers and goes, from terrain (90 m). It does not show ground water (the springs and seepage that feed streams between the rains) and it cannot tell where a river\u2019s water really begins. Checked against the published catchment areas of four large dams (within 5%). It does not know dams, canals, drains or pumping, and can go wrong at reservoirs and on flat plains' +
       (r.areaIsLowerBound ? '; the catchment also continues beyond the mapped area' : '') + '. Elevation: FABDEM (University of Bristol, CC BY-NC-SA 4.0). River names and basins: India-WRIS.'
     panel.appendChild(note)
     panel.style.display = ''
@@ -1505,7 +1531,7 @@ export class ViewControl implements maplibregl.IControl {
     applyLayerStack(map, this.stack, this.wanted())
     const source = map.getSource(MAPVIEW_DEM_SOURCE) ? MAPVIEW_DEM_SOURCE : this.light ? DEM_LIGHT_SOURCE : DEM_SOURCE
     // Both terrain sources are kept once added, so switching Light only points the terrain at the other one.
-    if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) map.addSource(DEM_SOURCE, demSourceSpec(14))
+    if (source === DEM_SOURCE && !map.getSource(DEM_SOURCE)) map.addSource(DEM_SOURCE, demSourceSpec(12))
     if (source === DEM_LIGHT_SOURCE && !map.getSource(DEM_LIGHT_SOURCE)) map.addSource(DEM_LIGHT_SOURCE, demSourceSpec(9))
     try {
       map.setSky(SKY)

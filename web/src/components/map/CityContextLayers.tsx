@@ -33,7 +33,7 @@ import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
-import { attachVillageDetails, popupNode } from './context/popups'
+import { attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
 import { loadProfiles } from './context/profiles'
 export { CONTEXT_PACKS, hasContextPack } from './context/pack'
 
@@ -93,7 +93,7 @@ export default function CityContextLayers({
     // is false while the new basemap's tiles load, so do not wait for it:
     // try now, and retry on every idle until the layers are in.
     const ensure = () => {
-      if (cancelled || !data || !alive(map) || map.getSource(SRC.sources)) return
+      if (cancelled || !data || !alive(map) || map.getSource(SRC.state)) return
       try {
         addAll(map, data, visibleRef.current, landcover, pack.base)
         applyOnDemand(map, visibleRef.current)
@@ -175,6 +175,7 @@ export default function CityContextLayers({
       }
       const node = popupNode(f.properties ?? {}, COLUMN_POPUP[f.layer.id] ?? f.layer.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat))
       if (f.layer.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
+      if (f.layer.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
       if (in3D) showElevation(e, node)
       else popup.setLngLat(e.lngLat).setDOMContent(node).addTo(map)
     }
@@ -263,7 +264,7 @@ export default function CityContextLayers({
     ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
     setChatSlot(ctrl.chatSlot)
     setResultsSlot(ctrl.resultsSlot)
-    if (map.getSource(SRC.sources)) ctrl.afterLayersAdded()
+    if (map.getSource(SRC.state)) ctrl.afterLayersAdded()
     loadPack(pack.base)
       .then((d) => ctrl.setPackData(d))
       .catch(() => {})
@@ -289,7 +290,7 @@ export default function CityContextLayers({
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible[key as CityContextLayerKey] ? 'visible' : 'none')
       }
     }
-    if (map.getSource(SRC.sources)) {
+    if (map.getSource(SRC.state)) {
       applyOnDemand(map, visible)
       restack(map, visible)
       // the first switch-on of a heavy layer adds it now

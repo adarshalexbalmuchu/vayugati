@@ -17,6 +17,64 @@
    21.97076
   ]
  ],
+ "surface_water": {
+  "image": "surface_water.png",
+  "size": [
+   6196,
+   4504
+  ],
+  "image_lo": "surface_water_lo.png",
+  "size_lo": [
+   1549,
+   1126
+  ],
+  "legend": [
+   {
+    "label": "Rarely water (flooded now and then)",
+    "color": "#6EB4EB"
+   },
+   {
+    "label": "Often water",
+    "color": "#2878D2"
+   },
+   {
+    "label": "Almost always water (lake, reservoir, wide river)",
+    "color": "#083082"
+   }
+  ],
+  "source": "JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about 90 m"
+ },
+ "water_months": {
+  "image": "water_months.png",
+  "size": [
+   6196,
+   4504
+  ],
+  "image_lo": "water_months_lo.png",
+  "size_lo": [
+   1549,
+   1126
+  ],
+  "legend": [
+   {
+    "label": "1 to 3 months",
+    "color": "#CFE3F5"
+   },
+   {
+    "label": "4 to 6 months",
+    "color": "#8FBDE6"
+   },
+   {
+    "label": "7 to 11 months",
+    "color": "#3F83C9"
+   },
+   {
+    "label": "All 12 months",
+    "color": "#0B2E73"
+   }
+  ],
+  "source": "JRC Global Surface Water v1.4 seasonality, 2021 (European Commission JRC / Copernicus), 30 m, shown at about 90 m"
+ },
  "population": {
   "image": "population.png",
   "size": [
@@ -43,27 +101,5 @@
   ],
   "source": "WorldPop 2020 1 km population grid for India (University of Southampton): a modelled estimate of people per km2",
   "windowTotalMillion": 112.5
- },
- "surface_water": {
-  "image": "surface_water.png",
-  "size": [
-   6196,
-   4504
-  ],
-  "legend": [
-   {
-    "label": "Rarely water (flooded now and then)",
-    "color": "#6EB4EB"
-   },
-   {
-    "label": "Often water",
-    "color": "#2878D2"
-   },
-   {
-    "label": "Almost always water (lake, reservoir, wide river)",
-    "color": "#083082"
-   }
-  ],
-  "source": "JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about 90 m"
  }
 }

@@ -24,7 +24,6 @@ export function hasContextPack(cityCode: string | null | undefined): boolean {
 export const FILES = {
   state: 'state.geojson',
   districts: 'districts.geojson',
-  sources: 'sources.geojson',
   roads: 'roads.geojson',
   fires: 'fires_firms_5d.geojson',
   railways: 'railways.geojson',

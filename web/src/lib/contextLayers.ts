@@ -17,6 +17,15 @@ export interface ContextLayerDef {
   on: boolean
 }
 
+/** Classes of the water bodies by block layer: water bodies per 100 km\u00B2 (class i is below break i, the last is the highest). */
+export const WATERBODY_BREAKS = [50, 100, 150, 200, 300] as const
+export const WATERBODY_COLORS = ['#EAF3FB', '#C6DCF1', '#8FBDE6', '#4F93D0', '#1E6AB4', '#0B3C7D'] as const
+export function waterBodyClassLabel(i: number): string {
+  if (i === 0) return `Fewer than ${WATERBODY_BREAKS[0]} per 100 km\u00B2`
+  if (i >= WATERBODY_BREAKS.length) return `${WATERBODY_BREAKS[WATERBODY_BREAKS.length - 1]} or more per 100 km\u00B2`
+  return `${WATERBODY_BREAKS[i - 1]} to ${WATERBODY_BREAKS[i]} per 100 km\u00B2`
+}
+
 export const CONTEXT_LAYER_DEFS = [
   { key: 'districts', label: 'State and district outlines', on: true,
     note: 'Jharkhand and its 24 districts. Outlines combine three open datasets (Datameet / Census 2011, OpenStreetMap, geoBoundaries), chosen per district to match official areas and 42 towns of known district (0.9% mean difference, 4.1% at most). Not Survey of India’s own file. Click a district, or pick one: it is shown alone, with its profile, and every layer you switch on then shows inside that district only. \u201cWhole state\u201d goes back.' },
@@ -43,6 +52,10 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Ground water status of each block in the Central Ground Water Board assessment of 2020 (Dynamic Ground Water Resources), via India-WRIS: safe, semi-critical, critical or over-exploited, by how much of the yearly replenishable water is drawn. Click a block for the figures.' },
   { key: 'surfacewater', label: 'Surface water over time (JRC)', on: false,
     note: 'How often each spot was water between 1984 and 2021, from Landsat satellite images (European Commission JRC Global Surface Water, 30 m, shown at about 90 m): pale blue = rarely water (flooded now and then), dark blue = almost always water (lakes, reservoirs, wide rivers). Shows tanks, reservoirs and flood plains the maps of rivers miss. Satellite-derived: small or shaded water can be missed.' },
+  { key: 'watermonths', label: 'Months with water in 2021 (JRC)', on: false,
+    note: 'In how many months of 2021 each spot held water, from Landsat satellite images (European Commission JRC Global Surface Water, seasonality, 30 m shown at about 90 m): pale = 1 to 3 months, dark = all 12. Shows which wide rivers, reservoirs and tanks held water all year and which dried out. One year only (2021), so a dry or wet year can differ. Streams narrower than about 30 m are not seen, so headwaters are missing. Drawn wider when zoomed out. Not a groundwater measure.' },
+  { key: 'waterbodies', label: 'Water bodies by block (Census of Water Bodies)', on: false,
+    note: 'How many ponds, tanks, reservoirs, lakes and check-dams each block has per 100 km\u00B2, from the First Census of Water Bodies (2018-19, Ministry of Jal Shakti; about 107,000 counted). Click a block for the counts by type, how many are in use and who owns them. Shown by block because the census positions are rough (typically 300 to 500 m from the water in satellite images), too rough for single points. A few records beside a block border may be counted in the neighbouring block.' },
   { key: 'population', label: 'Population density (WorldPop 2020)', on: false,
     note: 'Estimated people per square kilometre in 2020, on a 1 km grid (WorldPop, University of Southampton). A modelled estimate built from the 2011 Census and other data, not a count: it totals about 40 million for Jharkhand against 33 million in the 2011 Census, and single squares can be off. Use it to see where people live, not for exact figures.' },
   { key: 'education', label: 'Schools, colleges and ITIs (PMGSY)', on: false,
@@ -58,7 +71,7 @@ export const CONTEXT_LAYER_DEFS = [
   { key: 'aquifers', label: 'Major aquifers (CGWB)', on: false,
     note: 'The main aquifer rock types of Jharkhand (sandstone, gneiss, alluvium and others) from the Central Ground Water Board aquifer map, via India-WRIS. A generalised map, not a well-level survey.' },
   { key: 'waterflow', label: 'Water flow (click the map)', on: false,
-    note: 'Switch on, then click anywhere: the area whose water reaches that point and the path the water takes downstream until it leaves Jharkhand. A terrain-based estimate from FABDEM (University of Bristol, 90 m) with India-WRIS rivers lowered in, checked against four large dams\u2019 catchments (within 5%); it ignores dams, canals and pumping and can go wrong at reservoirs. Rivers and basins: India-WRIS. You can also ask the assistant.' },
+    note: 'Switch on, then click anywhere: the land that drains to that point and the path surface water takes downstream until it leaves Jharkhand. Surface flow only, from terrain (FABDEM, University of Bristol, 90 m; checked against four large dams\u2019 catchments, within 5%): it does not show ground water or springs, ignores dams, canals and pumping, and can go wrong at reservoirs. The panel adds the block\u2019s ground water status (CGWB). Rivers: India-WRIS. You can also ask the assistant.' },
   { key: 'dams', label: 'Large dams', on: false,
     note: 'Large dams in the National Register of Large Dams (Central Water Commission), via India-WRIS: height, year, reservoir size, purpose and owner. Smaller dams are not in the register.' },
   { key: 'places', label: 'Towns and villages (Census 2011)', on: true,
@@ -73,8 +86,6 @@ export const CONTEXT_LAYER_DEFS = [
     note: '91 of the 151 Jharkhand coal mines in Global Energy Monitor\u2019s Global Coal Mine Tracker (August 2026 release, CC BY 4.0): owner, status, capacity and output. Only mines the tracker places exactly are drawn; the 60 it places only approximately are left out, and 2 rows with coordinates outside the state were dropped. It lists mines of 1 million tonnes a year or more and some smaller ones, so it is not a complete list. Mine boundaries are shown where the tracker has them.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
-  { key: 'industry', label: 'Power plants and large works (checked)', on: false,
-    note: 'Power plants and large works whose names and operators were checked by Vayu Gati (Nov 2026); positions from OpenStreetMap, capacity from the Central Electricity Authority list via the WRI Global Power Plant Database (2019-20 data, so it can lag).' },
   { key: 'fires', label: 'Satellite heat detections', on: false,
     note: 'NASA FIRMS VIIRS detections over Jharkhand and its border areas, last 5 days. Each dot is a 375 m pixel that read unusually hot: a surface coal fire, industrial heat or open burning. Not a measured fire area.' },
   { key: 'seismic', label: 'Earthquake zones', on: false,
@@ -124,20 +135,20 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Boundaries', keys: ['districts', 'blocks', 'constituencies', 'localgov'] },
   { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
-  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors'] },
+  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'watermonths', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic'] },
   { label: 'People', keys: ['places', 'population', 'education', 'health', 'services'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
-  { label: 'Industry and fires', keys: ['coalmines', 'coalplants', 'industry', 'fires'] },
+  { label: 'Industry and fires', keys: ['coalmines', 'coalplants', 'fires'] },
 ]
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', education: '#5E35B1', surfacewater: '#2878D2', population: '#D25532', health: '#EC407A', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', education: '#5E35B1', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', health: '#EC407A', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
-  power: '#8E44AD', industry: '#9B6BD1', fires: '#E4572E',
+  power: '#8E44AD', fires: '#E4572E',
 }
 
 /** Who the data of each layer comes from, short, for the strip along the bottom of the map. Only layers that are on are
@@ -158,6 +169,8 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   groundwater: ['CGWB', 'India-WRIS'],
   monitors: ['India-WRIS'],
   surfacewater: ['JRC Global Surface Water (European Commission)'],
+  watermonths: ['JRC Global Surface Water (European Commission)'],
+  waterbodies: ['Census of Water Bodies (Ministry of Jal Shakti), via data.gov.in'],
   population: ['WorldPop (Univ. of Southampton)'],
   education: ['PMGSY (Ministry of Rural Development)'],
   health: ['PMGSY (Ministry of Rural Development)'],
@@ -171,7 +184,6 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   power: ['OpenStreetMap contributors (ODbL)'],
   coalmines: ['Global Energy Monitor (CC BY 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)'],
-  industry: ['OpenStreetMap contributors (ODbL)', 'WRI Global Power Plant Database (CC BY 4.0)'],
   fires: ['NASA FIRMS (VIIRS)'],
   seismic: ['India-WRIS'],
   blocks: ['India-WRIS'],
@@ -266,6 +278,15 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'area', color: '#2878D2', label: 'Often water' },
     { shape: 'area', color: '#083082', label: 'Almost always water (lake, reservoir, wide river)' },
   ],
+  watermonths: [
+    { shape: 'area', color: '#CFE3F5', label: 'Water 1 to 3 months of 2021' },
+    { shape: 'area', color: '#8FBDE6', label: 'Water 4 to 6 months' },
+    { shape: 'area', color: '#3F83C9', label: 'Water 7 to 11 months' },
+    { shape: 'area', color: '#0B2E73', label: 'Water all 12 months' },
+  ],
+  waterbodies: [
+    ...WATERBODY_COLORS.map((color, i) => ({ shape: 'area' as const, color, label: waterBodyClassLabel(i) })),
+  ],
   population: [
     { shape: 'area', color: '#FCD278', label: 'Sparse (about 100 people per km\u00B2)' },
     { shape: 'area', color: '#F09646', label: 'Moderate (about 400)' },
@@ -293,9 +314,6 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   power: [
     { shape: 'line', color: '#8E44AD', label: 'Power line' },
     { shape: 'dot', color: '#8E44AD', label: 'Substation' },
-  ],
-  industry: [
-    { shape: 'dot', color: '#FFBF00', label: 'Power plant or large works (checked)' },
   ],
   fires: [{ shape: 'dot', color: '#E4572E', label: 'Satellite heat detection' }],
   landmarks: [

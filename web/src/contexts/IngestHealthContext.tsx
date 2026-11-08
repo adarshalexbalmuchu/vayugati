@@ -58,7 +58,7 @@ export function IngestHealthProvider({ children }: { children: ReactNode }) {
       setHealthLoaded(true)
     }
     poll()
-    const id = setInterval(poll, POLL_MS)
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void poll() }, POLL_MS) // not while the tab is hidden
     return () => {
       cancelled = true
       clearInterval(id)

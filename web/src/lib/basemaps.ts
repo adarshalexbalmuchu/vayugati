@@ -75,9 +75,56 @@ export const BASEMAP_OPTIONS: BasemapOption[] = [
 
 export const DEFAULT_BASEMAP_MODE: BasemapMode = 'operational-dark'
 
+const clean = (k: string | undefined): string | null => (k && k.trim().length > 0 ? k.trim() : null)
+
+/** The keys set in the environment, main first, backup (another MapTiler account) second, without repeats. */
+function configuredKeys(): string[] {
+  const list = [clean(import.meta.env.VITE_MAPTILER_KEY), clean(import.meta.env.VITE_MAPTILER_KEY_BACKUP)]
+  return list.filter((k, i): k is string => k != null && list.indexOf(k) === i)
+}
+
+/** undefined until chooseMaptilerKey() has run; null once every key was rejected (the keyless basemap is used then). */
+let activeKey: string | null | undefined
+const KEY_CHOICE = 'vayugati.maptilerKey.v1'
+
+/** The MapTiler key to use now. Before the check has run it is the main key only (the backup is never used unchecked). */
 export function maptilerKey(): string | null {
-  const key = import.meta.env.VITE_MAPTILER_KEY
-  return key && key.trim().length > 0 ? key.trim() : null
+  if (activeKey !== undefined) return activeKey
+  return clean(import.meta.env.VITE_MAPTILER_KEY)
+}
+
+/** true: accepted. false: MapTiler refused it (401 or 403: quota used up, key suspended or blocked for this address). null: could not tell (offline, slow). */
+async function keyAccepted(key: string): Promise<boolean | null> {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 4000)
+  try {
+    const res = await fetch(`https://api.maptiler.com/tiles/v3/tiles.json?key=${encodeURIComponent(key)}`, { signal: ctl.signal, cache: 'no-store' })
+    return res.status === 401 || res.status === 403 ? false : true
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Run once before the app draws its first map. Uses the first key MapTiler accepts, so when the main key hits its monthly
+ *  quota the backup takes over; when every key is refused the map falls back to the keyless basemap instead of going blank.
+ *  Checked once per browser tab session (one small request). A key that fails only mid-session is picked up on the next load. */
+export async function chooseMaptilerKey(): Promise<void> {
+  const keys = configuredKeys()
+  if (keys.length === 0) { activeKey = null; return }
+  try {
+    const saved = sessionStorage.getItem(KEY_CHOICE)
+    if (saved === 'none') { activeKey = null; return }
+    if (saved && keys.includes(saved)) { activeKey = saved; return }
+  } catch { /* storage blocked: check again */ }
+  let chosen: string | null = null
+  for (const key of keys) {
+    const ok = await keyAccepted(key)
+    if (ok !== false) { chosen = key; break } // accepted, or could not tell (offline): keep it and let the map try
+  }
+  activeKey = chosen
+  try { sessionStorage.setItem(KEY_CHOICE, chosen ?? 'none') } catch { /* optional */ }
 }
 
 /** Whether a given mode can actually be selected right now - only

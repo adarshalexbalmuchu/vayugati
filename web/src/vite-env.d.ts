@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_ENVIRONMENT?: string
   /** MapTiler API key for the Map page's basemap switcher - see web/src/lib/basemaps.ts */
   readonly VITE_MAPTILER_KEY?: string
+  /** A second MapTiler key (another account), used when the first is refused - see chooseMaptilerKey in web/src/lib/basemaps.ts */
+  readonly VITE_MAPTILER_KEY_BACKUP?: string
 }
 
 interface ImportMeta {

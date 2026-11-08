@@ -1,5 +1,7 @@
 
 
+import { blockKey, loadWaterBodyBlocks } from './waterBodies'
+
 export const KIND_LABEL: Record<string, string> = {
   power_plant: 'Power plant',
   works: 'Large works',
@@ -88,6 +90,49 @@ export function attachVillageDetails(node: HTMLElement, base: string) {
       t.textContent = have.length ? have.join(', ') : 'None of the listed sources'
       box.appendChild(t)
     }
+    slot.appendChild(box)
+  })
+}
+
+/** Fill the water bodies popup with the block's census counts when the counts file is in (the layer has normally loaded it already). */
+export function attachWaterBodyBlock(node: HTMLElement, base: string) {
+  const slot = node.querySelector<HTMLElement>('[data-waterbody-block]')
+  const key = slot?.dataset.waterbodyBlock
+  if (!slot || !key) return
+  loadWaterBodyBlocks(base).then((d) => {
+    const b = d?.blocks[key]
+    if (!d || !b) return
+    const fmt = (x: number, dp = 0) => x.toLocaleString('en-IN', { maximumFractionDigits: dp })
+    const pct = (x: number) => (b.n ? `${Math.round((100 * x) / b.n)}%` : '0%')
+    const line = (k: string, v: string, strong = false) => {
+      const r = document.createElement('div')
+      r.className = 'flex items-baseline justify-between gap-3'
+      const a = document.createElement('span')
+      a.className = 'text-slate-500'
+      a.textContent = k
+      const c = document.createElement('span')
+      c.className = `text-right ${strong ? 'font-semibold' : 'font-medium'} text-slate-900`
+      c.textContent = v
+      r.append(a, c)
+      return r
+    }
+    const head = (text: string) => {
+      const h = document.createElement('p')
+      h.className = 'mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] font-medium uppercase tracking-wider text-slate-400'
+      h.textContent = text
+      return h
+    }
+    const box = document.createElement('div')
+    box.className = 'mt-1.5 space-y-0.5'
+    box.appendChild(line('Water bodies counted', fmt(b.n), true))
+    box.appendChild(line('Per 100 km\u00B2', fmt(b.d * 100)))
+    box.appendChild(head('By type'))
+    d.types.forEach((name, i) => { if (b.t[i]) box.appendChild(line(name, fmt(b.t[i]))) })
+    box.appendChild(head('Use and origin'))
+    box.appendChild(line('In use', pct(b.u)))
+    box.appendChild(line('Natural', pct(b.m)))
+    box.appendChild(head('Owned by'))
+    d.owners.forEach((name, i) => { if (b.o[i]) box.appendChild(line(name, fmt(b.o[i]))) })
     slot.appendChild(box)
   })
 }
@@ -212,6 +257,12 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = 'One of the facilities surveyed for the rural roads programme: not a complete list of facilities. The position is the survey\u2019s.'
     source = `PMGSY Rural Facilities Dataset, Ministry of Rural Development, surveyed ${props.year ?? '2019 to 2021'}.`
+  } else if (layerId === 'ctx-waterbodies') {
+    eyebrow = 'Water bodies \u00B7 Census of Water Bodies'
+    title = `${props.name ?? 'Block'} block`
+    if (props.district) rows.push(['District', String(props.district)])
+    note = 'Counted by the census (every water body it found), placed in blocks by position: a few beside a border may sit in the neighbouring block. Census positions are too rough to show single ponds.'
+    source = 'First Census of Water Bodies (census year 2018-19), Ministry of Jal Shakti, via data.gov.in. Block outlines: India-WRIS.'
   } else if (layerId === 'ctx-monitors') {
     const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
     eyebrow = label[String(props.kind)] ?? 'Monitoring station'
@@ -242,14 +293,6 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = 'The outline is approximate and can cover more or less than the notified area.'
     source = 'India-WRIS (Central Water Commission): list of wildlife sanctuaries and national parks.'
-  } else if (props.checked) {
-    eyebrow = kind || 'Checked site'
-    title = String(props.name)
-    if (props.operator) rows.push(['Operator', String(props.operator)])
-    if (props.capacity_mw) rows.push(['Capacity', `${Number(props.capacity_mw).toLocaleString('en-IN')} MW`])
-    if (district) rows.push(['District', district])
-    source = 'Location: OpenStreetMap. Name and operator checked by Vayu Gati, Nov 2026.'
-    if (props.capacity_mw) source += ' Capacity: Central Electricity Authority list, via the WRI Global Power Plant Database (2021 release; data about 2019-20), so it can lag units added or retired since.'
   } else {
     eyebrow = kind || 'Mapped feature'
     title = String(props.name || kind || 'Mapped feature')
@@ -285,6 +328,11 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
       dl.appendChild(r)
     }
     el.appendChild(dl)
+  }
+  if (layerId === 'ctx-waterbodies') {
+    const slot = document.createElement('div')
+    slot.dataset.waterbodyBlock = blockKey(props.district, props.name)
+    el.appendChild(slot)
   }
   if (layerId === 'ctx-places-village') {
     const slot = document.createElement('div')

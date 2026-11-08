@@ -29,8 +29,9 @@ export function lowEndDevice(): boolean {
     (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
 }
 
-/** Elevation tiles; `maxzoom` 14 is the full 30 m detail, 9 is the coarse tiles Light 3D uses. */
-export function demSourceSpec(maxzoom = 14): maplibregl.RasterDEMSourceSpecification {
+/** Elevation tiles. The model is about 30 m, which zoom 12 tiles already show in full (zoom 13 and 14 would be 4 and 16 times the
+ *  requests for the same data); 9 is the coarse tiles Light 3D uses. */
+export function demSourceSpec(maxzoom = 12): maplibregl.RasterDEMSourceSpecification {
   const key = maptilerKey()
   if (key) {
     // MapTiler Terrain RGB v2: a global 30 m-class elevation model.
@@ -74,9 +75,9 @@ export function ensureSatellite(map: maplibregl.Map, visible = true) {
   if (!key || !alive(map)) return
   if (!map.getSource(SAT_SOURCE)) {
     map.addSource(SAT_SOURCE, { type: 'raster', url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${key}`,
-      // The tiles are 512 px. Declaring 256 makes the map fetch one zoom level deeper, so each tile pixel lands on one
-      // screen pixel on a sharp (retina) display instead of being stretched two-fold.
-      tileSize: 256 })
+      // The tiles are 512 px, so one tile covers a whole screen area at a quarter of the requests that declaring 256 would
+      // cost (that fetches one zoom level deeper: 4 times the tiles). Slightly softer on a retina screen; saves the quota.
+      tileSize: 512 })
   }
   if (!map.getLayer(SAT_LAYER)) {
     map.addLayer({ id: SAT_LAYER, type: 'raster', source: SAT_SOURCE,

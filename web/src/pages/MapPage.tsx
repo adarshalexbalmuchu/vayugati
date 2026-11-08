@@ -317,25 +317,6 @@ export default function MapPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [activeTool.kind])
 
-  // Warm the browser's cache for every basemap the user hasn't picked yet,
-  // so a later manual switch is instant instead of paying its real
-  // first-visit network cost (measured: 1.6-2.5s even on a fast connection
-  // - see lib/basemapPrefetch.ts). Fires once, a few seconds after mount so
-  // it never competes with the page's own critical data fetch or the real
-  // map's first paint; cancelled on unmount if the user navigates away
-  // before it fires. Deliberately excludes `basemap` from deps - this
-  // should run exactly once per page visit, not re-fire every time the
-  // user picks a different mode.
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      void import('../lib/basemapPrefetch').then(({ prefetchOtherBasemaps }) =>
-        prefetchOtherBasemaps(basemap, city.center, city.defaultZoom),
-      )
-    }, 3000)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   const state = useAsync(
     () =>
       Promise.all([

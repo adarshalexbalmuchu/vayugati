@@ -7,6 +7,7 @@ import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, M
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
 import { alive, labelFont, maskOutside } from './geo'
 import { forgetStack } from './stack'
+import { loadWaterBodyBlocks, waterBodyFillExpression } from './waterBodies'
 import { removeElevation, removeRelief, removeSatellite } from './terrain'
 
 export const columnCache = new Map<string, Promise<Record<ColumnKind, FeatureCollection>>>()
@@ -46,7 +47,7 @@ export async function addColumns(map: maplibregl.Map, base: string): Promise<voi
 
 
 export function addAll(map: maplibregl.Map, data: PackData, visible: CityContextVisibility, landcover: LandcoverMeta | null, base: string) {
-  if (map.getSource(SRC.sources)) return
+  if (map.getSource(SRC.state)) return
   for (const [k, id] of Object.entries(SRC)) {
     const needed = (NEEDED as readonly string[]).includes(k)
     map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : `${base}/${FILES[k as keyof typeof FILES]}` })
@@ -143,8 +144,9 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-power-line', type: 'line', source: SRC.power, filter: ['==', ['get', 'kind'], 'line'],
     layout: { visibility: vis('power') }, paint: { 'line-color': '#8E44AD', 'line-width': 1, 'line-opacity': 0.8 } })
   map.addLayer({ id: 'ctx-power-sub', type: 'circle', source: SRC.power, filter: ['==', ['get', 'kind'], 'substation'],
-    minzoom: 8, layout: { visibility: vis('power') },
-    paint: { 'circle-radius': 3.5, 'circle-color': '#8E44AD', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } })
+    layout: { visibility: vis('power') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 3.5], 'circle-color': '#8E44AD', 'circle-stroke-color': '#fff',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
   map.addLayer({ id: 'ctx-places-village', type: 'circle', source: SRC.places, filter: ['==', ['get', 'kind'], 'village'],
     minzoom: 10, layout: { visibility: vis('places') },
     paint: { 'circle-radius': 2.2, 'circle-color': '#5B4A3A', 'circle-opacity': 0.8 } })
@@ -158,11 +160,11 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       'circle-color': '#FFFFFF', 'circle-stroke-color': '#2E2219',
       'circle-stroke-width': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 100000], 1.5, 0],
         8, ['case', ['>=', ['coalesce', ['get', 'pop'], 0], 30000], 1.5, 0], 9.5, 1.5] } })
-  map.addLayer({ id: 'ctx-transport', type: 'circle', source: SRC.transport, minzoom: 8, layout: { visibility: vis('railways') },
-    paint: { 'circle-radius': ['match', ['get', 'kind'], 'airport', 5, 3], 'circle-color': ['match', ['get', 'kind'], 'airport', '#00796B', '#2B2B2B'],
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } })
-  map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, minzoom: 7, layout: { visibility: vis('landmarks') },
-    paint: { 'circle-radius': 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1,
+  map.addLayer({ id: 'ctx-transport', type: 'circle', source: SRC.transport, layout: { visibility: vis('railways') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['match', ['get', 'kind'], 'airport', 3, 1.6], 8, ['match', ['get', 'kind'], 'airport', 5, 3]], 'circle-color': ['match', ['get', 'kind'], 'airport', '#00796B', '#2B2B2B'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
+  map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, layout: { visibility: vis('landmarks') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 8, 4], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1],
       'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
   map.addLayer({ id: 'ctx-coalmines', type: 'circle', source: SRC.coalmines, layout: { visibility: vis('coalmines') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'capacity_mtpa'], 0.5], 0, 3.5, 5, 6, 25, 10],
@@ -171,10 +173,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-coalplants', type: 'circle', source: SRC.coalplants, layout: { visibility: vis('coalplants') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'total_mw'], 100], 0, 5, 500, 7.5, 2000, 11],
       'circle-color': '#B23A48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
-  map.addLayer({ id: 'ctx-monitors', type: 'circle', source: SRC.monitors, minzoom: 7, layout: { visibility: vis('monitors') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 12, 5],
+  map.addLayer({ id: 'ctx-monitors', type: 'circle', source: SRC.monitors, layout: { visibility: vis('monitors') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 7, 2.5, 12, 5],
       'circle-color': ['match', ['get', 'kind'], 'groundwater_level', '#00796B', 'water_quality', '#C2185B', 'rainfall', '#0277BD', '#283593'],
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 0.9 } })
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 0.9] } })
   map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
@@ -227,19 +229,6 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
         'text-font': font, 'text-size': 10, 'text-offset': [0, 0.8], 'text-anchor': 'top', 'text-optional': true },
       paint: { 'text-color': '#3E2723', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
   }
-  map.addLayer({
-    id: 'ctx-plants',
-    type: 'circle',
-    source: SRC.sources,
-    filter: ['in', ['get', 'kind'], ['literal', ['power_plant', 'works']]],
-    layout: { visibility: vis('industry') },
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 10, 6],
-      'circle-color': '#FFBF00',
-      'circle-stroke-color': '#333',
-      'circle-stroke-width': 1.5,
-    },
-  })
   map.addLayer({
     id: 'ctx-fires',
     type: 'circle',
@@ -345,13 +334,15 @@ export function removeAll(map: maplibregl.Map) {
 // ---- layers added the first time they are switched on (so the start-up download stays small) -------------------------------------
 //   the PMGSY facilities (3.4 MB), and the images made from open rasters (surface water 3 MB, population 0.3 MB)
 
-const RASTER_IDS = ['ctx-surfacewater', 'ctx-population']
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo', 'ctx-population']
+const RASTER_SPLIT_ZOOM = 10.5
 const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A'], ['education', '#5E35B1'], ['health', '#EC407A']] as const
-const RASTERS: { key: 'surfacewater' | 'population'; id: string; meta: 'surface_water' | 'population' }[] = [
+const RASTERS: { key: 'surfacewater' | 'watermonths' | 'population'; id: string; meta: 'surface_water' | 'water_months' | 'population' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
+  { key: 'watermonths', id: 'ctx-watermonths', meta: 'water_months' },
   { key: 'population', id: 'ctx-population', meta: 'population' },
 ]
-interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string }; population?: { image: string } }
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string }; population?: { image: string; image_lo?: string } }
 const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so
@@ -364,12 +355,21 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
   if (FACILITY_GROUPS.some(([g]) => visible()[g]) && !map.getSource('ctx-facilities')) {
     map.addSource('ctx-facilities', { type: 'geojson', data: `${base}/${FILES.facilities}` })
     for (const [group, color] of FACILITY_GROUPS) {
-      map.addLayer({ id: `ctx-fac-${group}`, type: 'circle', source: 'ctx-facilities', minzoom: 8, filter: ['==', ['get', 'group'], group],
+      map.addLayer({ id: `ctx-fac-${group}`, type: 'circle', source: 'ctx-facilities', filter: ['==', ['get', 'group'], group],
         layout: { visibility: visible()[group] ? 'visible' : 'none' },
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 4.5], 'circle-color': color,
-          'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 } }, before)
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 8, 2, 12, 4.5], 'circle-color': color,
+          'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 9, 0.8] } }, before)
     }
     added = true
+  }
+  // water bodies by block (First Census of Water Bodies): the blocks drawn in classes of how many there are per 100 km2
+  if (visible().waterbodies && !map.getLayer('ctx-waterbodies')) {
+    const counts = await loadWaterBodyBlocks(base)
+    if (counts && alive(map) && !map.getLayer('ctx-waterbodies')) {
+      map.addLayer({ id: 'ctx-waterbodies', type: 'fill', source: SRC.blocks, layout: { visibility: 'visible' },
+        paint: { 'fill-color': waterBodyFillExpression(counts), 'fill-opacity': 0.72 } }, before)
+      added = true
+    }
   }
   // images made from open rasters (built by ingest/scripts/jharkhand/open_rasters.py)
   const wanted = RASTERS.filter((r) => visible()[r.key] && !map.getLayer(r.id))
@@ -384,9 +384,19 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
     for (const r of wanted) {
       const m = meta[r.meta]
       if (!m || map.getLayer(r.id)) continue
+      const before = map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined
+      const vis = visible()[r.key] ? 'visible' : 'none'
+      // Zoomed out, a 90 m picture is thinner than a screen pixel and a river drops out: below zoom 10.5 a coarser copy (360 m, highest
+      // value of each block) is drawn instead, so thin rivers stay visible; the full one takes over when zoomed in.
+      const split = m.image_lo ? RASTER_SPLIT_ZOOM : null
       map.addSource(r.id, { type: 'image', url: `${base}/${m.image}`, coordinates: meta.coordinates })
-      map.addLayer({ id: r.id, type: 'raster', source: r.id, layout: { visibility: visible()[r.key] ? 'visible' : 'none' },
-        paint: { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' } }, map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined)
+      map.addLayer({ id: r.id, type: 'raster', source: r.id, ...(split ? { minzoom: split } : {}), layout: { visibility: vis },
+        paint: { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' } }, before)
+      if (m.image_lo) {
+        map.addSource(`${r.id}-lo`, { type: 'image', url: `${base}/${m.image_lo}`, coordinates: meta.coordinates })
+        map.addLayer({ id: `${r.id}-lo`, type: 'raster', source: `${r.id}-lo`, maxzoom: split ?? 24, layout: { visibility: vis },
+          paint: { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' } }, before)
+      }
       added = true
     }
   }

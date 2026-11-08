@@ -279,5 +279,29 @@ sources, and then only the records it is confident about. Applied so far:
 - Removed (7 Nov 2026): the OpenStreetMap mining, quarry and industrial areas (1,405 and 729 shapes, almost none named,
   no owners, large parts of the coalfields missing). The pack's `sources.geojson` now holds only the 13 checked power
   plants and works.
+- Removed (9 Nov 2026): the map layer "Power plants and large works (checked)" built from `sources.geojson`: 8 of its 11 plants
+  repeat the Global Energy Monitor coal plants layer (which has owners, units and 3D columns), 3 lie outside Jharkhand, and the 2
+  works (ACC Sindri, HURL Sindri) are too few to stand for large works. `sources.geojson` is kept only as input for the district
+  profiles (`district_profiles.py`); the map no longer loads it.
 - Kept with their source named, because what they show is physical and not a count: roads of the main classes,
   railways, power lines, streams, peaks and waterfalls.
+
+## MapTiler request budget (9 Nov 2026)
+
+The free plan allows 100,000 requests a month per account; the main key ran out on 7-8 Nov 2026 (see `chooseMaptilerKey` in
+`web/src/lib/basemaps.ts` for the backup key). Rules so the quota lasts:
+
+- Tests run on a dev server with both keys empty (`VITE_MAPTILER_KEY= VITE_MAPTILER_KEY_BACKUP= npx vite --port 5174`), never on the keyed one.
+- No automatic loading of other basemaps (the old prefetch started four hidden maps on every Map page visit; removed).
+- Elevation tiles stop at zoom 12 (the model is about 30 m; zoom 13 and 14 are 4 and 16 times the tiles for the same data).
+- Satellite tiles are used at their own 512 px size (declaring 256 fetched four times the tiles).
+- Maps do not re-request tiles only because their cache time ran out (`refreshExpiredTiles: false`).
+- Background polling (ingest health, header weather) pauses while the browser tab is hidden.
+- The key is checked once per tab session. Every key is restricted to the site's own addresses in MapTiler.
+- The data files of the city pack (`/city-packs/`) are cached by the browser for a day (`web/vercel.json`), so a returning visitor
+  does not re-request them. After changing a file in place, allow a day for old copies to expire (or give the file a new name).
+- Heavy layers load only when first switched on: PMGSY facilities (0.35 MB compressed), surface water image (1.8 MB), months-with-water image (0.8 MB), population image (0.3 MB),
+  water bodies by block (30 KB counts file; the block outlines are already loaded).
+- The two satellite water pictures (surface water over time, months with water) have a coarser copy for zoomed-out views (`*_lo.png`,
+  360 m, highest value per block): below zoom 10.5 the 90 m picture is thinner than a screen pixel and thin rivers drop out. Rivers are
+  therefore drawn wider than they are when zoomed out. Built by `open_rasters.py` (`image_lo` in `rasters.json`).

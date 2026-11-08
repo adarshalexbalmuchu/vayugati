@@ -479,6 +479,7 @@ export default function MapView({
     if (!containerRef.current) return
     const map = new maplibregl.Map({
       container: containerRef.current,
+      refreshExpiredTiles: false, // fewer tile requests: a tile is fetched once per visit
       style: styleUrl ?? FALLBACK_STYLE,
       center: center ?? cityCenter,
       zoom,
@@ -1191,7 +1192,7 @@ export default function MapView({
           type: 'raster-dem',
           url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`,
           tileSize: 512,
-          maxzoom: 14,
+          maxzoom: 12, // the model is about 30 m: zoom 12 holds all its detail, 13 and 14 are 4 and 16 times the requests
         })
       }
       // setTerrain() while an animation is in flight (pitch/bearing easeTo

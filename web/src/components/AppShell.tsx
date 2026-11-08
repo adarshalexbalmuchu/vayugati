@@ -68,7 +68,7 @@ function HeaderWeather() {
 function JharkhandWeather() {
   const [tick, setTick] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setTick((v) => v + 1), 10 * 60_000)
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setTick((v) => v + 1) }, 10 * 60_000) // not while the tab is hidden
     return () => clearInterval(t)
   }, [])
   const district = useSelectedDistrict()

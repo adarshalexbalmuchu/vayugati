@@ -108,7 +108,7 @@ await js(`window.__map.jumpTo({center:[86.2,23.7],zoom:9.5}); 1`)
 await sleep(4000)
 const p = JSON.parse(await js(`JSON.stringify(window.__map.project([86.2,23.715]))`))
 await click(Math.round(p.x), Math.round(p.y))
-await until(`document.body.textContent.includes('Where this water comes from')`, 90000)
+await until(`document.body.textContent.includes('Surface flow from this point')`, 90000)
 await sleep(1500)
 await report('water card')
 

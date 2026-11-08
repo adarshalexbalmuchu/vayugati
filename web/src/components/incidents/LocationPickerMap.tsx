@@ -65,6 +65,7 @@ export default function LocationPickerMap({
 
       map = new maplibregl.Map({
         container,
+        refreshExpiredTiles: false,
         style: BASEMAP_STYLE,
         center: city.center,
         zoom: city.defaultZoom,

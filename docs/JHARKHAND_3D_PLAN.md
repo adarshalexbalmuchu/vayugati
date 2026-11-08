@@ -233,3 +233,12 @@ load for the whole state in the background; loading only a district's share is n
 3. FABDEM download approved. Script: `ingest/scripts/jharkhand/fabdem_fetch.py` (standard library only; reads the Bristol
    zip by range requests; tiles go to `data/jharkhand/sources/fabdem/`, git-ignored).
 4. Shareable scenario links work **inside the platform only** (signed-in users), not as public links.
+
+## Follow water: what it is and is not (9 Nov 2026)
+
+The tool shows **surface flow only**: the land that drains to a clicked point and the path surface water takes downstream, from terrain.
+It does not model ground water, springs or baseflow (the seepage that keeps streams running between the rains), so it cannot say where
+a river's water "really begins". The panel says so and, apart from the flow answer, adds the block's ground water status (CGWB 2020) and
+the main aquifer rock at the point (both existing layers; the status is per block, not per point). A real ground water link would need
+water level readings (India-WRIS, CGWB), a spring inventory and a baseflow estimate; none is in the platform yet. Candidate next step that
+needs no new modelling: show which streams carry water all year or only part of it (JRC Global Surface Water seasonality).

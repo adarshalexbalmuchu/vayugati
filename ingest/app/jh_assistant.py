@@ -436,8 +436,8 @@ climate (not a town's weather). Rank only on numeric fields; the wind-direction 
 user explicitly asks to see or go to the winner ("show it", "take me there", "open it").
 - zoom: zoom the map in or out one step (direction in/out).
 - overview: a summary of the whole state from the checked data (the app computes the figures).
-- follow_water: trace the water at a place: the area whose water reaches it (where it comes from) and the path the water \
-takes downstream (where it goes). Use it when asked where the water, a river, a stream or rain at a place comes from, \
+- follow_water: trace the surface water at a place: the land that drains to it and the path the water takes downstream \
+(where it goes); it does not show ground water or springs. Use it when asked where the water, a river, a stream or rain at a place comes from, \
 goes, flows or drains, or to "follow the water". place: the name of a town or village; river: optionally one of the \
 major rivers you are given, to put the point on that river. With no place and no river the viewer picks a point on the \
 map. This is a terrain-based estimate; never describe its results yourself (the app shows them).
@@ -486,8 +486,8 @@ turn on <layer> for / in / of <district>" is two actions: go_to(district) then s
 the state view. "Show <layer> for the whole state" is go_to(state) then set_layers. Height, hills, low and high ground, relief: the layer "elevation" (colours by height, stretched across the open \
 district) and "relief" (shaded relief and contours). The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
 any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
-Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, industry \
-(checked power plants and works), power, railways, roads and fires; greenery is protected and landcover; people are \
+Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, \
+power, railways, roads and fires; greenery is protected and landcover; people are \
 places.
 """
 

@@ -37,13 +37,20 @@ live, not for exact figures. Both built by `ingest/scripts/jharkhand/open_raster
 and `rasters.json`; both are ordinary layers (district rule, order and opacity, sources strip). They are also inputs for the sandbox
 (flood-prone land, people exposed).
 
-## What the platform holds now (34 layers)
+**Months with water in 2021** (JRC Global Surface Water v1.4 seasonality, 30 m shown at about 90 m): in how many months of 2021 each spot held
+water (1 to 3, 4 to 6, 7 to 11, all 12). Checked first (9 Nov 2026): the satellite record shows water within 90 m of 74% of the length of the
+India-WRIS major rivers (Koel, Subarnarekha, Barakar, Damodar and North Koel 84-87%; Amanat, Konar and Sanjai 44-47%), but not headwater streams
+narrower than about 30 m. **One year only** (JRC's seasonality is tied to a review year), so it shows which wide rivers, reservoirs and tanks held
+water all year in 2021 and which dried out; it is not a groundwater measure and not a long-term average. Built by `open_rasters.py months`
+(`water_months.png`, 0.8 MB, loaded on first switch-on).
+
+## What the platform holds now (35 layers; the 'Power plants and large works (checked)' layer was removed on 9 Nov 2026: 8 of its 11 plants were the same coal plants as the Global Energy Monitor layer, 3 lie outside Jharkhand, and 2 works are too few to stand for 'large works'; ponds, tanks and reservoirs were added)
 
 Boundaries (state, districts, blocks, assembly constituencies); imagery and terrain (satellite, elevation colours, shaded relief and
 contours, ESA land cover, night lights); nature (protected areas, peaks and waterfalls); water (major rivers, basins, mapped streams
 and lakes, canals, large dams, ground water by block, aquifers, water monitoring stations); hazards (earthquake zones); people (Census
 2011 towns and villages with village details); transport and energy (railways, roads, power lines, substations); industry and fires
-(coal mines and plants, checked plants and works, satellite heat detections); tools (Follow water). Sources: India-WRIS, CGWB, Census,
+(coal mines and plants, satellite heat detections); tools (Follow water). Sources: India-WRIS, CGWB, Census,
 FSI, ESA, Global Energy Monitor, NASA, MapTiler, OpenStreetMap, Copernicus/FABDEM, Open-Meteo.
 
 ## Checked on 8 Nov 2026
@@ -66,6 +73,36 @@ FSI, ESA, Global Energy Monitor, NASA, MapTiler, OpenStreetMap, Copernicus/FABDE
   transmission), National Health Portal facility lists, Soil maps (NBSS&LUP), Jal Jeevan Mission and Swachh Bharat dashboards,
   Survey of India open series maps and administrative boundaries, Bhunaksha land parcel maps (state).
 
+## data.gov.in listing (8 Nov 2026)
+
+`ingest/scripts/jharkhand/datagov_catalogue.py` lists every data.gov.in record with "Jharkhand" in its title (10,345; key in
+`ingest/.env` as `DATA_GOV_IN_KEY`, raw copy in `data/jharkhand/sources/datagov/`, git-ignored). About 9,300 are one table repeated
+per district or block (health facility performance, HMIS item-wise reports, Jal Jeevan Mission tap connections, farmer queries); about
+1,060 are distinct. **Almost all are tables, not map layers; none checked yet for coordinates.** Candidates to open and check:
+Gram Panchayat-wise rural sanitation coverage (2019), Census 2011 village amenities and villages directory, UDISE+ schools by district
+(enrolment, infrastructure), Jan Aushadhi Kendra list (may carry addresses), "health facilities in jharkhand" (2021), First Census of
+Water Bodies (2026), 6th Minor Irrigation Census (surface lift), CPCB polluted river stretches (9), ambient air quality (2004, 2015
+only), NWIC evapotranspiration and soil moisture (2018, 2020), UDYAM MSME units (2020-21, addresses), company master data
+(addresses). Every record has dataset dates; many are old (2001 Census, 2004 air quality).
+
+**Opened and checked (8 Nov 2026, samples and one full download):**
+
+- **First Census of Water Bodies (Ministry of Jal Shakti; data.gov.in listing updated 2026-02-10): meaningful, go. Built and shown BY BLOCK, not as points (9 Nov 2026):** checked against satellite-seen water (JRC), the census positions typically sit 300 to 500 m from the water (even ponds of 2 ha and more: about 9% on visible water), and 23% of the records share exact coordinates with another water body, so single points mislead. The layer is a map of the blocks in six classes of water bodies per 100 km2 (`waterbodies_blocks.json`, 30 KB, built by `ingest/scripts/jharkhand/water_bodies.py`); a click shows counts by type, use, origin and owner. Counts stand because the census counted every water body it found. The original paragraph follows. 107,598 water
+  bodies in all 24 districts, each with latitude and longitude (107,520 usable; 99.7% fall inside a district polygon and 97.7% in the
+  district the file names, the rest next to a border). Fields: type (ponds 87,080; check-dams and percolation tanks 12,008; tanks
+  4,500; reservoirs 3,763; lakes 135), natural or man-made, ownership (individual, panchayat, state irrigation, other agency,
+  co-operative), in use or not, basin, village, block, construction year, area, storage capacity, depth. Cleaning needed: nine
+  implausible construction years (1680 to 3005), absurd extremes in area (up to 150,000) and depth (up to 80,000), units not stated in the
+  file (medians suggest hectares, cubic metres and metres: confirm before showing). Raw copy: `data/jharkhand/sources/datagov/water_bodies.json`
+  (git-ignored), fetched with `datagov_fetch.py`.
+- **Census 2011 Village Amenities (24 districts):** village-level, joins to our Census village list by code; could enrich village
+  popups (nearest town, schools, health). Data refers to 2009-2011. Optional.
+- **No use for the map:** gram panchayat sanitation coverage (2019, no panchayat boundaries to place it on), Jan Aushadhi list (district
+  counts only), the "health facilities" file (a garbled table), UDYAM and company registers (addresses only; some units are outside
+  Jharkhand), UDISE school tables (district counts, years 2014-15 and 2016-17 for Jharkhand), 6th Minor Irrigation Census (village names, no
+  coordinates), air quality (2004 and 2015, named stations), NFHS-4 (2015-16, district columns), polluted river stretches (nine rows), evapotranspiration and
+  soil moisture (district daily series 2018 and 2020: possible sandbox inputs later).
+
 ## Suggested order
 
 1. **PMGSY roads, habitations and facilities** (verified open). Adds rural roads and, if complete enough, schools and health facilities
@@ -81,6 +118,9 @@ FSI, ESA, Global Energy Monitor, NASA, MapTiler, OpenStreetMap, Copernicus/FABDE
 
 1. Confirm the licence and the coverage from the provider's own page; write both down in this file.
 2. Build it offline with a script in `ingest/scripts/jharkhand/`, keep the raw download in `data/` with its date, never edit values.
+   **A picture layer (image) must have its rows in Web Mercator steps** (see `to_web_mercator` in `open_rasters.py`): MapLibre stretches an
+   image between its corners linearly in Mercator, so an image made in equal steps of latitude lands up to about 1.2 km off across Jharkhand
+   (found 9 Nov 2026 on the surface water image; the land cover image was already reprojected). `ingest/tests/test_open_rasters.py` guards it.
 3. Add it to `CONTEXT_LAYER_DEFS` with a plain-language note (what it shows, source, date, limits), a legend, and its source in the
    sources strip; add it to `DEFAULT_STACK` and `LAYERS` (the tests fail if forgotten).
 4. Run `npm test`, `npm run test:cover` (nothing may show outside an open district) and `npm run test:stack`.
