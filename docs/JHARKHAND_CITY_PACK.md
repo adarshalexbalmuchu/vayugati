@@ -314,6 +314,8 @@ with ground water status (`blocks_2025.py`; this also re-runs from `build_layers
 water and the water body counts, so a pack rebuild no longer overwrites them); district profiles use FABDEM for heights, the 2025
 ground water and the Global Energy Monitor coal plants. Layers: 32.
 
+10 Nov 2026: added "Mining areas (satellite-mapped, 2019)" (`mining.geojson`, 245 outlines from Maus et al. 2022, built by `mining_footprints.py`, re-run by `build_layers.py pack`). Layers: 33.
+
 ## Map provider: "smart" (default), 9 Nov 2026
 
 `VITE_BASEMAP_PROVIDER` has three values (code in `web/src/lib/basemaps.ts`, `prepareStyle`):

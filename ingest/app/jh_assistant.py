@@ -486,7 +486,7 @@ turn on <layer> for / in / of <district>" is two actions: go_to(district) then s
 the state view. "Show <layer> for the whole state" is go_to(state) then set_layers. Height, hills, low and high ground, relief: the layer "elevation" (colours by height, stretched across the open \
 district) and "relief" (shaded relief and contours). The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
 any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
-Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; likely pollution sources are coalmines, coalplants, \
+Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; outlines of mines and quarries of any mineral (satellite-mapped 2019) are "mining"; likely pollution sources are mining, coalmines, coalplants, \
 power, railways and roads; greenery is protected and landcover; people are \
 places.
 """

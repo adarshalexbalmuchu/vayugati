@@ -1329,9 +1329,12 @@ def pack() -> None:
     import sys
 
     here = Path(__file__).resolve().parent
-    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py"):
+    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py"):
         if script == "water_bodies.py" and not (REPO / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json").exists():
             print("skip water_bodies.py (raw census file not downloaded)")
+            continue
+        if script == "mining_footprints.py" and not (REPO / "data" / "jharkhand" / "sources" / "mining" / "maus_v2_jharkhand.geojson").exists():
+            print("skip mining_footprints.py (raw Maus polygons not downloaded)")
             continue
         subprocess.run([sys.executable, "-I", str(here / script)], check=True)
 

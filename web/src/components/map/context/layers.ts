@@ -68,6 +68,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'fill-color': '#1B5E20', 'fill-opacity': 0.12 } })
   map.addLayer({ id: 'ctx-protected-line', type: 'line', source: SRC.protected, layout: { visibility: vis('protected') },
     paint: { 'line-color': '#1B5E20', 'line-width': 1.4, 'line-dasharray': [3, 2] } })
+  map.addLayer({ id: 'ctx-mining-fill', type: 'fill', source: SRC.mining, layout: { visibility: vis('mining') },
+    paint: { 'fill-color': '#8D5A3B', 'fill-opacity': 0.4 } })
+  map.addLayer({ id: 'ctx-mining-line', type: 'line', source: SRC.mining, layout: { visibility: vis('mining') },
+    paint: { 'line-color': '#6B3F26', 'line-width': 1 } })
   map.addLayer({ id: 'ctx-coalboundaries-fill', type: 'fill', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
     paint: { 'fill-color': '#212121', 'fill-opacity': 0.22 } })
   map.addLayer({ id: 'ctx-coalboundaries-line', type: 'line', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },

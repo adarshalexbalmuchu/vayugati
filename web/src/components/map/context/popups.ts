@@ -234,6 +234,14 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.capacity_factor != null && props.capacity_factor !== '') rows.push(['Capacity factor (GEM estimate)', `${Math.round(Number(props.capacity_factor) * 100)}%`])
     note = `${String(props.units ?? '')}${props.units ? '\n' : ''}CO\u2082 and capacity factor are Global Energy Monitor estimates from capacity and a standard heat rate, not measured output. Flue gas controls and stack emissions are not in this tracker.`
     source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-mining-fill') {
+    eyebrow = 'Mining area (satellite-mapped, 2019)'
+    title = props.coal_mine_nearby ? `Near ${String(props.coal_mine_nearby)}` : 'Mine or quarry'
+    rows.push(['Mapped area', `${Number(props.area_km2).toLocaleString('en-IN', { maximumFractionDigits: 2 })} km\u00B2`])
+    if (props.district) rows.push(['District', String(props.district)])
+    if (props.coal_mine_nearby) rows.push(['Coal mine within 3 km', String(props.coal_mine_nearby)])
+    note = 'Outline drawn on 2019 satellite imagery. The mineral, owner and whether it is still worked are not in the data; it may have grown, shrunk or closed since.'
+    source = 'Maus et al. 2022, Global-scale mining polygons (Version 2), PANGAEA 10.1594/PANGAEA.942325 (CC BY-SA 4.0).'
   } else if (layerId === 'ctx-coalboundaries-fill') {
     eyebrow = 'Coal mine boundary'
     title = String(props.name || 'Coal mine')

@@ -89,6 +89,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Transmission lines and substations from OpenStreetMap (3 Nov 2026).' },
   { key: 'coalmines', label: 'Coal mines (Global Energy Monitor)', on: false,
     note: '91 of the 151 Jharkhand coal mines in Global Energy Monitor\u2019s Global Coal Mine Tracker (August 2026 release, CC BY 4.0): owner, status, capacity and output. Only mines the tracker places exactly are drawn; the 60 it places only approximately are left out, and 2 rows with coordinates outside the state were dropped. It lists mines of 1 million tonnes a year or more and some smaller ones, so it is not a complete list. Mine boundaries are shown where the tracker has them.' },
+  { key: 'mining', label: 'Mining areas (satellite-mapped, 2019)', on: false,
+    note: 'Mine and quarry outlines drawn on 2019 Sentinel-2 imagery (Maus et al. 2022, CC BY-SA 4.0; about 88% correct). No mineral, owner or status: coal, iron, bauxite and limestone look alike. Only the 10 km around mines in one commercial database was searched, so stone, sand and brick-earth workings elsewhere are missing; an empty place is not proof of no mining. Later openings and closures are not shown. One 150 km\u00B2 outline on the bauxite plateau (bare laterite, not a mine) is left out.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
   { key: 'seismic', label: 'Earthquake zones', on: false,
@@ -142,14 +144,14 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Hazards', keys: ['seismic'] },
   { label: 'People', keys: ['places', 'population', 'services'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
-  { label: 'Mining and power', keys: ['coalmines', 'coalplants'] },
+  { label: 'Mining and power', keys: ['mining', 'coalmines', 'coalplants'] },
 ]
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -184,6 +186,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   roads: ['OpenStreetMap contributors (ODbL)'],
   power: ['OpenStreetMap contributors (ODbL)'],
   coalmines: ['Global Energy Monitor (CC BY 4.0)'],
+  mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)'],
   seismic: ['India-WRIS'],
   blocks: ['India-WRIS'],
@@ -241,6 +244,7 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'dot', color: '#5B4A3A', label: 'Village (Census 2011)' },
   ],
   canals: [{ shape: 'line', color: '#4FA3D9', label: 'Canal' }],
+  mining: [{ shape: 'area', color: '#8D5A3B', label: 'Mining area (mine or quarry, 2019 satellite)' }],
   coalplants: [
     { shape: 'dot', color: '#B23A48', label: 'Coal power plant (GEM)' },
     { shape: 'column', color: '#B23A48', label: COLUMN_SCALE.plants.label, only3D: true },

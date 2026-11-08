@@ -24,6 +24,7 @@ export const SRC = {
   canals: 'ctx-canals',
   seismic: 'ctx-seismic',
   aquifers: 'ctx-aquifers',
+  mining: 'ctx-mining',
   coalmines: 'ctx-coalmines',
   coalboundaries: 'ctx-coalboundaries',
   coalplants: 'ctx-coalplants',
@@ -38,7 +39,7 @@ export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
   'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
   'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
   'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
-  'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
+  'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
 }
 
 /** Layer ids per toggle. The state outline goes with the districts toggle. */
@@ -56,6 +57,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   waterflow: [], // drawn on demand by the water tool (waterTool.ts), not a fixed layer
   dams: ['ctx-dams', 'ctx-dams-label'],
   canals: ['ctx-canals-line'],
+  mining: ['ctx-mining-fill', 'ctx-mining-line'],
   coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line'],
   coalplants: ['ctx-coalplants', 'ctx-coalplants-label'],
   seismic: ['ctx-seismic-fill'],
@@ -91,7 +93,7 @@ export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DE
 
 /** Topmost first: a click shows the popup of the highest feature under it. */
 export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
-  'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-railways-main',
+  'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-mining-fill', 'ctx-railways-main',
   'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-population', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
 
 /** District shading is only clickable zoomed out, so it never competes with
