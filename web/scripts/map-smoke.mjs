@@ -67,6 +67,13 @@ for (const k of keys) {
   if (!['districts', 'waterflow'].includes(k) && n < 1) dead.push(k)
 }
 check(`all ${keys.length} layers switch on`, dead.length === 0, dead.join(', '))
+// the layer panel: every group header shows "on/total", also when nothing in the group is on, and the groups together hold every layer once
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, protected: true })}); 1`)
+await sleep(500)
+const groupCounts = JSON.parse(await js(`JSON.stringify([...document.querySelectorAll('details[data-layers] details > summary')].map(s => s.textContent.trim().match(/(\\d+)\\/(\\d+)$/)?.slice(1, 3).map(Number) ?? null))`))
+check('every layer group header shows its count', groupCounts.length >= 6 && groupCounts.every((g) => g !== null), JSON.stringify(groupCounts))
+check('the group counts add up to the layers on and the layers in all', groupCounts.reduce((a, g) => a + (g?.[1] ?? 0), 0) === keys.length &&
+  groupCounts.reduce((a, g) => a + (g?.[0] ?? 0), 0) === 2 && (await js(`document.body.textContent.includes('2 of ${keys.length} on')`)))
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, coalmines: true, coalplants: true, dams: true })}); 1`)
 
 // 3D and columns
