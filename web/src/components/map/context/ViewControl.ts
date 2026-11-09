@@ -158,7 +158,10 @@ export class ViewControl implements maplibregl.IControl {
     // Each group's header shows what is on inside it (colour chips and a count), so a closed group still tells you.
     for (const g of this.groupUi) {
       const on = g.keys.filter((k) => v[k])
-      g.count.textContent = on.length ? `${on.length}/${g.keys.length}` : ''
+      // always shown (0/8 for a group with nothing on), so the number of layers in a closed group is visible
+      g.count.textContent = `${on.length}/${g.keys.length}`
+      g.count.classList.toggle('text-slate-500', on.length > 0)
+      g.count.classList.toggle('text-slate-400', on.length === 0)
       g.dots.replaceChildren(...on.slice(0, 6).map((k) => {
         const d = document.createElement('span')
         d.className = 'inline-block h-2 w-2 rounded-sm border border-slate-300'
@@ -217,7 +220,7 @@ export class ViewControl implements maplibregl.IControl {
       const dots = document.createElement('span')
       dots.className = 'ml-auto flex items-center gap-0.5'
       const gcount = document.createElement('span')
-      gcount.className = 'w-7 text-right text-[10px] tabular-nums text-slate-500'
+      gcount.className = 'w-9 text-right text-[10px] tabular-nums text-slate-400'
       gs.append(chev, gl, dots, gcount)
       sec.appendChild(gs)
       this.groupUi.push({ keys: [...g.keys], count: gcount, dots })
