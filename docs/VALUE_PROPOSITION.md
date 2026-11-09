@@ -3,6 +3,13 @@
 Decided by the owner on 10 Nov 2026: for now Vayu Gati is shown as **a public data platform with easy GIS features, an AI chatbot, a 3D view and water flow mapping**, with what-if simulations,
 airshed work and our own air sensors as what comes next.
 
+## Link to Round 1 of the SBI Youth Ideathon (told by the owner, 10 Nov 2026)
+
+Round 1 was **"Flood-intelligence platform"** (Team UID YI26-00612, IIM Ranchi, Ranchi; the owner also calls it Flood Ready Delhi). Vayu Gati is its most evolved version, so the Round 2 video leads with the
+water side: Follow water (where the water at a place comes from and goes), surface water by year (reservoirs and rivers since 1990), flood extent mapped from satellites (2000 to 2018, strongest on the Ganga at Sahibganj),
+monsoon rain by year, the dams register and 3D terrain, with the assistant to ask questions. What is NOT built: flood forecasts, river-gauge readings, an inundation or rain-to-runoff what-if, and anything for Delhi's Yamuna.
+Those are "next". No flood-prone-area figure for Jharkhand alone from an authority was found (the Rashtriya Barh Ayog figure is from 1980 and joint with Bihar), so none is used until one is sourced.
+
 ## One sentence
 
 > Vayu Gati puts everything known about a place in Jharkhand on one free map, with its source, lets anyone see how it has changed since 2000, ask questions in plain words, and see it in 3D;
