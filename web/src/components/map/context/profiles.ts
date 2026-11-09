@@ -47,11 +47,6 @@ export function loadProfiles(base: string): Promise<ProfilesDoc | null> {
   }
   return p
 }
-
-export const LC_COLORS: Record<string, string> = {
-  'Tree cover': '#006400', Shrubland: '#FFBB22', Grassland: '#FFFF4C', Cropland: '#F096FF', 'Built-up': '#FA0000',
-  'Bare / sparse vegetation': '#B4B4B4', 'Permanent water': '#0064C8', 'Herbaceous wetland': '#0096A0',
-}
 export const nf = new Intl.NumberFormat('en-IN')
 export const nf1 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
 export const NA = 'NA'

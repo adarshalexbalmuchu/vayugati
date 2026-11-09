@@ -50,7 +50,7 @@ Cut for good (they would need calculated figures or are too coarse to mean anyth
 
 ## Status (10 Nov 2026)
 
-Items 0 to 8 are finished: built and tested for 0 to 3, 4 (burn scars), 5, 6 (NO2) and 7; cut after a check for SO2, heat spots and buildings. The quota page of the Cloud project (Earth Engine, Quotas) has not been looked at since the plan said to do so after items 1 to 3: the owner can check it, and the Earth Engine tier only slows the project, it does not cut it off.
+Items 0 to 8 are finished: built and tested for 0 to 3, 4 (burn scars), 5, 6 (NO2) and 7; cut after a check for SO2, heat spots and buildings. Quota checked by the owner on 10 Nov 2026 (Cloud console, Earth Engine, Quotas): 53,346 of the 540,000 non-commercial EECU-seconds of the month used (9.88%, about 15 of 150 EECU-hours) after everything above, the six Landsat years included. About 90% is left, so a rebuild of the Landsat pictures with the catalog stretch would be affordable if it were ever wanted.
 
 ## Watching the quota
 

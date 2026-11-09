@@ -36,18 +36,16 @@ MAX_REPLY_CHARS = 280
 
 PACK_DIR = Path(os.getenv("JH_PACK_DIR", str(Path(__file__).resolve().parents[2] / "web" / "public" / "city-packs" / "jharkhand")))
 
-# Only figures from authoritative, complete sources: Census, ISFR (FSI), ESA WorldCover, Copernicus DEM, CPCB/JSPCB
-# station lists, ERA5. Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
+# Published figures (Census, ISFR (FSI), CGWB, CPCB/JSPCB station lists) and the few estimates we calculate because they build a premise
+# (built-up share from ESA WorldCover, the ERA5 climate fields); the estimates are labelled "estimate" wherever they are shown. Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
 # they are incomplete or too short to compare districts, and would mislead.
 FIELDS = (
-    "area", "population", "forest_pct", "forest_km2", "highest_point", "typical_height", "tree_cover_pct",
-    "cropland_pct", "builtup_pct", "water_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
+    "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
     "annual_rainfall", "monsoon_rain_pct", "winter_wind_speed", "winter_wind_from", "monsoon_wind_from",
     "groundwater_stage",
 )
 FieldName = Literal[
-    "area", "population", "forest_pct", "forest_km2", "highest_point", "typical_height", "tree_cover_pct",
-    "cropland_pct", "builtup_pct", "water_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
+    "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
     "annual_rainfall", "monsoon_rain_pct", "winter_wind_speed", "winter_wind_from", "monsoon_wind_from",
     "groundwater_stage",
 ]
@@ -429,8 +427,9 @@ Turn the user's message (and the short conversation so far) into up to {MAX_ACTI
 - go_to: fly to the whole state, a district (kind "district", name one of the 24), or a named place \
 (kind "place", the name as people write it, e.g. "Jhumri Tilaiya").
 - facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. annual_rainfall, monsoon_rain_pct, \
-winter_wind_speed, winter_wind_from and monsoon_wind_from (a compass direction the wind blows FROM) are ERA5 area \
-climate (not a town's weather). Rank only on numeric fields; the wind-direction fields are for facts.
+winter_wind_speed, winter_wind_from and monsoon_wind_from (a compass direction the wind blows FROM) are ESTIMATES \
+that Vayu Gati calculates from ERA5 area climate (not a town's weather), and builtup_pct is an estimate from satellite land cover: \
+say "estimate" when you quote them; they are not official figures. Heights, tree cover, cropland and water shares are not offered. Rank only on numeric fields; the wind-direction fields are for facts.
 - rank: rank all districts by one field (desc/asc, limit up to 10). open_top defaults to FALSE: a plain question \
 ("which district has the most forest?") only ranks and must not move the map. Set open_top=true only when the \
 user explicitly asks to see or go to the winner ("show it", "take me there", "open it").
@@ -463,7 +462,7 @@ reading and say what you chose.
 Kodarma, Hazaribagh, Sahibganj ...).
 5. Combine actions when natural: e.g. "show coal mines and rivers in Hazaribagh" is go_to(district Hazaribagh) then \
 set_layers(on coalmines, majorrivers). "Which district has the most forest?" is rank(forest_km2 desc). "Tell me about \
-Ranchi" is go_to(district) plus facts(area, population, forest_pct, highest_point).
+Ranchi" is go_to(district) plus facts(area, population, forest_pct, forest_km2).
 6. The facilities layers (services, localgov: banks, fuel, bus stands, markets, block and panchayat headquarters) are the Ministry of \
 Rural Development's roads-programme survey: a partial list, so you have NO counts or rankings for them. There is NO layer or data for \
 schools or health facilities (removed: no complete official source): use unsupported for questions about them. Heat detections \

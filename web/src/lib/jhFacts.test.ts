@@ -8,12 +8,12 @@ describe('Jharkhand assistant facts (read from the checked profiles)', () => {
   it('formats Indian digit grouping and NA', () => {
     expect(formatValue('population', 2914253)).toBe('29,14,253')
     expect(formatValue('forest_pct', 55.54)).toBe('55.5%')
-    expect(formatValue('highest_point', null)).toBe('NA')
+    expect(formatValue('builtup_pct', null)).toBe('NA')
   })
 
   it('returns a row per field with its source', () => {
-    const rows = factsFor(doc, 'Ranchi', ['population', 'highest_point'])!
-    expect(rows.map((r) => r.label)).toEqual(['Population (2011)', 'Highest point'])
+    const rows = factsFor(doc, 'Ranchi', ['population', 'builtup_pct'])!
+    expect(rows.map((r) => r.label)).toEqual(['Population (2011)', 'Built-up land (estimate)'])
     expect(rows[0].value).toBe('29,14,253')
     expect(rows.every((r) => r.source.length > 5)).toBe(true)
   })

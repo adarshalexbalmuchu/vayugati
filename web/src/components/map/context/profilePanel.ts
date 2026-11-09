@@ -1,5 +1,5 @@
 import type { ProfilesDoc } from './profiles'
-import { LC_COLORS, NA, nf, nf1 } from './profiles'
+import { NA, nf, nf1 } from './profiles'
 
 export type ProfileTab = 'overview' | 'nature' | 'sources'
 
@@ -80,7 +80,7 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   tile('Area', num(p.area_km2, ' km²'), p.area_note ? 'sources differ, see Sources' : undefined)
   tile('Population (2011)', num(p.population_2011))
   tile('Forest cover', p.forest_pct == null ? NA : `${p.forest_pct}%`, p.forest_km2 == null ? undefined : `${nf.format(Math.round(p.forest_km2))} km²`)
-  tile('Highest point', num(p.elevation_max_m, ' m'), p.elevation_median_m == null ? undefined : `typical ${nf.format(p.elevation_median_m)} m`)
+  tile('Built-up land (estimate)', p.landcover_pct?.['Built-up'] == null ? NA : `${nf1.format(p.landcover_pct['Built-up'])}%`, 'ESA WorldCover 2021, our count')
   panes.overview.appendChild(grid)
 
   // Stacked bar helper
@@ -124,44 +124,10 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   } else fsec.appendChild(el('p', 'text-slate-300', NA))
   panes.nature.appendChild(fsec)
 
-  // Land cover (satellite)
-  const lsec = el('div', '')
-  lsec.appendChild(label('Land cover (ESA, 2021)'))
-  const lc = p.landcover_pct
-  if (lc) {
-    lsec.appendChild(bar(Object.entries(lc).map(([k, v]) => ({ label: k, pct: v, color: LC_COLORS[k] ?? '#999' }))))
-  } else lsec.appendChild(el('p', 'text-slate-300', NA))
-  panes.nature.appendChild(lsec)
-
-  // Relief: typical and highest ground height against the state's range (about 0 to 1,400 m)
-  const rsec = el('div', '')
-  rsec.appendChild(label('Relief (Copernicus DEM, surface)'))
-  if (p.elevation_median_m != null && p.elevation_max_m != null) {
-    const track = el('div', 'relative h-6')
-    track.appendChild(el('div', 'absolute left-0 right-0 top-2.5 h-1 rounded-full bg-gradient-to-r from-emerald-200 via-amber-200 to-stone-400'))
-    const mark = (m: number, text: string, color: string) => {
-      const d = el('div', 'absolute top-0 -translate-x-1/2')
-      d.style.left = `${Math.min(100, Math.max(0, (m / 1400) * 100))}%`
-      const dot = el('div', 'mt-1.5 h-3 w-3 rounded-full border-2 border-white shadow')
-      dot.style.background = color
-      dot.title = text
-      d.appendChild(dot)
-      track.appendChild(d)
-    }
-    mark(p.elevation_median_m, `Typical ${nf.format(p.elevation_median_m)} m`, '#0369A1')
-    mark(p.elevation_max_m, `Highest ${nf.format(p.elevation_max_m)} m`, '#B5542E')
-    rsec.appendChild(track)
-    const lg = el('div', 'flex justify-between text-[10px] text-slate-600')
-    lg.append(el('span', '', '0 m'), el('span', 'font-semibold text-sky-700', `typical ${nf.format(p.elevation_median_m)} m`),
-      el('span', 'font-semibold text-orange-800', `highest ${nf.format(p.elevation_max_m)} m`), el('span', '', '1,400 m'))
-    rsec.appendChild(lg)
-  } else rsec.appendChild(el('p', 'text-slate-300', NA))
-  panes.nature.appendChild(rsec)
-
   // Rain and wind (ERA5)
   const c = p.climate
   const csec = el('div', '')
-  csec.appendChild(label('Rain and wind (ERA5, 2015–2024)'))
+  csec.appendChild(label('Rain and wind: estimates from ERA5, 2015–2024'))
   if (c) {
     const stats = el('div', 'grid grid-cols-2 gap-1')
     const stat = (k: string, v: string) => {
@@ -169,8 +135,8 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
       t.append(el('p', 'text-[10px] text-slate-500', k), el('p', 'text-[15px] font-bold leading-tight text-slate-900', v))
       stats.appendChild(t)
     }
-    stat('Rain per year', `${nf.format(c.rain_annual_mm)} mm`)
-    stat('Falls in the monsoon', c.rain_monsoon_pct == null ? NA : `${nf1.format(c.rain_monsoon_pct)}%`)
+    stat('Rain per year (estimate)', `${nf.format(c.rain_annual_mm)} mm`)
+    stat('Falls in the monsoon (estimate)', c.rain_monsoon_pct == null ? NA : `${nf1.format(c.rain_monsoon_pct)}%`)
     csec.appendChild(stats)
     // monthly rain bars
     const months = 'JFMAMJJASOND'
@@ -226,12 +192,12 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
     roseBox.appendChild(svg as unknown as HTMLElement)
     const rt = el('div', 'min-w-0 text-slate-600')
     rt.append(
-      el('p', 'font-semibold text-slate-900', `Winter wind mostly from the ${c.wind_from.winter ?? '—'}`),
+      el('p', 'font-semibold text-slate-900', `Winter wind mostly from the ${c.wind_from.winter ?? '—'} (estimate)`),
       el('p', 'text-[11px]', `Average ${c.wind_mean_ms.winter == null ? NA : nf1.format(c.wind_mean_ms.winter)} m/s, December to February. Bars: how often the wind blows from each direction.`),
     )
     roseBox.appendChild(rt)
     csec.appendChild(roseBox)
-    csec.appendChild(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'ERA5 is a weather-model reanalysis on a grid of about 30 km: the climate of the area, not a measurement in one town.'))
+    csec.appendChild(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'Estimates calculated by Vayu Gati from ERA5, a weather-model reanalysis on a grid of about 30 km: the climate of the area, not a measurement in one town and not an official figure.'))
   } else csec.appendChild(el('p', 'text-slate-300', NA))
   panes.nature.appendChild(csec)
 

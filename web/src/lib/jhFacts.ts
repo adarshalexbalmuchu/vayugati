@@ -36,8 +36,7 @@ export interface ProfilesDoc {
 }
 
 export type FactField =
-  | 'area' | 'population' | 'forest_pct' | 'forest_km2' | 'highest_point' | 'typical_height'
-  | 'tree_cover_pct' | 'cropland_pct' | 'builtup_pct' | 'water_pct'
+  | 'area' | 'population' | 'forest_pct' | 'forest_km2' | 'builtup_pct'
   | 'monitors_continuous' | 'monitors_manual' | 'monitors_planned'
   | 'annual_rainfall' | 'monsoon_rain_pct' | 'winter_wind_speed' | 'winter_wind_from' | 'monsoon_wind_from'
   | 'groundwater_stage'
@@ -53,32 +52,26 @@ interface FieldDef {
 }
 
 const ISFR = 'Forest Survey of India, ISFR 2023'
-const ESA = 'ESA WorldCover 2021 (satellite, 10 m); shares computed by Vayu Gati'
-const DEM = 'Copernicus DEM (ESA), 90 m grid; a surface model that includes tree tops; computed by Vayu Gati'
+const ESA = 'Estimate by Vayu Gati: share of ESA WorldCover 2021 pixels (satellite, 10 m), not an official figure'
 
 const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS'
-const ERA5 = 'ERA5 reanalysis (ECMWF / Copernicus), 2015-2024, about a 30 km grid: the area\'s climate, not a town\'s'
+const ERA5 = 'Estimate by Vayu Gati from ERA5 reanalysis (ECMWF / Copernicus), 2015-2024, about a 30 km grid: the area\'s climate, not a town\'s, and not an official figure'
 
 export const FIELD_DEFS: Record<FactField, FieldDef> = {
   area: { label: 'Area', unit: ' km²', get: (p) => p.area_km2, source: 'Survey of India area in ISFR 2023 (Kodarma, Hazaribagh: district website)' },
   population: { label: 'Population (2011)', unit: '', get: (p) => p.population_2011, source: 'Census of India 2011, Table A-02' },
   forest_pct: { label: 'Forest cover', unit: '%', get: (p) => p.forest_pct, decimals: 1, source: ISFR },
   forest_km2: { label: 'Forest area', unit: ' km²', get: (p) => p.forest_km2, decimals: 0, source: ISFR },
-  highest_point: { label: 'Highest point', unit: ' m', get: (p) => p.elevation_max_m, source: DEM },
-  typical_height: { label: 'Typical surface height', unit: ' m', get: (p) => p.elevation_median_m, source: DEM },
-  tree_cover_pct: { label: 'Tree cover (satellite)', unit: '%', get: (p) => p.landcover_pct?.['Tree cover'], decimals: 1, source: ESA },
-  cropland_pct: { label: 'Cropland (satellite)', unit: '%', get: (p) => p.landcover_pct?.['Cropland'], decimals: 1, source: ESA },
-  builtup_pct: { label: 'Built-up land (satellite)', unit: '%', get: (p) => p.landcover_pct?.['Built-up'], decimals: 1, source: ESA },
-  water_pct: { label: 'Water (satellite)', unit: '%', get: (p) => p.landcover_pct?.['Permanent water'], decimals: 1, source: ESA },
+  builtup_pct: { label: 'Built-up land (estimate)', unit: '%', get: (p) => p.landcover_pct?.['Built-up'], decimals: 1, source: ESA },
   monitors_continuous: { label: 'Continuous air monitors in the CPCB feed', unit: '', get: (p) => p.monitors_continuous_in_feed, source: 'CPCB real-time feed, 5 Nov 2026' },
   monitors_manual: { label: 'Manual air monitors', unit: '', get: (p) => p.monitors_manual_namp, source: 'CPCB NAMP station list, 19 Nov 2024' },
   monitors_planned: { label: 'Continuous monitors planned', unit: '', get: (p) => p.monitors_planned_jspcb, source: 'JSPCB tender, 6 Dec 2025' },
-  winter_wind_from: { label: 'Winter wind mostly from (Dec-Feb)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.winter, source: ERA5 },
-  monsoon_wind_from: { label: 'Monsoon wind mostly from (Jun-Sep)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.monsoon, source: ERA5 },
-  annual_rainfall: { label: 'Average yearly rainfall', unit: ' mm', get: (p) => p.climate?.rain_annual_mm, source: ERA5 },
-  monsoon_rain_pct: { label: 'Share of rain in the monsoon (Jun-Sep)', unit: '%', get: (p) => p.climate?.rain_monsoon_pct, decimals: 1, source: ERA5 },
+  winter_wind_from: { label: 'Winter wind mostly from (Dec-Feb, estimate)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.winter, source: ERA5 },
+  monsoon_wind_from: { label: 'Monsoon wind mostly from (Jun-Sep, estimate)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.monsoon, source: ERA5 },
+  annual_rainfall: { label: 'Average yearly rainfall (estimate)', unit: ' mm', get: (p) => p.climate?.rain_annual_mm, source: ERA5 },
+  monsoon_rain_pct: { label: 'Share of rain in the monsoon (Jun-Sep, estimate)', unit: '%', get: (p) => p.climate?.rain_monsoon_pct, decimals: 1, source: ERA5 },
   groundwater_stage: { label: 'Ground water drawn each year (share of what is replenished)', unit: '%', get: (p) => p.groundwater?.stage_pct, decimals: 1, source: CGWB },
-  winter_wind_speed: { label: 'Average winter wind speed (Dec-Feb)', unit: ' m/s', get: (p) => p.climate?.wind_mean_ms?.winter, decimals: 1, source: ERA5 },
+  winter_wind_speed: { label: 'Average winter wind speed (Dec-Feb, estimate)', unit: ' m/s', get: (p) => p.climate?.wind_mean_ms?.winter, decimals: 1, source: ERA5 },
 }
 
 export function formatValue(f: FactField, v: number | null | undefined): string {
@@ -133,7 +126,6 @@ export function stateOverview(doc: ProfilesDoc): OverviewRow[] {
   const fmt = (n: number, d = 0) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: d }).format(n)
   const isfrArea = sum((p) => (p as DistrictProfile & { area_isfr_km2?: number }).area_isfr_km2 ?? p.area_km2)
   const forest = sum((p) => p.forest_km2)
-  const top = ds.reduce((best, [n, p]) => ((p.elevation_max_m ?? -1) > (best[1].elevation_max_m ?? -1) ? [n, p] : best), ds[0])
   const most = (get: (p: DistrictProfile) => number | null | undefined) =>
     ds.reduce((best, [n, p]) => ((get(p) ?? -1) > (get(best[1]) ?? -1) ? [n, p] : best), ds[0])[0]
   const rows: OverviewRow[] = [
@@ -141,7 +133,6 @@ export function stateOverview(doc: ProfilesDoc): OverviewRow[] {
     { label: 'Population (2011)', value: fmt(sum((p) => p.population_2011)), source: FIELD_DEFS.population.source },
     { label: 'Area', value: `${fmt(isfrArea)} km²`, source: 'Survey of India, in ISFR 2023' },
     { label: 'Forest cover', value: `${fmt(forest)} km² (${fmt((forest / isfrArea) * 100, 1)}% of the state)`, source: ISFR },
-    { label: 'Highest point', value: `${fmt(top[1].elevation_max_m ?? 0)} m, in ${top[0]}`, source: DEM },
     { label: 'Most populous district', value: most((p) => p.population_2011), source: FIELD_DEFS.population.source },
     { label: 'Most forest', value: most((p) => p.forest_km2), source: ISFR },
     { label: 'Continuous air monitors in the CPCB feed', value: fmt(sum((p) => p.monitors_continuous_in_feed)), source: FIELD_DEFS.monitors_continuous.source },
