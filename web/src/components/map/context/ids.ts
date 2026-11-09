@@ -64,6 +64,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   mining: ['ctx-mining-fill', 'ctx-mining-line'],
   brickyards: ['ctx-brickyards', 'ctx-claypits-fill', 'ctx-claypits-line'],
   forestloss: ['ctx-forestloss'], // a GPU layer added on demand (addLazyLayers)
+  waterchange: ['ctx-wc-bg', 'ctx-wc-img', 'ctx-wc-districts', 'ctx-wc-dams', 'ctx-wc-dam-labels', 'ctx-wc-place-labels'], // added by the water comparison (waterChange.ts)
   ironmines: ['ctx-ironmines', 'ctx-ironmines-label'],
   steelplants: ['ctx-steelplants', 'ctx-steelplants-label'],
   cementplants: ['ctx-cementplants', 'ctx-cementplants-label'],

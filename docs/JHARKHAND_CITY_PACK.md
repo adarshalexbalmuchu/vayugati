@@ -423,3 +423,27 @@ while two pictures are compared every other layer is put aside (the left side is
 as land cover and village names did in the screenshot) and comes back checked as before; the mines and quarries are drawn on both sides; and mines are on by
 default whenever the time view is switched on (the bar's button hides them). The two year labels sit beside the dividing line. 71 browser checks.
 
+## Surface water: before and after (10 Nov 2026)
+
+Layer "Surface water: before and after (JRC)", second layer of the group "Change over time". Same drag-line comparison as the satellite pictures (the main map
+shows the right side, a look-alike map the left), with its own card (`context/waterBar.ts`): what the sides are, what the colours mean, buttons that fly to the
+Chandil (1992) and Panchkhero (2014) dams, and the limits. Both sides get an identical plain background, district lines, dam names with the year each was completed
+(National Register of Large Dams) and the larger towns, so only the water differs (`context/waterChange.ts`). Other layers are put aside while it is open and come back
+after; only one time view (this, or tree cover loss) is open at a time.
+
+**Why not any two years.** JRC publishes the yearly classification maps only for the last year of each release; the earlier years exist only in Google Earth Engine
+(checked 10 Nov 2026: `downloads2021/yearly/` holds 2021 alone; there are no yearly web tiles). What is published as files is the *transitions* product: how each 30 m
+pixel changed between the first and the last year of the 1984-2021 record. So the comparison is "start of the record" (1984 at the earliest, earlier in some places than
+others) against 2021.
+
+**Permanent water only.** JRC warns that the early record has few satellite looks, in India especially, so seasonal water "appears" because it is better observed (3.5 million
+pixels are "new seasonal" against 2.5 million "seasonal" in the Jharkhand frame). Permanent water is seen in most looks and is reliable at both ends. Checked against the
+Dams register (test in `ingest/tests/test_water_change.py`): dams built before 1984 are permanent water at both ends (Tilaiya 6,939 px, Konar 13,108, Maithon 11,811 within 3 km,
+with almost none new), and every dam completed since 1992 that could be tested shows new permanent water (Chandil 1992: 8,090 px, Kansjore 1996: 3,566, Dhansingtoli 2009:
+1,443, Panchkhero 2014: 3,193, Bhairwa 2016: 1,477). Colours: deep blue permanent at both ends; turquoise new permanent water; mint seasonal then, permanent now; orange permanent
+then, no longer water; yellow permanent then, only seasonal now (a reservoir drawn down, or a river that moved). Along big rivers (the Ganga in the north-east) turquoise and orange
+mostly show the channel moving. No area figure is made from these pictures.
+
+Build: `ingest/scripts/jharkhand/water_change.py` (reads `gsw_transitions_80E_30N.tif`, 43 MB, git-ignored; writes `water_start.png`, `water_end.png`, `water_places.geojson` and
+the `water_change` entry of `rasters.json`; `open_rasters.py` now keeps entries it does not rebuild). 7 more browser checks (78 in all).
+

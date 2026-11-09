@@ -118,5 +118,32 @@
    }
   ],
   "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), log scale"
+ },
+ "water_change": {
+  "start": "water_start.png",
+  "end": "water_end.png",
+  "size": [
+   6196,
+   4504
+  ],
+  "coordinates": [
+   [
+    83.33127,
+    25.34882
+   ],
+   [
+    87.97858,
+    25.34882
+   ],
+   [
+    87.97858,
+    21.97076
+   ],
+   [
+    83.33127,
+    21.97076
+   ]
+  ],
+  "source": "JRC Global Surface Water v1.4 transitions, 1984-2021 (European Commission JRC / Copernicus), 30 m, permanent water only, shown at about 90 m"
  }
 }

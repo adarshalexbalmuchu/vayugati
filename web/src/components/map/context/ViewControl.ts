@@ -5,6 +5,8 @@ import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
 import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
 import { SatCompare } from './satCompare'
+import { WaterBar } from './waterBar'
+import { addWaterScene, loadWaterChange, removeWaterScene } from './waterChange'
 import { showSatYear } from './satYears'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
@@ -22,7 +24,7 @@ import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY,
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { groundwaterAt } from './groundwater'
-import { alive, bboxOf, maskOutside } from './geo'
+import { alive, bboxOf, labelFont, maskOutside } from './geo'
 
 function loadStack(): LayerStack {
   try {
@@ -83,8 +85,13 @@ export class ViewControl implements maplibregl.IControl {
   private timeBar: TimeBar | null = null
   private timeLoading = false
   private compare: SatCompare | null = null
-  /** Layers put aside while two satellite pictures are compared. */
+  /** Layers put aside while a comparison is open, and who asked (the comparison of satellite pictures or of surface water). */
   private suspended: CityContextLayerKey[] = []
+  private suspendOwners = new Set<string>()
+  private waterBar: WaterBar | null = null
+  private waterCompare: SatCompare | null = null
+  private waterLoading = false
+  private waterMeta: import('./waterChange').WaterChangeMeta | null = null
   private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
@@ -169,6 +176,7 @@ export class ViewControl implements maplibregl.IControl {
     else if (!v.waterflow && this.waterOn) this.stopWater()
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
     void this.syncTimeBar(v.forestloss)
+    void this.syncWaterChange(v.waterchange)
     this.timeBar?.syncMines()
     this.compare?.setMines(v.mining)
     const nOn = Object.values(v).filter(Boolean).length
@@ -734,6 +742,7 @@ export class ViewControl implements maplibregl.IControl {
       return
     }
     if (this.timeBar || this.timeLoading || !alive(map)) return
+    if (this.wanted().waterchange) this.onChange({ waterchange: false }) // one time view at a time
     this.timeLoading = true
     try {
       const data = await loadForestData(this.pack.base)
@@ -764,6 +773,54 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** The surface water comparison: the bar, the main map's "after" picture and the look-alike map's "before" picture. */
+  private async syncWaterChange(on: boolean) {
+    const map = this.map
+    if (!on) {
+      this.teardownWater()
+      return
+    }
+    if (this.waterBar || this.waterLoading || !alive(map)) return
+    if (this.wanted().forestloss) this.onChange({ forestloss: false }) // one time view at a time
+    this.waterLoading = true
+    try {
+      const meta = await loadWaterChange(this.pack.base)
+      if (!meta || !alive(map) || !this.wanted().waterchange || this.waterBar) return
+      this.waterMeta = meta
+      this.suspendOverlays('water', [])
+      addWaterScene(map, this.pack.base, meta, 'end')
+      const base = this.pack.base
+      this.waterCompare = new SatCompare(map, {
+        base, scope: () => this.selectedGeometry(), left: 0, right: 0, mines: false,
+        custom: { addLeft: (clone) => addWaterScene(clone, base, meta, 'start', labelFont(map)), labels: { left: 'Start of the record', right: '2021' }, glyphs: map.getStyle()?.glyphs as string | undefined },
+      })
+      const fly = (lng: number, lat: number, zoom: number) => () => map.flyTo({ center: [lng, lat], zoom, duration: 1800, pitch: 0, bearing: 0 })
+      this.waterBar = new WaterBar({
+        onClose: () => this.onChange({ waterchange: false }),
+        places: [
+          { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: { top: 40, bottom: 260, left: 360, right: 40 }, duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
+          { label: 'Chandil dam (1992)', note: 'Chandil dam, completed in 1992 (National Register of Large Dams): its reservoir is new permanent water on the right and is not there on the left.', go: fly(86.02, 22.975, 10.2) },
+          { label: 'Panchkhero dam (2014)', note: 'Panchkhero dam, completed in 2014 (National Register of Large Dams): its reservoir is new permanent water on the right and is not there on the left.', go: fly(85.85, 24.35, 11.2) },
+        ],
+      })
+      map.getContainer().appendChild(this.waterBar.root)
+    } catch (err) {
+      console.warn('[water change]', err)
+    } finally {
+      this.waterLoading = false
+    }
+  }
+
+  private teardownWater() {
+    if (!this.waterBar && !this.waterCompare) return
+    this.waterBar?.destroy()
+    this.waterBar = null
+    this.waterCompare?.destroy()
+    this.waterCompare = null
+    removeWaterScene(this.map)
+    this.restoreOverlays('water')
+  }
+
   /** Show the loss map or the comparison of two satellite pictures (never both). */
   private setTimeMode(mode: 'loss' | 'compare', rightYear: number) {
     const map = this.map
@@ -771,26 +828,30 @@ export class ViewControl implements maplibregl.IControl {
     setForestHidden(map, mode !== 'loss')
     showSatYear(map, mode === 'compare' ? rightYear : null)
     if (mode === 'compare') {
-      this.suspendOverlays()
+      this.suspendOverlays('forest', ['mining'])
       if (!this.wanted().mining) this.onChange({ mining: true })
       if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: rightYear, mines: true })
     } else {
       this.compare?.destroy()
       this.compare = null
-      this.restoreOverlays()
+      this.restoreOverlays('forest')
     }
   }
 
-  /** While two satellite pictures are compared, every other layer is put aside (only the mines stay): the left picture is a plain second map, so a
-   *  layer left on would show on the right side only. They come back, checked as before, when the comparison ends. */
-  private suspendOverlays() {
-    if (this.suspended.length) return
+  /** While two pictures are compared, every other layer is put aside (the left side is a plain second map, so a layer left on would show on the right
+   *  side only). They come back, checked as before, when the last comparison ends. `keep` lists layers that stay (the mines, for satellite pictures). */
+  private suspendOverlays(owner: string, keep: CityContextLayerKey[]) {
+    this.suspendOwners.add(owner)
     const v = this.wanted()
-    this.suspended = (Object.keys(v) as CityContextLayerKey[]).filter((k) => v[k] && k !== 'forestloss' && k !== 'mining')
-    if (this.suspended.length) this.onChange(Object.fromEntries(this.suspended.map((k) => [k, false])))
+    const exempt = new Set<string>(['forestloss', 'waterchange', ...keep])
+    const add = (Object.keys(v) as CityContextLayerKey[]).filter((k) => v[k] && !exempt.has(k) && !this.suspended.includes(k))
+    this.suspended.push(...add)
+    if (add.length) this.onChange(Object.fromEntries(add.map((k) => [k, false])))
   }
 
-  private restoreOverlays() {
+  private restoreOverlays(owner: string) {
+    this.suspendOwners.delete(owner)
+    if (this.suspendOwners.size) return
     const keys = this.suspended
     this.suspended = []
     if (keys.length) this.onChange(Object.fromEntries(keys.map((k) => [k, true])))
@@ -1324,6 +1385,7 @@ export class ViewControl implements maplibregl.IControl {
     this.timeBar = null
     this.compare?.destroy()
     this.compare = null
+    this.teardownWater()
     this.map?.off('styledata', this.reapply)
     this.map?.off('style.load', this.onStyleLoad)
     if (this.on3D) this.leave3D()
@@ -1492,6 +1554,7 @@ export class ViewControl implements maplibregl.IControl {
     this.closeNear() // its readings were for the old scope
     this.timeBar?.syncScope()
     this.compare?.setScope()
+    this.waterCompare?.setScope()
     setSelectedDistrict(this.selected)
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
@@ -1599,6 +1662,7 @@ export class ViewControl implements maplibregl.IControl {
     if (this.on3D) this.apply3D()
     if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
     if (this.timeBar?.currentMode === 'compare' && this.compare) showSatYear(this.map, this.compare.rightYear)
+    if (this.waterBar && this.waterMeta && alive(this.map)) addWaterScene(this.map, this.pack.base, this.waterMeta, 'end')
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */

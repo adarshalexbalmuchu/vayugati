@@ -68,6 +68,7 @@ for (const k of keys) {
   await sleep(400)
   // the tree cover loss layer loads on first use (0.9 MB, built on the GPU): give it a few seconds
   if (k === 'forestloss') for (let w = 0; w < 80 && !(await js(`!!window.__map.getLayer('ctx-forestloss')`)); w++) await sleep(100)
+  if (k === 'waterchange') for (let w = 0; w < 80 && !(await js(`!!window.__map.getLayer('ctx-wc-img')`)); w++) await sleep(100)
   const n = await drawnCount()
   if (!['districts', 'waterflow'].includes(k) && n < 1) dead.push(k)
 }
@@ -103,6 +104,7 @@ const deadInDistrict = []
 for (const k of keys) {
   await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
   await sleep(400)
+  if (k === 'waterchange') for (let w = 0; w < 80 && !(await js(`!!window.__map.getLayer('ctx-wc-img')`)); w++) await sleep(100)
   const n = await drawnCount()
   if (!['districts', 'waterflow'].includes(k) && n < 1) deadInDistrict.push(k)
 }
@@ -232,6 +234,20 @@ check('West Singhbhum has about 50 km2 of the loss, rounded', /About 50 km/.test
 await js(`(()=>{const s=document.querySelector('select');s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true })}); 1`)
 check('switching the layer off removes the bar', await until(`!document.querySelector('[data-time-bar]')`, 10000))
+// the surface water comparison: its own card, a second map with the "before" picture, the other layers put aside, and one time view at a time
+await js(`window.__setVis({ ...Object.fromEntries(window.__keys.map(x=>[x,false])), districts: true, protected: true, waterchange: true }); 1`)
+check('the water comparison opens its card with the dividing line', await until(`!!document.querySelector('[data-water-bar]') && !!window.__map.getLayer('ctx-wc-img') && !!document.querySelector('[data-compare] canvas') && !!document.querySelector('[data-compare-handle]')`, 40000))
+check('it names what each side is and what the colours mean', (await js(`(()=>{const t=document.querySelector('[data-water-bar]').textContent;return t.includes('Permanent water, start of the record and 2021')&&t.includes('new permanent water')&&t.includes('no longer water')&&t.includes('Only permanent water is shown')&&t.includes('Source: JRC Global Surface Water')})()`)) === true)
+check('both sides carry the labels Start of the record and 2021', (await js(`(()=>{const t=document.body.textContent;return t.includes('Start of the record')&&t.includes('2021')})()`)) === true)
+check('the other layers are put aside and the layers card is not covered', (await layerBox('Protected areas')) === false && (await js(`(()=>{const c=document.querySelector('[data-layers]');const r=c.getBoundingClientRect();const e=document.elementFromPoint(r.left+30,r.top+12);return !!e&&!!e.closest('[data-layers]')&&!e.closest('[data-compare]')})()`)) === true)
+await js(`[...document.querySelectorAll('[data-water-bar] button')].find(x=>x.textContent.startsWith('Chandil dam')).click(); 1`)
+check('a dam button flies there and explains it with the year from the Dams register', await until(`window.__map.getZoom()>9.5 && Math.abs(window.__map.getCenter().lat-22.975)<0.3 && document.querySelector('[data-water-bar]').textContent.includes('completed in 1992')`, 20000))
+await js(`window.__setVis({ forestloss: true }); 1`)
+check('turning on the tree cover time view closes the water comparison (one at a time)', await until(`!document.querySelector('[data-water-bar]') && !!document.querySelector('[data-time-bar]') && !window.__map.getLayer('ctx-wc-img')`, 30000))
+await js(`window.__setVis({ forestloss: false, waterchange: true }); 1`)
+await until(`!!document.querySelector('[data-water-bar]')`, 30000)
+await js(`document.querySelector('[data-water-bar] button[aria-label="Close the water comparison"]').click(); 1`)
+check('the close button closes it, takes the scene away and brings the other layers back', await until(`!document.querySelector('[data-water-bar]') && !document.querySelector('[data-compare]') && !window.__map.getLayer('ctx-wc-img') && (()=>{const l=[...document.querySelectorAll('[data-layers] label')].find(x=>x.textContent.includes('Protected areas'));return !!l&&l.querySelector('input').checked})()`, 15000))
 await js(`window.__setVis({ forestloss: true }); 1`)
 await until(`!!document.querySelector('[data-time-bar]')`, 30000)
 await js(`document.querySelector('[data-time-bar] button[aria-label="Close the time view"]').click(); 1`)

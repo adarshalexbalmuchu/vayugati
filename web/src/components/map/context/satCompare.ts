@@ -30,7 +30,11 @@ export class SatCompare {
 
   constructor(
     private map: maplibregl.Map,
-    private opts: { base: string; scope: () => Geometry | null; left: number; right: number; mines: boolean },
+    private opts: {
+      base: string; scope: () => Geometry | null; left: number; right: number; mines: boolean
+      /** Instead of satellite years: fill the look-alike map with your own picture for the left side (and name both sides in words). */
+      custom?: { addLeft: (clone: maplibregl.Map) => void; labels: { left: string; right: string }; glyphs?: string }
+    },
   ) {
     this.left = opts.left
     this.minesOn = opts.mines
@@ -100,13 +104,16 @@ export class SatCompare {
     const m = this.map
     this.clone = new maplibregl.Map({
       container: this.inner,
-      style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': MASK_COLOR } }] },
+      style: { version: 8, ...(this.opts.custom?.glyphs ? { glyphs: this.opts.custom.glyphs } : {}), sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': MASK_COLOR } }] },
       center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch(),
       interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false,
     })
     this.clone.on('load', () => {
-      this.addYear()
-      this.addMines()
+      if (this.opts.custom) this.opts.custom.addLeft(this.clone as maplibregl.Map)
+      else {
+        this.addYear()
+        this.addMines()
+      }
       this.setScope()
       this.sync()
     })
@@ -176,8 +183,8 @@ export class SatCompare {
 
   /** The two year labels sit beside the dividing line (not at the screen edges, where the layers card would cover one of them). */
   private layoutTags(): void {
-    this.leftTag.textContent = String(this.left)
-    this.rightTag.textContent = String(this.right)
+    this.leftTag.textContent = this.opts.custom?.labels.left ?? String(this.left)
+    this.rightTag.textContent = this.opts.custom?.labels.right ?? String(this.right)
     this.leftTag.style.left = ''
     this.leftTag.style.right = `calc(${(1 - this.frac) * 100}% + 22px)`
     this.leftTag.style.display = this.frac > 0.08 ? '' : 'none'

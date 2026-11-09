@@ -211,9 +211,9 @@ def main() -> None:
     old = PACK / "rasters.json"
     if old.exists():
         prev = json.loads(old.read_text())
-        for k in ("surface_water", "water_months", "population"):
-            if k not in meta and k in prev:
-                meta[k] = prev[k]
+        for k, v in prev.items():  # keep every entry this run did not rebuild (night lights and the water change pictures have their own scripts)
+            if k not in meta:
+                meta[k] = v
     old.write_text(json.dumps(meta, indent=1))
 
 
