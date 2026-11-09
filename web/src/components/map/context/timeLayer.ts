@@ -31,6 +31,15 @@ export function setForestTime(map: maplibregl.Map | null, t: number): void {
   forestTimes.set(map, t)
   forestLayers.get(map)?.setTime(t)
 }
+/** "all": everything lost so far; "year": only the loss of the year being shown (earlier years faint). */
+export type ForestView = 'all' | 'year'
+const forestViews = new WeakMap<maplibregl.Map, ForestView>()
+export function setForestView(map: maplibregl.Map | null, view: ForestView): void {
+  if (!map) return
+  forestViews.set(map, view)
+  map.triggerRepaint()
+}
+
 /** Hide the GPU layer without removing it (while the satellite pictures are shown instead). */
 const forestHidden = new WeakSet<maplibregl.Map>()
 export function setForestHidden(map: maplibregl.Map | null, hidden: boolean): void {
@@ -123,6 +132,7 @@ uniform float u_opacity;
 uniform vec3 u_standing;
 uniform vec3 u_lost;
 uniform vec3 u_recent;
+uniform float u_only;      // 1: show only the loss of the year being shown
 in vec2 v_merc;
 out vec4 outColor;
 const float PI = 3.14159265358979;
@@ -151,12 +161,20 @@ vec4 coarseColor(vec2 uv, float mpp) {
   float cellM = 83.0 * 8.0;
   float rc = clamp(2.2 * mpp / cellM, 0.0, 4.0);   // 2.2 screen pixels, in cells
   float lossMax = 0.0;
+  float pastMax = 0.0;
   for (int i = 0; i < 9; i++) {
     vec2 off = i == 0 ? vec2(0.0) : vec2(cos(float(i - 1) * 0.785398), sin(float(i - 1) * 0.785398)) * rc;
     ivec2 ij = ivec2((uv + off / vec2(u_coarse_size)) * vec2(u_coarse_size));
     float a = k == 0 ? 0.0 : share(ij, k);
     float b = share(ij, min(k + 1, top));
-    lossMax = max(lossMax, mix(a, b, fr));
+    if (u_only > 0.5) {
+      float am1 = k <= 1 ? 0.0 : share(ij, k - 1);
+      float wNow = smoothstep(0.0, 0.3, fr);
+      lossMax = max(lossMax, wNow * max(b - a, 0.0) + (1.0 - wNow) * max(a - am1, 0.0));
+      pastMax = max(pastMax, a);
+    } else {
+      lossMax = max(lossMax, mix(a, b, fr));
+    }
   }
   vec2 c = uv * vec2(u_coarse_size) - 0.5;
   ivec2 i0 = ivec2(floor(c));
@@ -164,7 +182,8 @@ vec4 coarseColor(vec2 uv, float mpp) {
   float forestShare = mix(mix(share(i0, 0), share(i0 + ivec2(1, 0), 0), f2.x), mix(share(i0 + ivec2(0, 1), 0), share(i0 + ivec2(1, 1), 0), f2.x), f2.y);
   float fa = 0.62 * smoothstep(0.02, 0.35, forestShare);
   float la = 0.95 * smoothstep(0.0004, 0.03, lossMax);
-  return over(vec4(u_lost * la, la), over(vec4(u_standing * fa, fa), WASH));
+  float pa = u_only > 0.5 ? 0.22 * smoothstep(0.0004, 0.03, pastMax) : 0.0;
+  return over(vec4(u_lost * la, la), over(vec4(u_lost * pa, pa), over(vec4(u_standing * fa, fa), WASH)));
 }
 
 // ---- zoomed in: the 90 m blocks themselves; new loss starts amber with a soft halo and turns red over about a year and a half ---
@@ -181,7 +200,14 @@ vec4 fineColor(vec2 uv) {
     float age = u_t - (u_year0 + (code - 2.0));
     if (age > 0.0) {
       float appear = smoothstep(0.0, 0.3, age);
-      lost = vec4(mix(u_recent, u_lost, smoothstep(0.0, 1.6, age)) * 0.95, 0.95) * appear;
+      if (u_only > 0.5) {
+        // only this year's loss at full strength; earlier years faint
+        float inYear = appear * (1.0 - smoothstep(1.0, 1.3, age));
+        float past = 0.22 * smoothstep(1.0, 1.3, age);
+        lost = vec4(mix(u_recent, u_lost, smoothstep(0.0, 0.8, age)) * 0.95, 0.95) * inYear + vec4(u_lost * past, past);
+      } else {
+        lost = vec4(mix(u_recent, u_lost, smoothstep(0.0, 1.6, age)) * 0.95, 0.95) * appear;
+      }
     }
   }
   // a halo around loss from the last year or so, fading with distance
@@ -268,7 +294,7 @@ export class ForestTimeLayer implements maplibregl.CustomLayerInterface {
     gl.linkProgram(prog)
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(`link: ${gl.getProgramInfoLog(prog)}`)
     this.program = prog
-    for (const n of ['u_matrix', 'u_fine', 'u_coarse', 'u_frame', 'u_fine_size', 'u_coarse_size', 'u_t', 'u_year0', 'u_years', 'u_zoom', 'u_opacity', 'u_standing', 'u_lost', 'u_recent']) {
+    for (const n of ['u_matrix', 'u_fine', 'u_coarse', 'u_frame', 'u_fine_size', 'u_coarse_size', 'u_t', 'u_year0', 'u_years', 'u_zoom', 'u_opacity', 'u_standing', 'u_lost', 'u_recent', 'u_only']) {
       this.uniforms[n] = gl.getUniformLocation(prog, n)
     }
     // the picture's frame as a quad in Web Mercator (0..1) coordinates
@@ -338,6 +364,7 @@ export class ForestTimeLayer implements maplibregl.CustomLayerInterface {
     gl.uniform3fv(u.u_standing, hex(FOREST_STANDING))
     gl.uniform3fv(u.u_lost, hex(FOREST_LOST))
     gl.uniform3fv(u.u_recent, hex(FOREST_RECENT))
+    gl.uniform1f(u.u_only, forestViews.get(this.map) === 'year' ? 1 : 0)
     gl.bindVertexArray(this.vao)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.bindVertexArray(null)

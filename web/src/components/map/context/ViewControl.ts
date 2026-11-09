@@ -3,7 +3,8 @@ import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
-import { loadForestData, setForestHidden, setForestTime } from './timeLayer'
+import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
+import { SatCompare } from './satCompare'
 import { setSatTime, showSatYears } from './satYears'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
@@ -81,6 +82,7 @@ export class ViewControl implements maplibregl.IControl {
   /** The time slider bar of the tree cover loss time-lapse (present while that layer is on). */
   private timeBar: TimeBar | null = null
   private timeLoading = false
+  private compare: SatCompare | null = null
   private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
@@ -737,11 +739,14 @@ export class ViewControl implements maplibregl.IControl {
         meta: data.meta, scope: () => this.selected, places: this.forestPlaces(data.meta),
         onTime: (t, mode) => (mode === 'loss' ? setForestTime(this.map, t) : setSatTime(this.map, t)),
         onMode: (mode, t) => this.setTimeMode(mode, t),
+        onCompareYears: (l, r) => { this.compare?.setYears(l, r); setSatTime(this.map, r) },
+        onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
         toggleMines: () => this.layerInputs.mining?.click(),
       })
       map.getContainer().appendChild(bar.root)
       this.timeBar = bar
+      setForestView(map, 'all')
       if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
         this.timeAutoplayed = true
         bar.play()
@@ -754,11 +759,22 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** Show the loss map or the satellite pictures (never both). */
-  private setTimeMode(mode: 'loss' | 'satellite', t: number) {
+  private setTimeMode(mode: 'loss' | 'satellite' | 'compare', t: number) {
     const map = this.map
     if (!alive(map)) return
-    setForestHidden(map, mode === 'satellite')
-    showSatYears(map, mode === 'satellite', t)
+    setForestHidden(map, mode !== 'loss')
+    showSatYears(map, mode !== 'loss', t)
+    if (mode === 'compare') {
+      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: Math.floor(t) })
+    } else {
+      this.compare?.destroy()
+      this.compare = null
+    }
+  }
+
+  /** The open district's outline, or null for the whole state. */
+  private selectedGeometry() {
+    return this.selected ? this.districts.find((d) => d.properties?.name === this.selected)?.geometry ?? null : null
   }
 
   /** Where to look: the whole state, then the two districts with most of the loss (fitted without opening them, so every layer stays on). */
@@ -1282,6 +1298,8 @@ export class ViewControl implements maplibregl.IControl {
     this.closeNear()
     this.timeBar?.destroy()
     this.timeBar = null
+    this.compare?.destroy()
+    this.compare = null
     this.map?.off('styledata', this.reapply)
     this.map?.off('style.load', this.onStyleLoad)
     if (this.on3D) this.leave3D()
@@ -1449,6 +1467,7 @@ export class ViewControl implements maplibregl.IControl {
     this.selected = f ? name : null
     this.closeNear() // its readings were for the old scope
     this.timeBar?.syncScope()
+    this.compare?.setScope()
     setSelectedDistrict(this.selected)
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
@@ -1555,7 +1574,7 @@ export class ViewControl implements maplibregl.IControl {
     // A basemap switch wipes imagery and relief; put 3D back if it was on.
     if (this.on3D) this.apply3D()
     if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
-    if (this.timeBar?.currentMode === 'satellite') showSatYears(this.map, true, this.timeBar.t)
+    if (this.timeBar && this.timeBar.currentMode !== 'loss') showSatYears(this.map, true, this.timeBar.t)
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */

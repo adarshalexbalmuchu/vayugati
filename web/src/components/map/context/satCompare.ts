@@ -1,0 +1,167 @@
+import type { Geometry } from 'geojson'
+import * as maplibregl from '../../../lib/maplibre'
+import { alive, maskOutside } from './geo'
+import { MASK_COLOR } from './ids'
+import { SAT_CREDIT, SAT_FIRST, SAT_LAST, tilesOf } from './satYears'
+
+/**
+ * Two satellite years side by side: the main map shows the later year and a second, look-alike map shows the earlier year over its left part,
+ * with a handle you drag across. The second map is clipped with CSS, so dragging moves nothing but the clip (no redraw), and it follows the
+ * main map's camera on every move. It is covered outside the state (or the open district) just as the main map is.
+ */
+export class SatCompare {
+  private clone: maplibregl.Map | null = null
+  private host: HTMLDivElement
+  private inner: HTMLDivElement
+  private handle: HTMLDivElement
+  private leftTag: HTMLSpanElement
+  private rightTag: HTMLSpanElement
+  private frac = 0.5
+  private left: number
+  private right: number
+  private stateGeom: Geometry | null = null
+  private sync = () => {
+    const m = this.map
+    if (this.clone && alive(m)) this.clone.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() })
+  }
+  private resize = () => this.clone?.resize()
+
+  constructor(
+    private map: maplibregl.Map,
+    private opts: { base: string; scope: () => Geometry | null; left: number; right: number },
+  ) {
+    this.left = opts.left
+    this.right = opts.right
+    const box = map.getContainer()
+    const host = document.createElement('div')
+    host.className = 'pointer-events-none absolute inset-0 z-[6]'
+    host.setAttribute('data-compare', '1')
+    // MapLibre gives its container position: relative, so the map gets its own full-size box inside the absolutely placed host
+    const inner = document.createElement('div')
+    inner.style.width = '100%'
+    inner.style.height = '100%'
+    host.appendChild(inner)
+    this.inner = inner
+    this.host = host
+    const handle = document.createElement('div')
+    handle.className = 'absolute inset-y-0 z-[7] w-8 -translate-x-1/2 cursor-ew-resize touch-none'
+    handle.setAttribute('data-compare-handle', '1')
+    handle.setAttribute('role', 'slider')
+    handle.setAttribute('aria-label', 'Compare the two years: drag to move the dividing line')
+    handle.setAttribute('aria-valuemin', '0')
+    handle.setAttribute('aria-valuemax', '100')
+    handle.tabIndex = 0
+    handle.innerHTML = '<div class="pointer-events-none absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-white shadow-[0_0_6px_rgba(0,0,0,0.5)]"></div><div class="pointer-events-none absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-slate-900/85 text-white shadow-lg"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4 2 9l4 5M12 4l4 5-4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+    this.handle = handle
+    const tag = (cls: string) => {
+      const s = document.createElement('span')
+      s.className = `pointer-events-none absolute top-3 z-[7] rounded-full bg-slate-900/80 px-2.5 py-1 text-sm font-bold tabular-nums text-white shadow ${cls}`
+      return s
+    }
+    this.leftTag = tag('')
+    this.rightTag = tag('')
+    box.append(host, handle, this.leftTag, this.rightTag)
+
+    const at = (clientX: number) => {
+      const r = box.getBoundingClientRect()
+      this.setFraction((clientX - r.left) / Math.max(r.width, 1))
+    }
+    handle.addEventListener('pointerdown', (e) => {
+      handle.setPointerCapture(e.pointerId)
+      at(e.clientX)
+    })
+    handle.addEventListener('pointermove', (e) => {
+      if (handle.hasPointerCapture(e.pointerId)) at(e.clientX)
+    })
+    handle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 0.1 : 0.03
+      if (e.key === 'ArrowLeft') this.setFraction(this.frac - step)
+      else if (e.key === 'ArrowRight') this.setFraction(this.frac + step)
+      else return
+      e.preventDefault()
+    })
+    this.layoutTags()
+    this.setFraction(0.5)
+    void this.build()
+    map.on('move', this.sync)
+    map.on('resize', this.resize)
+  }
+
+  private async build(): Promise<void> {
+    const { base } = this.opts
+    try {
+      const r = await fetch(`${base}/state.geojson`)
+      if (r.ok) this.stateGeom = ((await r.json()) as { features: { geometry: Geometry }[] }).features[0]?.geometry ?? null
+    } catch { /* the cover just stays off */ }
+    if (!alive(this.map)) return
+    const m = this.map
+    this.clone = new maplibregl.Map({
+      container: this.inner,
+      style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': MASK_COLOR } }] },
+      center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch(),
+      interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false,
+    })
+    this.clone.on('load', () => {
+      this.addYear()
+      this.setScope()
+      this.sync()
+    })
+  }
+
+  private addYear(): void {
+    const c = this.clone
+    if (!alive(c)) return
+    if (c.getLayer('sat')) c.removeLayer('sat')
+    if (c.getSource('sat')) c.removeSource('sat')
+    c.addSource('sat', { type: 'raster', tiles: [tilesOf(this.left)], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
+    c.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }, c.getLayer('cover') ? 'cover' : undefined)
+  }
+
+  /** Cover everything outside the open district (or the state), as the main map does. */
+  setScope(): void {
+    const c = this.clone
+    if (!alive(c)) return
+    const g = this.opts.scope() ?? this.stateGeom
+    const data = { type: 'FeatureCollection' as const, features: g ? [maskOutside(g)] : [] }
+    const src = c.getSource('cover') as maplibregl.GeoJSONSource | undefined
+    if (src) src.setData(data)
+    else {
+      c.addSource('cover', { type: 'geojson', data })
+      c.addLayer({ id: 'cover', type: 'fill', source: 'cover', paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 1 } })
+    }
+  }
+
+  /** Change the two years: the left one is drawn by the look-alike map, the right one is the main map's (the caller shows it). */
+  setYears(left: number, right: number): void {
+    const changed = left !== this.left
+    this.left = Math.min(Math.max(left, SAT_FIRST), SAT_LAST)
+    this.right = Math.min(Math.max(right, SAT_FIRST), SAT_LAST)
+    this.layoutTags()
+    if (changed) this.addYear()
+  }
+
+  private setFraction(f: number): void {
+    this.frac = Math.min(0.98, Math.max(0.02, f))
+    this.host.style.clipPath = `inset(0 ${(1 - this.frac) * 100}% 0 0)`
+    this.handle.style.left = `${this.frac * 100}%`
+    this.handle.setAttribute('aria-valuenow', String(Math.round(this.frac * 100)))
+    this.layoutTags()
+  }
+
+  private layoutTags(): void {
+    this.leftTag.textContent = String(this.left)
+    this.rightTag.textContent = String(this.right)
+    this.leftTag.style.left = '1rem'
+    this.leftTag.style.display = this.frac > 0.12 ? '' : 'none'
+    this.rightTag.style.right = '1rem'
+    this.rightTag.style.display = this.frac < 0.88 ? '' : 'none'
+  }
+
+  destroy(): void {
+    this.map.off('move', this.sync)
+    this.map.off('resize', this.resize)
+    this.clone?.remove()
+    this.clone = null
+    for (const n of [this.host, this.handle, this.leftTag, this.rightTag]) n.remove()
+  }
+}

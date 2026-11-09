@@ -8,15 +8,21 @@ import { FOREST_LOST, type ForestMeta } from './timeLayer'
  * year (2016 to 2025). It owns the play head; every change goes to `onTime`, which moves the GPU layer or the pictures.
  * Playback runs from requestAnimationFrame, only while playing; dragging and keys move it by hand and pause it.
  */
-export type TimeMode = 'loss' | 'satellite'
+export type TimeMode = 'loss' | 'satellite' | 'compare'
+/** Loss map: everything lost so far, or only the year being shown. */
+export type LossView = 'all' | 'year'
 
 export interface TimePlace { label: string; note: string; go: () => void }
 
 export interface TimeBarOptions {
   meta: ForestMeta
-  onTime: (t: number, mode: TimeMode) => void
+  onTime: (t: number, mode: 'loss' | 'satellite') => void
   /** The view changed (the owner shows the right layers). */
   onMode: (mode: TimeMode, t: number) => void
+  /** The two years of the comparison changed (left is the earlier picture). */
+  onCompareYears: (left: number, right: number) => void
+  /** The loss map shows everything so far or only this year. */
+  onView: (view: LossView) => void
   /** The open district, when only it is counted (its own yearly figures), else null for the whole state. */
   scope: () => string | null
   /** Places to look at, shown as buttons above the bar (the whole state, then where most of the loss is). */
@@ -30,6 +36,8 @@ const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0
 const SAT_RANGE: TimeRange = { start: SAT_FIRST, end: SAT_LAST + 1 }
 
 const EXPLAIN_LOSS = 'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.'
+const EXPLAIN_YEAR = 'Only the loss of the year shown is bright pink, with an amber glow. Loss from earlier years is faint, so you can see where it happened this year.'
+const EXPLAIN_COMPARE = 'Drag the line across the map: the earlier picture is on the left, the later one on the right. Zoom in on a mine or a clearing first (the Look at buttons fly to where most of the loss is). Pick any two years.'
 const EXPLAIN_SAT = 'One satellite picture a year, 2016 to 2025 (Sentinel-2, 10 m). Zoom in on a mine or a clearing and press play. Each picture is a cloud-free mosaic of that year’s images, so colours and season differ a little from year to year.'
 
 const el = (tag: string, cls: string, text?: string) => {
@@ -42,6 +50,12 @@ const el = (tag: string, cls: string, text?: string) => {
 export class TimeBar {
   readonly root: HTMLDivElement
   private mode: TimeMode = 'loss'
+  private view: LossView = 'all'
+  private compareLeft = SAT_FIRST
+  private compareRight = SAT_LAST
+  private row!: HTMLDivElement
+  private compareRow!: HTMLDivElement
+  private viewBtn!: HTMLButtonElement
   private pb: Playback
   private range: TimeRange
   private series: number[]
@@ -87,7 +101,7 @@ export class TimeBar {
       tabs.appendChild(b)
       return b
     }
-    this.tabBtns = { loss: mk('loss', 'Tree cover loss, 2001–2025'), satellite: mk('satellite', 'Satellite pictures, 2016–2025') }
+    this.tabBtns = { loss: mk('loss', 'Tree cover loss'), satellite: mk('satellite', 'Satellite, year by year'), compare: mk('compare', 'Compare two years') }
     root.appendChild(tabs)
 
     // where to look, and the mines beside the loss
@@ -103,6 +117,11 @@ export class TimeBar {
       })
       chips.appendChild(b)
     }
+    const viewBtn = el('button', 'focus-ring rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white') as HTMLButtonElement
+    viewBtn.type = 'button'
+    viewBtn.addEventListener('click', () => this.setView(this.view === 'all' ? 'year' : 'all'))
+    this.viewBtn = viewBtn
+    chips.appendChild(viewBtn)
     const mines = el('button', 'focus-ring ml-auto rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white') as HTMLButtonElement
     mines.type = 'button'
     mines.addEventListener('click', () => {
@@ -114,7 +133,8 @@ export class TimeBar {
     root.appendChild(chips)
 
     // the play button, the scrubber and the year
-    const row = el('div', 'flex items-center gap-3')
+    const row = el('div', 'flex items-center gap-3') as HTMLDivElement
+    this.row = row
     this.playBtn = el('button', 'focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white shadow transition-transform active:scale-95') as HTMLButtonElement
     this.playBtn.type = 'button'
     this.playBtn.addEventListener('click', () => this.toggle())
@@ -145,6 +165,29 @@ export class TimeBar {
     readout.append(this.year, this.speedBtn)
     row.append(this.playBtn, trackWrap, readout)
     root.appendChild(row)
+
+    // the comparison: two years to pick
+    const compareRow = el('div', 'flex items-center gap-3 text-[12px]') as HTMLDivElement
+    compareRow.style.display = 'none'
+    const pick = (label: string, side: 'left' | 'right', years: number[], value: number) => {
+      const wrap = el('label', 'flex items-center gap-1.5 text-slate-600', label)
+      const sel = el('select', 'focus-ring rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-semibold tabular-nums text-slate-900') as HTMLSelectElement
+      sel.setAttribute('aria-label', `${label} year`)
+      for (const y of years) sel.add(new Option(String(y), String(y), false, y === value))
+      sel.addEventListener('change', () => {
+        if (side === 'left') this.compareLeft = Number(sel.value)
+        else this.compareRight = Number(sel.value)
+        this.opts.onCompareYears(this.compareLeft, this.compareRight)
+        this.syncText()
+        this.render(true)
+      })
+      wrap.appendChild(sel)
+      return wrap
+    }
+    const yrs = Array.from({ length: SAT_LAST - SAT_FIRST + 1 }, (_, i) => SAT_FIRST + i)
+    compareRow.append(pick('Left', 'left', yrs, this.compareLeft), pick('Right', 'right', yrs, this.compareRight))
+    this.compareRow = compareRow
+    root.appendChild(compareRow)
 
     // the figures, and a plain sentence on what the picture means
     const foot = el('div', 'flex flex-col gap-0.5 text-[11px] leading-tight')
@@ -239,12 +282,27 @@ export class TimeBar {
     this.range = mode === 'loss' ? LOSS_RANGE(this.opts.meta) : SAT_RANGE
     this.pb = new Playback(this.range, mode === 'loss' ? this.range.end : this.range.start)
     this.placeNote = null
+    this.row.style.display = mode === 'compare' ? 'none' : ''
+    this.compareRow.style.display = mode === 'compare' ? '' : 'none'
     this.buildScale()
-    this.opts.onMode(mode, this.pb.t)
+    this.opts.onMode(mode, mode === 'compare' ? this.compareRight : this.pb.t)
+    if (mode === 'compare') this.opts.onCompareYears(this.compareLeft, this.compareRight)
     this.syncButtons()
     this.syncText()
     this.render(true)
     if (mode === 'satellite' && !TimeBar.reducedMotion) this.play()
+  }
+
+  /** The loss map shows everything lost so far, or only the loss of the year being shown (earlier years faint). */
+  setView(view: LossView): void {
+    this.view = view
+    this.opts.onView(view)
+    this.syncText()
+    this.render(true)
+  }
+
+  get lossView(): LossView {
+    return this.view
   }
 
   /** The open district changed: count its own yearly figures. */
@@ -308,15 +366,23 @@ export class TimeBar {
       this.caption.textContent = `${scope ? `${scope} district` : 'Jharkhand'} · tree cover in 2000: about ${roughKm2(forest)} km²`
       this.caption.title = `Satellite estimate (Hansen et al., Global Forest Watch, 30 m). Tree cover means ${meta.canopy_pct}% or more canopy in 2000. Areas are rounded; they are estimates, not surveyed figures.`
       this.source.textContent = 'satellite estimate'
-      this.explain.textContent = this.placeNote ?? EXPLAIN_LOSS
+      this.explain.textContent = this.view === 'year' ? EXPLAIN_YEAR : this.placeNote ?? EXPLAIN_LOSS
+    } else if (this.mode === 'compare') {
+      this.caption.textContent = 'Sentinel-2 cloudless mosaics by EOX, 10 m'
+      this.caption.title = 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0.'
+      this.source.textContent = 'two pictures'
+      this.explain.textContent = EXPLAIN_COMPARE
     } else {
       this.caption.textContent = 'Sentinel-2 cloudless mosaics by EOX, 10 m'
       this.caption.title = 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Pictures exist from 2016; there is nothing like it ready-made for earlier years.'
       this.source.textContent = 'one picture a year'
       this.explain.textContent = EXPLAIN_SAT
     }
+    this.viewBtn.style.display = this.mode === 'loss' ? '' : 'none'
+    this.viewBtn.textContent = this.view === 'all' ? 'Just this year' : 'All loss so far'
+    this.viewBtn.setAttribute('aria-pressed', String(this.view === 'year'))
     const tab = (m: TimeMode) => `focus-ring min-w-0 flex-1 truncate rounded-md px-2 py-1 transition ${this.mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`
-    for (const m of ['loss', 'satellite'] as const) {
+    for (const m of ['loss', 'satellite', 'compare'] as const) {
       this.tabBtns[m].className = tab(m)
       this.tabBtns[m].setAttribute('aria-pressed', String(this.mode === m))
     }
@@ -358,8 +424,12 @@ export class TimeBar {
 
   /** Draw the state of the play head: the layer or pictures, the thumb, the bars and the figures. `force` redraws the text. */
   private render(force: boolean): void {
+    if (this.mode === 'compare') {
+      this.total.textContent = `Left: ${this.compareLeft} \u00B7 Right: ${this.compareRight}`
+      return
+    }
     const t = this.pb.t
-    this.opts.onTime(t, this.mode)
+    this.opts.onTime(t, this.mode as 'loss' | 'satellite')
     const f = (t - this.range.start) / (this.range.end - this.range.start)
     this.thumb.style.left = `${f * 100}%`
     this.fill.style.width = `${f * 100}%`
@@ -377,7 +447,9 @@ export class TimeBar {
     if (this.mode === 'loss') {
       const lost = cumulativeAt(this.series, t, this.range)
       const inYear = this.series[Math.min(Math.max(yr - this.range.start, 0), this.series.length - 1)] ?? 0
-      this.total.textContent = lost < 0.5 ? 'No tree cover lost yet' : `About ${roughKm2(lost)} km² of tree cover lost since ${this.range.start} · ${yr} alone: ${inYear < 0.5 ? 'under 1' : `about ${roughKm2(inYear)}`} km²`
+      this.total.textContent = this.view === 'year'
+        ? `${yr}: ${inYear < 0.5 ? 'under 1' : `about ${roughKm2(inYear)}`} km² of tree cover lost this year (earlier years faint)`
+        : lost < 0.5 ? 'No tree cover lost yet' : `About ${roughKm2(lost)} km² of tree cover lost since ${this.range.start} · ${yr} alone: ${inYear < 0.5 ? 'under 1' : `about ${roughKm2(inYear)}`} km²`
     } else {
       this.total.textContent = `Satellite picture of ${yr}`
     }

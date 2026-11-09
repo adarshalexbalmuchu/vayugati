@@ -14,7 +14,7 @@ export const SAT_CREDIT = 'Sentinel-2 cloudless by EOX IT Services GmbH (contain
 
 const id = (y: number) => `ctx-satyear-${y}`
 /** The tile address of a year: the 2016 mosaic has no year in its name. */
-const tiles = (y: number) => `https://tiles.maps.eox.at/wmts/1.0.0/${y === 2016 ? 's2cloudless_3857' : `s2cloudless-${y}_3857`}/default/g/{z}/{y}/{x}.jpg`
+export const tilesOf = (y: number) => `https://tiles.maps.eox.at/wmts/1.0.0/${y === 2016 ? 's2cloudless_3857' : `s2cloudless-${y}_3857`}/default/g/{z}/{y}/{x}.jpg`
 
 /** Add one hidden layer per year, below the thematic layers. Safe to call again. */
 export function addSatYears(map: maplibregl.Map): void {
@@ -22,7 +22,7 @@ export function addSatYears(map: maplibregl.Map): void {
   const before = map.getLayer('ctx-protected-fill') ? 'ctx-protected-fill' : map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined
   for (const y of SAT_YEARS) {
     if (map.getLayer(id(y))) continue
-    if (!map.getSource(id(y))) map.addSource(id(y), { type: 'raster', tiles: [tiles(y)], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
+    if (!map.getSource(id(y))) map.addSource(id(y), { type: 'raster', tiles: [tilesOf(y)], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
     // opacity 0 draws nothing and loads nothing; the layer is fed tiles by the time it is first needed (see setSatTime)
     map.addLayer({ id: id(y), type: 'raster', source: id(y), paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 } }, before)
   }

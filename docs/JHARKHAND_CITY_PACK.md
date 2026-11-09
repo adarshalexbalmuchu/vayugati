@@ -405,3 +405,9 @@ over it; only two or three years are shown (and so requested) at a time. Nothing
 NASA GIBS Landsat annual composites cover the USA only). Each year's picture is a cloud-free mosaic of that year's images, so colours and season differ
 a little between years, and the bar says so. Example: the Noamundi iron ore pit is visibly larger in the 2025 picture than in 2016.
 
+**Two more views (10 Nov 2026).** "Just this year" (loss map): only the loss of the year shown is drawn at full strength, with its amber glow; loss from earlier
+years is faint, so the eye sees where it happened that year (shader uniform `u_only`; the coarse state view fades one year's layer into the next).
+"Compare two years" (third tab): the main map shows the later satellite year and a look-alike second map (`context/satCompare.ts`), clipped with CSS to the
+left of a draggable handle, shows the earlier year; it follows the main camera on every move, is covered outside the state or open district like the main
+map, and the two years are chosen with two pickers (2016 to 2025). Dragging only moves the clip, so it is smooth. Tests: 6 more browser checks (65 in all).
+
