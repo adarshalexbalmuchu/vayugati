@@ -83,6 +83,8 @@ export class ViewControl implements maplibregl.IControl {
   private timeBar: TimeBar | null = null
   private timeLoading = false
   private compare: SatCompare | null = null
+  /** Layers put aside while two satellite pictures are compared. */
+  private suspended: CityContextLayerKey[] = []
   private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
@@ -168,6 +170,7 @@ export class ViewControl implements maplibregl.IControl {
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
     void this.syncTimeBar(v.forestloss)
     this.timeBar?.syncMines()
+    this.compare?.setMines(v.mining)
     const nOn = Object.values(v).filter(Boolean).length
     if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
@@ -742,11 +745,14 @@ export class ViewControl implements maplibregl.IControl {
         onCompareYears: (l, r) => { this.compare?.setYears(l, r); showSatYear(this.map, r) },
         onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
-        toggleMines: () => this.layerInputs.mining?.click(),
+        toggleMines: () => this.onChange({ mining: !this.wanted().mining }),
+        onClose: () => this.onChange({ forestloss: false }),
       })
       map.getContainer().appendChild(bar.root)
       this.timeBar = bar
       setForestView(map, 'all')
+      // the mines are the point of looking at tree cover loss, so they are on from the start (the bar's button hides them)
+      if (!this.wanted().mining) this.onChange({ mining: true })
       if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
         this.timeAutoplayed = true
         bar.play()
@@ -765,11 +771,29 @@ export class ViewControl implements maplibregl.IControl {
     setForestHidden(map, mode !== 'loss')
     showSatYear(map, mode === 'compare' ? rightYear : null)
     if (mode === 'compare') {
-      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: rightYear })
+      this.suspendOverlays()
+      if (!this.wanted().mining) this.onChange({ mining: true })
+      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: rightYear, mines: true })
     } else {
       this.compare?.destroy()
       this.compare = null
+      this.restoreOverlays()
     }
+  }
+
+  /** While two satellite pictures are compared, every other layer is put aside (only the mines stay): the left picture is a plain second map, so a
+   *  layer left on would show on the right side only. They come back, checked as before, when the comparison ends. */
+  private suspendOverlays() {
+    if (this.suspended.length) return
+    const v = this.wanted()
+    this.suspended = (Object.keys(v) as CityContextLayerKey[]).filter((k) => v[k] && k !== 'forestloss' && k !== 'mining')
+    if (this.suspended.length) this.onChange(Object.fromEntries(this.suspended.map((k) => [k, false])))
+  }
+
+  private restoreOverlays() {
+    const keys = this.suspended
+    this.suspended = []
+    if (keys.length) this.onChange(Object.fromEntries(keys.map((k) => [k, true])))
   }
 
   /** The open district's outline, or null for the whole state. */

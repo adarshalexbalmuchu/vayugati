@@ -30,6 +30,8 @@ export interface TimeBarOptions {
   /** Whether the mines and quarries layer is on, and a way to switch it, so loss can be seen beside the mines. */
   minesOn: () => boolean
   toggleMines: () => void
+  /** Close the time view altogether (switch the layer off). */
+  onClose: () => void
 }
 
 const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0 + m.years })
@@ -78,6 +80,7 @@ export class TimeBar {
   private lastYear = -1
   private lastScope: string | null | undefined
   private maxLoss = 1
+  private escape: (e: KeyboardEvent) => void
 
   constructor(private opts: TimeBarOptions) {
     const { meta } = opts
@@ -100,7 +103,17 @@ export class TimeBar {
       return b
     }
     this.tabBtns = { loss: mk('loss', 'Tree cover loss, 2001\u20132025'), compare: mk('compare', 'Compare satellite pictures') }
-    root.appendChild(tabs)
+    const head = el('div', 'flex items-center gap-1.5')
+    head.append(tabs)
+    tabs.classList.add('min-w-0', 'flex-1')
+    const closeBtn = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-base leading-none text-slate-700 hover:bg-white') as HTMLButtonElement
+    closeBtn.type = 'button'
+    closeBtn.textContent = '\u00D7'
+    closeBtn.setAttribute('aria-label', 'Close the time view')
+    closeBtn.title = 'Close the time view'
+    closeBtn.addEventListener('click', () => opts.onClose())
+    head.append(closeBtn)
+    root.appendChild(head)
 
     // where to look, and the mines beside the loss
     const chips = el('div', 'flex flex-wrap items-center gap-1.5 text-[11px]')
@@ -224,6 +237,10 @@ export class TimeBar {
         this.scrub(t)
       }
     })
+    this.escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && this.mode === 'compare') this.setMode('loss')
+    }
+    document.addEventListener('keydown', this.escape)
     this.buildScale()
     this.syncScope()
     this.syncButtons()
@@ -324,6 +341,7 @@ export class TimeBar {
   }
 
   destroy(): void {
+    document.removeEventListener('keydown', this.escape)
     this.stop()
     this.root.remove()
   }

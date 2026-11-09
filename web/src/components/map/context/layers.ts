@@ -310,7 +310,7 @@ export const BASEMAP_RULES: Record<string, BasemapRule[]> = {
   trail: [{ when: () => true }],
 }
 /** Colour of a mine or quarry outline by its mineral (a `match` on the feature's `mineral`). */
-function mineralColorExpression(): maplibregl.ExpressionSpecification {
+export function mineralColorExpression(): maplibregl.ExpressionSpecification {
   return ['match', ['get', 'mineral'], ...MINERAL_CLASSES.flatMap((m) => [m.key, m.color]), '#8D5A3B'] as unknown as maplibregl.ExpressionSpecification
 }
 export const hiddenBasemap = new WeakMap<maplibregl.Map, Set<string>>()

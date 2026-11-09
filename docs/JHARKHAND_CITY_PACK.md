@@ -417,3 +417,9 @@ has two views: the loss time-lapse (with "Just this year") and "Compare satellit
 per year but shows only the later year of the comparison; the earlier year is the look-alike map. Preference noted: for future datasets, prefer a comparison of
 two moments to an animation of every year, unless the data is itself a map of change (as the loss map is).
 
+**Comparison fixes (10 Nov 2026, from the owner's screenshot: "from here there is no going out").** The left picture (a second map) had been drawn above
+the layers card and the legend, so they could not be reached. It now sits underneath every control. Also: a visible close button (x) and Esc leave the view;
+while two pictures are compared every other layer is put aside (the left side is a plain second map, so a layer left on would show on the right side only,
+as land cover and village names did in the screenshot) and comes back checked as before; the mines and quarries are drawn on both sides; and mines are on by
+default whenever the time view is switched on (the bar's button hides them). The two year labels sit beside the dividing line. 71 browser checks.
+

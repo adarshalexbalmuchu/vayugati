@@ -1,6 +1,7 @@
 import type { Geometry } from 'geojson'
 import * as maplibregl from '../../../lib/maplibre'
 import { alive, maskOutside } from './geo'
+import { mineralColorExpression } from './layers'
 import { MASK_COLOR } from './ids'
 import { SAT_CREDIT, SAT_FIRST, SAT_LAST, tilesOf } from './satYears'
 
@@ -18,6 +19,7 @@ export class SatCompare {
   private rightTag: HTMLSpanElement
   private frac = 0.5
   private left: number
+  private minesOn: boolean
   private right: number
   private stateGeom: Geometry | null = null
   private sync = () => {
@@ -28,13 +30,14 @@ export class SatCompare {
 
   constructor(
     private map: maplibregl.Map,
-    private opts: { base: string; scope: () => Geometry | null; left: number; right: number },
+    private opts: { base: string; scope: () => Geometry | null; left: number; right: number; mines: boolean },
   ) {
     this.left = opts.left
+    this.minesOn = opts.mines
     this.right = opts.right
     const box = map.getContainer()
     const host = document.createElement('div')
-    host.className = 'pointer-events-none absolute inset-0 z-[6]'
+    host.className = 'pointer-events-none absolute inset-0 z-[1]' // under the layers card, the legend and the bar: nothing is covered
     host.setAttribute('data-compare', '1')
     // MapLibre gives its container position: relative, so the map gets its own full-size box inside the absolutely placed host
     const inner = document.createElement('div')
@@ -44,7 +47,7 @@ export class SatCompare {
     this.inner = inner
     this.host = host
     const handle = document.createElement('div')
-    handle.className = 'absolute inset-y-0 z-[7] w-8 -translate-x-1/2 cursor-ew-resize touch-none'
+    handle.className = 'absolute inset-y-0 z-[1] w-8 -translate-x-1/2 cursor-ew-resize touch-none'
     handle.setAttribute('data-compare-handle', '1')
     handle.setAttribute('role', 'slider')
     handle.setAttribute('aria-label', 'Compare the two years: drag to move the dividing line')
@@ -55,7 +58,7 @@ export class SatCompare {
     this.handle = handle
     const tag = (cls: string) => {
       const s = document.createElement('span')
-      s.className = `pointer-events-none absolute top-3 z-[7] rounded-full bg-slate-900/80 px-2.5 py-1 text-sm font-bold tabular-nums text-white shadow ${cls}`
+      s.className = `pointer-events-none absolute top-3 z-[1] rounded-full bg-slate-900/80 px-2.5 py-1 text-sm font-bold tabular-nums text-white shadow ${cls}`
       return s
     }
     this.leftTag = tag('')
@@ -103,6 +106,7 @@ export class SatCompare {
     })
     this.clone.on('load', () => {
       this.addYear()
+      this.addMines()
       this.setScope()
       this.sync()
     })
@@ -115,6 +119,24 @@ export class SatCompare {
     if (c.getSource('sat')) c.removeSource('sat')
     c.addSource('sat', { type: 'raster', tiles: [tilesOf(this.left)], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
     c.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }, c.getLayer('cover') ? 'cover' : undefined)
+  }
+
+  /** The mines and quarries outlines, drawn on this side too (the main map has them on its side). */
+  private addMines(): void {
+    const c = this.clone
+    if (!alive(c) || c.getSource('mining')) return
+    c.addSource('mining', { type: 'geojson', data: `${this.opts.base}/mining.geojson` })
+    const vis = this.minesOn ? 'visible' : 'none'
+    const before = c.getLayer('cover') ? 'cover' : undefined
+    c.addLayer({ id: 'mining-fill', type: 'fill', source: 'mining', layout: { visibility: vis }, paint: { 'fill-color': mineralColorExpression(), 'fill-opacity': 0.5 } }, before)
+    c.addLayer({ id: 'mining-line', type: 'line', source: 'mining', layout: { visibility: vis }, paint: { 'line-color': mineralColorExpression(), 'line-width': 1.1 } }, before)
+  }
+
+  setMines(on: boolean): void {
+    this.minesOn = on
+    const c = this.clone
+    if (!alive(c)) return
+    for (const id of ['mining-fill', 'mining-line']) if (c.getLayer(id)) c.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
   }
 
   /** Cover everything outside the open district (or the state), as the main map does. */
@@ -152,13 +174,16 @@ export class SatCompare {
     this.layoutTags()
   }
 
+  /** The two year labels sit beside the dividing line (not at the screen edges, where the layers card would cover one of them). */
   private layoutTags(): void {
     this.leftTag.textContent = String(this.left)
     this.rightTag.textContent = String(this.right)
-    this.leftTag.style.left = '1rem'
-    this.leftTag.style.display = this.frac > 0.12 ? '' : 'none'
-    this.rightTag.style.right = '1rem'
-    this.rightTag.style.display = this.frac < 0.88 ? '' : 'none'
+    this.leftTag.style.left = ''
+    this.leftTag.style.right = `calc(${(1 - this.frac) * 100}% + 22px)`
+    this.leftTag.style.display = this.frac > 0.08 ? '' : 'none'
+    this.rightTag.style.right = ''
+    this.rightTag.style.left = `calc(${this.frac * 100}% + 22px)`
+    this.rightTag.style.display = this.frac < 0.92 ? '' : 'none'
   }
 
   destroy(): void {
