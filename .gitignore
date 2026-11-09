@@ -46,3 +46,6 @@ data/jharkhand/sources/hydrorivers/
 data/jharkhand/sources/cwc/
 data/jharkhand/sources/mining/
 data/jharkhand/sources/nightlights/
+
+# Earth Engine tools and cache (installed locally, not part of the app)
+.ee-tools/
