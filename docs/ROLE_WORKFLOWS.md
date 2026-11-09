@@ -6,7 +6,9 @@ that doesn't exist is claimed to exist.
 
 ## Today (implemented)
 
-### Citizen (`/citizen`)
+### Citizen (`/citizen`) (rebuilt 10 Nov 2026: see docs/CITIZEN_FIELD_REBUILD_PLAN.md)
+
+Today: report in three steps (type, place, photo and send) with a receipt and reference number; follow each report on one five-stage line; the air reading comes after, where there is one. The older text below describes Phase 1.
 
 1. See current AQI + PM2.5/PM10 + weather for their home ward, and a 48h
    forecast chart.
@@ -22,7 +24,9 @@ that doesn't exist is claimed to exist.
 no "verify claimed action" or recurrence reporting yet (plan §11, §18 Citizen
 application). Deferred to Phase 3/5.
 
-### Field officer (`/field`)
+### Field officer (`/field`) (rebuilt 10 Nov 2026: see docs/CITIZEN_FIELD_REBUILD_PLAN.md)
+
+Today: reports to handle with priority in words; "Check it" needs a note; "Work done" needs a note and a photo (place recorded when allowed); no one-tap resolve. The older text below describes Phase 1.
 
 1. See their assigned ward's AQI, forecast, and the wind-attribution compass.
 2. See a daily roll-up (open/resolved counts, median Gati hours).

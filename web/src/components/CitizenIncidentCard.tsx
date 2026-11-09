@@ -30,7 +30,7 @@ const PUBLIC_STATUS: Record<string, { label: string; hint: string; cls: string }
   closed: { label: 'Closed', hint: 'This incident has been closed.', cls: 'bg-green-100 text-green-800' },
 }
 
-export default function CitizenIncidentCard({ incidentId }: { incidentId: number }) {
+export default function CitizenIncidentCard({ incidentId, hideStatus = false }: { incidentId: number; hideStatus?: boolean }) {
   const [view, setView] = useState<CitizenIncidentView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -72,14 +72,21 @@ export default function CitizenIncidentCard({ incidentId }: { incidentId: number
 
   return (
     <div className="rounded-xl border border-ink-900/10 bg-white p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${status.cls}`}>
-          {status.label}
-        </span>
-        <span className="text-xs text-ink-400">Incident #{view.id}</span>
-        {view.ward_name && <span className="text-xs text-ink-400">· {view.ward_name}</span>}
-      </div>
-      <p className="mt-1.5 text-xs text-ink-600">{status.hint}</p>
+      {hideStatus ? (
+        // the screen already shows one progress line for this report; repeating the status here in other words is what made two vocabularies
+        <p className="text-xs text-ink-400">Incident #{view.id}{view.ward_name ? ` · ${view.ward_name}` : ''}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${status.cls}`}>
+              {status.label}
+            </span>
+            <span className="text-xs text-ink-400">Incident #{view.id}</span>
+            {view.ward_name && <span className="text-xs text-ink-400">· {view.ward_name}</span>}
+          </div>
+          <p className="mt-1.5 text-xs text-ink-600">{status.hint}</p>
+        </>
+      )}
 
       {view.assigned_authority && (
         <p className="mt-1.5 text-xs text-ink-600">

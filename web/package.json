@@ -14,7 +14,8 @@
     "test:delhi-maps": "node scripts/delhi-maps-smoke.mjs",
     "test:phone": "node scripts/phone-smoke.mjs",
     "test:cover": "node scripts/cover-smoke.mjs",
-    "test:stack": "node scripts/stack-smoke.mjs"
+    "test:stack": "node scripts/stack-smoke.mjs",
+    "test:citizen": "node scripts/citizen-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",
