@@ -151,25 +151,21 @@ gitignored `ingest/data/`.
 - District outlines are fused from three open datasets (Datameet India district map / Census 2011, CC BY 2.5 India; OpenStreetMap, ODbL; geoBoundaries ADM2): per district, whichever version best matches the official area, then repaired at the seams (`_fused_districts` in `build_layers.py`). Two checks: the area, and 42 towns whose district is certain (`TEST_TOWNS`). The area yardstick is ISFR 2023 (Survey of India calculated areas) except Kodarma and Hazaribagh (`AREA_CHECK_OVERRIDES`): ISFR lists 2,540 and 3,555 km2 but the districts' own websites give 1,655.61 and 4,302 (Hazaribagh also in the CGWB 2011 profile), and OpenStreetMap's borders match the websites (1,661 and 4,387). Using ISFR for those two had pushed the borders the wrong way and put Barkatha, Chalkusa and Chauparan blocks (Hazaribagh) in Kodarma; found 6 Nov 2026 by comparing against OSM's 260 block boundaries (`admin_level 6`). Result: mean area error 0.9%, largest Sahibganj +4.1%, Hazaribagh +3.2%, Godda +2.3%; all 42 towns in the right district. Both ISFR and the websites are government figures that disagree, so the profile shows the website figure for those two with a note. A district can still match in area and have a slightly wrong shape; Survey of India's own file would settle it. Use it before any
   official or printed map.
 
-## Next steps
+## Pending (10 Nov 2026; replaces the old Delhi-to-Dhanbad list that stood here)
 
-1. **Make the web app city-aware** (safe for a cloud session; no database changes). Remove the hard-coded
-   Delhi centre and bounds (`DELHI_CENTER`, `DELHI_BOUNDS`, `DELHI_DEFAULT_ZOOM` in `web/src/lib/mapRules.ts`,
-   and their uses in `MapView.tsx`, `OverviewChoroplethMap.tsx`, `LocationPickerMap.tsx`, `MapPage.tsx`)
-   and read them from the active city (`city_config`), with Delhi as the default.
-   *Done in the web app:* the registry is `web/src/lib/cities.ts` (a `dhanbad` entry is already there,
-   derived from the grid's extent), the active city comes from `web/src/lib/city.tsx`, and ward/station
-   queries filter by city. Map settings can move to the database later as `city_config.config.map`
-   (`{ label, center: [lng, lat], default_zoom, bounds: { minLng, maxLng, minLat, maxLat }, wider_area }`),
-   which overrides the registry field by field. A city switcher appears once a second active city exists.
-2. **Import the city pack into the database** (on the Mac, with the service key, after review): a
-   `city_config` row (`city_code = 'dhanbad'`), the 265 grid cells as `wards` rows, and the stations.
-   Write it as a migration or seed script first; apply only once the city-aware app is merged.
-3. **Ingest Jharkhand and reference stations.** `ingest/app/data_gov_cpcb.py` fetches with
-   `filters[state]=Delhi` only; it needs to fetch per active city.
-4. **Coalfield source inventory** for attribution: mines, roads, power plants and fires from these layers,
-   in place of the Delhi industrial-estate list.
-5. Later: a data source for Vayu Gati's own nodes.
+**Needs a decision from the owner**
+1. **District profile figures we calculate ourselves.** About half the fields of the card and of the assistant's facts are our own calculations from rasters or reanalysis, which the rules of 10 Nov say not to show: highest point and typical height (FABDEM), tree cover, cropland, built-up and water percentages (ESA WorldCover pixel counts), winter and monsoon wind direction, average winter wind speed, yearly rainfall and the monsoon share (ERA5), and the state overview that sums them. The published ones stay: area (Survey of India via ISFR 2023), population (Census 2011), forest cover (FSI ISFR 2023), ground water stage (CGWB 2025), and the monitor counts (CPCB, JSPCB). Options: remove the calculated fields and keep the maps that show the same data; or keep them labelled as estimates.
+2. **Which of three pledges to make for the public**: Hindi and local languages, a phone-first layout (the side column and the dense layers card are wide-screen designs), and a capacity and cost plan for the assistant (20 questions a visitor and 100 in all an hour in production).
+
+**Needs an action outside the code**
+- Letters and requests: JSAC, the Department of Mines (drafted), the Education Project Council for school coordinates, and MuTBriK or JSPCB for the brick kiln lists (not drafted).
+- Check the quota page of the Cloud project (see `docs/EARTH_ENGINE_PLAN.md`).
+- Check that the Vercel deployment of the last push finished, and that the hosted assistant service allows the site's origin (`ALLOWED_ORIGINS`).
+- Re-check every licence before a public or commercial launch (Esri and EOX imagery, JRC, the Global Flood Database is non-commercial, FABDEM is non-commercial, Landsat and MODIS are open).
+
+**Data not yet added** (from the roadmap): IMD district rainfall and temperature, CPCB water quality, GSI geology and minerals, Bhuvan 1:50,000 land cover, a landslide hazard source.
+
+**Small known gaps:** about 90 GEM placements are left out as approximate; brick kiln completeness is unchecked; the frame rate of the tree cover time-lapse on a real GPU has not been measured (the tests run on software rendering); the superseded water files (`water_change.py`, `water_start.png`, `water_end.png`, the `water_change` entry of `rasters.json`) are kept only for the record.
 
 ## Rules for cloud sessions
 

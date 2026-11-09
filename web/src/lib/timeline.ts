@@ -22,16 +22,6 @@ export const clampTime = (t: number, r: TimeRange): number => Math.min(r.end, Ma
 /** The year to name for t: whole years, never the one after the last (t = end reads as the last year). */
 export const displayYear = (t: number, r: TimeRange): number => Math.min(Math.floor(clampTime(t, r)), r.end - 1)
 
-/** The sum of a yearly series (value i belongs to year start + i) up to time t: whole years before, and the part of the year in progress. */
-export function cumulativeAt(series: readonly number[], t: number, r: TimeRange): number {
-  const x = clampTime(t, r) - r.start
-  const whole = Math.min(Math.floor(x), series.length)
-  let sum = 0
-  for (let i = 0; i < whole; i++) sum += series[i] ?? 0
-  if (whole < series.length && x > whole) sum += (series[whole] ?? 0) * (x - whole)
-  return sum
-}
-
 /** A play head that moves with real time. Pure state: the owner calls `advance` from its animation frame and redraws when it returns true. */
 export class Playback {
   t: number
@@ -88,13 +78,5 @@ export function timeForKey(key: string, shift: boolean, t: number, r: TimeRange)
   if (key === 'Home') return r.start
   if (key === 'End') return r.end
   return null
-}
-
-/** An area in square kilometres in words, rounded so it does not claim more than a satellite estimate can: "under 1", then to the nearest 1,
- *  5, 10 or 100 as it grows. Always used with "about". */
-export function roughKm2(v: number): string {
-  if (!(v >= 0.5)) return 'under 1'
-  const r = v < 10 ? Math.round(v) : v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100
-  return r.toLocaleString('en-IN')
 }
 

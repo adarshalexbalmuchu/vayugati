@@ -36,8 +36,8 @@ All the "before and after" items (satellite pictures, water, night lights, built
 | 4 | Burn scars (done 10 Nov) and heat spots (cut) | MODIS burned area (MCD64A1) by year | a burn-scar picture by year, in the compare view (2005, 2010, 2015, 2020, 2025), the catalog's range 30 to 341 and palette | Passed: burned cells peak in March (8,314 of 14,000 over 2012 to 2023) and April (5,031), none in the monsoon. Heat spots (MODIS thermal anomalies) were cut: the MODIS fire guide prescribes a confidence choice (nominal and high for fewer false alarms) but no period, count threshold or colour range, so a "persistent heat" map would be all our own choices (the Jharia box does hold about 61% of the state's heat detections of 2019 to 2023, which is why it was tempting) |
 | 5 | Flood extent (done 10 Nov) | Global Flood Database (Tellman et al. 2021), events 2000 to 2018, 250 m | one layer, the catalog's "summed flood plain" (events added up, range 0 to 10, its palette), permanent water masked | Passed for the Ganga at Sahibganj and a few valleys (CC BY-NC 4.0). Found: the dataset's own `jrc_perm_water` mask misses most big reservoirs (Chandil: 17 of about 340 water cells), so JRC's definition of permanent water (seasonality 12) is masked too; shores of reservoirs that fill in the monsoon still show (Maithon, Panchet, Tilaiya), which the on-screen note says |
 | 6 | Satellite NO2 (done 10 Nov); SO2 (cut) | Sentinel-5P TROPOMI offline level 3, yearly mean of 2019 to 2025 | NO2 in the compare-two-years view, about 5 km, the catalog's range 0 to 0.0002 mol/m2 and palette, only outliers below -0.001 dropped (the catalog's advice) | NO2 passed (2023, umol/m2: Jamshedpur steel 124, Jharia-Dhanbad 84, Bokaro and Chandrapura 81, Hazaribagh coal 49, Ranchi 43, Saranda forest 42, Gumla 31). SO2 failed: as high over the clean Saranda forest (262) as over the Jharia coalfield (259), so it was cut |
-| 7 | Rain and dry spells | CHIRPS rainfall, monsoon by year | one picture per year at about 5 km | Matches the IMD district rainfall tables where we hold them; otherwise cut |
-| 8 | Buildings near a site | Google Open Buildings | only if the footprints near mines can be saved in under about 30 MB | Size gate. If it fails, it is left out (the national building layers are huge) |
+| 7 | Rain (done 10 Nov) | CHIRPS rainfall, June to September (IMD's monsoon) total for 1985, 1990, ..., 2025 | compare-two-years view at about 5.5 km, the catalog's range for daily rain (1 to 17 mm a day) times 122 days | Passed against the published normal, not the district tables (we hold none): the 1981 to 2020 state average is 1,085 mm against IMD's 1,022.9 mm (1971 to 2020, reported by news citing IMD) and 1,054.7 mm (1961 to 2010), within 3 to 6% on different periods; wettest 1987, driest 1992. District tables from IMD Ranchi would be the primary check |
+| 8 | Buildings near a site (cut) | Google Open Buildings | - | Cut without building it: it repeats the built-up layer (GHSL) for the question "how close are homes to a site", it is model-derived, and footprint files for a whole state are far over the size gate |
 
 Cut for good (they would need calculated figures or are too coarse to mean anything here): land surface temperature, GRACE groundwater, Dynamic World land cover change.
 
@@ -47,6 +47,10 @@ Cut for good (they would need calculated figures or are too coarse to mean anyth
 - picture files and a manifest or a layer file in `web/public/city-packs/jharkhand/`;
 - for the "pictures by year" topics: nothing but a manifest and a legend; for single layers (6 to 8): the usual registry files (`contextLayers.ts`, `layerStack.ts`, `ids.ts`, `pack.ts`, `layers.ts`, `popups.ts`, the assistant guidance, `docs/JHARKHAND_CITY_PACK.md`);
 - `web/scripts/map-smoke.mjs` checks, and `docs/JHARKHAND_DATA_ROADMAP.md` for sources and licences.
+
+## Status (10 Nov 2026)
+
+Items 0 to 8 are finished: built and tested for 0 to 3, 4 (burn scars), 5, 6 (NO2) and 7; cut after a check for SO2, heat spots and buildings. The quota page of the Cloud project (Earth Engine, Quotas) has not been looked at since the plan said to do so after items 1 to 3: the owner can check it, and the Earth Engine tier only slows the project, it does not cut it off.
 
 ## Watching the quota
 

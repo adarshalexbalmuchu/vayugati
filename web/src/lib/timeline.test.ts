@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Playback, SPEEDS, clampTime, cumulativeAt, displayYear, roughKm2, timeForKey } from './timeline'
+import { Playback, SPEEDS, clampTime, displayYear, timeForKey } from './timeline'
 
 const R = { start: 2001, end: 2026 }
 
@@ -9,16 +9,6 @@ describe('time arithmetic', () => {
     expect(displayYear(2014.99, R)).toBe(2014)
     expect(displayYear(2026, R)).toBe(2025)
     expect(displayYear(1990, R)).toBe(2001)
-  })
-
-  it('sums a yearly series up to t, counting the part of the year in progress', () => {
-    const s = [10, 20, 30]
-    const r = { start: 2001, end: 2004 }
-    expect(cumulativeAt(s, 2001, r)).toBe(0)
-    expect(cumulativeAt(s, 2002, r)).toBe(10)
-    expect(cumulativeAt(s, 2002.5, r)).toBe(20)
-    expect(cumulativeAt(s, 2004, r)).toBe(60)
-    expect(cumulativeAt(s, 2100, r)).toBe(60)
   })
 
   it('clamps', () => {
@@ -84,17 +74,5 @@ describe('keyboard', () => {
     expect(timeForKey('Home', false, 2010, R)).toBe(2001)
     expect(timeForKey('End', false, 2010, R)).toBe(2026)
     expect(timeForKey('x', false, 2010, R)).toBeNull()
-  })
-})
-
-describe('rough areas', () => {
-  it('rounds so an estimate does not claim more than it knows', () => {
-    expect(roughKm2(0)).toBe('under 1')
-    expect(roughKm2(0.3)).toBe('under 1')
-    expect(roughKm2(3.4)).toBe('3')
-    expect(roughKm2(47.8)).toBe('50')
-    expect(roughKm2(94)).toBe('95')
-    expect(roughKm2(413)).toBe('410')
-    expect(roughKm2(11650)).toBe('11,700')
   })
 })
