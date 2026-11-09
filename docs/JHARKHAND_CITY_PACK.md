@@ -347,16 +347,19 @@ journey: page load, pan and zoom across Dhanbad, Ranchi and Jamshedpur, satellit
 The free providers (AWS terrain, plus OpenFreeMap or Esri when used) have no quota. Esri World Imagery terms for a public site are not
 confirmed (check before launch). EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0) is a possible fallback, not wired in.
 
-## "What is near this site?" (10 Nov 2026)
+## "Around this site" (10 Nov 2026, wording revised the same day)
 
 Click a mine, plant, steel works, cement plant, brick yard or mine outline and press "What is near this site?" in its popup. A tab of the
-dock ("Near this site") opens, the map fits a dashed circle (2, 5 or 10 km; 5 by default) in the free space, and the card lists what the
-platform's own layers hold inside it: Census 2011 people in the villages and towns whose centres lie in the circle (with the nearest
-settlement), rivers and streams, lakes, large dams, protected areas, the land cover shares (read from the ESA WorldCover picture), other
-mapped sites (by name and distance, never a total: those lists are partial), and the ground water block with its CGWB 2025 status.
-Straight-line distances on mapped features only; the card says it is not an exposure or health assessment. With a district open, only features
-whose nearest point is inside it are used (the district rule). Code: `web/src/lib/nearSite.ts` (pure, 13 unit tests),
-`context/nearSite.ts` (data loading, land cover sampler, circle, card), the dock tab in `ViewControl.ts`; `test:map` has 7 checks for it.
+dock ("Near this site") opens, the map fits a dashed circle (2, 5 or 10 km; 5 by default) in the free space, and the card lists, in plain words,
+what the platform's own layers hold inside it, with the source named under each part: towns and villages whose centre points lie in the circle,
+each with its own Census 2011 population (no total is added up: a sum of whole places would read as "people near the site"); named rivers,
+lakes and large dams; national parks and sanctuaries; other mapped mines, plants and yards (names and distances, never totals: those maps are
+incomplete); and the ground water block with its published CGWB 2025 status. Distances are straight-line and always say "about"; the card says
+what they are measured from (the site's marker, or the middle of an outline) and that it is not a health or pollution assessment. Rule (owner,
+10 Nov 2026): show published facts with their source, say what is approximate, and do not show figures we calculate ourselves (so the first
+version's population total and land cover percentages were removed). With a district open, only features whose nearest point is inside it are used.
+Code: `web/src/lib/nearSite.ts` (pure, 12 unit tests), `context/nearSite.ts` (data loading, circle, card), the dock tab in `ViewControl.ts`;
+`test:map` has 8 checks for it.
 
 ## Time slider: tree cover loss 2001 to 2025 (10 Nov 2026)
 
@@ -376,8 +379,8 @@ In headless Chrome with software rendering the layer adds about 17 ms a frame at
 (19 MB) and tree cover 2000 (243 MB) for the tile 30N 80E, downloaded to data/jharkhand/sources/hansen/ (git-ignored). Forest means 10% or
 more canopy in 2000 (the FAO and India forest definition): the usual 30% cut keeps only about 7% of Jharkhand as forest because its dry forests are
 mostly under 30% canopy. That gives 11,650 km2 of tree cover in 2000 (14.6% of the state; the Forest Survey of India 2023 counts 29.8% as forest cover
-including open forest, and Hansen tracks its dense forest: 12,300 km2 very dense and moderately dense). Loss 2001-2025 is 94 km2, in the yearly
-figures counted on 30 m pixels; "loss" is any stand-replacing clearing (felling, mining, fire, harvest), regrowth is not netted off. The picture
+including open forest, and Hansen tracks its dense forest: 12,300 km2 very dense and moderately dense). Loss 2001-2025 is about 94 km2, in the yearly
+figures estimated from 30 m pixels (the bar shows them rounded, with "about" and "satellite estimate"); "loss" is any stand-replacing clearing (felling, mining, fire, harvest), regrowth is not netted off. The picture
 (0.65 MB, `forest_time.zbin`) is generalised to 3 x 3 pixels (about 90 m; a block is lost when 2 of 9 pixels are), so it shows more area than
 the figures. `.zbin` is gzip; the odd extension keeps servers from adding Content-Encoding (Vite does for `.gz`, which broke the fetch).
 **What it shows:** West Singhbhum (the Saranda iron ore belt) holds 47.8 of the 94 km2 (51%), far more than any other district,

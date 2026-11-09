@@ -89,3 +89,12 @@ export function timeForKey(key: string, shift: boolean, t: number, r: TimeRange)
   if (key === 'End') return r.end
   return null
 }
+
+/** An area in square kilometres in words, rounded so it does not claim more than a satellite estimate can: "under 1", then to the nearest 1,
+ *  5, 10 or 100 as it grows. Always used with "about". */
+export function roughKm2(v: number): string {
+  if (!(v >= 0.5)) return 'under 1'
+  const r = v < 10 ? Math.round(v) : v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100
+  return r.toLocaleString('en-IN')
+}
+

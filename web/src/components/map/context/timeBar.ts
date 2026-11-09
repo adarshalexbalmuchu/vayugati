@@ -1,4 +1,4 @@
-import { Playback, SPEEDS, clampTime, cumulativeAt, displayYear, timeForKey, type TimeRange } from '../../../lib/timeline'
+import { Playback, SPEEDS, clampTime, cumulativeAt, displayYear, roughKm2, timeForKey, type TimeRange } from '../../../lib/timeline'
 import { glassify } from './dom'
 import { FOREST_RAMP, type ForestMeta } from './timeLayer'
 
@@ -20,7 +20,6 @@ const el = (tag: string, cls: string, text?: string) => {
   if (text != null) n.textContent = text
   return n
 }
-const km2 = (v: number) => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('en-IN')
 
 function ramp(f: number): string {
   const [a, b, c] = FOREST_RAMP
@@ -105,7 +104,8 @@ export class TimeBar {
     const foot = el('div', 'flex items-baseline justify-between gap-3 text-[11px] leading-tight')
     this.total = el('span', 'font-medium tabular-nums text-slate-800') as HTMLSpanElement
     this.caption = el('span', 'truncate text-right text-slate-500') as HTMLSpanElement
-    foot.append(this.total, this.caption)
+    const est = el('span', 'shrink-0 text-slate-400', 'satellite estimate')
+    foot.append(this.total, this.caption, est)
     root.append(row, foot)
     glassify(root, { tint: 0.82 })
     this.root = root
@@ -187,7 +187,8 @@ export class TimeBar {
       b.style.height = `${Math.max(6, (this.series[i] / this.maxLoss) * 100)}%`
     })
     const forest = d ? d.forest2000_km2 : this.opts.meta.state.forest2000_km2
-    this.caption.textContent = `${scope ? `${scope} district` : 'Jharkhand'} · tree cover in 2000: ${km2(forest)} km² (${this.opts.meta.canopy_pct}%+ canopy)`
+    this.caption.textContent = `${scope ? `${scope} district` : 'Jharkhand'} · tree cover in 2000: about ${roughKm2(forest)} km²`
+    this.caption.title = `Satellite estimate (Hansen et al., Global Forest Watch, 30 m). Tree cover means ${this.opts.meta.canopy_pct}% or more canopy in 2000. Areas are rounded; they are estimates, not surveyed figures.`
     this.render(true)
   }
 
@@ -246,7 +247,8 @@ export class TimeBar {
       this.track.setAttribute('aria-valuenow', String(yr))
       this.track.setAttribute('aria-valuetext', `${yr}`)
     }
-    this.total.textContent = `${km2(cumulativeAt(this.series, t, this.range))} km² of tree cover lost since ${this.range.start}`
+    const lost = cumulativeAt(this.series, t, this.range)
+    this.total.textContent = lost < 0.5 ? 'No tree cover lost yet' : `About ${roughKm2(lost)} km² of tree cover lost since ${this.range.start}`
     if (this.pb.t >= this.range.end - 1e-6 && !this.pb.playing) this.syncButtons()
   }
 }

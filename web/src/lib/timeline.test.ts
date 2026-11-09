@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Playback, SPEEDS, clampTime, cumulativeAt, displayYear, timeForKey } from './timeline'
+import { Playback, SPEEDS, clampTime, cumulativeAt, displayYear, roughKm2, timeForKey } from './timeline'
 
 const R = { start: 2001, end: 2026 }
 
@@ -83,5 +83,17 @@ describe('keyboard', () => {
     expect(timeForKey('Home', false, 2010, R)).toBe(2001)
     expect(timeForKey('End', false, 2010, R)).toBe(2026)
     expect(timeForKey('x', false, 2010, R)).toBeNull()
+  })
+})
+
+describe('rough areas', () => {
+  it('rounds so an estimate does not claim more than it knows', () => {
+    expect(roughKm2(0)).toBe('under 1')
+    expect(roughKm2(0.3)).toBe('under 1')
+    expect(roughKm2(3.4)).toBe('3')
+    expect(roughKm2(47.8)).toBe('50')
+    expect(roughKm2(94)).toBe('95')
+    expect(roughKm2(413)).toBe('410')
+    expect(roughKm2(11650)).toBe('11,700')
   })
 })

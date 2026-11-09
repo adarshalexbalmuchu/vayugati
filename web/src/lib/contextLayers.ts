@@ -118,7 +118,7 @@ export const CONTEXT_LAYER_DEFS = [
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
   { key: 'forestloss', label: 'Tree cover loss 2001\u20132025 (time-lapse)', on: false,
-    note: 'Where tree cover was lost each year, 2001 to 2025, over the tree cover standing in 2000 (10%+ canopy, the FAO and India forest definition): Hansen et al., Global Forest Watch (Univ. of Maryland), 30 m, CC BY 4.0. Loss is any stand-replacing clearing (felling, mining, fire, harvest); regrowth is not netted off. The picture is generalised to about 90 m; the figures count 30 m pixels. Press play, or drag the years.' },
+    note: 'Where tree cover was lost each year, 2001 to 2025, over the tree cover standing in 2000 (10%+ canopy, the FAO and India forest definition). Satellite estimate: Hansen et al., Global Forest Watch (Univ. of Maryland), 30 m, CC BY 4.0. Loss is any clearing of trees (felling, mining, fire, harvest); regrowth is not netted off. Areas are rounded estimates, and the map shows them generalised to about 90 m. Press play, or drag the years.' },
   { key: 'seismic', label: 'Earthquake zones', on: false,
     note: 'The seismic zones of India (II lowest to V highest) as published in India-WRIS. Jharkhand lies in zones II to IV.' },
   { key: 'blocks', label: 'Blocks (CD blocks)', on: false,

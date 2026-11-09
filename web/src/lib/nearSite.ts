@@ -40,14 +40,15 @@ export interface NearOptions {
 }
 
 export interface NamedKm { name: string; km: number }
+export interface PlaceHit { name: string; kind: string; km: number; pop: number | null }
 
 export interface NearResult {
   radiusKm: number
+  /** Towns and villages whose centre points lie in the circle, nearest first, each with its own Census 2011 figure. No total is made: a sum of
+   *  whole places would read as the number of people near the site, which it is not. */
   people: {
-    villages: number
-    towns: { name: string; km: number; pop: number | null }[]
-    /** Census 2011 people living in the villages and towns whose centres lie in the circle. */
-    pop2011: number
+    towns: PlaceHit[]
+    villages: PlaceHit[]
     nearest: { name: string; kind: string; km: number } | null
   }
   rivers: NamedKm[]
@@ -211,7 +212,6 @@ export function analyse(data: NearData, o: NearOptions): NearResult {
   const villages = places.filter((p) => p.f.properties?.kind === 'village')
   const towns = places.filter((p) => p.f.properties?.kind !== 'village')
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-  const pop2011 = places.reduce((s, p) => s + (num(p.f.properties?.pop) ?? 0), 0)
   // the nearest settlement, even beyond the circle (so a lonely site still gets one), within 30 km
   const nearAny = places[0] ?? within(data.places, o, 30)[0]
   const rivers = byName(data.rivers.flatMap((fc) => within(fc, o)))
@@ -228,9 +228,8 @@ export function analyse(data: NearData, o: NearOptions): NearResult {
   return {
     radiusKm: o.radiusKm,
     people: {
-      villages: villages.length,
-      towns: towns.map((t) => ({ name: str(t.f.properties?.name) ?? 'Town', km: round1(t.km), pop: num(t.f.properties?.pop) })),
-      pop2011,
+      towns: towns.map((t) => ({ name: str(t.f.properties?.name) ?? 'Town', kind: String(t.f.properties?.kind ?? 'town'), km: round1(t.km), pop: num(t.f.properties?.pop) })),
+      villages: villages.map((v) => ({ name: str(v.f.properties?.name) ?? 'Village', kind: 'village', km: round1(v.km), pop: num(v.f.properties?.pop) })),
       nearest: nearAny ? { name: str(nearAny.f.properties?.name) ?? 'Settlement', kind: String(nearAny.f.properties?.kind ?? ''), km: round1(nearAny.km) } : null,
     },
     rivers,
@@ -261,22 +260,4 @@ export function siteCenter(g: Geometry): LngLat | null {
   if (!('coordinates' in g)) return null
   walk(g.coordinates)
   return Number.isFinite(minX) ? { lng: (minX + maxX) / 2, lat: (minY + maxY) / 2 } : null
-}
-
-/** Share of the circle (by area) in each land cover class, from sampled pixels. `classAt` returns a class label or null for no data. */
-export function coverShares(c: LngLat, radiusKm: number, classAt: (p: LngLat) => string | null): { label: string; pct: number }[] {
-  const step = Math.max(0.15, radiusKm / 40)
-  const counts = new Map<string, number>()
-  let n = 0
-  for (let y = -radiusKm; y <= radiusKm; y += step) {
-    for (let x = -radiusKm; x <= radiusKm; x += step) {
-      if (Math.hypot(x, y) > radiusKm) continue
-      const label = classAt(unproject(c, x, y))
-      if (!label) continue
-      counts.set(label, (counts.get(label) ?? 0) + 1)
-      n++
-    }
-  }
-  if (!n) return []
-  return [...counts].map(([label, k]) => ({ label, pct: (k / n) * 100 })).sort((a, b) => b.pct - a.pct)
 }

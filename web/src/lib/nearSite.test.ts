@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection } from 'geojson'
-import { analyse, coverShares, nearestPoint, siteCenter, type NearData } from './nearSite'
+import { analyse, nearestPoint, siteCenter, type NearData } from './nearSite'
 
 const C = { lng: 86, lat: 23.5 }
 const KM_E = Math.cos((23.5 * Math.PI) / 180) * 111.32 // km per degree east at the site
@@ -32,21 +32,21 @@ describe('distance to a feature', () => {
 })
 
 describe('the analysis of a site', () => {
-  it('sums the Census 2011 people of villages and towns whose centres lie in the circle', () => {
+  it('lists towns and villages whose centres lie in the circle with their own Census figures, and makes no total', () => {
     const data: NearData = { ...DATA, places: fc([
       pt(1, 0, { kind: 'village', name: 'A', pop: 100 }), pt(0, 3, { kind: 'village', name: 'B', pop: 250 }),
       pt(4, 0, { kind: 'town', name: 'T', pop: 10000 }), pt(8, 0, { kind: 'village', name: 'Far', pop: 999 }),
     ]) }
     const r = analyse(data, { center: C, radiusKm: 5 })
-    expect(r.people.villages).toBe(2)
-    expect(r.people.towns.map((t) => t.name)).toEqual(['T'])
-    expect(r.people.pop2011).toBe(10350)
+    expect(r.people.villages.map((v) => [v.name, v.pop])).toEqual([['A', 100], ['B', 250]])
+    expect(r.people.towns.map((t) => [t.name, t.pop])).toEqual([['T', 10000]])
+    expect('pop2011' in r.people).toBe(false)
     expect(r.people.nearest).toMatchObject({ name: 'A', km: 1 })
   })
 
   it('still names the nearest settlement when none is in the circle', () => {
     const r = analyse({ ...DATA, places: fc([pt(12, 0, { kind: 'village', name: 'Lone', pop: 50 })]) }, { center: C, radiusKm: 5 })
-    expect(r.people.villages).toBe(0)
+    expect(r.people.villages).toEqual([])
     expect(r.people.nearest).toMatchObject({ name: 'Lone', km: 12 })
   })
 
@@ -65,7 +65,7 @@ describe('the analysis of a site', () => {
   it('respects the open district: features whose nearest point is outside it are not used', () => {
     const data: NearData = { ...DATA, places: fc([pt(1, 0, { kind: 'village', name: 'In', pop: 10 }), pt(-1, 0, { kind: 'village', name: 'Out', pop: 90 })]) }
     const r = analyse(data, { center: C, radiusKm: 5, inScope: (p) => p.lng >= C.lng })
-    expect(r.people.pop2011).toBe(10)
+    expect(r.people.villages.map((v) => v.name)).toEqual(['In'])
   })
 
   it('finds the ground water block the site lies in', () => {
@@ -76,7 +76,7 @@ describe('the analysis of a site', () => {
 
   it('gives empty lists, not errors, on bare ground', () => {
     const r = analyse(DATA, { center: C, radiusKm: 5 })
-    expect(r.people).toMatchObject({ villages: 0, pop2011: 0, nearest: null })
+    expect(r.people).toMatchObject({ villages: [], towns: [], nearest: null })
     expect(r.rivers).toEqual([])
     expect(r.block).toBeNull()
   })
@@ -86,13 +86,5 @@ describe('helpers', () => {
   it('takes the middle of an outline as its site', () => {
     const c = siteCenter({ type: 'Polygon', coordinates: [[[85, 23], [87, 23], [87, 25], [85, 25], [85, 23]]] })
     expect(c).toEqual({ lng: 86, lat: 24 })
-  })
-  it('shares land cover by area and ignores no-data pixels', () => {
-    const dx = (p: { lng: number }) => (p.lng - C.lng) * KM_E
-    const shares = coverShares(C, 5, (p) => (dx(p) < -3 ? null : dx(p) > -1 ? 'Trees' : 'Crops'))
-    expect(Math.round(shares.reduce((s, x) => s + x.pct, 0))).toBe(100)
-    expect(shares[0].label).toBe('Trees')
-    expect(shares.find((s) => s.label === 'Trees')?.pct).toBeGreaterThan(60)
-    expect(shares.find((s) => s.label === 'Crops')?.pct).toBeGreaterThan(5)
   })
 })

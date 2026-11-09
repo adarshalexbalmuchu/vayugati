@@ -1,10 +1,10 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
-import { analyse, coverShares, type LngLat, type NearResult } from '../../../lib/nearSite'
+import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
 import { loadForestData, setForestTime } from './timeLayer'
-import { clearNearCircle, drawNearCircle, landcoverSampler, loadNearData, renderNearCard, type NearSite } from './nearSite'
+import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -786,20 +786,15 @@ export class ViewControl implements maplibregl.IControl {
     drawNearCircle(map, st.site, st.radiusKm)
     this.syncDock()
     this.fitNear()
-    const draw = (result: NearResult | null, cover: { label: string; pct: number }[] | null) =>
+    const draw = (result: NearResult | null) =>
       renderNearCard(box, {
-        site: st.site, radiusKm: st.radiusKm, result, cover, scopeName: this.selected,
+        site: st.site, radiusKm: st.radiusKm, result, scopeName: this.selected,
         onRadius: (km) => { st.radiusKm = km; void this.refreshNear() }, onClose: () => this.closeNear(),
       })
-    draw(null, null)
+    draw(null)
     const data = await loadNearData(this.pack.base)
     if (this.near !== st || seq !== st.seq) return
-    const result = analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() })
-    draw(result, null)
-    const sample = await landcoverSampler(this.pack.base)
-    if (this.near !== st || seq !== st.seq) return
-    const scope = st.scopeFor()
-    draw(result, sample ? coverShares(center, st.radiusKm, (p) => (scope && !scope(p) ? null : sample(p))) : [])
+    draw(analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() }))
   }
 
   setWaterStatus(text: string) {
