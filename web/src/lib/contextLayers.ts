@@ -109,6 +109,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Brick yards (points) and the clay pits beside them (outlines, from zoom 9) mapped by OpenStreetMap volunteers. A yard with a clay pit next to it is more likely real; most mapped yards have one. Far from complete: other studies count several hundred to over 2,000 kilns in the state, so a place with no point may still have a kiln. Kiln type, fuel and whether it works now are not in the data.' },
   { key: 'ironmines', label: 'Iron ore mines (Global Energy Monitor)', on: false,
     note: '13 of the 18 Jharkhand iron ore mines in Global Energy Monitor\u2019s Global Iron Ore Mines Tracker (September 2026 release, CC BY 4.0), all in West Singhbhum: owner, status, design capacity. Only mines the tracker places exactly are drawn; 5 placed only approximately are left out. Production is blank where the tracker has none. Chiria is listed as Manoharpur (Dhobil).' },
+  { key: 'steelplants', label: 'Steel plants (Global Energy Monitor)', on: false,
+    note: '8 of the 12 Jharkhand iron and steel plants in Global Energy Monitor\u2019s Global Iron and Steel Tracker (September 2026 release, CC BY 4.0): owner, furnaces, capacity, coke and sinter plant capacity. Only plants the tracker places exactly are drawn; 4 placed only approximately are left out. Operating or planned; figures are capacities, not output or emissions.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
   { key: 'seismic', label: 'Earthquake zones', on: false,
@@ -162,14 +164,14 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Hazards', keys: ['seismic'] },
   { label: 'People', keys: ['places', 'population', 'services'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
-  { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'brickyards', 'coalplants'] },
+  { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'steelplants', 'brickyards', 'coalplants'] },
 ]
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', brickyards: '#C2571A', ironmines: '#B5472B', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -206,6 +208,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   coalmines: ['Global Energy Monitor (CC BY 4.0)'],
   brickyards: ['OpenStreetMap contributors (ODbL)'],
   ironmines: ['Global Energy Monitor (CC BY 4.0)'],
+  steelplants: ['Global Energy Monitor (CC BY 4.0)'],
   mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)', 'Global Energy Monitor (CC BY 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)'],
   seismic: ['India-WRIS'],
@@ -272,6 +275,10 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   coalplants: [
     { shape: 'dot', color: '#B23A48', label: 'Coal power plant (GEM)' },
     { shape: 'column', color: '#B23A48', label: COLUMN_SCALE.plants.label, only3D: true },
+  ],
+  steelplants: [
+    { shape: 'dot', color: '#5C4B8A', label: 'Steel plant: operating' },
+    { shape: 'dot', color: '#F9A825', label: 'Steel plant: planned' },
   ],
   ironmines: [
     { shape: 'dot', color: '#B5472B', label: 'Iron ore mine: operating' },

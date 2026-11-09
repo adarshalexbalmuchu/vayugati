@@ -231,6 +231,26 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = `Location rated ${String(props.accuracy ?? 'unknown').toLowerCase()} by Global Energy Monitor. Mines of 1 million tonnes a year or more, and some smaller ones; not a complete list.`
     source = `Global Energy Monitor, Global Coal Mine Tracker, August 2026 release (CC BY 4.0); mine ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-steelplants') {
+    const mt = (v: unknown) => (v == null || v === '' ? null : `${(Number(v) / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`)
+    eyebrow = `Steel plant \u00B7 ${props.status ?? ''}`
+    title = String(props.name || 'Steel plant')
+    rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (props.parent) rows.push(['Parent', String(props.parent)])
+    if (props.equipment) rows.push([props.status === 'Planned' ? 'Planned equipment' : 'Furnaces', String(props.equipment)])
+    const unit = props.status === 'Planned' ? ' planned' : ''
+    if (mt(props.crude_steel_ttpa)) rows.push(['Crude steel capacity', `${mt(props.crude_steel_ttpa)} a year${unit}`])
+    if (mt(props.iron_ttpa)) rows.push(['Iron capacity', `${mt(props.iron_ttpa)} a year${unit}`])
+    if (mt(props.coking_ttpa)) rows.push(['Coke oven capacity', `${mt(props.coking_ttpa)} a year`])
+    if (mt(props.sinter_ttpa)) rows.push(['Sinter plant capacity', `${mt(props.sinter_ttpa)} a year`])
+    if (mt(props.pellet_ttpa)) rows.push(['Pellet plant capacity', `${mt(props.pellet_ttpa)} a year`])
+    if (mt(props.planned_crude_ttpa)) rows.push(['Planned extra steel capacity', `${mt(props.planned_crude_ttpa)} a year`])
+    if (props.workforce) rows.push(['Workforce', Number(props.workforce).toLocaleString('en-IN')])
+    if (props.opened) rows.push(['Opened', String(props.opened)])
+    if (props.place) rows.push(['Place', String(props.place)])
+    if (district) rows.push(['District', district])
+    note = 'Location rated exact by Global Energy Monitor. Figures are design capacities, not output or emissions; a blank means the tracker has no figure. Coke, sinter and furnaces are the main air pollution sources of a steel works.'
+    source = `Global Energy Monitor, Global Iron and Steel Tracker, September 2026 (V1) release (CC BY 4.0); plant ${props.id ?? ''}.`
   } else if (layerId === 'ctx-ironmines') {
     const kt = (v: unknown) => (v == null || v === '' ? null : `${(Number(v) / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`)
     eyebrow = `Iron ore mine \u00B7 ${props.status ?? ''}`

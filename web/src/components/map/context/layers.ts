@@ -163,6 +163,9 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, layout: { visibility: vis('landmarks') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 8, 4], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1],
       'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
+  map.addLayer({ id: 'ctx-steelplants', type: 'circle', source: SRC.steelplants, layout: { visibility: vis('steelplants') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['/', ['get', 'crude_steel_ttpa'], 1000], 0.5], 0, 5, 5, 8, 12, 11.5],
+      'circle-color': ['match', ['get', 'status'], 'Operating', '#5C4B8A', '#F9A825'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.4 } })
   map.addLayer({ id: 'ctx-ironmines', type: 'circle', source: SRC.ironmines, layout: { visibility: vis('ironmines') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['/', ['get', 'capacity_ttpa'], 1000], 1], 0, 4, 5, 6.5, 12, 9.5],
       'circle-color': ['match', ['get', 'status'], 'Operating', '#B5472B', 'Proposed', '#F9A825', '#8E8E8E'],
@@ -189,6 +192,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       layout: { visibility: vis('coalplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
       paint: { 'text-color': '#7A2430', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
+    map.addLayer({ id: 'ctx-steelplants-label', type: 'symbol', source: SRC.steelplants, minzoom: 8,
+      layout: { visibility: vis('steelplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
+        'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+      paint: { 'text-color': '#3F3366', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
     map.addLayer({ id: 'ctx-ironmines-label', type: 'symbol', source: SRC.ironmines, minzoom: 9,
       layout: { visibility: vis('ironmines'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },

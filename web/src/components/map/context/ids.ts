@@ -24,6 +24,7 @@ export const SRC = {
   canals: 'ctx-canals',
   seismic: 'ctx-seismic',
   aquifers: 'ctx-aquifers',
+  steelplants: 'ctx-steelplants',
   ironmines: 'ctx-ironmines',
   brickyards: 'ctx-brickyards',
   coalmines: 'ctx-coalmines',
@@ -40,7 +41,7 @@ export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
   'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
   'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
   'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
-  'ctx-ironmines': ['ironmines'], 'ctx-brickyards': ['brickyards'], 'ctx-claypits': ['brickyards'], 'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
+  'ctx-steelplants': ['steelplants'], 'ctx-ironmines': ['ironmines'], 'ctx-brickyards': ['brickyards'], 'ctx-claypits': ['brickyards'], 'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'],
 }
 
 /** Layer ids per toggle. The state outline goes with the districts toggle. */
@@ -61,6 +62,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   mining: ['ctx-mining-fill', 'ctx-mining-line'],
   brickyards: ['ctx-brickyards', 'ctx-claypits-fill', 'ctx-claypits-line'],
   ironmines: ['ctx-ironmines', 'ctx-ironmines-label'],
+  steelplants: ['ctx-steelplants', 'ctx-steelplants-label'],
   coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line'],
   coalplants: ['ctx-coalplants', 'ctx-coalplants-label'],
   seismic: ['ctx-seismic-fill'],
@@ -95,7 +97,7 @@ export const COLUMN_LAYER_IDS = COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind
 export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind).map((id) => [id, d.popup])))
 
 /** Topmost first: a click shows the popup of the highest feature under it. */
-export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-ironmines', 'ctx-brickyards', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
+export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-coalplants', 'ctx-coalmines', 'ctx-steelplants', 'ctx-ironmines', 'ctx-brickyards', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
   'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-mining-fill', 'ctx-claypits-fill', 'ctx-railways-main',
   'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-population', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
 

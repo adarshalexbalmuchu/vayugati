@@ -1329,12 +1329,15 @@ def pack() -> None:
     import sys
 
     here = Path(__file__).resolve().parent
-    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py", "brick_yards.py", "gem_iron_mines.py"):
+    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py", "brick_yards.py", "gem_iron_mines.py", "gem_steel_plants.py"):
         if script == "water_bodies.py" and not (REPO / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json").exists():
             print("skip water_bodies.py (raw census file not downloaded)")
             continue
         if script == "gem_iron_mines.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "giomt_2026-09.xlsx").exists():
             print("skip gem_iron_mines.py (iron ore tracker not downloaded)")
+            continue
+        if script == "gem_steel_plants.py" and not list((REPO / "data" / "jharkhand" / "sources" / "gem" / "steel_2026-09").glob("Plant-level*.xlsx")):
+            print("skip gem_steel_plants.py (steel tracker not downloaded)")
             continue
         if script == "brick_yards.py" and not (REPO / "data" / "jharkhand" / "sources" / "mining" / "osm_mines.geojson").exists():
             print("skip brick_yards.py (run osm_mines.py first)")
