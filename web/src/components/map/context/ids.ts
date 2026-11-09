@@ -63,6 +63,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   canals: ['ctx-canals-line'],
   mining: ['ctx-mining-fill', 'ctx-mining-line'],
   brickyards: ['ctx-brickyards', 'ctx-claypits-fill', 'ctx-claypits-line'],
+  forestloss: ['ctx-forestloss'], // a GPU layer added on demand (addLazyLayers)
   ironmines: ['ctx-ironmines', 'ctx-ironmines-label'],
   steelplants: ['ctx-steelplants', 'ctx-steelplants-label'],
   cementplants: ['ctx-cementplants', 'ctx-cementplants-label'],

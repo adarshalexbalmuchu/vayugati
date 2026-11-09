@@ -59,11 +59,16 @@ await sleep(3000)
 // every layer switches on alone and shows at least one drawn layer
 const keys = JSON.parse(await js('JSON.stringify(window.__keys)'))
 const off = Object.fromEntries(keys.map((k) => [k, false]))
+// how many of our layers are drawn now; the tree cover loss layer is a GPU layer, which getStyle() leaves out
+const drawnCount = async () => (await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`))
+  + (await js(`window.__map.getLayer('ctx-forestloss') && window.__map.getLayoutProperty('ctx-forestloss','visibility')!=='none' ? 1 : 0`))
 const dead = []
 for (const k of keys) {
   await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
   await sleep(400)
-  const n = await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`)
+  // the tree cover loss layer loads on first use (0.9 MB, built on the GPU): give it a few seconds
+  if (k === 'forestloss') for (let w = 0; w < 80 && !(await js(`!!window.__map.getLayer('ctx-forestloss')`)); w++) await sleep(100)
+  const n = await drawnCount()
   if (!['districts', 'waterflow'].includes(k) && n < 1) dead.push(k)
 }
 check(`all ${keys.length} layers switch on`, dead.length === 0, dead.join(', '))
@@ -98,7 +103,7 @@ const deadInDistrict = []
 for (const k of keys) {
   await js(`window.__setVis(${JSON.stringify({ ...off, [k]: true })}); 1`)
   await sleep(400)
-  const n = await js(`window.__map.getStyle().layers.filter(l=>l.id.startsWith('ctx-')&&!l.id.startsWith('ctx-col')&&!l.id.startsWith('ctx-mask')&&(!l.layout||l.layout.visibility!=='none')&&l.id!=='ctx-district-selected'&&l.id!=='ctx-state-line').length`)
+  const n = await drawnCount()
   if (!['districts', 'waterflow'].includes(k) && n < 1) deadInDistrict.push(k)
 }
 check(`all ${keys.length} layers switch on inside a district`, deadInDistrict.length === 0, deadInDistrict.join(', '))
@@ -151,6 +156,39 @@ check('the 10 km radius re-reads the layers', await until(`(()=>{const t=(docume
 check('the land cover shares appear', await until(`((document.querySelector('[data-near-card]')||{}).textContent||'').includes('Land cover (ESA WorldCover 2021)')`, 30000))
 await js(`document.querySelector('[data-near-card] button[aria-label="Close"]').click(); 1`)
 check('closing the card removes the circle', await js(`!window.__map.getLayer('ctx-near-line') && !window.__map.getSource('ctx-near') && document.querySelector('[data-near-card]').style.display==='none'`) === true)
+// the tree cover loss time slider: GPU layer, bar, play, pause, keys, drag, and the open district's own figures
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, forestloss: true })}); window.__map.jumpTo({center:[85.3,22.15],zoom:10}); 1`)
+check('the tree cover loss layer is drawn by the GPU and the time bar appears', await until(`!!window.__map.getLayer('ctx-forestloss') && !!document.querySelector('[data-time-bar] [role=slider]')`, 40000))
+const bar = (expr) => js(`(()=>{const b=document.querySelector('[data-time-bar]');if(!b)return null;const t=b.querySelector('[role=slider]');return (${expr})})()`)
+const key = (k, n = 1, shift = false) => js(`(()=>{const t=document.querySelector('[data-time-bar] [role=slider]');for(let i=0;i<${n};i++)t.dispatchEvent(new KeyboardEvent('keydown',{key:'${k}',shiftKey:${shift},bubbles:true}));return 1})()`)
+await js(`document.querySelector('[data-time-bar] button[aria-label=Pause]')?.click(); 1`) // it starts playing by itself the first time
+await sleep(300)
+await key('Home')
+check('Home goes to 2001 with nothing lost yet', (await bar(`t.getAttribute('aria-valuenow')`)) === '2001' && String(await bar(`b.textContent`)).includes('0 km'))
+await key('End')
+check('End goes to 2025 with the whole loss counted', (await bar(`t.getAttribute('aria-valuenow')`)) === '2025' && /9\d km/.test(String(await bar(`b.textContent`))), String(await bar(`b.textContent`)).slice(0, 80))
+await key('Home'); await key('ArrowRight', 5)
+check('the arrow key moves one year at a time', (await bar(`t.getAttribute('aria-valuenow')`)) === '2006')
+await js(`document.querySelector('[data-time-bar] button[aria-label=Play]').click(); 1`)
+await sleep(1500)
+const playing = Number(await bar(`t.getAttribute('aria-valuenow')`))
+check('playing moves the years on by itself', playing >= 2009 && playing <= 2020, String(playing))
+await js(`document.querySelector('[data-time-bar] button[aria-label=Pause]').click(); 1`)
+const held = Number(await bar(`t.getAttribute('aria-valuenow')`)); await sleep(800)
+check('pause holds the year', Number(await bar(`t.getAttribute('aria-valuenow')`)) === held)
+const box = JSON.parse(await bar(`JSON.stringify(t.getBoundingClientRect())`))
+await js(`(()=>{const t=document.querySelector('[data-time-bar] [role=slider]');const r=t.getBoundingClientRect();const ev=(type,x)=>t.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:r.top+10,pointerId:7,bubbles:true}));t.setPointerCapture=()=>{};t.hasPointerCapture=()=>true;ev('pointerdown',r.left+r.width*0.5);return 1})()`)
+const dragged = Number(await bar(`t.getAttribute('aria-valuenow')`))
+check('dragging on the scrubber jumps to that year', dragged >= 2012 && dragged <= 2014, `${dragged} on a bar ${Math.round(box.width)} px wide`)
+// with a district open its own figures are counted
+await js(`document.querySelector('select')?.querySelectorAll('option')?.length; 1`)
+await js(`(()=>{const s=document.querySelector('select');const o=[...s.options].find(x=>x.value==='Pashchimi Singhbhum');s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
+check('with a district open the bar counts that district', await until(`(()=>{const b=document.querySelector('[data-time-bar]');return !!b&&b.textContent.includes('Pashchimi Singhbhum district')})()`, 20000))
+await key('End')
+check('West Singhbhum has about 48 km2 of the loss', /4[6-9](\.\d)? km/.test(String(await bar(`b.textContent`))), String(await bar(`b.textContent`)).slice(0, 90))
+await js(`(()=>{const s=document.querySelector('select');s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true })}); 1`)
+check('switching the layer off removes the bar', await until(`!document.querySelector('[data-time-bar]')`, 10000))
 const fac = JSON.parse(await js(`(async()=>{const fs=(await (await fetch('/city-packs/jharkhand/facilities.geojson')).json()).features.filter(f=>f.properties.group==='localgov'&&f.geometry.coordinates[0]>85.2&&f.geometry.coordinates[0]<85.5&&f.geometry.coordinates[1]>23.3&&f.geometry.coordinates[1]<23.5);const f=fs[0];return JSON.stringify({c:f.geometry.coordinates,n:f.properties.name})})()`))
 const fp = await popupAt(fac.c[0], fac.c[1], 13, ['localgov'])
 check('clicking a PMGSY block or panchayat headquarters opens its popup with the source', fp.includes('PMGSY Rural Facilities Dataset') && fp.includes('not a complete list'), fp.slice(0, 40))

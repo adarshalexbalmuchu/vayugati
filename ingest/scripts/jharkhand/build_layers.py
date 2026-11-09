@@ -1329,12 +1329,15 @@ def pack() -> None:
     import sys
 
     here = Path(__file__).resolve().parent
-    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py", "brick_yards.py", "gem_iron_mines.py", "gem_steel_plants.py", "gem_cement_plants.py", "gem_power_plants.py"):
+    for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py", "brick_yards.py", "gem_iron_mines.py", "gem_steel_plants.py", "gem_cement_plants.py", "gem_power_plants.py", "forest_time.py"):
         if script == "water_bodies.py" and not (REPO / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json").exists():
             print("skip water_bodies.py (raw census file not downloaded)")
             continue
         if script == "gem_iron_mines.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "giomt_2026-09.xlsx").exists():
             print("skip gem_iron_mines.py (iron ore tracker not downloaded)")
+            continue
+        if script == "forest_time.py" and not (REPO / "data" / "jharkhand" / "sources" / "hansen" / "Hansen_GFC-2025-v1.13_treecover2000_30N_080E.tif").exists():
+            print("skip forest_time.py (Hansen tiles not downloaded)")
             continue
         if script == "gem_cement_plants.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "gcct_2026-07.xlsx").exists():
             print("skip gem_cement_plants.py (cement tracker not downloaded)")

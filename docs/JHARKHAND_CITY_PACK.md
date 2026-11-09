@@ -358,3 +358,28 @@ Straight-line distances on mapped features only; the card says it is not an expo
 whose nearest point is inside it are used (the district rule). Code: `web/src/lib/nearSite.ts` (pure, 13 unit tests),
 `context/nearSite.ts` (data loading, land cover sampler, circle, card), the dock tab in `ViewControl.ts`; `test:map` has 7 checks for it.
 
+## Time slider: tree cover loss 2001 to 2025 (10 Nov 2026)
+
+Layer "Tree cover loss 2001-2025 (time-lapse)" in the group "Change over time". Switching it on shows a time bar at the bottom of the map: a play
+button, a scrubber drawn as the yearly loss (the bars are lit up to the play head), the year in large figures, a running total and a speed button
+(1x, 2x, 4x = 2.5, 5 and 10 years a second). It plays once by itself the first time (not when the system asks for less motion), pauses when you
+drag or press a key (arrows step a year, Shift a tenth, Home and End jump, Space plays), and counts the open district's own figures when one is open.
+
+**Smoothness.** The picture is drawn on the GPU by a MapLibre custom layer (`context/timeLayer.ts`): one byte-per-block texture of the year of
+loss plus a coarse stack of cumulative shares for zoomed-out views (below zoom 8.6; a blend to zoom 9.6). The fragment shader decides from the
+time what is lost, fading each block in during its year with a short bright flash; moving the time costs one uniform, so scrubbing and playing
+are smooth at any zoom and nothing is re-uploaded. The play head is pure state (`lib/timeline.ts`, 8 tests) advanced from requestAnimationFrame
+only while playing, with the step capped at 100 ms so a stalled tab does not jump. Works in 3D (checked), under the district cover.
+In headless Chrome with software rendering the layer adds about 17 ms a frame at state zoom and nothing at district zoom; real GPUs were not measured.
+
+**Data** (`ingest/scripts/jharkhand/forest_time.py`): Hansen et al. 2013 / Global Forest Watch, GFC-2025-v1.13, 30 m, CC BY 4.0; loss year
+(19 MB) and tree cover 2000 (243 MB) for the tile 30N 80E, downloaded to data/jharkhand/sources/hansen/ (git-ignored). Forest means 10% or
+more canopy in 2000 (the FAO and India forest definition): the usual 30% cut keeps only about 7% of Jharkhand as forest because its dry forests are
+mostly under 30% canopy. That gives 11,650 km2 of tree cover in 2000 (14.6% of the state; the Forest Survey of India 2023 counts 29.8% as forest cover
+including open forest, and Hansen tracks its dense forest: 12,300 km2 very dense and moderately dense). Loss 2001-2025 is 94 km2, in the yearly
+figures counted on 30 m pixels; "loss" is any stand-replacing clearing (felling, mining, fire, harvest), regrowth is not netted off. The picture
+(0.65 MB, `forest_time.zbin`) is generalised to 3 x 3 pixels (about 90 m; a block is lost when 2 of 9 pixels are), so it shows more area than
+the figures. `.zbin` is gzip; the odd extension keeps servers from adding Content-Encoding (Vite does for `.gz`, which broke the fetch).
+**What it shows:** West Singhbhum (the Saranda iron ore belt) holds 47.8 of the 94 km2 (51%), far more than any other district,
+then Godda (11 km2, the Rajmahal hills) and Latehar (6 km2). Checked: the loss lies on the mining belt of Gua, Kiriburu and Noamundi.
+

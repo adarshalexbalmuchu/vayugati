@@ -11,6 +11,7 @@ import { alive, labelFont, maskOutside } from './geo'
 import { forgetStack } from './stack'
 import { loadWaterBodyBlocks, waterBodyFillExpression } from './waterBodies'
 import { removeElevation, removeRelief, removeSatellite } from './terrain'
+import { FOREST_LAYER_ID, ForestTimeLayer, loadForestData, registerForestLayer } from './timeLayer'
 
 export const columnCache = new Map<string, Promise<Record<ColumnKind, FeatureCollection>>>()
 export function loadColumns(base: string): Promise<Record<ColumnKind, FeatureCollection>> {
@@ -345,6 +346,7 @@ export function removeAll(map: maplibregl.Map) {
     if (map.getLayer(id)) map.removeLayer(id)
     if (map.getSource(id)) map.removeSource(id)
   }
+  if (map.getLayer(FOREST_LAYER_ID)) map.removeLayer(FOREST_LAYER_ID)
   for (const src of ['ctx-mining', 'ctx-claypits']) {
     if (!map.getSource(src)) continue
     for (const id of src === 'ctx-mining' ? ['ctx-mining-fill', 'ctx-mining-line'] : ['ctx-claypits-fill', 'ctx-claypits-line']) if (map.getLayer(id)) map.removeLayer(id)
@@ -396,6 +398,20 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
           'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 9, 0.8] } }, before)
     }
     added = true
+  }
+  // tree cover loss time-lapse (0.9 MB, drawn on the GPU by timeLayer.ts): the first time its switch is on
+  if (visible().forestloss && !map.getLayer(FOREST_LAYER_ID)) {
+    try {
+      const data = await loadForestData(base)
+      if (alive(map) && !map.getLayer(FOREST_LAYER_ID)) {
+        const layer = new ForestTimeLayer(data)
+        registerForestLayer(map, layer)
+        map.addLayer(layer, before)
+        added = true
+      }
+    } catch (err) {
+      console.warn('[forest time-lapse]', err)
+    }
   }
   // mines and quarries (about 0.25 MB of outlines): loaded the first time the layer is switched on
   if (visible().mining && !map.getSource('ctx-mining')) {

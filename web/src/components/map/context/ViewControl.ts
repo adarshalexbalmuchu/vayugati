@@ -2,6 +2,8 @@ import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { analyse, coverShares, type LngLat, type NearResult } from '../../../lib/nearSite'
+import { TimeBar } from './timeBar'
+import { loadForestData, setForestTime } from './timeLayer'
 import { clearNearCircle, drawNearCircle, landcoverSampler, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -75,6 +77,10 @@ export class ViewControl implements maplibregl.IControl {
   private waterPanel: HTMLDivElement | null = null
   /** The "What is near this site?" card (a tab of the dock) and the site it is about. */
   private nearPanel: HTMLDivElement | null = null
+  /** The time slider bar of the tree cover loss time-lapse (present while that layer is on). */
+  private timeBar: TimeBar | null = null
+  private timeLoading = false
+  private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
@@ -157,6 +163,7 @@ export class ViewControl implements maplibregl.IControl {
     if (v.waterflow && !this.waterOn) this.startWater(null, null)
     else if (!v.waterflow && this.waterOn) this.stopWater()
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
+    void this.syncTimeBar(v.forestloss)
     const nOn = Object.values(v).filter(Boolean).length
     if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
@@ -710,6 +717,33 @@ export class ViewControl implements maplibregl.IControl {
     return b
   }
 
+  /** Show the time slider bar while the tree cover loss layer is on, and take it away when it is off. Starts playing once, the first time. */
+  private async syncTimeBar(on: boolean) {
+    const map = this.map
+    if (!on) {
+      this.timeBar?.destroy()
+      this.timeBar = null
+      return
+    }
+    if (this.timeBar || this.timeLoading || !alive(map)) return
+    this.timeLoading = true
+    try {
+      const data = await loadForestData(this.pack.base)
+      if (!alive(map) || !this.wanted().forestloss || this.timeBar) return
+      const bar = new TimeBar({ meta: data.meta, onTime: (t) => setForestTime(this.map, t), scope: () => this.selected })
+      map.getContainer().appendChild(bar.root)
+      this.timeBar = bar
+      if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
+        this.timeAutoplayed = true
+        bar.play()
+      }
+    } catch (err) {
+      console.warn('[time bar]', err)
+    } finally {
+      this.timeLoading = false
+    }
+  }
+
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each
    *  reading, whether only the open district may be used. */
   showNear(site: NearSite, scopeFor: () => ((p: LngLat) => boolean) | undefined) {
@@ -1213,6 +1247,8 @@ export class ViewControl implements maplibregl.IControl {
       if (n) n.style.bottom = ''
     }
     this.closeNear()
+    this.timeBar?.destroy()
+    this.timeBar = null
     this.map?.off('styledata', this.reapply)
     this.map?.off('style.load', this.onStyleLoad)
     if (this.on3D) this.leave3D()
@@ -1379,6 +1415,7 @@ export class ViewControl implements maplibregl.IControl {
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     this.selected = f ? name : null
     this.closeNear() // its readings were for the old scope
+    this.timeBar?.syncScope()
     setSelectedDistrict(this.selected)
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
