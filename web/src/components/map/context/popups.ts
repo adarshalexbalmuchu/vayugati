@@ -150,7 +150,14 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   let note = ''
   let source = ''
   const kind = KIND_LABEL[String(props.kind)] ?? ''
-  if (layerId === 'ctx-dams') {
+  if (layerId === 'ctx-brickyards') {
+    eyebrow = 'Brick yard (mapped in OpenStreetMap)'
+    title = 'Brick yard'
+    if (district) rows.push(['District', district])
+    if (props.area_ha != null && props.area_ha !== '') rows.push(['Mapped site', `${Number(props.area_ha).toLocaleString('en-IN', { maximumFractionDigits: 1 })} hectares`])
+    note = 'Mapped by volunteers, most likely from satellite pictures of unknown date. The kiln type (fixed chimney or zigzag), the fuel and whether it works today are not in the data, and many kilns in the state are not mapped.'
+    source = 'OpenStreetMap contributors (ODbL), industrial=brickyard.'
+  } else if (layerId === 'ctx-dams') {
     eyebrow = 'Large dam'
     title = String(props.name || 'Large dam')
     if (props.river) rows.push(['River', String(props.river)])

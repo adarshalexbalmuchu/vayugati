@@ -163,6 +163,9 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, layout: { visibility: vis('landmarks') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 8, 4], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1],
       'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
+  map.addLayer({ id: 'ctx-brickyards', type: 'circle', source: SRC.brickyards, layout: { visibility: vis('brickyards') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.8, 8, 3, 12, 5.5], 'circle-color': '#C2571A',
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
   map.addLayer({ id: 'ctx-coalmines', type: 'circle', source: SRC.coalmines, layout: { visibility: vis('coalmines') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'capacity_mtpa'], 0.5], 0, 3.5, 5, 6, 25, 10],
       'circle-color': ['match', ['get', 'status'], 'Operating', '#212121', 'Proposed', '#F9A825', 'Closed', '#C62828', '#8E8E8E'],

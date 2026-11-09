@@ -314,7 +314,7 @@ with ground water status (`blocks_2025.py`; this also re-runs from `build_layers
 water and the water body counts, so a pack rebuild no longer overwrites them); district profiles use FABDEM for heights, the 2025
 ground water and the Global Energy Monitor coal plants. Layers: 32.
 
-10 Nov 2026: added "Mines and quarries (all minerals)" (`mining.geojson`, 1,490 outlines coloured by mineral: Maus et al. 2022 satellite outlines plus OpenStreetMap shapes, built by `osm_mines.py` and `mining_footprints.py`, re-run by `build_layers.py pack`; loaded when first switched on, 0.7 MB). Layers: 33.
+10 Nov 2026: added "Mines and quarries (all minerals)" (`mining.geojson`, 1,490 outlines coloured by mineral: Maus et al. 2022 satellite outlines plus OpenStreetMap shapes, built by `osm_mines.py` and `mining_footprints.py`, re-run by `build_layers.py pack`; loaded when first switched on, 0.7 MB). Also "Brick yards (OpenStreetMap, partial)" (`brickyards.geojson`, 449 points, `brick_yards.py`). Layers: 34.
 
 ## Map provider: "smart" (default), 9 Nov 2026
 
