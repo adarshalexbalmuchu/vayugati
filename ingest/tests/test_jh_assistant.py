@@ -262,3 +262,22 @@ def test_two_cut_off_replies_give_an_honest_message_not_a_crash(monkeypatch):
     assert msgs.calls == ja.MODEL_ATTEMPTS
     assert r.actions[0].type == "unsupported"
 
+
+def test_the_request_takes_more_layers_than_the_map_has_today():
+    """The map had 39 layers when the cap was 40; the next layer would have made every question fail with a 422."""
+    from app.main import JhAssistantRequest
+    layers = [{"key": f"layer{i}", "label": f"Layer {i}", "note": "x" * 480} for i in range(60)]
+    req = JhAssistantRequest(question="show mines", layers=layers, state={"layers_on": [f"layer{i}" for i in range(60)], "district": None, "zoom": 7, "view3d": False})
+    assert len(req.layers) == 60
+
+
+def test_a_dev_server_on_another_localhost_port_is_allowed_to_call_the_assistant():
+    """When port 5173 is busy Vite moves to another port; the browser then refused every call because the preflight got a 400."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    ok = c.options("/jharkhand/ask", headers={"Origin": "http://localhost:5199", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
+    assert ok.status_code == 200 and ok.headers.get("access-control-allow-origin") == "http://localhost:5199"
+    other = c.options("/jharkhand/ask", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
+    assert other.status_code == 400
+

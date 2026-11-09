@@ -94,7 +94,8 @@ _public_refresh_lock = threading.Lock()
 # in-process state — fine for this service's current single-instance Render
 # deployment, but would need a shared store (Redis/Upstash) if it's ever
 # scaled to multiple workers, since each worker would get its own budget.
-_GEOAI_PER_IP_LIMIT = 20
+# 20 questions an hour per visitor in production; a developer testing on one machine would hit that in minutes, so other environments get more
+_GEOAI_PER_IP_LIMIT = 20 if config.ENVIRONMENT == "production" else 200
 _GEOAI_PER_IP_WINDOW_S = 3600
 _GEOAI_GLOBAL_LIMIT = 100
 _GEOAI_GLOBAL_WINDOW_S = 3600
@@ -625,6 +626,9 @@ if config.ENVIRONMENT == "production" and config.ALLOWED_ORIGINS == config.DEFAU
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
+    # Outside production, any port on localhost / 127.0.0.1 may call the API: the Vite dev server moves to another port when 5173 is busy, and the
+    # browser then refuses every call ("Could not reach the assistant") because the preflight is rejected. Production still uses ALLOWED_ORIGINS only.
+    allow_origin_regex=None if config.ENVIRONMENT == "production" else r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -819,7 +823,7 @@ def geoai_query(req: GeoAiRequest, request: Request):
 class JhAssistantRequest(BaseModel):
     question: str = Field(max_length=400)
     history: list[jh_assistant_mod.Turn] = Field(default_factory=list, max_length=12)
-    layers: list[jh_assistant_mod.LayerRef] = Field(default_factory=list, max_length=40)
+    layers: list[jh_assistant_mod.LayerRef] = Field(default_factory=list, max_length=100)  # the map had 39 layers when the cap was 40: room to grow
     state: jh_assistant_mod.MapState | None = None
 
 

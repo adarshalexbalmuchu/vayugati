@@ -143,7 +143,7 @@ class LayerRef(BaseModel):
 
 class MapState(BaseModel):
     """What the viewer is looking at right now (sent by the browser with each message)."""
-    layers_on: list[str] = Field(default_factory=list, max_length=40)
+    layers_on: list[str] = Field(default_factory=list, max_length=100)
     district: str | None = Field(default=None, max_length=60)
     zoom: float | None = None
     view3d: bool = False
