@@ -155,8 +155,17 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     title = 'Brick yard'
     if (district) rows.push(['District', district])
     if (props.area_ha != null && props.area_ha !== '') rows.push(['Mapped site', `${Number(props.area_ha).toLocaleString('en-IN', { maximumFractionDigits: 1 })} hectares`])
-    note = 'Mapped by volunteers, most likely from satellite pictures of unknown date. The kiln type (fixed chimney or zigzag), the fuel and whether it works today are not in the data, and many kilns in the state are not mapped.'
+    if (props.clay_pit_300m != null) rows.push(['Clay pit mapped within 300 m', props.clay_pit_300m ? 'Yes' : 'No'])
+    note = 'Mapped by volunteers, most likely from satellite pictures of unknown date. A clay pit beside it makes a working yard more likely (both were mapped in OpenStreetMap, so this is a consistency check, not proof). The kiln type (fixed chimney or zigzag), the fuel and whether it works today are not in the data, and many kilns in the state are not mapped.'
     source = 'OpenStreetMap contributors (ODbL), industrial=brickyard.'
+  } else if (layerId === 'ctx-claypits-fill') {
+    eyebrow = 'Clay pit (mapped in OpenStreetMap)'
+    title = 'Clay pit'
+    if (district) rows.push(['District', district])
+    if (props.area_ha != null && props.area_ha !== '') rows.push(['Mapped area', `${Number(props.area_ha).toLocaleString('en-IN', { maximumFractionDigits: 2 })} hectares`])
+    if (props.yard_300m != null) rows.push(['Brick yard mapped within 300 m', props.yard_300m ? 'Yes' : 'No'])
+    note = 'Where brick earth was dug, as mapped by volunteers. Clay pits usually sit beside the kilns they feed. Pits are not all mapped and not all are in use.'
+    source = 'OpenStreetMap contributors (ODbL), resource=clay.'
   } else if (layerId === 'ctx-dams') {
     eyebrow = 'Large dam'
     title = String(props.name || 'Large dam')
@@ -222,6 +231,20 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = `Location rated ${String(props.accuracy ?? 'unknown').toLowerCase()} by Global Energy Monitor. Mines of 1 million tonnes a year or more, and some smaller ones; not a complete list.`
     source = `Global Energy Monitor, Global Coal Mine Tracker, August 2026 release (CC BY 4.0); mine ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-ironmines') {
+    const kt = (v: unknown) => (v == null || v === '' ? null : `${(Number(v) / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`)
+    eyebrow = `Iron ore mine \u00B7 ${props.status ?? ''}`
+    title = String(props.name || 'Iron ore mine')
+    rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (props.parent && props.parent !== props.owner) rows.push(['Parent', String(props.parent)])
+    if (kt(props.capacity_ttpa)) rows.push(['Design capacity', `${kt(props.capacity_ttpa)} a year`])
+    if (kt(props.output_ttpa)) rows.push(['Output', `${kt(props.output_ttpa)}${props.output_year ? ` (${props.output_year})` : ''}`])
+    if (kt(props.reserves_kt)) rows.push(['Reserves (proven and probable)', kt(props.reserves_kt) ?? ''])
+    if (props.opened) rows.push(['Opened', String(props.opened)])
+    if (props.place) rows.push(['Place', String(props.place)])
+    if (district) rows.push(['District', district])
+    note = 'Location rated exact by Global Energy Monitor. Design capacity is the most the mine is built to produce; actual output can differ. Blank where the tracker has no figure.'
+    source = `Global Energy Monitor, Global Iron Ore Mines Tracker, September 2026 (V1) release (CC BY 4.0); asset ${props.id ?? ''}.`
   } else if (layerId === 'ctx-coalplants') {
     const mw = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 })} MW`)
     eyebrow = `Coal power plant · ${String(props.status ?? '').replace(/^./, (c) => c.toUpperCase())}`

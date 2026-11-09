@@ -10,7 +10,8 @@ Sources (each outline says which it came from, `seen_in`)
   * OpenStreetMap contributors (ODbL), via osm_mines.py -> data/jharkhand/sources/mining/osm_mines.geojson: quarries, mines and
     `resource`-tagged shapes. The mineral is the mapper's `resource` tag (clay, coal, iron_ore, bauxite, mica, uranium, aggregate...).
   * Global Energy Monitor (CC BY 4.0), Global Coal Mine Tracker (Aug 2026): a satellite outline that contains a tracked coal mine or
-    touches a GEM mine boundary is coal. (The Global Iron Ore Mines Tracker will be read the same way once its file is in data/.../gem/.)
+    touches a GEM mine boundary is coal. The Global Iron Ore Mines Tracker (Sept 2026, ironmines.geojson) works the same way: an outline
+    that holds a tracked iron ore mine is iron ore (and takes its name when no other source names it).
 
 Rules
   * An OSM shape that is at least half inside a satellite outline adds its mineral, name and operator to that outline; any other OSM shape
@@ -18,7 +19,8 @@ Rules
   * The mineral of an outline is stated only when OSM or GEM states it; otherwise `unknown`, never a guess from nearness.
   * Dropped: the 150 km2 satellite outline on the Lohardaga and Gumla bauxite plateau (satellite imagery, 9-10 Nov 2026: bare red laterite
     ground and degraded plateau cut by forest valleys with only small pits; any outline over 100 km2 is dropped).
-  * Brick yards (industrial=brickyard) are not here; they belong to the brick kiln work.
+  * Brick yards (industrial=brickyard) and clay pits (resource=clay or bricks, about 1,000) are not here; they are the brick yards layer
+    (brick_yards.py), so nothing is drawn twice.
   * No count or total per district is shown anywhere: the sources are partial and a total would read as complete.
 Output: web/public/city-packs/jharkhand/mining.geojson
 """
@@ -60,6 +62,9 @@ def main() -> None:
     gem_mines = [(f["properties"]["name"], shape(f["geometry"])) for f in json.loads((PACK / "coalmines.geojson").read_text())["features"]]
     gem_bounds = [shape(f["geometry"]) for f in json.loads((PACK / "coalboundaries.geojson").read_text())["features"]]
     mtree = STRtree([g for _, g in gem_mines])
+    iron_path = PACK / "ironmines.geojson"  # GEM Global Iron Ore Mines Tracker (gem_iron_mines.py), exact places only
+    iron = [(f["properties"]["name"], shape(f["geometry"])) for f in json.loads(iron_path.read_text())["features"]] if iron_path.exists() else []
+    itree = STRtree([g for _, g in iron]) if iron else None
 
     # 1. satellite outlines
     outs: list[dict] = []
@@ -87,8 +92,8 @@ def main() -> None:
                     outs[int(hit[0])]["att"].append({"min": mineral_of(p["resource"]), "name": p["name"], "op": p["operator"], "w": 0.0})
                     n_points_used += 1
                 continue
-            if g.geom_type not in ("Polygon", "MultiPolygon"):
-                continue
+            if g.geom_type not in ("Polygon", "MultiPolygon") or mineral_of(p["resource"]) == "clay":
+                continue  # clay pits (brick earth) are drawn in the brick yards layer, not here
             g = g.simplify(0.0001, preserve_topology=True)
             a = g.area * KM2
             if a < MIN_OSM_KM2 and not p["name"]:
@@ -127,8 +132,13 @@ def main() -> None:
         touches_boundary = any(g.intersects(b) for b in gem_bounds)
         if mineral == "unknown" and (inside or touches_boundary):
             mineral, msrc = "coal", "Global Energy Monitor"
-        if not name and len(inside) == 1:
+        iron_inside = [iron[int(i)][0] for i in itree.query(g, predicate="intersects")] if itree is not None else []
+        if mineral == "unknown" and iron_inside and not inside:
+            mineral, msrc = "iron_ore", "Global Energy Monitor"
+        if not name and len(inside) == 1 and mineral == "coal":
             name = inside[0]
+        if not name and len(iron_inside) == 1 and mineral == "iron_ore":
+            name = iron_inside[0]
         near = None
         idx = mtree.query(rp.buffer(NEAR_DEG))
         if len(idx):

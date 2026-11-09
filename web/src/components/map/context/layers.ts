@@ -163,6 +163,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, layout: { visibility: vis('landmarks') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 8, 4], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1],
       'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
+  map.addLayer({ id: 'ctx-ironmines', type: 'circle', source: SRC.ironmines, layout: { visibility: vis('ironmines') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['/', ['get', 'capacity_ttpa'], 1000], 1], 0, 4, 5, 6.5, 12, 9.5],
+      'circle-color': ['match', ['get', 'status'], 'Operating', '#B5472B', 'Proposed', '#F9A825', '#8E8E8E'],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
   map.addLayer({ id: 'ctx-brickyards', type: 'circle', source: SRC.brickyards, layout: { visibility: vis('brickyards') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.8, 8, 3, 12, 5.5], 'circle-color': '#C2571A',
       'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
@@ -185,6 +189,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       layout: { visibility: vis('coalplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
       paint: { 'text-color': '#7A2430', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
+    map.addLayer({ id: 'ctx-ironmines-label', type: 'symbol', source: SRC.ironmines, minzoom: 9,
+      layout: { visibility: vis('ironmines'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1],
+        'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+      paint: { 'text-color': '#7A2E1B', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
     map.addLayer({ id: 'ctx-coalmines-label', type: 'symbol', source: SRC.coalmines, minzoom: 9,
       layout: { visibility: vis('coalmines'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
@@ -315,9 +323,10 @@ export function removeAll(map: maplibregl.Map) {
     if (map.getLayer(id)) map.removeLayer(id)
     if (map.getSource(id)) map.removeSource(id)
   }
-  if (map.getSource('ctx-mining')) {
-    for (const id of ['ctx-mining-fill', 'ctx-mining-line']) if (map.getLayer(id)) map.removeLayer(id)
-    map.removeSource('ctx-mining')
+  for (const src of ['ctx-mining', 'ctx-claypits']) {
+    if (!map.getSource(src)) continue
+    for (const id of src === 'ctx-mining' ? ['ctx-mining-fill', 'ctx-mining-line'] : ['ctx-claypits-fill', 'ctx-claypits-line']) if (map.getLayer(id)) map.removeLayer(id)
+    map.removeSource(src)
   }
   if (map.getSource('ctx-facilities')) {
     for (const [g] of FACILITY_GROUPS) if (map.getLayer(`ctx-fac-${g}`)) map.removeLayer(`ctx-fac-${g}`)
@@ -366,15 +375,22 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
     }
     added = true
   }
-  // mines and quarries (about 0.7 MB of outlines): loaded the first time the layer is switched on. Clay pits are tiny and many
-  // (about 1,000), so they appear from zoom 9; the others show at every zoom.
+  // mines and quarries (about 0.25 MB of outlines): loaded the first time the layer is switched on
   if (visible().mining && !map.getSource('ctx-mining')) {
     map.addSource('ctx-mining', { type: 'geojson', data: `${base}/${FILES.mining}` })
-    const clayLater = (on: number) => ['step', ['zoom'], ['case', ['==', ['get', 'mineral'], 'clay'], 0, on], 9, on] as unknown as maplibregl.ExpressionSpecification
     map.addLayer({ id: 'ctx-mining-fill', type: 'fill', source: 'ctx-mining', layout: { visibility: 'visible' },
-      paint: { 'fill-color': mineralColorExpression(), 'fill-opacity': clayLater(0.5) } }, before)
+      paint: { 'fill-color': mineralColorExpression(), 'fill-opacity': 0.5 } }, before)
     map.addLayer({ id: 'ctx-mining-line', type: 'line', source: 'ctx-mining', layout: { visibility: 'visible' },
-      paint: { 'line-color': mineralColorExpression(), 'line-width': 1.1, 'line-opacity': clayLater(1) } }, before)
+      paint: { 'line-color': mineralColorExpression(), 'line-width': 1.1 } }, before)
+    added = true
+  }
+  // clay pits beside the brick yards (about 0.45 MB, 1,030 outlines): loaded with the brick yards layer, drawn from zoom 9
+  if (visible().brickyards && !map.getSource('ctx-claypits')) {
+    map.addSource('ctx-claypits', { type: 'geojson', data: `${base}/${FILES.claypits}` })
+    map.addLayer({ id: 'ctx-claypits-fill', type: 'fill', source: 'ctx-claypits', minzoom: 9, layout: { visibility: 'visible' },
+      paint: { 'fill-color': '#C9A66B', 'fill-opacity': 0.6 } }, before)
+    map.addLayer({ id: 'ctx-claypits-line', type: 'line', source: 'ctx-claypits', minzoom: 9, layout: { visibility: 'visible' },
+      paint: { 'line-color': '#A07C3E', 'line-width': 0.8 } }, before)
     added = true
   }
   // water bodies by block (First Census of Water Bodies): the blocks drawn in classes of how many there are per 100 km2

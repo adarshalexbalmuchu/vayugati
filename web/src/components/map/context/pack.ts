@@ -43,7 +43,9 @@ export const FILES = {
   canals: 'canals.geojson',
   seismic: 'seismic.geojson',
   aquifers: 'aquifers.geojson',
+  ironmines: 'ironmines.geojson',
   brickyards: 'brickyards.geojson',
+  claypits: 'claypits.geojson', // added on demand (addLazyLayers), not with the rest
   mining: 'mining.geojson', // added on demand (addLazyLayers), not with the rest
   coalmines: 'coalmines.geojson',
   coalboundaries: 'coalboundaries.geojson',
