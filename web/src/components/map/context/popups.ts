@@ -231,6 +231,31 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = `Location rated ${String(props.accuracy ?? 'unknown').toLowerCase()} by Global Energy Monitor. Mines of 1 million tonnes a year or more, and some smaller ones; not a complete list.`
     source = `Global Energy Monitor, Global Coal Mine Tracker, August 2026 release (CC BY 4.0); mine ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-cementplants') {
+    const mt = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`)
+    eyebrow = `Cement plant \u00B7 ${props.type === 'integrated' ? 'with kiln' : 'grinding'} \u00B7 ${props.status ?? ''}`
+    title = String(props.name || 'Cement plant')
+    rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
+    if (mt(props.cement_mt)) rows.push(['Cement capacity', `${mt(props.cement_mt)} a year`])
+    if (mt(props.clinker_mt)) rows.push(['Clinker capacity', `${mt(props.clinker_mt)} a year`])
+    if (props.kilns) rows.push(['Kilns', String(props.kilns)])
+    if (mt(props.output_mt)) rows.push(['Cement made 2024-25', mt(props.output_mt) ?? ''])
+    if (props.opened) rows.push(['Opened', String(props.opened)])
+    if (props.place) rows.push(['Place', String(props.place)])
+    if (district) rows.push(['District', district])
+    note = props.type === 'integrated' ? 'Location rated exact by Global Energy Monitor. This plant burns limestone and fuel in a kiln to make clinker, then grinds it. Capacities, not output or emissions.' : 'Location rated exact by Global Energy Monitor. A grinding plant mixes and grinds clinker made elsewhere; its main air issue is dust. Capacities, not output or emissions.'
+    source = `Global Energy Monitor, Global Cement and Concrete Tracker, July 2026 (V1) release (CC BY 4.0); plant ${props.id ?? ''}.`
+  } else if (layerId === 'ctx-renewables') {
+    eyebrow = `${props.kind === 'hydro' ? 'Hydro' : 'Solar'} plant \u00B7 ${props.status ?? ''}`
+    title = String(props.name || 'Power plant')
+    if (props.mw != null) rows.push(['Capacity', `${Number(props.mw).toLocaleString('en-IN', { maximumFractionDigits: 1 })} MW`])
+    if (props.owner) rows.push(['Owner', String(props.owner)])
+    if (props.operator && props.operator !== props.owner) rows.push(['Operator', String(props.operator)])
+    if (props.river) rows.push(['River', String(props.river)])
+    if (props.opened) rows.push(['Started', String(props.opened)])
+    if (district) rows.push(['District', district])
+    note = 'Location rated exact by Global Energy Monitor. Utility-scale plants only; projects placed only approximately are not drawn, so the list is incomplete.'
+    source = `Global Energy Monitor, Global Integrated Power Tracker, September 2026 release (CC BY 4.0); location ${props.id ?? ''}.`
   } else if (layerId === 'ctx-steelplants') {
     const mt = (v: unknown) => (v == null || v === '' ? null : `${(Number(v) / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`)
     eyebrow = `Steel plant \u00B7 ${props.status ?? ''}`

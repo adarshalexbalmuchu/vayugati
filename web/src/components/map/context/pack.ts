@@ -43,6 +43,8 @@ export const FILES = {
   canals: 'canals.geojson',
   seismic: 'seismic.geojson',
   aquifers: 'aquifers.geojson',
+  cementplants: 'cementplants.geojson',
+  renewables: 'renewables.geojson',
   steelplants: 'steelplants.geojson',
   ironmines: 'ironmines.geojson',
   brickyards: 'brickyards.geojson',
