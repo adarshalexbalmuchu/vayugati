@@ -2,6 +2,7 @@
 between Claude's structured output and the browser. No network: the model call itself is not exercised."""
 
 import sys
+import types
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -228,3 +229,36 @@ def test_the_water_tool_cannot_be_restyled():
 def test_style_layers_reply_with_digits_is_replaced():
     r = ja.validate(resp("Set to 40 percent.", style(item("water", opacity=40))), LAYERS)
     assert not any(ch.isdigit() for ch in r.reply)
+
+
+class _FakeMessages:
+    """Stands in for client.messages: fails the first `fail` times (a cut-off reply, as in the log of 9 Nov 2026), then answers."""
+    def __init__(self, fail, answer):
+        self.fail, self.answer, self.calls = fail, answer, 0
+
+    def parse(self, **kw):
+        self.calls += 1
+        if self.calls <= self.fail:
+            ja.AssistantResponse.model_validate_json('{"reply":"I cannot measure the pollution of Jamshedpur with')  # raises ValidationError
+        return types.SimpleNamespace(stop_reason="end_turn", parsed_output=self.answer)
+
+
+def _fake_client(monkeypatch, fail):
+    msgs = _FakeMessages(fail, ja.AssistantResponse(reply="Showing the coal mines.", actions=[ja.SetLayersAction(type="set_layers", on=["mines"], off=[], only=False)]))
+    monkeypatch.setattr(ja, "_client", lambda: types.SimpleNamespace(messages=msgs))
+    return msgs
+
+
+def test_a_cut_off_reply_is_retried_once(monkeypatch):
+    msgs = _fake_client(monkeypatch, fail=1)
+    r = ja.ask("show mines", [], [ja.LayerRef(key="mines", label="Mines")])
+    assert msgs.calls == 2
+    assert r.actions[0].type == "set_layers"
+
+
+def test_two_cut_off_replies_give_an_honest_message_not_a_crash(monkeypatch):
+    msgs = _fake_client(monkeypatch, fail=5)
+    r = ja.ask("show mines", [], [ja.LayerRef(key="mines", label="Mines")])
+    assert msgs.calls == ja.MODEL_ATTEMPTS
+    assert r.actions[0].type == "unsupported"
+

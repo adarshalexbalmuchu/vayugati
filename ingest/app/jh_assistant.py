@@ -506,6 +506,9 @@ def _state_block(state: MapState | None, layers: list[LayerRef]) -> str:
             f"View: {zoom}{', tilted 3D' if state.view3d else ''}.\n")
 
 
+MODEL_ATTEMPTS = 2  # one retry when the model's reply is cut off or the API hiccups
+
+
 def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapState | None = None) -> AssistantResponse:
     client = _client()
     if client is None:
@@ -519,16 +522,26 @@ def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapSt
     # the API needs the first message to be from the user
     while messages and messages[0]["role"] != "user":
         messages.pop(0)
-    try:
-        response = client.messages.parse(
-            model=JH_ASSISTANT_MODEL,
-            max_tokens=700,
-            system=_SYSTEM,
-            output_format=AssistantResponse,
-            messages=messages,
-        )
-    except (anthropic.APIError, ValidationError) as e:
-        log.warning("Jharkhand assistant request failed: %s", e)
+    response = None
+    for attempt in range(1, MODEL_ATTEMPTS + 1):
+        try:
+            response = client.messages.parse(
+                model=JH_ASSISTANT_MODEL,
+                max_tokens=900,
+                system=_SYSTEM,
+                output_format=AssistantResponse,
+                messages=messages,
+            )
+        except (anthropic.APIError, ValidationError) as e:
+            # An occasional reply is cut off mid-sentence (invalid JSON) or the API hiccups: ask once more before giving up.
+            log.warning("Jharkhand assistant request failed (attempt %d of %d): %s", attempt, MODEL_ATTEMPTS, e)
+            response = None
+            continue
+        if response.stop_reason == "max_tokens" and response.parsed_output is None:
+            log.warning("Jharkhand assistant reply hit the token limit (attempt %d of %d)", attempt, MODEL_ATTEMPTS)
+            continue
+        break
+    if response is None:
         return _unsupported("I couldn't process that right now. Please try again.")
     if response.stop_reason == "refusal":
         return _unsupported("I can't help with that request.")
