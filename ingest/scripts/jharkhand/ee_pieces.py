@@ -54,7 +54,7 @@ def fetch(name: str, year: int, piece: str, bbox, picture, scale_m: float) -> li
     return [width, height]
 
 
-def build(name: str, years: list[int], picture: Callable[[int], object], scale_m: float, source: str, notes: dict[int, str] | None = None) -> None:
+def build(name: str, years: list[int], picture: Callable[[int], object], scale_m: float, source: str, notes: dict[int, str] | None = None, labels: dict[int, str] | None = None) -> None:
     ee.Initialize(project=L.PROJECT)
     (PACK / name).mkdir(parents=True, exist_ok=True)
     asked = [int(a) for a in sys.argv[1:] if a.isdigit()]
@@ -64,7 +64,7 @@ def build(name: str, years: list[int], picture: Callable[[int], object], scale_m
         sizes = {piece: fetch(name, year, piece, bbox, picture, scale_m) for piece, bbox in L.BASE.items()}
         old = json.loads(meta_path.read_text()) if meta_path.exists() else {}
         done = {p["key"]: p for p in old.get("years", [])}
-        done[str(year)] = {"key": str(year), "label": str(year), **({"note": notes[year]} if notes and year in notes else {})}
+        done[str(year)] = {"key": str(year), "label": (labels or {}).get(year, str(year)), **({"note": notes[year]} if notes and year in notes else {})}
         meta = {
             "years": [done[k] for k in sorted(done)],
             "pieces": [{"name": k, "bbox": v, "size": sizes[k], "minzoom": 0} for k, v in L.BASE.items()],

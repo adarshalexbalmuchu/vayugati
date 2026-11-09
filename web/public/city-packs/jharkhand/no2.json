@@ -1,0 +1,163 @@
+{
+ "years": [
+  {
+   "key": "2019",
+   "label": "2019",
+   "note": "2019 is the first full year of the satellite; until August 2019 its pixels were larger (7 x 3.5 km, then 5.5 x 3.5 km)."
+  },
+  {
+   "key": "2020",
+   "label": "2020"
+  },
+  {
+   "key": "2021",
+   "label": "2021"
+  },
+  {
+   "key": "2022",
+   "label": "2022"
+  },
+  {
+   "key": "2023",
+   "label": "2023"
+  },
+  {
+   "key": "2024",
+   "label": "2024"
+  },
+  {
+   "key": "2025",
+   "label": "2025"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    83.33127,
+    24.2228,
+    84.88037,
+    25.34882
+   ],
+   "size": [
+    155,
+    124
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    84.88037,
+    24.2228,
+    86.42948,
+    25.34882
+   ],
+   "size": [
+    155,
+    124
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    86.42948,
+    24.2228,
+    87.97858,
+    25.34882
+   ],
+   "size": [
+    155,
+    124
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    83.33127,
+    23.09678,
+    84.88037,
+    24.2228
+   ],
+   "size": [
+    155,
+    123
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    84.88037,
+    23.09678,
+    86.42948,
+    24.2228
+   ],
+   "size": [
+    155,
+    123
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    86.42948,
+    23.09678,
+    87.97858,
+    24.2228
+   ],
+   "size": [
+    155,
+    123
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    83.33127,
+    21.97076,
+    84.88037,
+    23.09678
+   ],
+   "size": [
+    155,
+    122
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    84.88037,
+    21.97076,
+    86.42948,
+    23.09678
+   ],
+   "size": [
+    155,
+    122
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    86.42948,
+    21.97076,
+    87.97858,
+    23.09678
+   ],
+   "size": [
+    155,
+    122
+   ],
+   "minzoom": 0
+  }
+ ],
+ "ext": "png",
+ "source": "Sentinel-5P TROPOMI offline level 3 NO2 (ESA / Copernicus), yearly mean of the tropospheric column, about 5 km, drawn with the Earth Engine catalog's range, via Google Earth Engine"
+}

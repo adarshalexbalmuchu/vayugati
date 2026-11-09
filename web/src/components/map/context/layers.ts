@@ -1,3 +1,6 @@
+import { drawPieces, removePieces } from './yearPics'
+import { loadYearTopic } from './yearScene'
+import { OVERLAYS } from './yearTopics'
 import * as maplibregl from '../../../lib/maplibre'
 import { BASEMAP_LAYER_FLAG } from '../../../lib/basemaps'
 import type { FeatureCollection } from 'geojson'
@@ -347,6 +350,7 @@ export function removeAll(map: maplibregl.Map) {
     if (map.getSource(id)) map.removeSource(id)
   }
   if (map.getLayer(FOREST_LAYER_ID)) map.removeLayer(FOREST_LAYER_ID)
+  for (const def of Object.values(OVERLAYS)) removePieces(map, def.prefix)
   for (const src of ['ctx-mining', 'ctx-claypits']) {
     if (!map.getSource(src)) continue
     for (const id of src === 'ctx-mining' ? ['ctx-mining-fill', 'ctx-mining-line'] : ['ctx-claypits-fill', 'ctx-claypits-line']) if (map.getLayer(id)) map.removeLayer(id)
@@ -439,6 +443,14 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
         paint: { 'fill-color': waterBodyFillExpression(counts), 'fill-opacity': 0.72 } }, before)
       added = true
     }
+  }
+  // single-picture layers made on Earth Engine (flood extent): nine pieces, loaded the first time the switch is on (ingest/scripts/jharkhand/ee_flood.py)
+  for (const def of Object.values(OVERLAYS)) {
+    if (!visible()[def.key] || (map.getStyle()?.layers ?? []).some((l) => l.id.startsWith(def.prefix))) continue
+    const data = await loadYearTopic(base, def)
+    if (!data || !alive(map) || (map.getStyle()?.layers ?? []).some((l) => l.id.startsWith(def.prefix))) continue
+    drawPieces(map, base, data.set, data.set.years[0].key, map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined)
+    added = true
   }
   // images made from open rasters (built by ingest/scripts/jharkhand/open_rasters.py)
   const wanted = RASTERS.filter((r) => visible()[r.key] && !map.getLayer(r.id))

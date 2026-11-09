@@ -1,0 +1,139 @@
+{
+ "years": [
+  {
+   "key": "2018",
+   "label": "2000\u201318",
+   "note": "Floods mapped 2000 to 2018: the darker, the more events."
+  }
+ ],
+ "pieces": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    83.33127,
+    24.2228,
+    84.88037,
+    25.34882
+   ],
+   "size": [
+    690,
+    552
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    84.88037,
+    24.2228,
+    86.42948,
+    25.34882
+   ],
+   "size": [
+    690,
+    552
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    86.42948,
+    24.2228,
+    87.97858,
+    25.34882
+   ],
+   "size": [
+    690,
+    552
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    83.33127,
+    23.09678,
+    84.88037,
+    24.2228
+   ],
+   "size": [
+    690,
+    547
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    84.88037,
+    23.09678,
+    86.42948,
+    24.2228
+   ],
+   "size": [
+    690,
+    547
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    86.42948,
+    23.09678,
+    87.97858,
+    24.2228
+   ],
+   "size": [
+    690,
+    547
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    83.33127,
+    21.97076,
+    84.88037,
+    23.09678
+   ],
+   "size": [
+    690,
+    543
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    84.88037,
+    21.97076,
+    86.42948,
+    23.09678
+   ],
+   "size": [
+    690,
+    543
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    86.42948,
+    21.97076,
+    87.97858,
+    23.09678
+   ],
+   "size": [
+    690,
+    543
+   ],
+   "minzoom": 0
+  }
+ ],
+ "ext": "png",
+ "source": "Global Flood Database v1 (Tellman et al., Nature 2021; Cloud to Street and Dartmouth Flood Observatory), 913 MODIS flood events 2000 to 2018, 250 m, permanent water masked, via Google Earth Engine"
+}

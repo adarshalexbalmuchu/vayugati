@@ -20,8 +20,11 @@ export interface YearData { set: YearSet }
 
 const WORLD: Feature<Polygon> = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [WORLD_RING] } }
 
+/** What the loader needs of a set of pictures: where its manifest and files are. A compare topic and a single-picture layer both have it. */
+export interface PieceFiles { key: string; prefix: string; manifest: string; folder: string; resampling: YearSet['resampling'] }
+
 const cache = new Map<string, Promise<YearData | null>>()
-export function loadYearTopic(base: string, topic: YearTopic): Promise<YearData | null> {
+export function loadYearTopic(base: string, topic: PieceFiles): Promise<YearData | null> {
   const k = `${base}|${topic.key}`
   let p = cache.get(k)
   if (!p) {

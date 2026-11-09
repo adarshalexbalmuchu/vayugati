@@ -49,7 +49,7 @@ const until = async (expr, ms = 30000) => { const t = Date.now(); while (Date.no
 const clickButton = (text) => js(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes(${JSON.stringify(text)}));if(!b)return false;b.click();return true})()`)
 
 const results = []
-const YEAR_PFX = { waterchange: 'ctx-wc-img', lightschange: 'ctx-lc-img', builtchange: 'ctx-bc-img' }
+const YEAR_PFX = { waterchange: 'ctx-wc-img', lightschange: 'ctx-lc-img', builtchange: 'ctx-bc-img', burnchange: 'ctx-bn-img', no2change: 'ctx-no-img', rainchange: 'ctx-rn-img', floodextent: 'ctx-fl-img' }
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`) }
 const errorsNow = async () => JSON.parse(await js('JSON.stringify(window.__errs)'))
 
@@ -205,21 +205,21 @@ await js(`window.__setVis({protected:true}); 1`)
 await sleep(600)
 await js(`[...document.querySelectorAll('[data-time-bar] button')].find(x=>x.textContent==='Compare satellite pictures').click(); 1`)
 check('the comparison view puts a second map and a handle over the map', await until(`!!document.querySelector('[data-compare] canvas') && !!document.querySelector('[data-compare-handle]') && document.querySelector('[data-time-bar]').textContent.includes('Left: 2000')`, 30000))
-check('by default the two sides are the first and the last Landsat year (like with like), drawn as picture files', await until(`window.__map.getLayer('ctx-ls-state_r0c0')&&window.__map.getLayer('ctx-ls-saranda')&&window.__map.getSource('ctx-ls-state_r0c0').url.endsWith('state_r0c0_2025.jpg')&&['2016','2020','2025'].every(y=>window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility')!=='visible')`, 20000))
+check('by default the two sides are the first and the last Landsat year (like with like), drawn as picture files', await until(`window.__map.getLayer('ctx-ls-state_r0c0')&&window.__map.getLayer('ctx-ls-saranda')&&window.__map.getSource('ctx-ls-state_r0c0').url.endsWith('state_r0c0_2025.jpg')&&['2016','2020','2025'].every(y=>(window.__map.getLayer('ctx-satyear-'+y)?window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility'):'none')!=='visible')`, 20000))
 check('the Landsat close-ups only draw once zoomed in', (await js(`window.__map.getLayer('ctx-ls-saranda').minzoom`)) >= 8)
 const layerBox = (label) => js(`(()=>{const l=[...document.querySelectorAll('[data-layers] label')].find(x=>x.textContent.includes(${JSON.stringify(label)}));return l?l.querySelector('input').checked:null})()`)
 check('while comparing, the other layers are put aside and the layers card is not covered', (await layerBox('Protected areas')) === false && (await js(`(()=>{const c=document.querySelector('[data-layers]');const r=c.getBoundingClientRect();const e=document.elementFromPoint(r.left+30,r.top+12);return !!e&&!!e.closest('[data-layers]')&&!e.closest('[data-compare]')})()`)) === true)
 check('the mines stay on during the comparison', (await js(`window.__map.getLayoutProperty('ctx-mining-fill','visibility')`)) === 'visible')
 await js(`(()=>{const s=[...document.querySelectorAll('[data-time-bar] select')][0];s.value='s2016';s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
 await js(`(()=>{const s=[...document.querySelectorAll('[data-time-bar] select')][1];s.value='s2020';s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
-check('the right year can be changed and then only that picture is drawn', await until(`document.querySelector('[data-time-bar]').textContent.includes('Right: 2020') && ['2025','2016'].every(y=>window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility')==='none') && window.__map.getLayoutProperty('ctx-satyear-2020','visibility')==='visible'`, 10000))
+check('the right year can be changed and then only that picture is drawn', await until(`document.querySelector('[data-time-bar]').textContent.includes('Right: 2020') && ['2025','2016'].every(y=>(window.__map.getLayer('ctx-satyear-'+y)?window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility'):'none')==='none') && (window.__map.getLayer('ctx-satyear-2020')?window.__map.getLayoutProperty('ctx-satyear-2020','visibility'):'none')==='visible'`, 10000))
 check('the Landsat picture goes when the right side is not Landsat', await until(`!window.__map.getLayer('ctx-ls-state_r0c0')`, 10000))
 check('the left year can be changed', await until(`document.querySelector('[data-time-bar]').textContent.includes('Left: 2016')`, 10000))
 await js(`(()=>{const h=document.querySelector('[data-compare-handle]');const r=h.parentElement.getBoundingClientRect();h.setPointerCapture=()=>{};h.hasPointerCapture=()=>true;h.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width*0.3,pointerId:3,bubbles:true}));return 1})()`)
 check('dragging the handle moves the dividing line', await until(`(()=>{const h=document.querySelector('[data-compare-handle]');return Math.abs(Number(h.getAttribute('aria-valuenow'))-30)<=3 && document.querySelector('[data-compare]').style.clipPath.includes('inset')})()`, 10000))
 await js(`[...document.querySelectorAll('[data-time-bar] button')].find(x=>x.textContent.startsWith('Tree cover loss')).click(); 1`)
 check('leaving the comparison brings the other layers back', await until(`(()=>{const l=[...document.querySelectorAll('[data-layers] label')].find(x=>x.textContent.includes('Protected areas'));return !!l&&l.querySelector('input').checked})()`, 10000))
-check('leaving the comparison hides the pictures', await until(`['2016','2020','2025'].every(y=>window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility')==='none')`, 10000))
+check('leaving the comparison hides the pictures', await until(`['2016','2020','2025'].every(y=>(window.__map.getLayer('ctx-satyear-'+y)?window.__map.getLayoutProperty('ctx-satyear-'+y,'visibility'):'none')==='none')`, 10000))
 check('leaving the comparison removes the second map', await until(`!document.querySelector('[data-compare]') && !document.querySelector('[data-compare-handle]')`, 10000))
 await js(`[...document.querySelectorAll('[data-time-bar] button')].find(x=>x.textContent==='Compare satellite pictures').click(); 1`)
 await until(`!!document.querySelector('[data-compare]')`, 20000)
