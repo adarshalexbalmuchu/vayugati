@@ -35,6 +35,21 @@ export function populationClassLabel(i: number): string {
   return `${POPULATION_BREAKS[i - 1]} to ${POPULATION_BREAKS[i]}`
 }
 
+/** Minerals of the mines and quarries layer: the colour of an outline and its legend entry. `unknown` is a mine or quarry whose mineral no source states. */
+export const MINERAL_CLASSES = [
+  { key: 'coal', label: 'Coal', color: '#3A3A3A' },
+  { key: 'iron_ore', label: 'Iron ore', color: '#B5472B' },
+  { key: 'bauxite', label: 'Bauxite', color: '#E08A2E' },
+  { key: 'mica', label: 'Mica', color: '#8E6BBF' },
+  { key: 'uranium', label: 'Uranium or copper', color: '#2E9E5B' },
+  { key: 'limestone', label: 'Limestone', color: '#5B8DB8' },
+  { key: 'stone', label: 'Stone, sand or gravel', color: '#8A8A8A' },
+  { key: 'clay', label: 'Clay (brick earth)', color: '#C9A66B' },
+  { key: 'unknown', label: 'Mineral not stated', color: '#8D5A3B' },
+] as const
+export type MineralKey = (typeof MINERAL_CLASSES)[number]['key']
+export const mineralLabel = (key: string): string => MINERAL_CLASSES.find((m) => m.key === key)?.label ?? 'Mineral not stated'
+
 export const CONTEXT_LAYER_DEFS = [
   { key: 'districts', label: 'State and district outlines', on: true,
     note: 'Jharkhand and its 24 districts. Outlines combine three open datasets (Datameet / Census 2011, OpenStreetMap, geoBoundaries), chosen per district to match official areas and 42 towns of known district (0.9% mean difference, 4.1% at most). Not Survey of India’s own file. Click a district, or pick one: it is shown alone, with its profile, and every layer you switch on then shows inside that district only. \u201cWhole state\u201d goes back.' },
@@ -89,8 +104,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Transmission lines and substations from OpenStreetMap (3 Nov 2026).' },
   { key: 'coalmines', label: 'Coal mines (Global Energy Monitor)', on: false,
     note: '91 of the 151 Jharkhand coal mines in Global Energy Monitor\u2019s Global Coal Mine Tracker (August 2026 release, CC BY 4.0): owner, status, capacity and output. Only mines the tracker places exactly are drawn; the 60 it places only approximately are left out, and 2 rows with coordinates outside the state were dropped. It lists mines of 1 million tonnes a year or more and some smaller ones, so it is not a complete list. Mine boundaries are shown where the tracker has them.' },
-  { key: 'mining', label: 'Mining areas (satellite-mapped, 2019)', on: false,
-    note: 'Mine and quarry outlines drawn on 2019 Sentinel-2 imagery (Maus et al. 2022, CC BY-SA 4.0; about 88% correct). No mineral, owner or status: coal, iron, bauxite and limestone look alike. Only the 10 km around mines in one commercial database was searched, so stone, sand and brick-earth workings elsewhere are missing; an empty place is not proof of no mining. Later openings and closures are not shown. One 150 km\u00B2 outline on the bauxite plateau (bare laterite, not a mine) is left out.' },
+  { key: 'mining', label: 'Mines and quarries (all minerals)', on: false,
+    note: 'Mine and quarry outlines from satellite imagery of 2019 (Maus et al. 2022) and OpenStreetMap volunteers, coloured by mineral where a source states it, otherwise \u201cnot stated\u201d. Incomplete: small, recent and most stone, sand and brick-earth workings are missing, so an empty place is not proof of no mining. A 150 km\u00B2 laterite plateau outline (not a mine) is left out.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
   { key: 'seismic', label: 'Earthquake zones', on: false,
@@ -186,7 +201,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   roads: ['OpenStreetMap contributors (ODbL)'],
   power: ['OpenStreetMap contributors (ODbL)'],
   coalmines: ['Global Energy Monitor (CC BY 4.0)'],
-  mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)'],
+  mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)', 'Global Energy Monitor (CC BY 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)'],
   seismic: ['India-WRIS'],
   blocks: ['India-WRIS'],
@@ -244,7 +259,7 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'dot', color: '#5B4A3A', label: 'Village (Census 2011)' },
   ],
   canals: [{ shape: 'line', color: '#4FA3D9', label: 'Canal' }],
-  mining: [{ shape: 'area', color: '#8D5A3B', label: 'Mining area (mine or quarry, 2019 satellite)' }],
+  mining: MINERAL_CLASSES.map((m) => ({ shape: 'area' as const, color: m.color, label: m.label })),
   coalplants: [
     { shape: 'dot', color: '#B23A48', label: 'Coal power plant (GEM)' },
     { shape: 'column', color: '#B23A48', label: COLUMN_SCALE.plants.label, only3D: true },

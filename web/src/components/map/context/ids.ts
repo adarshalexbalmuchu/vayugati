@@ -24,7 +24,6 @@ export const SRC = {
   canals: 'ctx-canals',
   seismic: 'ctx-seismic',
   aquifers: 'ctx-aquifers',
-  mining: 'ctx-mining',
   coalmines: 'ctx-coalmines',
   coalboundaries: 'ctx-coalboundaries',
   coalplants: 'ctx-coalplants',

@@ -1,5 +1,6 @@
 
 
+import { mineralLabel } from '../../../lib/contextLayers'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 
 export const KIND_LABEL: Record<string, string> = {
@@ -235,13 +236,16 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     note = `${String(props.units ?? '')}${props.units ? '\n' : ''}CO\u2082 and capacity factor are Global Energy Monitor estimates from capacity and a standard heat rate, not measured output. Flue gas controls and stack emissions are not in this tracker.`
     source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
   } else if (layerId === 'ctx-mining-fill') {
-    eyebrow = 'Mining area (satellite-mapped, 2019)'
-    title = props.coal_mine_nearby ? `Near ${String(props.coal_mine_nearby)}` : 'Mine or quarry'
+    eyebrow = 'Mine or quarry'
+    title = String(props.name || (props.mineral && props.mineral !== 'unknown' ? `${mineralLabel(String(props.mineral))} workings` : 'Mine or quarry'))
+    rows.push(['Mineral', props.mineral && props.mineral !== 'unknown' ? `${mineralLabel(String(props.mineral))} (${String(props.mineral_source)})` : 'Not stated in any source'])
+    if (props.operator) rows.push(['Operator (OpenStreetMap)', String(props.operator)])
     rows.push(['Mapped area', `${Number(props.area_km2).toLocaleString('en-IN', { maximumFractionDigits: 2 })} km\u00B2`])
     if (props.district) rows.push(['District', String(props.district)])
+    rows.push(['Outline from', String(props.seen_in)])
     if (props.coal_mine_nearby) rows.push(['Coal mine within 3 km', String(props.coal_mine_nearby)])
-    note = 'Outline drawn on 2019 satellite imagery. The mineral, owner and whether it is still worked are not in the data; it may have grown, shrunk or closed since.'
-    source = 'Maus et al. 2022, Global-scale mining polygons (Version 2), PANGAEA 10.1594/PANGAEA.942325 (CC BY-SA 4.0).'
+    note = 'The outline shows where ground was disturbed by mining or quarrying when it was mapped (satellite imagery of 2019, or OpenStreetMap volunteers). Whether it is still worked, its lease and its output are not in the data.'
+    source = String(props.seen_in).includes('satellite') ? 'Maus et al. 2022 (CC BY-SA 4.0), PANGAEA 10.1594/PANGAEA.942325; mineral and names where stated: OpenStreetMap contributors (ODbL), Global Energy Monitor (CC BY 4.0).' : 'OpenStreetMap contributors (ODbL).'
   } else if (layerId === 'ctx-coalboundaries-fill') {
     eyebrow = 'Coal mine boundary'
     title = String(props.name || 'Coal mine')

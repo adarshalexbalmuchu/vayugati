@@ -3,7 +3,7 @@ import { BASEMAP_LAYER_FLAG } from '../../../lib/basemaps'
 import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
-import { POPULATION_BREAKS, POPULATION_COLORS } from '../../../lib/contextLayers'
+import { MINERAL_CLASSES, POPULATION_BREAKS, POPULATION_COLORS } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
@@ -68,10 +68,6 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'fill-color': '#1B5E20', 'fill-opacity': 0.12 } })
   map.addLayer({ id: 'ctx-protected-line', type: 'line', source: SRC.protected, layout: { visibility: vis('protected') },
     paint: { 'line-color': '#1B5E20', 'line-width': 1.4, 'line-dasharray': [3, 2] } })
-  map.addLayer({ id: 'ctx-mining-fill', type: 'fill', source: SRC.mining, layout: { visibility: vis('mining') },
-    paint: { 'fill-color': '#8D5A3B', 'fill-opacity': 0.4 } })
-  map.addLayer({ id: 'ctx-mining-line', type: 'line', source: SRC.mining, layout: { visibility: vis('mining') },
-    paint: { 'line-color': '#6B3F26', 'line-width': 1 } })
   map.addLayer({ id: 'ctx-coalboundaries-fill', type: 'fill', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
     paint: { 'fill-color': '#212121', 'fill-opacity': 0.22 } })
   map.addLayer({ id: 'ctx-coalboundaries-line', type: 'line', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
@@ -279,6 +275,10 @@ export const BASEMAP_RULES: Record<string, BasemapRule[]> = {
   outdoor_poi: [{ when: () => true }],
   trail: [{ when: () => true }],
 }
+/** Colour of a mine or quarry outline by its mineral (a `match` on the feature's `mineral`). */
+function mineralColorExpression(): maplibregl.ExpressionSpecification {
+  return ['match', ['get', 'mineral'], ...MINERAL_CLASSES.flatMap((m) => [m.key, m.color]), '#8D5A3B'] as unknown as maplibregl.ExpressionSpecification
+}
 export const hiddenBasemap = new WeakMap<maplibregl.Map, Set<string>>()
 export function syncBasemap(map: maplibregl.Map, v: CityContextVisibility) {
   const mine = hiddenBasemap.get(map) ?? new Set<string>()
@@ -311,6 +311,10 @@ export function removeAll(map: maplibregl.Map) {
   for (const id of RASTER_IDS) {
     if (map.getLayer(id)) map.removeLayer(id)
     if (map.getSource(id)) map.removeSource(id)
+  }
+  if (map.getSource('ctx-mining')) {
+    for (const id of ['ctx-mining-fill', 'ctx-mining-line']) if (map.getLayer(id)) map.removeLayer(id)
+    map.removeSource('ctx-mining')
   }
   if (map.getSource('ctx-facilities')) {
     for (const [g] of FACILITY_GROUPS) if (map.getLayer(`ctx-fac-${g}`)) map.removeLayer(`ctx-fac-${g}`)
@@ -357,6 +361,17 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
         paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 8, 2, 12, 4.5], 'circle-color': color,
           'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 9, 0.8] } }, before)
     }
+    added = true
+  }
+  // mines and quarries (about 0.7 MB of outlines): loaded the first time the layer is switched on. Clay pits are tiny and many
+  // (about 1,000), so they appear from zoom 9; the others show at every zoom.
+  if (visible().mining && !map.getSource('ctx-mining')) {
+    map.addSource('ctx-mining', { type: 'geojson', data: `${base}/${FILES.mining}` })
+    const clayLater = (on: number) => ['step', ['zoom'], ['case', ['==', ['get', 'mineral'], 'clay'], 0, on], 9, on] as unknown as maplibregl.ExpressionSpecification
+    map.addLayer({ id: 'ctx-mining-fill', type: 'fill', source: 'ctx-mining', layout: { visibility: 'visible' },
+      paint: { 'fill-color': mineralColorExpression(), 'fill-opacity': clayLater(0.5) } }, before)
+    map.addLayer({ id: 'ctx-mining-line', type: 'line', source: 'ctx-mining', layout: { visibility: 'visible' },
+      paint: { 'line-color': mineralColorExpression(), 'line-width': 1.1, 'line-opacity': clayLater(1) } }, before)
     added = true
   }
   // water bodies by block (First Census of Water Bodies): the blocks drawn in classes of how many there are per 100 km2
