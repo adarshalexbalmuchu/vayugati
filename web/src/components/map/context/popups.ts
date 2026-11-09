@@ -3,6 +3,29 @@
 import { mineralLabel } from '../../../lib/contextLayers'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 
+/** The popups of these layers get a "What is near this site?" button. */
+export const NEAR_SITE_LAYERS: Record<string, { key: string; label: string }> = {
+  'ctx-coalmines': { key: 'coalmines', label: 'Coal mine' },
+  'ctx-ironmines': { key: 'ironmines', label: 'Iron ore mine' },
+  'ctx-steelplants': { key: 'steelplants', label: 'Steel plant' },
+  'ctx-cementplants': { key: 'cementplants', label: 'Cement plant' },
+  'ctx-coalplants': { key: 'coalplants', label: 'Coal power plant' },
+  'ctx-renewables': { key: 'renewables', label: 'Solar or hydro plant' },
+  'ctx-brickyards': { key: 'brickyards', label: 'Brick yard' },
+  'ctx-mining-fill': { key: 'mining', label: 'Mine or quarry outline' },
+}
+
+/** Add the "What is near this site?" button to a popup. */
+export function addNearButton(node: HTMLElement, onClick: () => void): void {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.dataset.nearButton = '1'
+  b.className = 'focus-ring mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-slate-50'
+  b.textContent = 'What is near this site?'
+  b.addEventListener('click', onClick)
+  node.insertBefore(b, node.lastElementChild) // above the source line
+}
+
 export const KIND_LABEL: Record<string, string> = {
   power_plant: 'Power plant',
   works: 'Large works',

@@ -1,6 +1,8 @@
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
+import { analyse, coverShares, type LngLat, type NearResult } from '../../../lib/nearSite'
+import { clearNearCircle, drawNearCircle, landcoverSampler, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -52,8 +54,8 @@ export class ViewControl implements maplibregl.IControl {
   private profileBox: HTMLDivElement | null = null
   private dock: HTMLDivElement | null = null
   private dockTabs: HTMLDivElement | null = null
-  private dockBtns: Partial<Record<'district' | 'ask', HTMLButtonElement>> = {}
-  private dockTab: 'district' | 'ask' = 'district'
+  private dockBtns: Partial<Record<'district' | 'ask' | 'site', HTMLButtonElement>> = {}
+  private dockTab: 'district' | 'ask' | 'site' = 'district'
   private chatOpen = false
   /** Where the chat panel renders (React portal). */
   chatSlot: HTMLDivElement | null = null
@@ -71,6 +73,9 @@ export class ViewControl implements maplibregl.IControl {
   private elevRanges: ElevationRanges | null = null
   private elevRange: [number, number] = [50, 780]
   private waterPanel: HTMLDivElement | null = null
+  /** The "What is near this site?" card (a tab of the dock) and the site it is about. */
+  private nearPanel: HTMLDivElement | null = null
+  private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
   waterClear: (() => void) | null = null
@@ -361,7 +366,7 @@ export class ViewControl implements maplibregl.IControl {
     const dockTabs = document.createElement('div')
     dockTabs.className = 'flex gap-1 border-b border-slate-200 bg-slate-50/60 p-1.5'
     dockTabs.style.display = 'none'
-    for (const k of ['district', 'ask'] as const) {
+    for (const k of ['district', 'ask', 'site'] as const) {
       const b = document.createElement('button')
       b.type = 'button'
       b.addEventListener('click', () => { this.dockTab = k; this.syncDock() })
@@ -372,7 +377,12 @@ export class ViewControl implements maplibregl.IControl {
     profile.className = 'min-h-0 flex-1 overflow-y-auto p-2.5'
     const chatSlot = document.createElement('div')
     chatSlot.className = 'min-h-0 flex-1'
-    dock.append(dockTabs, profile, chatSlot)
+    const nearBox = document.createElement('div')
+    nearBox.className = 'min-h-0 flex-1 overflow-y-auto p-2.5'
+    nearBox.style.display = 'none'
+    nearBox.setAttribute('data-near-card', '1')
+    this.nearPanel = nearBox
+    dock.append(dockTabs, profile, chatSlot, nearBox)
     map.getContainer().appendChild(dock)
     // On a phone the dock is a sheet over the other panels: nearly opaque, so they do not show through.
     glassify(dock, { tint: typeof window !== 'undefined' && window.innerWidth < 768 ? 0.97 : 0.78 })
@@ -586,16 +596,20 @@ export class ViewControl implements maplibregl.IControl {
     const hasD = !!this.selected
     const side = this.sideChat()
     const hasC = this.chatOpen && !side
-    dock.style.display = hasD || hasC ? '' : 'none'
+    const hasS = this.near != null
+    dock.style.display = hasD || hasC || hasS ? '' : 'none'
     this.syncSide(side)
-    const tab: 'district' | 'ask' = !hasD ? 'ask' : !hasC ? 'district' : this.dockTab
+    const avail = (['district', 'ask', 'site'] as const).filter((k) => (k === 'district' ? hasD : k === 'ask' ? hasC : hasS))
+    const tab = avail.includes(this.dockTab) ? this.dockTab : (avail[0] ?? 'district')
     if (this.profileBox) this.profileBox.style.display = hasD && tab === 'district' ? '' : 'none'
     if (this.chatSlot && !side) this.chatSlot.style.display = hasC && tab === 'ask' ? '' : 'none'
-    if (this.dockTabs) this.dockTabs.style.display = hasD && hasC ? '' : 'none'
-    const labels = { district: this.selected ?? 'District', ask: 'Ask the map' }
-    for (const k of ['district', 'ask'] as const) {
+    if (this.nearPanel) this.nearPanel.style.display = hasS && tab === 'site' ? '' : 'none'
+    if (this.dockTabs) this.dockTabs.style.display = avail.length > 1 ? '' : 'none'
+    const labels = { district: this.selected ?? 'District', ask: 'Ask the map', site: 'Near this site' }
+    for (const k of ['district', 'ask', 'site'] as const) {
       const b = this.dockBtns[k]
       if (!b) continue
+      b.style.display = (k === 'district' ? hasD : k === 'ask' ? hasC : hasS) ? '' : 'none'
       b.textContent = labels[k]
       b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${tab === k ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`
     }
@@ -694,6 +708,64 @@ export class ViewControl implements maplibregl.IControl {
     b.style.lineHeight = '1'
     b.addEventListener('click', () => this.stopWater())
     return b
+  }
+
+  /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each
+   *  reading, whether only the open district may be used. */
+  showNear(site: NearSite, scopeFor: () => ((p: LngLat) => boolean) | undefined) {
+    this.near = { site, radiusKm: 5, scopeFor, seq: 0 }
+    this.dockTab = 'site'
+    void this.refreshNear()
+  }
+
+  closeNear() {
+    const had = this.near != null
+    this.near = null
+    this.nearPanel?.replaceChildren()
+    clearNearCircle(this.map)
+    if (had) this.syncDock()
+  }
+
+  /** Move the view so the whole circle sits in the free space between the layers card and the dock (a phone: above the bottom sheet). */
+  private fitNear() {
+    const st = this.near
+    const map = this.map
+    if (!st || !alive(map)) return
+    const { lng, lat } = st.site
+    const dLat = st.radiusKm / 110.574
+    const dLng = st.radiusKm / (Math.cos((lat * Math.PI) / 180) * 111.32)
+    const wide = typeof window !== 'undefined' && window.innerWidth >= 768
+    const h = map.getContainer().clientHeight
+    map.fitBounds([[lng - dLng, lat - dLat], [lng + dLng, lat + dLat]], {
+      padding: wide ? { top: 40, bottom: 60, left: 350, right: 400 } : { top: 70, bottom: Math.round(h * 0.6), left: 20, right: 20 },
+      maxZoom: 14, duration: 700,
+    })
+  }
+
+  private async refreshNear() {
+    const st = this.near
+    const box = this.nearPanel
+    const map = this.map
+    if (!st || !box || !alive(map)) return
+    const seq = ++st.seq
+    const center = { lng: st.site.lng, lat: st.site.lat }
+    drawNearCircle(map, st.site, st.radiusKm)
+    this.syncDock()
+    this.fitNear()
+    const draw = (result: NearResult | null, cover: { label: string; pct: number }[] | null) =>
+      renderNearCard(box, {
+        site: st.site, radiusKm: st.radiusKm, result, cover, scopeName: this.selected,
+        onRadius: (km) => { st.radiusKm = km; void this.refreshNear() }, onClose: () => this.closeNear(),
+      })
+    draw(null, null)
+    const data = await loadNearData(this.pack.base)
+    if (this.near !== st || seq !== st.seq) return
+    const result = analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() })
+    draw(result, null)
+    const sample = await landcoverSampler(this.pack.base)
+    if (this.near !== st || seq !== st.seq) return
+    const scope = st.scopeFor()
+    draw(result, sample ? coverShares(center, st.radiusKm, (p) => (scope && !scope(p) ? null : sample(p))) : [])
   }
 
   setWaterStatus(text: string) {
@@ -1140,6 +1212,7 @@ export class ViewControl implements maplibregl.IControl {
       const n = this.map?.getContainer().querySelector<HTMLElement>(c)
       if (n) n.style.bottom = ''
     }
+    this.closeNear()
     this.map?.off('styledata', this.reapply)
     this.map?.off('style.load', this.onStyleLoad)
     if (this.on3D) this.leave3D()
@@ -1305,6 +1378,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     this.selected = f ? name : null
+    this.closeNear() // its readings were for the old scope
     setSelectedDistrict(this.selected)
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
@@ -1410,6 +1484,7 @@ export class ViewControl implements maplibregl.IControl {
   private onStyleLoad = () => {
     // A basemap switch wipes imagery and relief; put 3D back if it was on.
     if (this.on3D) this.apply3D()
+    if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */

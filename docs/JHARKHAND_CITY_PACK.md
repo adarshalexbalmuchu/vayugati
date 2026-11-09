@@ -346,3 +346,15 @@ journey: page load, pan and zoom across Dhanbad, Ranchi and Jamshedpur, satellit
 
 The free providers (AWS terrain, plus OpenFreeMap or Esri when used) have no quota. Esri World Imagery terms for a public site are not
 confirmed (check before launch). EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0) is a possible fallback, not wired in.
+
+## "What is near this site?" (10 Nov 2026)
+
+Click a mine, plant, steel works, cement plant, brick yard or mine outline and press "What is near this site?" in its popup. A tab of the
+dock ("Near this site") opens, the map fits a dashed circle (2, 5 or 10 km; 5 by default) in the free space, and the card lists what the
+platform's own layers hold inside it: Census 2011 people in the villages and towns whose centres lie in the circle (with the nearest
+settlement), rivers and streams, lakes, large dams, protected areas, the land cover shares (read from the ESA WorldCover picture), other
+mapped sites (by name and distance, never a total: those lists are partial), and the ground water block with its CGWB 2025 status.
+Straight-line distances on mapped features only; the card says it is not an exposure or health assessment. With a district open, only features
+whose nearest point is inside it are used (the district rule). Code: `web/src/lib/nearSite.ts` (pure, 13 unit tests),
+`context/nearSite.ts` (data loading, land cover sampler, circle, card), the dock tab in `ViewControl.ts`; `test:map` has 7 checks for it.
+
