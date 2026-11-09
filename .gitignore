@@ -30,6 +30,7 @@ data/delhi/raw/cpcb_portal_2026/
 
 # Global Energy Monitor raw downloads (CC BY 4.0; large, re-downloadable). The derived Jharkhand layers are committed.
 data/jharkhand/sources/gem/*.xlsx
+data/jharkhand/sources/gem/steel_*/
 data/jharkhand/sources/gem/*.zip
 data/jharkhand/sources/gem/boundaries/
 
