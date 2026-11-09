@@ -6,6 +6,7 @@ import { TimeBar } from './timeBar'
 import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
 import { SatCompare } from './satCompare'
 import { YearBar } from './yearBar'
+import { SideColumn } from './sideColumn'
 import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
@@ -70,6 +71,12 @@ export class ViewControl implements maplibregl.IControl {
   chatSlot: HTMLDivElement | null = null
   /** A column beside the map the chat opens into on wide screens (instead of the floating dock). */
   private side: HTMLElement | null = null
+  /** The column to the right of the map that holds every card with text in it (wide screens), and what each card's floating home is. */
+  private col: SideColumn | null = null
+  private docked = new Map<string, { node: HTMLElement; home: HTMLElement }>()
+  private infoCard: HTMLDivElement | null = null
+  private infoMarker: maplibregl.Marker | null = null
+  private onWinResize = () => this.reflow()
   private toolbar: HTMLDivElement | null = null
   private tab: 'overview' | 'nature' | 'sources' = 'overview'
   private lcLegend: HTMLDivElement | null = null
@@ -380,6 +387,7 @@ export class ViewControl implements maplibregl.IControl {
     rslot.className = 'border-t border-slate-200 p-2.5'
     rw.append(rsum, rslot)
     body.appendChild(rw)
+    this.docked.set('answers', { node: rw, home: body })
     this.resultsWrap = rw
     this.resultsSlot = rslot
 
@@ -408,6 +416,8 @@ export class ViewControl implements maplibregl.IControl {
     this.nearPanel = nearBox
     dock.append(dockTabs, profile, chatSlot, nearBox)
     map.getContainer().appendChild(dock)
+    this.docked.set('district', { node: profile, home: dock })
+    this.docked.set('near', { node: nearBox, home: dock })
     // On a phone the dock is a sheet over the other panels: nearly opaque, so they do not show through.
     glassify(dock, { tint: typeof window !== 'undefined' && window.innerWidth < 768 ? 0.97 : 0.78 })
     this.dock = dock
@@ -433,6 +443,7 @@ export class ViewControl implements maplibregl.IControl {
     wpanel.setAttribute('aria-live', 'polite')
     water.append(wpanel)
     map.getContainer().appendChild(water)
+    this.dockable('flow', wpanel, water)
     this.waterPanel = wpanel
     this.waterWrap = water
     loadElevationRanges(this.pack.base).then((d) => {
@@ -589,6 +600,11 @@ export class ViewControl implements maplibregl.IControl {
   showResults(show: boolean) {
     if (!this.resultsWrap) return
     this.resultsWrap.style.display = show ? '' : 'none'
+    if (this.useCol()) {
+      // In the column the answers are a card of their own; the layers stay as they are.
+      if (show) { this.resultsWrap.open = true; this.col?.showDetails() }
+      return
+    }
     if (show) {
       this.resultsWrap.open = true
       if (this.layersDetails) this.layersDetails.open = false
@@ -599,6 +615,7 @@ export class ViewControl implements maplibregl.IControl {
   setChatOpen(open: boolean) {
     this.chatOpen = open
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
+    this.col?.setChatOpen(open)
     this.syncDock()
   }
 
@@ -607,9 +624,94 @@ export class ViewControl implements maplibregl.IControl {
     return this.side != null && typeof window !== 'undefined' && window.innerWidth >= 768
   }
 
-  /** Give the chat a column beside the map (or take it away). The map narrows to make room. */
+  /** Give the map a column beside it (or take it away). The map narrows to make room. */
   setSidePanel(side: HTMLElement | null) {
+    if (side !== this.side) {
+      // the old column is about to be emptied: cards go back to where they float, then are placed again below
+      for (const c of this.docked.values()) if (c.node.isConnected && c.node.parentElement !== c.home && !c.home.contains(c.node)) c.home.appendChild(c.node)
+      this.col?.destroy()
+      this.col = side ? new SideColumn(side, () => { if (alive(this.map)) this.map.resize() }) : null
+      if (side) {
+        window.addEventListener('resize', this.onWinResize)
+        this.col?.setChatOpen(this.chatOpen)
+      } else window.removeEventListener('resize', this.onWinResize)
+    }
     this.side = side
+    this.reflow()
+    this.syncDock()
+  }
+
+  /** What a click on the map shows. On a wide screen it is a card in the column and a ring marks the spot on the map; returns false when there is no column
+   *  (a phone), so the caller shows its popup. */
+  showInfo(lngLat: { lng: number; lat: number }, content: HTMLElement): boolean {
+    const map = this.map
+    if (!this.useCol() || !alive(map)) return false
+    if (!this.infoCard) {
+      const card = document.createElement('div')
+      card.setAttribute('data-info-card', '1')
+      card.className = 'text-xs text-slate-700'
+      this.infoCard = card
+    }
+    const card = this.infoCard
+    const head = document.createElement('div')
+    head.className = 'flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5'
+    const cap = document.createElement('span')
+    cap.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    cap.textContent = 'Selected on the map'
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.className = 'focus-ring flex h-6 w-6 items-center justify-center rounded-md text-base leading-none text-slate-500 hover:bg-slate-100'
+    close.textContent = '\u00D7'
+    close.setAttribute('aria-label', 'Close')
+    close.addEventListener('click', () => this.hideInfo())
+    head.append(cap, close)
+    // the popup's own padding leaves room for its close button; inside the card it is plain padding
+    content.classList.remove('pr-8')
+    content.classList.add('pr-3')
+    card.replaceChildren(head, content)
+    card.style.display = ''
+    this.dockable('info', card, map.getContainer())
+    this.col?.showDetails()
+    this.infoMarker?.remove()
+    const ring = document.createElement('div')
+    ring.className = 'pointer-events-none h-4 w-4 rounded-full border-2 border-white bg-accent-500/40 shadow'
+    this.infoMarker = new maplibregl.Marker({ element: ring }).setLngLat([lngLat.lng, lngLat.lat]).addTo(map)
+    return true
+  }
+
+  hideInfo(): void {
+    this.infoMarker?.remove()
+    this.infoMarker = null
+    if (this.infoCard) this.infoCard.style.display = 'none'
+  }
+
+  /** True when the cards go in the column (a wide screen with a column), false when they float over the map as before (phones). */
+  private useCol(): boolean {
+    return this.col != null && typeof window !== 'undefined' && window.innerWidth >= 768
+  }
+
+  /** A card that prints text: in the column on a wide screen, floating at its own place otherwise. `home` is where it floats. */
+  private dockable(id: string, node: HTMLElement, home: HTMLElement) {
+    this.docked.set(id, { node, home })
+    this.placeCard(id, node, home)
+  }
+
+  private placeCard(id: string, node: HTMLElement, home: HTMLElement) {
+    if (this.useCol()) {
+      this.col?.put(id, node)
+    } else {
+      this.col?.drop(id, node)
+      if (node.parentElement !== home) home.appendChild(node)
+    }
+  }
+
+  /** The screen crossed the width where the column is used: put every card where it belongs. */
+  private reflow() {
+    for (const [id, c] of [...this.docked]) {
+      // a card that has been removed (its bar was closed or its view ended) is forgotten: it must never be put back
+      if (!c.node.isConnected) { this.docked.delete(id); this.col?.drop(id); continue }
+      this.placeCard(id, c.node, c.home)
+    }
     this.syncDock()
   }
 
@@ -621,6 +723,17 @@ export class ViewControl implements maplibregl.IControl {
     const side = this.sideChat()
     const hasC = this.chatOpen && !side
     const hasS = this.near != null
+    if (this.useCol()) {
+      // Wide screen: the profile and the near-site card are cards in the column, not tabs in a floating dock.
+      dock.style.display = 'none'
+      if (this.profileBox) this.profileBox.style.display = hasD ? '' : 'none'
+      if (this.nearPanel) this.nearPanel.style.display = hasS ? '' : 'none'
+      if (this.dockTabs) this.dockTabs.style.display = 'none'
+      if (this.chatSlot && this.col && this.chatSlot.parentElement !== this.col.chatPane) this.col.chatPane.appendChild(this.chatSlot)
+      if (this.chatSlot) { this.chatSlot.className = 'h-full text-xs text-slate-700'; this.chatSlot.style.display = '' }
+      this.col?.setChatOpen(this.chatOpen)
+      return
+    }
     dock.style.display = hasD || hasC || hasS ? '' : 'none'
     this.syncSide(side)
     const avail = (['district', 'ask', 'site'] as const).filter((k) => (k === 'district' ? hasD : k === 'ask' ? hasC : hasS))
@@ -668,16 +781,11 @@ export class ViewControl implements maplibregl.IControl {
     const slot = this.chatSlot
     const col = this.side
     if (!slot || !this.dock) return
-    if (side && col) {
-      if (slot.parentElement !== col) col.appendChild(slot)
-      slot.className = 'h-full text-xs text-slate-700'
-      slot.style.display = this.chatOpen ? '' : 'none'
-      col.style.width = this.chatOpen ? 'min(280px, 27vw)' : '0px'
-    } else {
-      if (col) col.style.width = '0px'
-      if (slot.parentElement !== this.dock) this.dock.appendChild(slot)
-      slot.className = 'min-h-0 flex-1'
-    }
+    // (a wide screen with a column is handled in syncDock; this is the floating dock of a phone)
+    void side
+    void col
+    if (slot.parentElement !== this.dock) this.dock.appendChild(slot)
+    slot.className = 'min-h-0 flex-1'
   }
 
   get waterActive() {
@@ -762,7 +870,7 @@ export class ViewControl implements maplibregl.IControl {
         toggleMines: () => this.onChange({ mining: !this.wanted().mining }),
         onClose: () => this.onChange({ forestloss: false }),
       })
-      map.getContainer().appendChild(bar.root)
+      this.dockable('view', bar.root, map.getContainer())
       this.timeBar = bar
       setForestView(map, 'all')
       // the mines are the point of looking at tree cover loss, so they are on from the start (the bar's button hides them)
@@ -830,7 +938,7 @@ export class ViewControl implements maplibregl.IControl {
         ],
       })
       this.yearView = view
-      map.getContainer().appendChild(view.bar.root)
+      this.dockable('view', view.bar.root, map.getContainer())
     } catch (err) {
       console.warn('[year view]', err)
     } finally {
@@ -1179,6 +1287,7 @@ export class ViewControl implements maplibregl.IControl {
     panel.append(head, body, foot)
     map.getContainer().appendChild(panel)
     glassify(panel, { tint: 0.92 })
+    this.dockable('order', panel, map.getContainer())
     this.stackPanel = panel
     this.renderStack()
   }
@@ -1395,6 +1504,10 @@ export class ViewControl implements maplibregl.IControl {
 
   onRemove() {
     setSelectedDistrict(null)
+    window.removeEventListener('resize', this.onWinResize)
+    this.hideInfo()
+    this.col?.destroy()
+    this.col = null
     this.dock?.remove()
     this.toolbar?.remove()
     this.sourceBar?.remove()

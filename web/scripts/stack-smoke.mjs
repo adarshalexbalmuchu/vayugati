@@ -132,7 +132,7 @@ const LIVE = process.env.ASSISTANT_URL
 await js(LIVE
   ? `(()=>{const f=window.fetch;window.fetch=(u,o)=>f(String(u).includes('/jharkhand/ask')?${JSON.stringify(LIVE)}+'/jharkhand/ask':u,o);return 1})()`
   : `(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Adjusting the layers.',actions:[{type:'style_layers',items:[{layer:'groundwater',opacity:40,move:'top'}],reset:false}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
-await js(`(()=>{const i=document.querySelector('aside input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(LIVE ? 'make ground water 40 percent and bring it to the front' : 'dim ground water')});i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await js(`(()=>{const i=document.querySelector('aside button[aria-label="Send"]').closest('form').querySelector('input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(LIVE ? 'make ground water 40 percent and bring it to the front' : 'dim ground water')});i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
 await sleep(300)
 await js(`document.querySelector('aside button[aria-label="Send"]').click(); 1`)
 check('the assistant restyles layers: the chat says what changed', await until(`document.querySelector('aside').innerText.includes('opacity')`, 90000))

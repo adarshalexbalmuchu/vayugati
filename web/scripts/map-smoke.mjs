@@ -118,10 +118,10 @@ check('with a district open the rest of the state is covered', (await js(`window
   await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, dams: true })}); window.__map.jumpTo({center:[85.52,24.32],zoom:11}); 1`) // Tilaiya dam: in Hazaribagh, not Ranchi
   await sleep(5000)
   const dp = JSON.parse(await js(`JSON.stringify(window.__map.project([85.521,24.324]))`))
-  await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
+  await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); document.querySelector('[data-info-card] button[aria-label=Close]')?.click(); 1`)
   await click(Math.round(dp.x), Math.round(dp.y))
   await sleep(3000)
-  check('a click outside the open district opens nothing', !(await js(`!!document.querySelector('.ctx-popup')`)))
+  check('a click outside the open district opens nothing', !(await js(`!!document.querySelector('.ctx-popup') || (!!document.querySelector('[data-info-card]') && document.querySelector('[data-info-card]').style.display !== 'none')`)))
 }
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, elevation: true })}); 1`)
 check('the elevation colours show, with the district own scale in the legend', await until(`!!window.__map.getLayer('ctx-elevation') && document.body.textContent.includes('Height above sea level: Ranchi')`, 30000))
@@ -137,10 +137,10 @@ const popupAt = async (lng, lat, zoom, layers) => {
   const pt = JSON.parse(await js(`JSON.stringify(window.__map.project([${lng},${lat}]))`))
   // The first click after a layer is switched on can come before its tiles are built (slow software rendering): try again.
   for (let attempt = 0; attempt < 3; attempt++) {
-    await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`)
+    await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); document.querySelector('[data-info-card] button[aria-label=Close]')?.click(); 1`)
     await click(Math.round(pt.x), Math.round(pt.y))
     await sleep(3000)
-    const text = await js(`(document.querySelector('.ctx-popup')||{}).textContent||''`)
+    const text = await js(`(document.querySelector('.ctx-popup')||(()=>{const c=document.querySelector('[data-info-card]');return c&&c.style.display!=='none'?c:null})()||{}).textContent||''`)
     if (text) return text
   }
   return ''
@@ -170,6 +170,8 @@ const key = (k, n = 1, shift = false) => js(`(()=>{const t=document.querySelecto
 await js(`document.querySelector('[data-time-bar] button[aria-label=Pause]')?.click(); 1`) // it starts playing by itself the first time
 await sleep(300)
 await key('Home')
+check('the time bar is a card in the column beside the map, not floating over it', await js(`!!document.querySelector('[data-side-column] [data-time-bar]') && !document.querySelector('.maplibregl-map [data-time-bar]')`))
+check('the column is open while a card is in it', await js(`document.querySelector('aside').getBoundingClientRect().width > 200`))
 check('Home goes to 2001 with the first year only', (await bar(`t.getAttribute('aria-valuenow')`)) === '2001' && String(await bar(`b.textContent`)).includes('Tree cover lost in 2001'))
 await key('End')
 check('End goes to 2025 and says the span in words, with no km2 figure', (await bar(`t.getAttribute('aria-valuenow')`)) === '2025' && String(await bar(`b.textContent`)).includes('Tree cover lost between 2001 and 2025') && !/km/.test(String(await bar(`b.textContent`)).split('About this map')[0].split('Hansen')[0]))
@@ -239,6 +241,7 @@ check('with the district open the bar still says the span in words', String(awai
 await js(`(()=>{const s=document.querySelector('select');s.value='';s.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`)
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true })}); 1`)
 check('switching the layer off removes the bar', await until(`!document.querySelector('[data-time-bar]')`, 10000))
+check('with nothing to show the column closes and the map has its width back', await until(`document.querySelector('aside').getBoundingClientRect().width < 5`, 10000))
 // the surface water comparison: its own card, a second map with the "before" picture, the other layers put aside, and one time view at a time
 await js(`window.__setVis({ ...Object.fromEntries(window.__keys.map(x=>[x,false])), districts: true, protected: true, waterchange: true }); 1`)
 check('the water comparison opens its card with the dividing line', await until(`!!document.querySelector('[data-year-bar]') && window.__map.getStyle().layers.some(l=>l.id.startsWith('ctx-wc-img')) && !!document.querySelector('[data-compare] canvas') && !!document.querySelector('[data-compare-handle]')`, 40000))
@@ -255,6 +258,9 @@ await js(`window.__setVis({ forestloss: false, waterchange: true }); 1`)
 await until(`!!document.querySelector('[data-year-bar]')`, 30000)
 await js(`document.querySelector('[data-year-bar] button[aria-label="Close the comparison"]').click(); 1`)
 check('the close button closes it, takes the scene away and brings the other layers back', await until(`!document.querySelector('[data-year-bar]') && !document.querySelector('[data-compare]') && !window.__map.getStyle().layers.some(l=>l.id.startsWith('ctx-wc-img')) && (()=>{const l=[...document.querySelectorAll('[data-layers] label')].find(x=>x.textContent.includes('Protected areas'));return !!l&&l.querySelector('input').checked})()`, 15000))
+await js(`window.dispatchEvent(new Event('resize')); 1`) // the screen changes: a card that was closed must not come back (it did, once)
+await sleep(600)
+check('a closed card does not come back when the window changes', await js(`!document.querySelector('[data-year-bar]') && !document.querySelector('[data-side-section="view"]')`))
 await js(`window.__setVis({ forestloss: true }); 1`)
 await until(`!!document.querySelector('[data-time-bar]')`, 30000)
 await js(`document.querySelector('[data-time-bar] button[aria-label="Close the time view"]').click(); 1`)
@@ -286,7 +292,7 @@ check('switching on a full-map picture switches the others off', !(await js(`[..
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, landcover: true })}); 1`)
 
 // the tilted state: a click on a district opens it
-await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); 1`) // a popup left over from above would sit on the click
+await js(`document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove()); document.querySelector('[data-info-card] button[aria-label=Close]')?.click(); 1`) // a popup left over from above would sit on the click
 await clickButton('3D')
 await until('Math.round(window.__map.getPitch())>=50', 40000)
 await sleep(3000)
@@ -329,7 +335,7 @@ const LIVE = process.env.ASSISTANT_URL
 await js(LIVE
   ? `(()=>{const f=window.fetch;window.fetch=(u,o)=>f(String(u).includes('/jharkhand/ask')?${JSON.stringify(LIVE)}+'/jharkhand/ask':u,o);return 1})()`
   : `(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/jharkhand/ask')?Promise.resolve(new Response(JSON.stringify({reply:'Tracing the water from Bokaro.',actions:[{type:'follow_water',place:'Bokaro',river_name:null,lng:86.139,lat:23.67}]}),{status:200,headers:{'content-type':'application/json'}})):f(u,o);return 1})()`)
-await js(`(()=>{const i=document.querySelector('aside input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'Where does the water from Bokaro go?');i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
+await js(`(()=>{const i=document.querySelector('aside button[aria-label="Send"]').closest('form').querySelector('input');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'Where does the water from Bokaro go?');i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
 await sleep(300)
 await js(`document.querySelector('aside button[aria-label="Send"]').click(); 1`)
 check('the assistant can start Follow water (and the layer switch follows)', await until(`document.body.textContent.includes('Surface flow from this point') && document.body.textContent.includes('the answer is on the map')`, 90000))

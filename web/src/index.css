@@ -126,3 +126,23 @@
 }
 .ctx-popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid #94a3b8; outline-offset: -2px; }
 .ctx-popup .maplibregl-popup-close-button:hover { background: #f1f5f9; color: #0f172a; }
+
+/* A card in the side column beside the map (context/sideColumn.ts): it loses the floating position, the width and the shadow of its place on the map. */
+[data-docked="1"] {
+  position: relative !important; /* not static: the glass layers inside a card are absolutely placed and must stay inside it */
+  inset: auto !important;
+  transform: none !important;
+  translate: none !important;
+  z-index: auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  flex: none !important;
+  overflow: visible !important;
+  background: #fff !important;
+  border: 1px solid rgb(226 232 240) !important;
+  border-radius: 0.5rem !important;
+  box-shadow: none !important;
+}

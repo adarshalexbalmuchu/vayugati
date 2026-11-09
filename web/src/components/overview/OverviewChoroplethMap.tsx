@@ -667,7 +667,7 @@ export default function OverviewChoroplethMap({
       </div>
       )}
     </div>
-    {showViewControl && <aside ref={setSideSlot} aria-label="Ask the map" className="hidden h-full w-0 shrink-0 overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 md:block" />}
+    {showViewControl && <aside ref={setSideSlot} aria-label="Details and Ask the map" className="hidden h-full w-0 shrink-0 overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 md:block" />}
     </div>
     {showViewControl && <div ref={setFooterSlot} className="shrink-0" />}
     </div>

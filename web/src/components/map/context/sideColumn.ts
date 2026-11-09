@@ -1,0 +1,148 @@
+/**
+ * The column to the right of the map (wide screens). Everything that prints text over the map (the time and compare cards, the order and opacity panel,
+ * the water-flow answer, the district profile, the "near this site" card, the assistant's answers, and what a click on the map used to show in a popup)
+ * is put here as a card, so the map stays clean. The chat has its own tab. The column is closed (width 0) while it has nothing to show.
+ *
+ * A card is a node that decides for itself whether it is shown (it sets `style.display = 'none'`, or it is removed); the column watches for that and
+ * opens or closes. Cards are marked `data-docked="1"` so one rule in index.css takes away their floating position, shadow and width.
+ */
+const el = (tag: string, cls: string, text?: string) => {
+  const n = document.createElement(tag)
+  n.className = cls
+  if (text != null) n.textContent = text
+  return n
+}
+
+/** Order of the cards, top to bottom. */
+const ORDER = ['view', 'info', 'flow', 'near', 'district', 'answers', 'order']
+export const COLUMN_WIDTH = 'min(340px, 32vw)'
+
+export class SideColumn {
+  readonly chatPane: HTMLElement
+  private details: HTMLElement
+  private tabsBar: HTMLElement
+  private tabBtns: Record<'details' | 'ask', HTMLButtonElement>
+  private wrappers = new Map<string, HTMLElement>()
+  private chatOpen = false
+  private tab: 'details' | 'ask' = 'details'
+  private hadDetails = false
+  private queued = false
+  private mo: MutationObserver
+  private onEnd: () => void
+
+  constructor(private aside: HTMLElement, private onLayout: () => void) {
+    const inner = el('div', 'flex h-full min-h-0 flex-col')
+    inner.setAttribute('data-side-column', '1')
+    this.tabsBar = el('div', 'flex shrink-0 gap-1 border-b border-slate-200 bg-slate-50 p-1.5')
+    const mk = (k: 'details' | 'ask', label: string) => {
+      const b = document.createElement('button')
+      b.textContent = label
+      b.type = 'button'
+      b.addEventListener('click', () => { this.tab = k; this.sync() })
+      this.tabsBar.appendChild(b)
+      return b
+    }
+    this.tabBtns = { details: mk('details', 'Details'), ask: mk('ask', 'Ask the map') }
+    this.details = el('div', 'min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50 p-2.5 text-xs text-slate-700')
+    this.details.setAttribute('data-side-details', '1')
+    this.chatPane = el('div', 'min-h-0 flex-1')
+    inner.append(this.tabsBar, this.details, this.chatPane)
+    aside.appendChild(inner)
+    this.mo = new MutationObserver(() => this.queue())
+    this.mo.observe(this.details, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    this.onEnd = () => this.onLayout()
+    aside.addEventListener('transitionend', this.onEnd)
+    this.sync()
+  }
+
+  /** Show a node as a card in the column (again, if it was already there). */
+  put(id: string, node: HTMLElement): void {
+    let w = this.wrappers.get(id)
+    if (!w) {
+      w = el('div', '')
+      w.setAttribute('data-side-section', id)
+      w.style.order = String(Math.max(ORDER.indexOf(id), 0))
+      this.wrappers.set(id, w)
+      this.details.appendChild(w)
+    }
+    node.setAttribute('data-docked', '1')
+    if (node.parentElement !== w) w.replaceChildren(node)
+    this.sync()
+  }
+
+  /** Take a card away (the node is left for the caller to put somewhere else or discard). */
+  drop(id: string, node?: HTMLElement): void {
+    node?.removeAttribute('data-docked')
+    const w = this.wrappers.get(id)
+    if (w) {
+      w.remove()
+      this.wrappers.delete(id)
+    }
+    this.sync()
+  }
+
+  setChatOpen(open: boolean): void {
+    if (open && !this.chatOpen) this.tab = 'ask'
+    this.chatOpen = open
+    this.sync()
+  }
+
+  /** Whether any card is showing. */
+  get hasCards(): boolean {
+    return this.hadDetails
+  }
+
+  /** Open the Details tab (a new card arrived). */
+  showDetails(): void {
+    this.tab = 'details'
+    this.sync()
+  }
+
+  destroy(): void {
+    this.mo.disconnect()
+    this.aside.removeEventListener('transitionend', this.onEnd)
+    this.aside.style.width = '0px'
+    this.aside.replaceChildren()
+  }
+
+  private queue(): void {
+    if (this.queued) return
+    this.queued = true
+    queueMicrotask(() => {
+      this.queued = false
+      this.sync()
+    })
+  }
+
+  private sync(): void {
+    let any = false
+    for (const [id, w] of [...this.wrappers]) {
+      const child = w.firstElementChild as HTMLElement | null
+      if (!child || child.parentElement !== w || !child.isConnected) {
+        w.remove()
+        this.wrappers.delete(id)
+        continue
+      }
+      const show = child.style.display !== 'none'
+      const want = show ? '' : 'none'
+      if (w.style.display !== want) w.style.display = want
+      if (show) any = true
+    }
+    if (any && !this.hadDetails) this.tab = 'details'
+    this.hadDetails = any
+    const both = any && this.chatOpen
+    const showDetails = any && (this.tab === 'details' || !this.chatOpen)
+    const showChat = this.chatOpen && (this.tab === 'ask' || !any)
+    this.details.style.display = showDetails ? '' : 'none'
+    this.chatPane.style.display = showChat ? '' : 'none'
+    this.tabsBar.style.display = both ? '' : 'none'
+    for (const k of ['details', 'ask'] as const) {
+      const b = this.tabBtns[k]
+      const on = (k === 'details') === showDetails
+      b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${on ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`
+      b.setAttribute('aria-pressed', String(on))
+    }
+    const width = any || this.chatOpen ? COLUMN_WIDTH : '0px'
+    if (this.aside.style.width !== width) this.aside.style.width = width
+  }
+}

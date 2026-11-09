@@ -109,6 +109,14 @@ export default function CityContextLayers({
       }
     }
     const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px', className: 'ctx-popup', focusAfterOpen: false })
+    /** What a click shows: a card in the side column on a wide screen (with a ring on the map), a popup on a phone. */
+    const showInfo = (lngLat: maplibregl.LngLat, content: HTMLElement) => {
+      if (controlRef.current?.showInfo(lngLat, content)) {
+        popup.remove()
+        return
+      }
+      popup.setLngLat(lngLat).setDOMContent(content).addTo(map)
+    }
     const clickable = () =>
       CLICKABLE.filter((id) => map.getLayer(id) && (id !== 'ctx-districts-fill' || map.getZoom() < DISTRICT_CLICK_MAX_ZOOM))
     const showElevation = (e: maplibregl.MapMouseEvent, extra?: HTMLElement) => {
@@ -130,7 +138,7 @@ export default function CityContextLayers({
         src.textContent = basemapProvider() === 'maptiler' && maptilerKey() ? 'MapTiler terrain, about 30 m grid; includes tree tops' : 'AWS Terrain Tiles (SRTM and others), about 30 m grid; includes tree tops'
         el.appendChild(src)
       }
-      popup.setLngLat(e.lngLat).setDOMContent(el).addTo(map)
+      showInfo(e.lngLat, el)
       elevationAt(e.lngLat.lng, e.lngLat.lat).then((h) => {
         val.textContent = h == null ? 'Not available' : `${h.toLocaleString('en-IN')} m`
       })
@@ -184,6 +192,7 @@ export default function CityContextLayers({
         const name = typeof f.properties?.name === 'string' && f.properties.name ? f.properties.name : null
         addNearButton(node, () => {
           popup.remove()
+          controlRef.current?.hideInfo()
           controlRef.current?.showNear({ name, layerKey: siteKind.key, layerLabel: siteKind.label, lng: at.lng, lat: at.lat }, () => {
             const open = controlRef.current?.selectedName
             return open ? (p) => districtAt(data?.districts, p.lng, p.lat) === open : undefined
@@ -191,7 +200,7 @@ export default function CityContextLayers({
         })
       }
       if (in3D) showElevation(e, node)
-      else popup.setLngLat(e.lngLat).setDOMContent(node).addTo(map)
+      else showInfo(e.lngLat, node)
     }
     let hovering = false
     const onMove = (e: maplibregl.MapMouseEvent) => {
@@ -316,7 +325,7 @@ export default function CityContextLayers({
     controlRef.current?.setVisible(visible)
   }, [map, pack, visible])
 
-  useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [chatOpen, sidePanel, footer])
+  useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   // The map follows its container when the side column opens or closes.
   useEffect(() => {
     if (!alive(map) || typeof ResizeObserver === 'undefined') return

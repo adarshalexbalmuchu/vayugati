@@ -212,7 +212,7 @@ export default function MapAssistant({
               <div className="space-y-2">
                 {m.text && <p className="text-slate-900">{m.text}</p>}
                 {m.cards?.map((c, j) => <ResultCard key={j} card={c} />)}
-                {m.moved && <p className="text-[11px] text-slate-400">← Shown in the Answers section on the left.</p>}
+                {m.moved && <p className="text-[11px] text-slate-400">Shown in the Details tab on the right.</p>}
               </div>
             )}
           </div>

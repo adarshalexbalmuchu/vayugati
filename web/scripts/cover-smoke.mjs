@@ -39,6 +39,9 @@ await sleep(3000)
 await js(`(()=>{const s=document.querySelector('select');s.value=${JSON.stringify(DISTRICT)};s.dispatchEvent(new Event('change'));return 1})()`)
 await until(`document.body.textContent.includes('Population (2011)')`, 40000)
 await sleep(5000)
+// the side column opens and closes beside the map and the map follows it: wait until the camera has settled
+await until('!window.__map.isMoving()', 30000)
+await sleep(1500)
 
 // the district polygon and a grid of sample points outside it (inside the state, away from the state outline)
 await js(`(async()=>{
@@ -52,7 +55,7 @@ await js(`(async()=>{
     const ll=window.__map.unproject([x,y]);
     if(inGeom(d.geometry,ll.lng,ll.lat)||!inGeom(st,ll.lng,ll.lat))continue;
     // keep away from the district and state outlines (the outlines are drawn above the cover on purpose)
-    let ok=true;for(const [dx,dy] of [[-6,0],[6,0],[0,-6],[0,6]]){const q=window.__map.unproject([x+dx,y+dy]);if(inGeom(d.geometry,q.lng,q.lat)||!inGeom(st,q.lng,q.lat)){ok=false;break}}
+    let ok=true;for(const [dx,dy] of [[-6,0],[6,0],[0,-6],[0,6],[-4,-4],[4,-4],[-4,4],[4,4],[-3,0],[3,0],[0,-3],[0,3]]){const q=window.__map.unproject([x+dx,y+dy]);if(inGeom(d.geometry,q.lng,q.lat)||!inGeom(st,q.lng,q.lat)){ok=false;break}}
     if(ok&&window.__map.queryRenderedFeatures([[x-9,y-9],[x+9,y+9]],{layers:['ctx-state-line']}).length)ok=false; // beside the state outline, which is meant to show
     if(ok)pts.push([x,y,ll.lng,ll.lat]);
   }
@@ -61,7 +64,7 @@ const nOut = await js('window.__outside.length')
 console.log(`INFO  ${DISTRICT}: ${nOut} sample points outside the district, inside the state`)
 
 // a sample: the colour of the map canvas at those points, read in the same frame as a render (no screenshot needed)
-await js(`window.__sample=()=>new Promise(res=>{window.__map.once('render',()=>{const c=window.__map.getCanvas();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const k=c.width/c.getBoundingClientRect().width;const bad=[];let n=0;for(const [px,py,lng,lat] of window.__outside){const d=x.getImageData(Math.round(px*k),Math.round(py*k),1,1).data;n++;const m=[239,236,230];if(Math.abs(d[0]-m[0])>4||Math.abs(d[1]-m[1])>4||Math.abs(d[2]-m[2])>4)bad.push([Math.round(px),Math.round(py),d[0],d[1],d[2]])}res(JSON.stringify({n,bad:bad.length,first:bad.slice(0,3)}))});window.__map.triggerRepaint()})`)
+await js(`window.__sample=()=>new Promise(res=>{window.__map.once('render',()=>{const c=window.__map.getCanvas();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.drawImage(c,0,0);const k=c.width/c.getBoundingClientRect().width;const bad=[];let n=0;for(const [,,lng,lat] of window.__outside){const q=window.__map.project([lng,lat]),px=q.x,py=q.y,rr=c.getBoundingClientRect();if(px<0||py<0||px>=rr.width||py>=rr.height)continue;const d=x.getImageData(Math.round(px*k),Math.round(py*k),1,1).data;n++;const m=[239,236,230];if(Math.abs(d[0]-m[0])>4||Math.abs(d[1]-m[1])>4||Math.abs(d[2]-m[2])>4)bad.push([Math.round(px),Math.round(py),d[0],d[1],d[2]])}res(JSON.stringify({n,bad:bad.length,first:bad.slice(0,3)}))});window.__map.triggerRepaint()})`)
 
 const keys = JSON.parse(await js('JSON.stringify(window.__keys)'))
 const off = Object.fromEntries(keys.map((k) => [k, false]))
