@@ -411,3 +411,9 @@ years is faint, so the eye sees where it happened that year (shader uniform `u_o
 left of a draggable handle, shows the earlier year; it follows the main camera on every move, is covered outside the state or open district like the main
 map, and the two years are chosen with two pickers (2016 to 2025). Dragging only moves the clip, so it is smooth. Tests: 6 more browser checks (65 in all).
 
+**Year-by-year satellite playback removed (10 Nov 2026, owner's call).** A before-and-after comparison shows the change better than playing ten satellite
+pictures, and it requests far fewer tiles (one picture on the main map and one on the look-alike map, instead of two or three years fading). The bar now
+has two views: the loss time-lapse (with "Just this year") and "Compare satellite pictures" (any two years, 2016 to 2025). `satYears.ts` keeps one raster layer
+per year but shows only the later year of the comparison; the earlier year is the look-alike map. Preference noted: for future datasets, prefer a comparison of
+two moments to an animation of every year, unless the data is itself a map of change (as the loss map is).
+

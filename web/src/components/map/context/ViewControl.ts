@@ -5,7 +5,7 @@ import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
 import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
 import { SatCompare } from './satCompare'
-import { setSatTime, showSatYears } from './satYears'
+import { showSatYear } from './satYears'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -737,9 +737,9 @@ export class ViewControl implements maplibregl.IControl {
       if (!alive(map) || !this.wanted().forestloss || this.timeBar) return
       const bar = new TimeBar({
         meta: data.meta, scope: () => this.selected, places: this.forestPlaces(data.meta),
-        onTime: (t, mode) => (mode === 'loss' ? setForestTime(this.map, t) : setSatTime(this.map, t)),
+        onTime: (t) => setForestTime(this.map, t),
         onMode: (mode, t) => this.setTimeMode(mode, t),
-        onCompareYears: (l, r) => { this.compare?.setYears(l, r); setSatTime(this.map, r) },
+        onCompareYears: (l, r) => { this.compare?.setYears(l, r); showSatYear(this.map, r) },
         onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
         toggleMines: () => this.layerInputs.mining?.click(),
@@ -758,14 +758,14 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
-  /** Show the loss map or the satellite pictures (never both). */
-  private setTimeMode(mode: 'loss' | 'satellite' | 'compare', t: number) {
+  /** Show the loss map or the comparison of two satellite pictures (never both). */
+  private setTimeMode(mode: 'loss' | 'compare', rightYear: number) {
     const map = this.map
     if (!alive(map)) return
     setForestHidden(map, mode !== 'loss')
-    showSatYears(map, mode !== 'loss', t)
+    showSatYear(map, mode === 'compare' ? rightYear : null)
     if (mode === 'compare') {
-      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: Math.floor(t) })
+      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: rightYear })
     } else {
       this.compare?.destroy()
       this.compare = null
@@ -1574,7 +1574,7 @@ export class ViewControl implements maplibregl.IControl {
     // A basemap switch wipes imagery and relief; put 3D back if it was on.
     if (this.on3D) this.apply3D()
     if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
-    if (this.timeBar && this.timeBar.currentMode !== 'loss') showSatYears(this.map, true, this.timeBar.t)
+    if (this.timeBar?.currentMode === 'compare' && this.compare) showSatYear(this.map, this.compare.rightYear)
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */

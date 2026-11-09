@@ -5,7 +5,7 @@ import { MASK_DISTRICT } from './ids'
 /**
  * Satellite pictures by year, 2016 to 2025: the Sentinel-2 cloudless mosaics of EOX (10 m, one cloud-free picture a year made from that
  * year's images; https://s2maps.eu, "Sentinel-2 cloudless" by EOX IT Services GmbH, contains modified Copernicus Sentinel data, CC BY-NC-SA 4.0).
- * Nothing like it is ready-made for before 2016 (checked 9 Nov 2026). One raster layer per year; the time bar fades one year into the next.
+ * Nothing like it is ready-made for before 2016 (checked 9 Nov 2026). One raster layer per year, one shown at a time (the later year of the comparison).
  */
 export const SAT_FIRST = 2016
 export const SAT_LAST = 2025
@@ -36,33 +36,14 @@ export function removeSatYears(map: maplibregl.Map | null): void {
   }
 }
 
-/** Which two years show at time t, and how much of the later one: t = 2016 is the 2016 picture, 2020.5 is half way from 2020 to 2021, 2025 and later is 2025. */
-export function satBlend(t: number): { year: number; next: number; amount: number } {
-  const x = Math.min(Math.max(t - SAT_FIRST, 0), SAT_YEARS.length - 1)
-  const k = Math.min(Math.floor(x), SAT_YEARS.length - 1)
-  return { year: SAT_FIRST + k, next: Math.min(SAT_FIRST + k + 1, SAT_LAST), amount: k >= SAT_YEARS.length - 1 ? 0 : x - k }
-}
-
-/** Show the picture of year(t) with the next year fading in over it, and keep the year after that barely visible so its tiles are already
- *  loaded when it is needed. Every other year is hidden, so only two or three pictures are ever requested for the view. */
-export function setSatTime(map: maplibregl.Map | null, t: number): void {
+/** Show exactly one year's picture (null: none). Only that year is visible, so only that year's tiles are requested. */
+export function showSatYear(map: maplibregl.Map | null, year: number | null): void {
   if (!alive(map)) return
-  const { year, next, amount } = satBlend(t)
+  if (year != null) addSatYears(map)
   for (const y of SAT_YEARS) {
     if (!map.getLayer(id(y))) continue
-    const shown = y === year || y === next || y === Math.min(next + 1, SAT_LAST)
-    map.setLayoutProperty(id(y), 'visibility', shown ? 'visible' : 'none')
-    map.setPaintProperty(id(y), 'raster-opacity', y === year ? 1 : y === next ? amount : shown ? 0.004 : 0)
-  }
-}
-
-/** Switch the whole set on or off without removing it. */
-export function showSatYears(map: maplibregl.Map | null, on: boolean, t: number): void {
-  if (!alive(map)) return
-  if (on) {
-    addSatYears(map)
-    setSatTime(map, t)
-  } else {
-    for (const y of SAT_YEARS) if (map.getLayer(id(y))) map.setLayoutProperty(id(y), 'visibility', 'none')
+    const on = y === year
+    map.setLayoutProperty(id(y), 'visibility', on ? 'visible' : 'none')
+    map.setPaintProperty(id(y), 'raster-opacity', on ? 1 : 0)
   }
 }

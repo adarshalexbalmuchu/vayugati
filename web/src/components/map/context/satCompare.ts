@@ -131,6 +131,10 @@ export class SatCompare {
     }
   }
 
+  get rightYear(): number {
+    return this.right
+  }
+
   /** Change the two years: the left one is drawn by the look-alike map, the right one is the main map's (the caller shows it). */
   setYears(left: number, right: number): void {
     const changed = left !== this.left
