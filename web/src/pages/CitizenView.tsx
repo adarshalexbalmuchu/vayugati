@@ -71,7 +71,8 @@ export default function CitizenView() {
 
   /** Save the report, classify it, and match it to an incident. Only a failure to save is an error: a missed classification or match is recoverable (the team can link it). */
   const sendReport = async ({ text, photo }: { text: string; photo: File | null }): Promise<number> => {
-    if (!profile?.wardId || !session) throw new Error('Please sign in again to send a report.')
+    if (!session) throw new Error('Please sign in again to send a report.')
+    if (!profile?.wardId) throw new Error('Your account is not linked to an area yet, so a report cannot be filed. Please ask the team to set it.')
     let photoUrl: string | null = null
     if (photo) {
       try { photoUrl = await uploadReportPhoto(photo, session.user.id) }
