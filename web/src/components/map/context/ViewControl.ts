@@ -3,7 +3,8 @@ import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
 import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
-import { loadForestData, setForestTime } from './timeLayer'
+import { loadForestData, setForestHidden, setForestTime } from './timeLayer'
+import { setSatTime, showSatYears } from './satYears'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -164,6 +165,7 @@ export class ViewControl implements maplibregl.IControl {
     else if (!v.waterflow && this.waterOn) this.stopWater()
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
     void this.syncTimeBar(v.forestloss)
+    this.timeBar?.syncMines()
     const nOn = Object.values(v).filter(Boolean).length
     if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
@@ -723,6 +725,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!on) {
       this.timeBar?.destroy()
       this.timeBar = null
+      this.setTimeMode('loss', 0)
       return
     }
     if (this.timeBar || this.timeLoading || !alive(map)) return
@@ -730,7 +733,13 @@ export class ViewControl implements maplibregl.IControl {
     try {
       const data = await loadForestData(this.pack.base)
       if (!alive(map) || !this.wanted().forestloss || this.timeBar) return
-      const bar = new TimeBar({ meta: data.meta, onTime: (t) => setForestTime(this.map, t), scope: () => this.selected, places: this.forestPlaces(data.meta) })
+      const bar = new TimeBar({
+        meta: data.meta, scope: () => this.selected, places: this.forestPlaces(data.meta),
+        onTime: (t, mode) => (mode === 'loss' ? setForestTime(this.map, t) : setSatTime(this.map, t)),
+        onMode: (mode, t) => this.setTimeMode(mode, t),
+        minesOn: () => this.wanted().mining,
+        toggleMines: () => this.layerInputs.mining?.click(),
+      })
       map.getContainer().appendChild(bar.root)
       this.timeBar = bar
       if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
@@ -744,8 +753,16 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** Show the loss map or the satellite pictures (never both). */
+  private setTimeMode(mode: 'loss' | 'satellite', t: number) {
+    const map = this.map
+    if (!alive(map)) return
+    setForestHidden(map, mode === 'satellite')
+    showSatYears(map, mode === 'satellite', t)
+  }
+
   /** Where to look: the whole state, then the two districts with most of the loss (fitted without opening them, so every layer stays on). */
-  private forestPlaces(meta: { districts: Record<string, { loss_km2: number[] }> }): { label: string; go: () => void }[] {
+  private forestPlaces(meta: { districts: Record<string, { loss_km2: number[] }> }): { label: string; note: string; go: () => void }[] {
     const top = Object.entries(meta.districts).map(([name, d]) => [name, d.loss_km2.reduce((a, b) => a + b, 0)] as const).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n)
     const fit = (name: string | null) => () => {
       const map = this.map
@@ -758,7 +775,11 @@ export class ViewControl implements maplibregl.IControl {
         pitch: 0, bearing: 0, duration: 1800, maxZoom: f ? 10 : 8,
       })
     }
-    return [{ label: 'Whole state', go: fit(null) }, ...top.map((n) => ({ label: n === 'Pashchimi Singhbhum' ? 'West Singhbhum' : n === 'Purbi Singhbhum' ? 'East Singhbhum' : n, go: fit(n) }))]
+    const note = (n: string) => n === 'Pashchimi Singhbhum'
+      ? 'The Saranda iron ore belt (Gua, Kiriburu, Noamundi). Press \u201CShow mines\u201D to put the mines on the map beside the loss.'
+      : n === 'Godda' ? 'The Rajmahal hills in the north-east. Press \u201CShow mines\u201D to put mines on the map beside the loss.'
+        : 'One of the districts with the most loss. Press \u201CShow mines\u201D to put mines on the map beside it.'
+    return [{ label: 'Whole state', note: '', go: fit(null) }, ...top.map((n) => ({ label: n === 'Pashchimi Singhbhum' ? 'West Singhbhum' : n === 'Purbi Singhbhum' ? 'East Singhbhum' : n, note: note(n), go: fit(n) }))]
   }
 
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each
@@ -1534,6 +1555,7 @@ export class ViewControl implements maplibregl.IControl {
     // A basemap switch wipes imagery and relief; put 3D back if it was on.
     if (this.on3D) this.apply3D()
     if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
+    if (this.timeBar?.currentMode === 'satellite') showSatYears(this.map, true, this.timeBar.t)
   }
 
   /** The 3D button: the whole state tilted over terrain, or back to the flat map. */

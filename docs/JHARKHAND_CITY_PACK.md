@@ -393,3 +393,15 @@ forest so the loss stands out, (3) puts a yellow glow around loss from the last 
 eye follows where it is happening, and (4) states the current year's own loss next to the running total. Checked on screenshots at state and
 district zoom.
 
+**Second revision (10 Nov 2026, after "I could not understand what the problem actually is").** The rainbow of year colours and the dilated yellow
+confetti were removed: the layer now has three colours, green for tree cover that stood in 2000, pink for loss since (not red: red against green is
+the hardest pair for colour-blind viewers, and red was too close to the rust of the iron ore mines), and amber for loss of the last year or so
+(new loss starts amber and turns pink over about a year and a half). A pale wash over the base map keeps its own colours from competing. The bar says
+in one plain sentence what the colours mean and that most of the green is still standing; the place buttons (whole state, West Singhbhum, Godda) add
+a sentence on where you are; "Show mines" puts the mines and quarries on top of the loss (the loss layer is now low in the stack, under the other layers),
+so the viewer can see the loss beside the mines instead of being told. A second view of the same bar plays real satellite pictures by year, 2016 to
+2025: the Sentinel-2 cloudless mosaics of EOX (10 m, CC BY-NC-SA 4.0, `context/satYears.ts`), one raster layer per year with the next year fading in
+over it; only two or three years are shown (and so requested) at a time. Nothing like it is ready-made for 2001 to 2015 (checked: EOX starts in 2016,
+NASA GIBS Landsat annual composites cover the USA only). Each year's picture is a cloud-free mosaic of that year's images, so colours and season differ
+a little between years, and the bar says so. Example: the Noamundi iron ore pit is visibly larger in the 2025 picture than in 2016.
+
