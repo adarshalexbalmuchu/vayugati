@@ -52,7 +52,7 @@ export const picSource = (a: string, b: string) => {
   const kinds = new Set([a, b].map((p) => (isLandsat(p) ? 'ls' : 's')))
   if (kinds.size === 2) return `${LANDSAT_CREDIT}; ${SAT_CREDIT}. The two come from different satellites, so colours differ a little: look at shapes (pits, clearings, roads), not at tone.`
   return kinds.has('ls')
-    ? `${LANDSAT_CREDIT}. Each blends one dry season (November to March) into one picture. Older years come from older satellites, so colours differ a little: look at shapes (pits, clearings, roads), not at tone.`
+    ? `${LANDSAT_CREDIT}. Each blends one dry season (November to March) into one picture. Older years come from older satellites, so colours differ a little: look at shapes (pits, clearings, roads), not at tone. Every year is stretched to the screen the same way, a little brighter than Earth Engine's default, which changes how the pictures look and not what is in them.`
     : `${SAT_CREDIT}.`
 }
 
