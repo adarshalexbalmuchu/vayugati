@@ -365,7 +365,7 @@ Code: `web/src/lib/nearSite.ts` (pure, 12 unit tests), `context/nearSite.ts` (da
 
 Layer "Tree cover loss 2001-2025 (time-lapse)" in the group "Change over time". Switching it on shows a time bar at the bottom of the map: a play
 button, a scrubber drawn as the yearly loss (the bars are lit up to the play head), the year in large figures, a running total and a speed button
-(1x, 2x, 4x = 2.5, 5 and 10 years a second). It plays once by itself the first time (not when the system asks for less motion), pauses when you
+(Slow, Normal, Fast = 0.7, 1.4 and 2.8 years a second; it starts Slow, so the 25 years take about 36 seconds), and buttons that fly to where most of the loss is (the whole state, West Singhbhum, Godda). It plays once by itself the first time (not when the system asks for less motion), pauses when you
 drag or press a key (arrows step a year, Shift a tenth, Home and End jump, Space plays), and counts the open district's own figures when one is open.
 
 **Smoothness.** The picture is drawn on the GPU by a MapLibre custom layer (`context/timeLayer.ts`): one byte-per-block texture of the year of
@@ -385,4 +385,11 @@ figures estimated from 30 m pixels (the bar shows them rounded, with "about" and
 the figures. `.zbin` is gzip; the odd extension keeps servers from adding Content-Encoding (Vite does for `.gz`, which broke the fetch).
 **What it shows:** West Singhbhum (the Saranda iron ore belt) holds 47.8 of the 94 km2 (51%), far more than any other district,
 then Godda (11 km2, the Rajmahal hills) and Latehar (6 km2). Checked: the loss lies on the mining belt of Gua, Kiriburu and Noamundi.
+
+**Making the change visible (10 Nov 2026, after the owner's feedback that it was too fast and the change could not be seen).** The loss is small
+against the state (about 95 of 79,700 km2), so at state zoom it is a few pixels. The shader therefore (1) draws loss about 2 screen pixels wider
+than it is when zoomed out, so a small patch is still a visible dot (the figures are not changed; only how it is drawn), (2) dims the standing
+forest so the loss stands out, (3) puts a yellow glow around loss from the last year or so, which fades over about a year and a half, so the
+eye follows where it is happening, and (4) states the current year's own loss next to the running total. Checked on screenshots at state and
+district zoom.
 

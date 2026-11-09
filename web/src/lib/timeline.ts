@@ -12,9 +12,9 @@ export interface TimeRange {
 
 /** Playback speeds: years of data per second of real time. */
 export const SPEEDS = [
-  { label: '1×', yearsPerSec: 2.5 },
-  { label: '2×', yearsPerSec: 5 },
-  { label: '4×', yearsPerSec: 10 },
+  { label: 'Slow', yearsPerSec: 0.7 }, // 25 years in about 36 seconds: slow enough to follow where each patch appears
+  { label: 'Normal', yearsPerSec: 1.4 },
+  { label: 'Fast', yearsPerSec: 2.8 },
 ] as const
 
 export const clampTime = (t: number, r: TimeRange): number => Math.min(r.end, Math.max(r.start, t))
@@ -36,7 +36,7 @@ export function cumulativeAt(series: readonly number[], t: number, r: TimeRange)
 export class Playback {
   t: number
   playing = false
-  speedIndex = 1
+  speedIndex = 0
   constructor(readonly range: TimeRange, t?: number) {
     this.t = clampTime(t ?? range.end, range)
   }

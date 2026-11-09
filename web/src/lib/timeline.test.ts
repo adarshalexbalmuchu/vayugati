@@ -35,15 +35,16 @@ describe('playback', () => {
     expect(p.t).toBe(2001)
     expect(p.playing).toBe(true)
     let frames = 0
-    while (p.playing && frames < 10000) {
+    while (p.playing && frames < 20000) {
       p.advance(16)
       frames++
     }
     expect(p.t).toBe(2026)
     expect(p.playing).toBe(false)
-    // 25 years at 5 years a second is 5 seconds: about 300 frames of 16 ms
-    expect(frames).toBeGreaterThan(280)
-    expect(frames).toBeLessThan(330)
+    // slow by default: 25 years at 0.7 years a second is about 36 seconds, about 2,230 frames of 16 ms
+    expect(p.yearsPerSec).toBe(0.7)
+    expect(frames).toBeGreaterThan(2100)
+    expect(frames).toBeLessThan(2350)
   })
 
   it('moves smoothly: no jump bigger than the frame step, even after a stall', () => {

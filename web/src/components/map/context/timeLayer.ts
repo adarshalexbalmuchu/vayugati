@@ -117,69 +117,104 @@ uniform vec3 u_standing;
 in vec2 v_merc;
 out vec4 outColor;
 const float PI = 3.14159265358979;
+const vec3 GLOW = vec3(1.0, 0.93, 0.45);
 
 vec3 lossColor(float f) {
   f = clamp(f, 0.0, 1.0);
   return f < 0.5 ? mix(u_ramp0, u_ramp1, f * 2.0) : mix(u_ramp1, u_ramp2, f * 2.0 - 1.0);
 }
 
-float decode(float v) { float s = v / 255.0; return s * s; }
-
-// the share of a coarse cell, interpolated between the four cells around the point so the zoomed-out picture is smooth
-float coarseShare(vec2 uv, int layer) {
-  vec2 c = uv * vec2(u_coarse_size) - 0.5;
-  ivec2 i0 = ivec2(floor(c));
-  vec2 f = c - vec2(i0);
-  ivec2 hi = u_coarse_size - 1;
-  float a = decode(texelFetch(u_coarse, ivec3(clamp(i0, ivec2(0), hi), layer), 0).r * 255.0);
-  float b = decode(texelFetch(u_coarse, ivec3(clamp(i0 + ivec2(1, 0), ivec2(0), hi), layer), 0).r * 255.0);
-  float d = decode(texelFetch(u_coarse, ivec3(clamp(i0 + ivec2(0, 1), ivec2(0), hi), layer), 0).r * 255.0);
-  float e = decode(texelFetch(u_coarse, ivec3(clamp(i0 + ivec2(1, 1), ivec2(0), hi), layer), 0).r * 255.0);
-  return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
+// how strongly something that happened "age" years ago still shows: a quick rise, then a fade over about a year and a half
+float pulse(float age) {
+  if (age <= 0.0) return 0.0;
+  return smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.1, 1.7, age));
 }
 
-vec4 coarseColor(vec2 uv) {
+float decode(float v) { float s = v / 255.0; return s * s; }
+float share(ivec2 ij, int layer) {
+  return decode(texelFetch(u_coarse, ivec3(clamp(ij, ivec2(0), u_coarse_size - 1), layer), 0).r * 255.0);
+}
+
+// premultiplied "a over b"
+vec4 over(vec4 a, vec4 b) { return a + b * (1.0 - a.a); }
+
+// ---- zoomed out: coarse cells, and loss drawn about 2 screen pixels wider than it is, so a small patch is still seen ----------
+vec4 coarseColor(vec2 uv, float mpp) {
   float x = clamp(u_t - u_year0, 0.0, u_years);
   int k = int(floor(x));
   float fr = x - float(k);
   int top = int(u_years);
-  float a = k == 0 ? 0.0 : coarseShare(uv, k);
-  float b = k >= top ? coarseShare(uv, top) : coarseShare(uv, k + 1);
-  float loss = mix(a, b, fr);
-  float forest = max(coarseShare(uv, 0) - loss, 0.0);
-  float fa = 0.5 * smoothstep(0.02, 0.35, forest);
-  float la = 0.95 * smoothstep(0.0008, 0.06, loss);
-  vec3 lc = lossColor(0.55);
-  // loss over standing forest, premultiplied
-  vec4 base = vec4(u_standing * fa, fa);
-  vec4 top4 = vec4(lc * la, la);
-  return top4 + base * (1.0 - top4.a);
+  float cellM = 83.0 * 8.0;
+  float rc = clamp(2.2 * mpp / cellM, 0.0, 4.0);   // 2.2 screen pixels, in cells
+  float lossMax = 0.0;
+  float recentMax = 0.0;
+  for (int i = 0; i < 9; i++) {
+    vec2 off = i == 0 ? vec2(0.0) : vec2(cos(float(i - 1) * 0.785398), sin(float(i - 1) * 0.785398)) * rc;
+    ivec2 ij = ivec2((uv + off / vec2(u_coarse_size)) * vec2(u_coarse_size));
+    float a = k == 0 ? 0.0 : share(ij, k);
+    float am1 = k <= 1 ? 0.0 : share(ij, k - 1);
+    float b = share(ij, min(k + 1, top));
+    float now = mix(a, b, fr);
+    float prev = mix(am1, a, fr);
+    lossMax = max(lossMax, now);
+    recentMax = max(recentMax, max(now - prev, 0.0));
+  }
+  vec2 c = uv * vec2(u_coarse_size) - 0.5;
+  ivec2 i0 = ivec2(floor(c));
+  vec2 f2 = c - vec2(i0);
+  float forestShare = mix(mix(share(i0, 0), share(i0 + ivec2(1, 0), 0), f2.x), mix(share(i0 + ivec2(0, 1), 0), share(i0 + ivec2(1, 1), 0), f2.x), f2.y);
+  float fa = 0.30 * smoothstep(0.02, 0.35, forestShare);
+  float la = 0.95 * smoothstep(0.0004, 0.03, lossMax);
+  float ga = 0.9 * smoothstep(0.0002, 0.01, recentMax);
+  vec4 forest = vec4(u_standing * fa, fa);
+  vec4 lost = vec4(lossColor(0.62) * la, la);
+  vec4 glow = vec4(GLOW * ga, ga);
+  return over(glow, over(lost, forest));
+}
+
+// ---- zoomed in: the 90 m blocks themselves, with a glow around what was lost in the last year or so ---------------------------
+float codeAt(ivec2 ij) {
+  return floor(texelFetch(u_fine, clamp(ij, ivec2(0), u_fine_size - 1), 0).r * 255.0 + 0.5);
 }
 
 vec4 fineColor(vec2 uv) {
-  ivec2 ij = clamp(ivec2(uv * vec2(u_fine_size)), ivec2(0), u_fine_size - 1);
-  float code = floor(texelFetch(u_fine, ij, 0).r * 255.0 + 0.5);
-  if (code < 0.5) return vec4(0.0);
-  vec4 forest = vec4(u_standing * 0.5, 0.5);
-  if (code < 1.5) return forest;
-  float year = u_year0 + (code - 2.0);
-  float age = u_t - year;
-  if (age <= 0.0) return forest;
-  float appear = smoothstep(0.0, 0.45, age);
-  float flash = 1.0 - smoothstep(0.0, 1.6, age);
-  vec3 col = mix(lossColor((year - u_year0) / max(u_years - 1.0, 1.0)), vec3(1.0, 0.98, 0.80), flash * 0.85);
-  vec4 lost = vec4(col * 0.94, 0.94);
-  return mix(forest, lost, appear);
+  ivec2 ij = ivec2(uv * vec2(u_fine_size));
+  float code = codeAt(ij);
+  vec4 forest = code >= 1.0 ? vec4(u_standing * 0.30, 0.30) : vec4(0.0);
+  vec4 lost = vec4(0.0);
+  if (code >= 2.0) {
+    float year = u_year0 + (code - 2.0);
+    float age = u_t - year;
+    if (age > 0.0) {
+      float appear = smoothstep(0.0, 0.3, age);
+      lost = vec4(lossColor((year - u_year0) / max(u_years - 1.0, 1.0)) * 0.95, 0.95) * appear;
+    }
+  }
+  // glow: the strongest recent loss within a few blocks, fading with distance
+  float g = 0.0;
+  for (int k = 0; k < 3; k++) {
+    float r = 1.5 + float(k) * 2.0;
+    float w = 1.0 - float(k) * 0.28;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398;
+      float c2 = codeAt(ij + ivec2(round(vec2(cos(a), sin(a)) * r)));
+      if (c2 >= 2.0) g = max(g, pulse(u_t - (u_year0 + c2 - 2.0)) * w);
+    }
+  }
+  if (code >= 2.0) g = max(g, pulse(u_t - (u_year0 + code - 2.0)));
+  vec4 glow = vec4(GLOW * g * 0.8, g * 0.8);
+  return over(lost, over(glow, forest));
 }
 
 void main() {
   float lng = v_merc.x * 360.0 - 180.0;
   float lat = degrees(atan(sinh(PI * (1.0 - 2.0 * v_merc.y))));
   vec2 uv = vec2((lng - u_frame.x) / (u_frame.z - u_frame.x), (u_frame.y - lat) / (u_frame.y - u_frame.w));
+  float mpp = 78271.517 * cos(radians(lat)) / exp2(u_zoom);   // metres per screen pixel
   vec4 c;
   if (u_zoom >= 9.6) c = fineColor(uv);
-  else if (u_zoom <= 8.6) c = coarseColor(uv);
-  else c = mix(coarseColor(uv), fineColor(uv), smoothstep(8.6, 9.6, u_zoom));
+  else if (u_zoom <= 8.6) c = coarseColor(uv, mpp);
+  else c = mix(coarseColor(uv, mpp), fineColor(uv), smoothstep(8.6, 9.6, u_zoom));
   outColor = c * u_opacity;
 }`
 

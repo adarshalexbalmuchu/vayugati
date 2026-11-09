@@ -730,7 +730,7 @@ export class ViewControl implements maplibregl.IControl {
     try {
       const data = await loadForestData(this.pack.base)
       if (!alive(map) || !this.wanted().forestloss || this.timeBar) return
-      const bar = new TimeBar({ meta: data.meta, onTime: (t) => setForestTime(this.map, t), scope: () => this.selected })
+      const bar = new TimeBar({ meta: data.meta, onTime: (t) => setForestTime(this.map, t), scope: () => this.selected, places: this.forestPlaces(data.meta) })
       map.getContainer().appendChild(bar.root)
       this.timeBar = bar
       if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
@@ -742,6 +742,23 @@ export class ViewControl implements maplibregl.IControl {
     } finally {
       this.timeLoading = false
     }
+  }
+
+  /** Where to look: the whole state, then the two districts with most of the loss (fitted without opening them, so every layer stays on). */
+  private forestPlaces(meta: { districts: Record<string, { loss_km2: number[] }> }): { label: string; go: () => void }[] {
+    const top = Object.entries(meta.districts).map(([name, d]) => [name, d.loss_km2.reduce((a, b) => a + b, 0)] as const).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n)
+    const fit = (name: string | null) => () => {
+      const map = this.map
+      if (!alive(map)) return
+      const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
+      const [w, s, e, n] = f ? bboxOf(f.geometry) : this.pack.regionBounds
+      const wide = map.getContainer().clientWidth >= 768
+      map.fitBounds([[w, s], [e, n]], {
+        padding: wide ? { top: 40, bottom: 190, left: 360, right: 360 } : { top: 60, bottom: 230, left: 20, right: 20 },
+        pitch: 0, bearing: 0, duration: 1800, maxZoom: f ? 10 : 8,
+      })
+    }
+    return [{ label: 'Whole state', go: fit(null) }, ...top.map((n) => ({ label: n === 'Pashchimi Singhbhum' ? 'West Singhbhum' : n === 'Purbi Singhbhum' ? 'East Singhbhum' : n, go: fit(n) }))]
   }
 
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each

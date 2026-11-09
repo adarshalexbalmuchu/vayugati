@@ -12,6 +12,8 @@ export interface TimeBarOptions {
   onTime: (t: number) => void
   /** The open district, when only it is counted (its own yearly figures), else null for the whole state. */
   scope: () => string | null
+  /** Places to look at, shown as buttons above the bar (the whole state, then where most of the loss is). */
+  places?: { label: string; go: () => void }[]
 }
 
 const el = (tag: string, cls: string, text?: string) => {
@@ -61,6 +63,17 @@ export class TimeBar {
     root.setAttribute('role', 'group')
     root.setAttribute('aria-label', 'Tree cover loss over time')
 
+    if (opts.places?.length) {
+      const chips = el('div', 'flex flex-wrap items-center gap-1.5 text-[11px]')
+      chips.append(el('span', 'text-slate-500', 'Look at'))
+      for (const p of opts.places) {
+        const b = el('button', 'focus-ring rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white', p.label) as HTMLButtonElement
+        b.type = 'button'
+        b.addEventListener('click', p.go)
+        chips.appendChild(b)
+      }
+      root.appendChild(chips)
+    }
     const row = el('div', 'flex items-center gap-3')
     this.playBtn = el('button', 'focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white shadow transition-transform active:scale-95') as HTMLButtonElement
     this.playBtn.type = 'button'
@@ -101,11 +114,12 @@ export class TimeBar {
     readout.append(this.year, this.speedBtn)
     row.append(this.playBtn, trackWrap, readout)
 
-    const foot = el('div', 'flex items-baseline justify-between gap-3 text-[11px] leading-tight')
+    const foot = el('div', 'flex flex-col gap-0.5 text-[11px] leading-tight')
     this.total = el('span', 'font-medium tabular-nums text-slate-800') as HTMLSpanElement
-    this.caption = el('span', 'truncate text-right text-slate-500') as HTMLSpanElement
-    const est = el('span', 'shrink-0 text-slate-400', 'satellite estimate')
-    foot.append(this.total, this.caption, est)
+    const sub = el('div', 'flex items-baseline justify-between gap-2 text-slate-500')
+    this.caption = el('span', 'truncate') as HTMLSpanElement
+    sub.append(this.caption, el('span', 'shrink-0 text-slate-400', 'satellite estimate'))
+    foot.append(this.total, sub)
     root.append(row, foot)
     glassify(root, { tint: 0.82 })
     this.root = root
@@ -248,7 +262,8 @@ export class TimeBar {
       this.track.setAttribute('aria-valuetext', `${yr}`)
     }
     const lost = cumulativeAt(this.series, t, this.range)
-    this.total.textContent = lost < 0.5 ? 'No tree cover lost yet' : `About ${roughKm2(lost)} km² of tree cover lost since ${this.range.start}`
+    const inYear = this.series[Math.min(Math.max(yr - this.range.start, 0), this.series.length - 1)] ?? 0
+    this.total.textContent = lost < 0.5 ? 'No tree cover lost yet' : `About ${roughKm2(lost)} km² of tree cover lost since ${this.range.start} · ${yr} alone: ${inYear < 0.5 ? 'under 1' : `about ${roughKm2(inYear)}`} km²`
     if (this.pb.t >= this.range.end - 1e-6 && !this.pb.playing) this.syncButtons()
   }
 }
