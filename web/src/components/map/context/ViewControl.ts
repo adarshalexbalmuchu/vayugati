@@ -5,9 +5,10 @@ import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
 import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
 import { SatCompare } from './satCompare'
-import { WaterBar } from './waterBar'
-import { addWaterScene, loadWaterChange, removeWaterScene } from './waterChange'
-import { showSatYear } from './satYears'
+import { YearBar } from './yearBar'
+import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
+import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
+import { loadLandsat, picOptions, showPic } from './landsat'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -47,6 +48,8 @@ function saveStack(s: LayerStack): void {
  *  district in 3D (terrain, relief shading and satellite imagery, the rest
  *  of the state dimmed), and a day-by-day player for the satellite heat
  *  detections. Plain DOM so it can live inside MapLibre's control corners. */
+interface YearView { topic: YearTopic; data: YearData; bar: YearBar; compare: SatCompare; right: string }
+
 export class ViewControl implements maplibregl.IControl {
   private el: HTMLDivElement | null = null
   private map: maplibregl.Map | null = null
@@ -88,10 +91,9 @@ export class ViewControl implements maplibregl.IControl {
   /** Layers put aside while a comparison is open, and who asked (the comparison of satellite pictures or of surface water). */
   private suspended: CityContextLayerKey[] = []
   private suspendOwners = new Set<string>()
-  private waterBar: WaterBar | null = null
-  private waterCompare: SatCompare | null = null
-  private waterLoading = false
-  private waterMeta: import('./waterChange').WaterChangeMeta | null = null
+  /** The open "compare two years" view (surface water, night lights, built-up area): its topic, data, card, look-alike map and the year on the main map. */
+  private yearView: YearView | null = null
+  private yearLoading = false
   private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
@@ -176,7 +178,7 @@ export class ViewControl implements maplibregl.IControl {
     else if (!v.waterflow && this.waterOn) this.stopWater()
     for (const k of Object.keys(this.layerNotes)) this.updateNote(k as CityContextLayerKey)
     void this.syncTimeBar(v.forestloss)
-    void this.syncWaterChange(v.waterchange)
+    void this.syncYearView(v)
     this.timeBar?.syncMines()
     this.compare?.setMines(v.mining)
     const nOn = Object.values(v).filter(Boolean).length
@@ -742,16 +744,19 @@ export class ViewControl implements maplibregl.IControl {
       return
     }
     if (this.timeBar || this.timeLoading || !alive(map)) return
-    if (this.wanted().waterchange) this.onChange({ waterchange: false }) // one time view at a time
+    const other = YEAR_VIEW_KEYS.filter((k) => this.wanted()[k])
+    if (other.length) this.onChange(Object.fromEntries(other.map((k) => [k, false]))) // one time view at a time
     this.timeLoading = true
     try {
       const data = await loadForestData(this.pack.base)
+      await loadLandsat(this.pack.base) // the 2001-onward pictures, when they are built; the comparison falls back to Sentinel-2 without them
       if (!alive(map) || !this.wanted().forestloss || this.timeBar) return
       const bar = new TimeBar({
         meta: data.meta, scope: () => this.selected, places: this.forestPlaces(data.meta),
         onTime: (t) => setForestTime(this.map, t),
-        onMode: (mode, t) => this.setTimeMode(mode, t),
-        onCompareYears: (l, r) => { this.compare?.setYears(l, r); showSatYear(this.map, r) },
+        onMode: (mode, t, right) => this.setTimeMode(mode, t, right),
+        pics: picOptions(),
+        onCompareYears: (l, r) => { this.compare?.setYears(l, r); showPic(this.map, r) },
         onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
         toggleMines: () => this.onChange({ mining: !this.wanted().mining }),
@@ -773,64 +778,86 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
-  /** The surface water comparison: the bar, the main map's "after" picture and the look-alike map's "before" picture. */
-  private async syncWaterChange(on: boolean) {
+  /** The "compare two years" views (surface water, night lights, built-up area): the card, the main map's right-hand picture and the look-alike map's left-hand picture. One at a time. */
+  private async syncYearView(v: Record<string, boolean>) {
     const map = this.map
-    if (!on) {
-      this.teardownWater()
+    const cur = this.yearView?.topic.key ?? null
+    // the view just switched on wins over the one already open
+    const want = YEAR_VIEW_KEYS.find((k) => v[k] && k !== cur) ?? (cur && v[cur] ? cur : null)
+    if (!want) {
+      this.teardownYear()
       return
     }
-    if (this.waterBar || this.waterLoading || !alive(map)) return
+    const stale = YEAR_VIEW_KEYS.filter((k) => k !== want && v[k])
+    if (stale.length) this.onChange(Object.fromEntries(stale.map((k) => [k, false])))
+    if (cur === want || this.yearLoading || !alive(map)) return
+    if (cur) this.teardownYear()
     if (this.wanted().forestloss) this.onChange({ forestloss: false }) // one time view at a time
-    this.waterLoading = true
+    this.yearLoading = true
     try {
-      const meta = await loadWaterChange(this.pack.base)
-      if (!meta || !alive(map) || !this.wanted().waterchange || this.waterBar) return
-      this.waterMeta = meta
-      this.suspendOverlays('water', [])
-      addWaterScene(map, this.pack.base, meta, 'end')
+      const topic = YEAR_TOPICS[want as YearViewKey]
+      const data = await loadYearTopic(this.pack.base, topic)
+      if (!data || !alive(map) || !this.wanted()[want as YearViewKey] || this.yearView) return
+      this.suspendOverlays('year', [])
       const base = this.pack.base
-      this.waterCompare = new SatCompare(map, {
-        base, scope: () => this.selectedGeometry(), left: 0, right: 0, mines: false,
-        custom: { addLeft: (clone) => addWaterScene(clone, base, meta, 'start', labelFont(map)), labels: { left: 'Start of the record', right: '2021' }, glyphs: map.getStyle()?.glyphs as string | undefined },
+      const first = data.set.years[0].key
+      const last = data.set.years[data.set.years.length - 1].key
+      let leftYear = first
+      addYearScene(map, base, topic, data, last)
+      const compare = new SatCompare(map, {
+        base, scope: () => this.selectedGeometry(), left: first, right: last, mines: false,
+        custom: {
+          addLeft: (clone) => addYearScene(clone, base, topic, data, leftYear, labelFont(map)), update: (clone, l) => setYearPicture(clone, base, topic, data, l),
+          label: (k) => k, labels: { left: first, right: last }, glyphs: map.getStyle()?.glyphs as string | undefined,
+        },
       })
       const fly = (lng: number, lat: number, zoom: number) => () => map.flyTo({ center: [lng, lat], zoom, duration: 1800, pitch: 0, bearing: 0 })
-      this.waterBar = new WaterBar({
-        onClose: () => this.onChange({ waterchange: false }),
+      const view: YearView = { topic, data, compare, right: last, bar: null as unknown as YearBar }
+      view.bar = new YearBar({
+        topic, years: data.set.years,
+        onYears: (l, r) => {
+          leftYear = l
+          compare.setYears(l, r)
+          if (r !== view.right) {
+            view.right = r
+            setYearPicture(map, base, topic, data, r)
+          }
+        },
+        onClose: () => this.onChange({ [want]: false }),
         places: [
           { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: { top: 40, bottom: 260, left: 360, right: 40 }, duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
-          { label: 'Chandil dam (1992)', note: 'Chandil dam, completed in 1992 (National Register of Large Dams): its reservoir is new permanent water on the right and is not there on the left.', go: fly(86.02, 22.975, 10.2) },
-          { label: 'Panchkhero dam (2014)', note: 'Panchkhero dam, completed in 2014 (National Register of Large Dams): its reservoir is new permanent water on the right and is not there on the left.', go: fly(85.85, 24.35, 11.2) },
+          ...topic.places.map((p) => ({ label: p.label, note: p.note, go: fly(p.lng, p.lat, p.zoom) })),
         ],
       })
-      map.getContainer().appendChild(this.waterBar.root)
+      this.yearView = view
+      map.getContainer().appendChild(view.bar.root)
     } catch (err) {
-      console.warn('[water change]', err)
+      console.warn('[year view]', err)
     } finally {
-      this.waterLoading = false
+      this.yearLoading = false
     }
   }
 
-  private teardownWater() {
-    if (!this.waterBar && !this.waterCompare) return
-    this.waterBar?.destroy()
-    this.waterBar = null
-    this.waterCompare?.destroy()
-    this.waterCompare = null
-    removeWaterScene(this.map)
-    this.restoreOverlays('water')
+  private teardownYear() {
+    const y = this.yearView
+    if (!y) return
+    this.yearView = null
+    y.bar.destroy()
+    y.compare.destroy()
+    removeYearScene(this.map, y.topic)
+    this.restoreOverlays('year')
   }
 
   /** Show the loss map or the comparison of two satellite pictures (never both). */
-  private setTimeMode(mode: 'loss' | 'compare', rightYear: number) {
+  private setTimeMode(mode: 'loss' | 'compare', _t: number, rightPic = '') {
     const map = this.map
     if (!alive(map)) return
     setForestHidden(map, mode !== 'loss')
-    showSatYear(map, mode === 'compare' ? rightYear : null)
+    showPic(map, mode === 'compare' ? rightPic : null)
     if (mode === 'compare') {
       this.suspendOverlays('forest', ['mining'])
       if (!this.wanted().mining) this.onChange({ mining: true })
-      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: 2016, right: rightYear, mines: true })
+      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: rightPic, right: rightPic, mines: true })
     } else {
       this.compare?.destroy()
       this.compare = null
@@ -843,7 +870,7 @@ export class ViewControl implements maplibregl.IControl {
   private suspendOverlays(owner: string, keep: CityContextLayerKey[]) {
     this.suspendOwners.add(owner)
     const v = this.wanted()
-    const exempt = new Set<string>(['forestloss', 'waterchange', ...keep])
+    const exempt = new Set<string>(['forestloss', ...YEAR_VIEW_KEYS, ...keep])
     const add = (Object.keys(v) as CityContextLayerKey[]).filter((k) => v[k] && !exempt.has(k) && !this.suspended.includes(k))
     this.suspended.push(...add)
     if (add.length) this.onChange(Object.fromEntries(add.map((k) => [k, false])))
@@ -1385,7 +1412,7 @@ export class ViewControl implements maplibregl.IControl {
     this.timeBar = null
     this.compare?.destroy()
     this.compare = null
-    this.teardownWater()
+    this.teardownYear()
     this.map?.off('styledata', this.reapply)
     this.map?.off('style.load', this.onStyleLoad)
     if (this.on3D) this.leave3D()
@@ -1554,7 +1581,7 @@ export class ViewControl implements maplibregl.IControl {
     this.closeNear() // its readings were for the old scope
     this.timeBar?.syncScope()
     this.compare?.setScope()
-    this.waterCompare?.setScope()
+    this.yearView?.compare.setScope()
     setSelectedDistrict(this.selected)
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
@@ -1661,37 +1688,23 @@ export class ViewControl implements maplibregl.IControl {
     // A basemap switch wipes imagery and relief; put 3D back if it was on.
     if (this.on3D) this.apply3D()
     if (this.near && this.map) drawNearCircle(this.map, this.near.site, this.near.radiusKm)
-    if (this.timeBar?.currentMode === 'compare' && this.compare) showSatYear(this.map, this.compare.rightYear)
-    if (this.waterBar && this.waterMeta && alive(this.map)) addWaterScene(this.map, this.pack.base, this.waterMeta, 'end')
+    if (this.timeBar?.currentMode === 'compare' && this.compare) showPic(this.map, this.compare.rightPic)
+    if (this.yearView && alive(this.map)) addYearScene(this.map, this.pack.base, this.yearView.topic, this.yearView.data, this.yearView.right)
   }
 
-  /** The 3D button: the whole state tilted over terrain, or back to the flat map. */
-  /** The 3D button: the view (the whole state or the open district) tilted over terrain, or back to flat. */
+  /** The 3D button: tilt the map over terrain exactly where it is (same centre and zoom), or level it again in place. */
   private toggleState3D() {
+    const map = this.map
     if (this.on3D) {
       this.stateMode = false
       this.leave3D()
-      // Leaving 3D flies back to the flat view of the same area.
-      this.flyFlat()
+      if (alive(map)) map.easeTo({ pitch: 0, bearing: 0, duration: 900 })
     } else {
       this.stateMode = true
       this.enter3D()
-      const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
-      if (f) this.goToBounds(bboxOf(f.geometry))
-      else this.goToState()
+      if (alive(map)) map.easeTo({ pitch: 58, duration: 1200 })
     }
     this.sync3DButton()
-  }
-
-  /** Flat view of the open district, or of the whole state. */
-  private flyFlat() {
-    const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
-    if (f) this.fitDistrictFlat(bboxOf(f.geometry))
-    else {
-      const map = this.map
-      const [w, s, e, n] = this.pack.regionBounds
-      if (alive(map)) map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
-    }
   }
 
   /** A district seen from above, in the space the layers card and the profile leave free. */

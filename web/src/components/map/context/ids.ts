@@ -64,7 +64,9 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   mining: ['ctx-mining-fill', 'ctx-mining-line'],
   brickyards: ['ctx-brickyards', 'ctx-claypits-fill', 'ctx-claypits-line'],
   forestloss: ['ctx-forestloss'], // a GPU layer added on demand (addLazyLayers)
-  waterchange: ['ctx-wc-bg', 'ctx-wc-img', 'ctx-wc-districts', 'ctx-wc-dams', 'ctx-wc-dam-labels', 'ctx-wc-place-labels'], // added by the water comparison (waterChange.ts)
+  waterchange: ['ctx-wc-bg', 'ctx-wc-districts', 'ctx-wc-img-state_r0c0', 'ctx-wc-img-state_r0c1', 'ctx-wc-img-state_r0c2', 'ctx-wc-img-state_r1c0', 'ctx-wc-img-state_r1c1', 'ctx-wc-img-state_r1c2', 'ctx-wc-img-state_r2c0', 'ctx-wc-img-state_r2c1', 'ctx-wc-img-state_r2c2', 'ctx-wc-dams', 'ctx-wc-dam-labels', 'ctx-wc-place-labels'], // added by the compare-two-years views (yearScene.ts)
+  lightschange: ['ctx-lc-bg', 'ctx-lc-districts', 'ctx-lc-img-state_r0c0', 'ctx-lc-img-state_r0c1', 'ctx-lc-img-state_r0c2', 'ctx-lc-img-state_r1c0', 'ctx-lc-img-state_r1c1', 'ctx-lc-img-state_r1c2', 'ctx-lc-img-state_r2c0', 'ctx-lc-img-state_r2c1', 'ctx-lc-img-state_r2c2', 'ctx-lc-place-labels'],
+  builtchange: ['ctx-bc-bg', 'ctx-bc-districts', 'ctx-bc-img-state_r0c0', 'ctx-bc-img-state_r0c1', 'ctx-bc-img-state_r0c2', 'ctx-bc-img-state_r1c0', 'ctx-bc-img-state_r1c1', 'ctx-bc-img-state_r1c2', 'ctx-bc-img-state_r2c0', 'ctx-bc-img-state_r2c1', 'ctx-bc-img-state_r2c2', 'ctx-bc-place-labels'],
   ironmines: ['ctx-ironmines', 'ctx-ironmines-label'],
   steelplants: ['ctx-steelplants', 'ctx-steelplants-label'],
   cementplants: ['ctx-cementplants', 'ctx-cementplants-label'],

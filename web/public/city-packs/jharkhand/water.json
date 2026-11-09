@@ -1,0 +1,160 @@
+{
+ "years": [
+  {
+   "key": "1990",
+   "label": "1990",
+   "note": "In 1990 the satellites did not see parts of the state well enough (grey): water there is not known, not absent."
+  },
+  {
+   "key": "2000",
+   "label": "2000"
+  },
+  {
+   "key": "2005",
+   "label": "2005"
+  },
+  {
+   "key": "2010",
+   "label": "2010"
+  },
+  {
+   "key": "2015",
+   "label": "2015"
+  },
+  {
+   "key": "2021",
+   "label": "2021",
+   "note": "2021 is the last year JRC has published."
+  }
+ ],
+ "pieces": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    83.33127,
+    24.2228,
+    84.88037,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    84.88037,
+    24.2228,
+    86.42948,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    86.42948,
+    24.2228,
+    87.97858,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    83.33127,
+    23.09678,
+    84.88037,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    84.88037,
+    23.09678,
+    86.42948,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    86.42948,
+    23.09678,
+    87.97858,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    83.33127,
+    21.97076,
+    84.88037,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    84.88037,
+    21.97076,
+    86.42948,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    86.42948,
+    21.97076,
+    87.97858,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  }
+ ],
+ "ext": "png",
+ "source": "JRC Global Surface Water v1.4, yearly history (European Commission Joint Research Centre / Copernicus), permanent water only, about 100 m, via Google Earth Engine"
+}

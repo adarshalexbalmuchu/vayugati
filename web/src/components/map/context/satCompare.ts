@@ -3,7 +3,8 @@ import * as maplibregl from '../../../lib/maplibre'
 import { alive, maskOutside } from './geo'
 import { mineralColorExpression } from './layers'
 import { MASK_COLOR } from './ids'
-import { SAT_CREDIT, SAT_FIRST, SAT_LAST, tilesOf } from './satYears'
+import { SAT_CREDIT, tilesOf } from './satYears'
+import { addLandsat, isLandsat, periodOf, picLabel, picYear, removeLandsat } from './landsat'
 
 /**
  * Two satellite years side by side: the main map shows the later year and a second, look-alike map shows the earlier year over its left part,
@@ -18,9 +19,9 @@ export class SatCompare {
   private leftTag: HTMLSpanElement
   private rightTag: HTMLSpanElement
   private frac = 0.5
-  private left: number
+  private left: string
   private minesOn: boolean
-  private right: number
+  private right: string
   private stateGeom: Geometry | null = null
   private sync = () => {
     const m = this.map
@@ -31,9 +32,9 @@ export class SatCompare {
   constructor(
     private map: maplibregl.Map,
     private opts: {
-      base: string; scope: () => Geometry | null; left: number; right: number; mines: boolean
+      base: string; scope: () => Geometry | null; left: string; right: string; mines: boolean
       /** Instead of satellite years: fill the look-alike map with your own picture for the left side (and name both sides in words). */
-      custom?: { addLeft: (clone: maplibregl.Map) => void; labels: { left: string; right: string }; glyphs?: string }
+      custom?: { addLeft: (clone: maplibregl.Map) => void; labels: { left: string; right: string }; glyphs?: string; /** Draw another left picture (a key). */ update?: (clone: maplibregl.Map, left: string) => void; /** The words for a picture's key. */ label?: (key: string) => string }
     },
   ) {
     this.left = opts.left
@@ -124,8 +125,15 @@ export class SatCompare {
     if (!alive(c)) return
     if (c.getLayer('sat')) c.removeLayer('sat')
     if (c.getSource('sat')) c.removeSource('sat')
-    c.addSource('sat', { type: 'raster', tiles: [tilesOf(this.left)], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
-    c.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }, c.getLayer('cover') ? 'cover' : undefined)
+    removeLandsat(c)
+    // the pictures go under the mines and the cover, so changing the year never hides the mines
+    const before = c.getLayer('mining-fill') ? 'mining-fill' : c.getLayer('cover') ? 'cover' : undefined
+    if (isLandsat(this.left)) {
+      addLandsat(c, periodOf(this.left), before)
+      return
+    }
+    c.addSource('sat', { type: 'raster', tiles: [tilesOf(picYear(this.left))], tileSize: 256, maxzoom: 13, attribution: SAT_CREDIT })
+    c.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }, before)
   }
 
   /** The mines and quarries outlines, drawn on this side too (the main map has them on its side). */
@@ -160,17 +168,21 @@ export class SatCompare {
     }
   }
 
-  get rightYear(): number {
+  get rightPic(): string {
     return this.right
   }
 
   /** Change the two years: the left one is drawn by the look-alike map, the right one is the main map's (the caller shows it). */
-  setYears(left: number, right: number): void {
+  setYears(left: string, right: string): void {
     const changed = left !== this.left
-    this.left = Math.min(Math.max(left, SAT_FIRST), SAT_LAST)
-    this.right = Math.min(Math.max(right, SAT_FIRST), SAT_LAST)
+    this.left = left
+    this.right = right
     this.layoutTags()
-    if (changed) this.addYear()
+    if (changed) {
+      if (this.opts.custom) {
+        if (alive(this.clone)) this.opts.custom.update?.(this.clone, left)
+      } else this.addYear()
+    }
   }
 
   private setFraction(f: number): void {
@@ -183,8 +195,8 @@ export class SatCompare {
 
   /** The two year labels sit beside the dividing line (not at the screen edges, where the layers card would cover one of them). */
   private layoutTags(): void {
-    this.leftTag.textContent = this.opts.custom?.labels.left ?? String(this.left)
-    this.rightTag.textContent = this.opts.custom?.labels.right ?? String(this.right)
+    this.leftTag.textContent = this.opts.custom ? (this.opts.custom.label?.(this.left) ?? this.opts.custom.labels.left) : picLabel(this.left)
+    this.rightTag.textContent = this.opts.custom ? (this.opts.custom.label?.(this.right) ?? this.opts.custom.labels.right) : picLabel(this.right)
     this.leftTag.style.left = ''
     this.leftTag.style.right = `calc(${(1 - this.frac) * 100}% + 22px)`
     this.leftTag.style.display = this.frac > 0.08 ? '' : 'none'

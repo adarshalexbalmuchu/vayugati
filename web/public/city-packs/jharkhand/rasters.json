@@ -117,7 +117,7 @@
     "color": "#FFFAE4"
    }
   ],
-  "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), log scale"
+  "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), linear scale 0 to 60"
  },
  "water_change": {
   "start": "water_start.png",

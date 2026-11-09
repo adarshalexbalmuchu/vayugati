@@ -184,3 +184,16 @@ the LAADS application was not approved on the account). Built by `ingest/scripts
 4. Run `npm test`, `npm run test:cover` (nothing may show outside an open district) and `npm run test:stack`.
 5. Popups name the source and date; no counts or rankings from a dataset that is incomplete.
 6. A data catalogue page listing every dataset with source, licence, date, coverage and known limits (not built yet).
+
+## Earth Engine sources added 10 Nov 2026 (licences to re-check before a public or commercial launch; non-commercial use only while the platform is free)
+
+| Layer | Source | Licence as understood | Notes |
+|---|---|---|---|
+| Satellite pictures 2000 to 2025 | USGS Landsat 5, 7, 8, 9 collection 2 level 2, via Google Earth Engine | public domain (USGS) | dry-season medians; stretch still ours (see the plan) |
+| Surface water by year | JRC Global Surface Water v1.4 yearly history (Pekel et al. 2016) | JRC open data, credit the source | permanent water only; years 1990 to 2021 |
+| Night lights by year | VIIRS annual v2.1 (Earth Observation Group, Colorado School of Mines; Elvidge et al. 2021) | CC BY 4.0 (to confirm on the EOG site) | 2013 to 2021 only (v2.1) |
+| Night lights 2025 | NASA Black Marble VNP46A4 | NASA data, credit | scale and threshold changed 10 Nov 2026 |
+| Built-up area by year | JRC GHSL GHS-BUILT-S R2023A (Pesaresi et al. 2023) | CC BY 4.0 (to confirm) | 1990 to 2020; years are interpolated by JRC |
+| Tree cover loss | Hansen et al. via Global Forest Watch | CC BY 4.0 | no yearly totals (method break 2011 and 2015) |
+
+Next in the plan (checked as feasible on 10 Nov 2026): flood extent (Global Flood Database: 92 mapped events touch the state; about 1,285 km2 flooded at least once, mostly the Ganga at Sahibganj; 250 m; licence to confirm), fires and burn scars (MODIS burned area peaks in March and April; about 61% of the state's MODIS heat detections of 2019 to 2023 fall in the Jharia box, about 3% of the area), satellite NO2 and SO2, rain.

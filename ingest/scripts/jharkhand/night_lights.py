@@ -8,8 +8,10 @@ VNP46A4.A2025001.h26v06.002.2026077001239.h5, layer AllAngle_Composite_Snow_Free
 moon and the viewing angle and composited over the year. Downloaded by hand from LAADS DAAC (Earthdata login) to
 data/jharkhand/sources/nightlights/ (git-ignored). NASA data may be used for any purpose with credit.
 
-What it shows: lights seen at night, not industry or pollution: gas flares, fires, lit mines and towns all glow. Radiance under 0.3 is
-treated as dark (noise). Colour is on a logarithmic scale. Rows are re-spaced to Web Mercator (MapLibre stretches an image linearly in
+What it shows: lights seen at night, not industry or pollution: gas flares, fires, lit mines and towns all glow. NO threshold of ours is applied (the product's
+own filtering is used as published; 0 is dark) and the colour scale is linear over 0 to 60 nW/(cm2 sr), the display range of the Earth Engine catalog page of the other
+night-lights product used here (VIIRS annual v2.1, ee_lights.py), so the two layers can be compared directly. (Until 10 Nov 2026 this layer used a cut-off of 0.3 and a
+logarithmic scale up to 150, both our own choices; they made faint rural light look bright and the two layers look alike only by eye.) Rows are re-spaced to Web Mercator (MapLibre stretches an image linearly in
 Mercator, so equal steps of latitude would land up to about 1 km off). Written as a palette PNG (98 levels).
 Output: web/public/city-packs/jharkhand/night_lights_2025.png and the `night_lights` entry of rasters.json.
 """
@@ -31,8 +33,8 @@ W, N, E, S = LC[0][0], LC[0][1], LC[1][0], LC[2][1]  # the state's bounding box,
 D = 15 / 3600  # grid step in degrees
 TILE_W, TILE_N = 80.0, 30.0  # tile h26v06 covers 80-90 E, 20-30 N
 LEVELS = 98
-DARK, FLOOR, CEIL = 0.3, 0.3, 150.0  # nW/(cm2 sr): below DARK is dark, the scale tops out at CEIL
-RAMP = [(0.0, (9, 13, 28)), (0.22, (30, 40, 96)), (0.45, (170, 105, 45)), (0.7, (250, 195, 75)), (1.0, (255, 250, 228))]
+CEIL = 60.0  # nW/(cm2 sr): the scale runs linearly from 0 to CEIL (the Earth Engine catalog's display range for VIIRS night lights)
+RAMP = [(0.0, (9, 13, 28)), (0.25, (30, 40, 96)), (0.5, (170, 105, 45)), (0.75, (250, 195, 75)), (1.0, (255, 250, 228))]  # the colours are ours; ee_lights.py uses the same
 
 
 def ramp(t: np.ndarray) -> np.ndarray:
@@ -76,8 +78,7 @@ def main() -> None:
     lat = np.degrees(2 * np.arctan(np.exp(ym)) - np.pi / 2)
     src_row = np.clip(np.floor((north - lat) / (north - south) * h).astype(int), 0, h - 1)
     crop = crop[src_row]
-    t = np.where(crop >= DARK, np.log1p(crop - DARK + FLOOR) / np.log1p(CEIL), 0.0)
-    t = np.clip(t, 0, 1)
+    t = np.clip(crop / CEIL, 0, 1)
     idx = np.rint(t * (LEVELS - 1)).astype(np.uint8)
     pal = ramp(np.linspace(0, 1, LEVELS))
     out = PACK / "night_lights_2025.png"
@@ -90,7 +91,7 @@ def main() -> None:
         "image": "night_lights_2025.png", "size": [w, h],
         "coordinates": [[west, north], [east, north], [east, south], [west, south]],
         "legend": [{"label": "Dark", "color": "#1E2860"}, {"label": "Lit", "color": "#AA692D"}, {"label": "Bright", "color": "#FAC34B"}, {"label": "Very bright", "color": "#FFFAE4"}],
-        "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), log scale",
+        "source": "NASA Black Marble VNP46A4 v2.0, annual composite 2025 (VIIRS), 15 arc-second, nW/(cm2 sr), linear scale 0 to 60",
     }
     meta_path.write_text(json.dumps(meta, indent=1))
 

@@ -1,0 +1,215 @@
+{
+ "periods": [
+  {
+   "key": "2000",
+   "label": "2000"
+  },
+  {
+   "key": "2005",
+   "label": "2005"
+  },
+  {
+   "key": "2010",
+   "label": "2010"
+  },
+  {
+   "key": "2015",
+   "label": "2015"
+  },
+  {
+   "key": "2020",
+   "label": "2020"
+  },
+  {
+   "key": "2025",
+   "label": "2025"
+  }
+ ],
+ "base": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    83.33127,
+    24.2228,
+    84.88037,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ]
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    84.88037,
+    24.2228,
+    86.42948,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ]
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    86.42948,
+    24.2228,
+    87.97858,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ]
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    83.33127,
+    23.09678,
+    84.88037,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ]
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    84.88037,
+    23.09678,
+    86.42948,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ]
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    86.42948,
+    23.09678,
+    87.97858,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ]
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    83.33127,
+    21.97076,
+    84.88037,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ]
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    84.88037,
+    21.97076,
+    86.42948,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ]
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    86.42948,
+    21.97076,
+    87.97858,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ]
+  }
+ ],
+ "areas": {
+  "saranda": {
+   "label": "Saranda iron ore belt (West Singhbhum)",
+   "bbox": [
+    85.05,
+    21.95,
+    85.65,
+    22.4
+   ],
+   "size": [
+    2226,
+    1803
+   ]
+  },
+  "jharia": {
+   "label": "Jharia and Dhanbad coalfield",
+   "bbox": [
+    86.05,
+    23.55,
+    86.6,
+    23.95
+   ],
+   "size": [
+    2041,
+    1622
+   ]
+  },
+  "karanpura": {
+   "label": "Karanpura and Hazaribagh coalfields",
+   "bbox": [
+    84.95,
+    23.45,
+    85.45,
+    24.0
+   ],
+   "size": [
+    1855,
+    2229
+   ]
+  },
+  "bokaro": {
+   "label": "Ramgarh and Bokaro coalfields",
+   "bbox": [
+    85.45,
+    23.45,
+    85.95,
+    24.0
+   ],
+   "size": [
+    1855,
+    2229
+   ]
+  },
+  "rajmahal": {
+   "label": "Rajmahal hills (Godda and Sahibganj)",
+   "bbox": [
+    87.2,
+    24.4,
+    87.75,
+    24.95
+   ],
+   "size": [
+    2041,
+    2246
+   ]
+  }
+ },
+ "source": "USGS Landsat Collection 2 Level-2 surface reflectance (Landsat 5, 7, 8, 9; public domain), one dry-season median (1 Nov to 31 Mar) per year, via Google Earth Engine"
+}

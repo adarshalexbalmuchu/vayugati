@@ -97,7 +97,7 @@ _public_refresh_lock = threading.Lock()
 # 20 questions an hour per visitor in production; a developer testing on one machine would hit that in minutes, so other environments get more
 _GEOAI_PER_IP_LIMIT = 20 if config.ENVIRONMENT == "production" else 200
 _GEOAI_PER_IP_WINDOW_S = 3600
-_GEOAI_GLOBAL_LIMIT = 100
+_GEOAI_GLOBAL_LIMIT = 100 if config.ENVIRONMENT == "production" else 1000  # always above the per-IP limit, so one person's limit is reached before the shared one
 _GEOAI_GLOBAL_WINDOW_S = 3600
 _geoai_calls_by_ip: dict[str, list[float]] = {}
 _geoai_global_calls: list[float] = []

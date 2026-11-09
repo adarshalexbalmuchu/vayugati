@@ -1,0 +1,151 @@
+{
+ "years": [
+  {
+   "key": "1990",
+   "label": "1990",
+   "note": "The early satellite pictures are coarser, so small settlements are more often missed in 1990."
+  },
+  {
+   "key": "2000",
+   "label": "2000"
+  },
+  {
+   "key": "2010",
+   "label": "2010"
+  },
+  {
+   "key": "2020",
+   "label": "2020"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    83.33127,
+    24.2228,
+    84.88037,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    84.88037,
+    24.2228,
+    86.42948,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    86.42948,
+    24.2228,
+    87.97858,
+    25.34882
+   ],
+   "size": [
+    1724,
+    1381
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    83.33127,
+    23.09678,
+    84.88037,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    84.88037,
+    23.09678,
+    86.42948,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    86.42948,
+    23.09678,
+    87.97858,
+    24.2228
+   ],
+   "size": [
+    1724,
+    1369
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    83.33127,
+    21.97076,
+    84.88037,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    84.88037,
+    21.97076,
+    86.42948,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    86.42948,
+    21.97076,
+    87.97858,
+    23.09678
+   ],
+   "size": [
+    1724,
+    1357
+   ],
+   "minzoom": 0
+  }
+ ],
+ "ext": "png",
+ "source": "JRC Global Human Settlement Layer GHS-BUILT-S R2023A (European Commission JRC; Pesaresi et al. 2023), observed epochs only, via Google Earth Engine"
+}
