@@ -5,6 +5,7 @@ Trigger now:  curl -X POST localhost:8000/run
 """
 
 import logging
+import os
 import secrets
 import threading
 import time
@@ -648,6 +649,7 @@ def health():
     system_health_summary() the command-centre System Health screen reads.
     HEAD is accepted so load-balancers that probe with HEAD don't get 405."""
     result = compute_health()
+    result["code_commit"] = _CODE_COMMIT  # which code this process loaded: compare with `git rev-parse --short HEAD` to spot a stale service
     result["last_run"] = _last_run
     result["last_intel"] = _last_intel
     result["last_ops"] = _last_ops
@@ -818,6 +820,18 @@ def geoai_query(req: GeoAiRequest, request: Request):
     entities = [{"type": e.type, "id": e.id, "name": e.name} for e in req.entities]
     result = geoai_mod.parse_geo_query(req.question, entities)
     return result.model_dump()
+
+
+def _read_code_commit() -> str:
+    import subprocess
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=os.path.dirname(os.path.abspath(__file__)),
+                              capture_output=True, text=True, timeout=3).stdout.strip() or os.getenv("RENDER_GIT_COMMIT", "unknown")[:7]
+    except (OSError, subprocess.SubprocessError):
+        return os.getenv("RENDER_GIT_COMMIT", "unknown")[:7]
+
+
+_CODE_COMMIT = _read_code_commit()
 
 
 class JhAssistantRequest(BaseModel):

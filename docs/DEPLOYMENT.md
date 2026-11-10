@@ -216,6 +216,8 @@ and production data end up cross-contaminated.
 
 ## 5. Ingest service deployment
 
+Stale code check: `/health` returns `code_commit` (the git commit the running process loaded). Compare with `git rev-parse --short HEAD`; if they differ, the service is running old code and must be restarted. Locally, start the service with `ingest/dev.sh` (it reloads on every code change); a plain `uvicorn` keeps running whatever it loaded at start (this left the assistant on old code on 10 Nov 2026).
+
 Render (`ingest/render.yaml` blueprint + `ingest/Dockerfile`). One
 always-on web service — the in-process APScheduler needs a long-lived
 process, not a serverless function. Required env vars are declared with
