@@ -64,6 +64,72 @@ def test_unknown_place_is_unsupported():
     assert r.actions[0].type == "unsupported"
 
 
+def _go(name, in_district=None):
+    return ja.validate(resp("Going.", ja.GoToAction(type="go_to", kind="place", name=name, in_district=in_district)), LAYERS).actions[0]
+
+
+def test_coalfield_name_goes_to_the_coalfield_not_a_village_of_that_name():
+    # "Jharia coal mines near Dhanbad" flew to a village in another district: only villages carry the name Jharia in the Census list
+    for hint in (None, "Dhanbad"):
+        a = _go("Jharia", hint)
+        assert a.type == "go_to" and "Jharia" in a.name
+        assert 86.2 < a.lng < 86.5 and 23.6 < a.lat < 23.9
+        assert ja.district_of(a.lng, a.lat) == "Dhanbad"
+
+
+def test_a_word_of_two_coalfields_goes_to_the_middle_of_them():
+    a = _go("Karanpura")
+    assert a.type == "go_to" and 84.9 < a.lng < 85.5 and 23.5 < a.lat < 23.9
+
+
+def test_town_beats_village_of_the_same_name():
+    a = _go("Barhi")
+    assert a.type == "go_to" and ja.district_of(a.lng, a.lat) == "Hazaribagh"
+
+
+def test_shared_village_name_uses_the_district_the_user_names():
+    names = {}
+    for p in ja.places():
+        if p["kind"] == "village":
+            names.setdefault(p["norm"], set()).add(ja.district_of(p["lng"], p["lat"]))
+    shared = next(n for n, d in sorted(names.items()) if len(d) > 1 and None not in d and n not in ja.coalfields())
+    district = sorted(names[shared])[0]
+    a = _go(shared, district)
+    assert a.type == "go_to" and ja.district_of(a.lng, a.lat) == district
+
+
+def test_shared_village_name_without_a_district_asks_which():
+    names = {}
+    for p in ja.places():
+        if p["kind"] == "village":
+            names.setdefault(p["norm"], set()).add(ja.district_of(p["lng"], p["lat"]))
+    shared = next(n for n, d in sorted(names.items())
+                  if len(d) > 1 and None not in d and n not in ja.coalfields() and not any(q["norm"] == n and q["kind"] != "village" for q in ja.places()))
+    a = _go(shared)
+    assert a.type == "unsupported" and "Which one" in a.reason
+
+
+def test_place_not_in_the_named_district_still_goes_to_the_district():
+    a = _go("Xyzzyville", "Dhanbad")
+    assert a.type == "go_to" and a.kind == "district" and a.name == "Dhanbad"
+
+
+def test_kind_of_thing_after_a_place_name_is_ignored():
+    a = _go("Patratu power plant")
+    b = _go("Patratu")
+    assert a.type == "go_to" and (a.lng, a.lat) == (b.lng, b.lat)
+
+
+def test_reply_may_name_the_3d_button():
+    r = ja.validate(resp("The 3D button in the toolbar tilts the map.", ja.GoToAction(type="go_to", kind="state")), LAYERS)
+    assert r.reply == "The 3D button in the toolbar tilts the map."
+
+
+def test_district_of_points():
+    assert ja.district_of(85.325, 23.367) == "Ranchi"
+    assert ja.district_of(0.0, 0.0) is None
+
+
 def test_reply_with_digits_is_replaced():
     r = ja.validate(resp("Ranchi has 2.9 million people.", ja.FactsAction(type="facts", district="Ranchi", fields=["population"])), LAYERS)
     assert r.reply == "Showing facts for Ranchi from the checked data."

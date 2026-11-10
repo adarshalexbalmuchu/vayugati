@@ -60,6 +60,8 @@ class GoToAction(BaseModel):
     type: Literal["go_to"]
     kind: Literal["state", "district", "place"]
     name: str | None = None
+    # for kind "place": the district the user names or implies ("Jharia near Dhanbad" -> Dhanbad), to tell places of the same name apart
+    in_district: str | None = None
     # filled by validate(): coordinates of a resolved place
     lng: float | None = None
     lat: float | None = None
@@ -96,6 +98,7 @@ class FollowWaterAction(BaseModel):
     type: Literal["follow_water"]
     place: str | None = None
     river: str | None = None
+    in_district: str | None = None  # as for go_to: the district of the place, when the user names or implies one
     # filled by validate(): server-resolved coordinates (the model never supplies any)
     lng: float | None = None
     lat: float | None = None
@@ -182,6 +185,7 @@ def places() -> list[dict]:
             fc = json.load(open(PACK_DIR / "places.geojson"))
             _places_cache = [
                 {"name": f["properties"]["name"], "kind": f["properties"]["kind"], "norm": _norm(f["properties"]["name"]),
+                 "pop": f["properties"].get("pop") or 0,
                  "lng": f["geometry"]["coordinates"][0], "lat": f["geometry"]["coordinates"][1]}
                 for f in fc["features"] if f["properties"].get("name")
             ]
@@ -252,29 +256,152 @@ def nearest_vertex(points: list[tuple[float, float]], lng: float, lat: float) ->
 
 _KIND_RANK = {"city": 0, "town": 1, "village": 2}
 
+_district_polys_cache: dict[str, list] | None = None
 
-def resolve_place(name: str | None) -> dict | None:
-    """Exact (accent- and case-insensitive) name, preferring the larger settlement; else a unique prefix match."""
-    if not name:
+
+def _district_polygons() -> dict[str, list]:
+    """District name to its polygons (each a list of rings), from the district outlines of the city pack."""
+    global _district_polys_cache
+    if _district_polys_cache is None:
+        _district_polys_cache = {}
+        try:
+            fc = json.load(open(PACK_DIR / "districts.geojson"))
+            for f in fc["features"]:
+                g = f["geometry"]
+                polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+                _district_polys_cache[f["properties"]["name"]] = polys
+        except (OSError, ValueError, KeyError):
+            _district_polys_cache = {}
+    return _district_polys_cache
+
+
+def _in_ring(ring: list, x: float, y: float) -> bool:
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def district_of(lng: float, lat: float) -> str | None:
+    """The district a point lies in (None outside every district outline)."""
+    for name, polys in _district_polygons().items():
+        for poly in polys:
+            if poly and _in_ring(poly[0], lng, lat) and not any(_in_ring(h, lng, lat) for h in poly[1:]):
+                return name
+    return None
+
+
+_coalfields_cache: dict[str, dict] | None = None
+
+
+def coalfields() -> dict[str, dict]:
+    """The coalfields named in the Global Energy Monitor mine data, each with the middle (median) of its mines, so "Jharia" and "Bokaro coalfield" mean a place on the map."""
+    global _coalfields_cache
+    if _coalfields_cache is None:
+        _coalfields_cache = {}
+        try:
+            import statistics
+            fc = json.load(open(PACK_DIR / "coalmines.geojson"))
+            pts: dict[str, list[tuple[float, float]]] = {}
+            for f in fc["features"]:
+                cf = f["properties"].get("coalfield")
+                if cf and f["geometry"]["type"] == "Point":
+                    pts.setdefault(cf, []).append(tuple(f["geometry"]["coordinates"][:2]))
+            for cf, ps in pts.items():
+                lng, lat = statistics.median(p[0] for p in ps), statistics.median(p[1] for p in ps)
+                _coalfields_cache[_norm(cf)] = {"name": f"{cf} coalfield", "kind": "coalfield", "norm": _norm(cf), "pop": 0, "lng": lng, "lat": lat}
+        except (OSError, ValueError, KeyError):
+            _coalfields_cache = {}
+    return _coalfields_cache
+
+
+def _coalfield_named(n: str) -> dict | None:
+    """A coalfield by its name, or by a word of it ("Karanpura" is North and South Karanpura: the middle of the two)."""
+    fields = coalfields()
+    if n in fields:
+        return fields[n]
+    hits = [f for k, f in fields.items() if n in k.split()]
+    if not hits:
         return None
+    if len(hits) == 1:
+        return hits[0]
+    return {"name": f"{n.title()} coalfield", "kind": "coalfield", "norm": n, "pop": 0,
+            "lng": sum(h["lng"] for h in hits) / len(hits), "lat": sum(h["lat"] for h in hits) / len(hits)}
+
+
+def resolve_place_detail(name: str | None, in_district: str | None = None) -> tuple[dict | None, list[str]]:
+    """The place a name means, and, when the name is shared by places in several districts and nothing says which, the districts to ask about.
+
+    Order: a coalfield said as such ("Jharia coalfield"); an exact name, preferring the larger kind of settlement (city, then town, then village);
+    among places of the same kind, the district the user named, else the largest by population when they share a district; the name of a
+    coalfield (Jharia) when no city or town has it; else a unique prefix; else a close spelling of a city or town."""
+    if not name:
+        return None, []
     n = _norm(name)
     if not n:
-        return None
+        return None, []
+    if n.endswith(" coalfield") and _coalfield_named(n[: -len(" coalfield")]):
+        return _coalfield_named(n[: -len(" coalfield")]), []
+    coal = _coalfield_named(n)
     ps = places()
-    exact = sorted((p for p in ps if p["norm"] == n), key=lambda p: _KIND_RANK.get(p["kind"], 3))
+    exact = [p for p in ps if p["norm"] == n]
+    if not exact and not coal:
+        # "Patratu power plant", "Chandil dam", "Netarhat hill station": drop a trailing kind-of-thing word and look the name up again
+        trimmed = re.sub(r"\s+(thermal |super thermal )?(power plant|power station|power|plant|dam|reservoir|mines?|mining|coalfield|colliery|town|city|district|block|area|village|hill station|hills?|forest|steel plant)$", "", n).strip()
+        if trimmed and trimmed != n:
+            return resolve_place_detail(trimmed, in_district)
     if exact:
-        return exact[0]
+        best = min(_KIND_RANK.get(p["kind"], 3) for p in exact)
+        top = [p for p in exact if _KIND_RANK.get(p["kind"], 3) == best]
+        hint = resolve_district(in_district) if in_district else None
+        if hint:
+            # the user named a district: a place of this name inside it wins over a bigger one elsewhere (but a coalfield inside it wins over a village)
+            inside = [p for p in exact if district_of(p["lng"], p["lat"]) == hint]
+            if coal and district_of(coal["lng"], coal["lat"]) == hint and not any(p["kind"] != "village" for p in inside):
+                return coal, []
+            if inside:
+                b = min(_KIND_RANK.get(p["kind"], 3) for p in inside)
+                return max((p for p in inside if _KIND_RANK.get(p["kind"], 3) == b), key=lambda p: p["pop"]), []
+        if best == 2 and coal:
+            return coal, []  # only villages have this name, but it is also a coalfield (Jharia): the coalfield is what people mean
+        if len(top) == 1:
+            return top[0], []
+        by_district: dict[str | None, list[dict]] = {}
+        for p in top:
+            by_district.setdefault(district_of(p["lng"], p["lat"]), []).append(p)
+        if hint:
+            return None, []  # no place of this name inside the district they named
+        if len(by_district) == 1:
+            return max(top, key=lambda p: p["pop"]), []
+        return None, sorted(d for d in by_district if d)
+    if coal:
+        return coal, []
     pref = [p for p in ps if p["norm"].startswith(n)]
     if len({p["norm"] for p in pref}) == 1:
-        return sorted(pref, key=lambda p: _KIND_RANK.get(p["kind"], 3))[0]
+        return sorted(pref, key=lambda p: (_KIND_RANK.get(p["kind"], 3), -p["pop"]))[0], []
     # A close spelling of a city or town (the Census writes "Hazaribag", the district is "Hazaribagh"): only towns and
     # cities, only a clearly best match, so a village name is never guessed.
     import difflib
     big = {p["norm"]: p for p in ps if p["kind"] in ("city", "town")}
     close = difflib.get_close_matches(n, list(big), n=2, cutoff=0.88)
     if close and (len(close) == 1 or difflib.SequenceMatcher(None, n, close[0]).ratio() - difflib.SequenceMatcher(None, n, close[1]).ratio() > 0.05):
-        return big[close[0]]
-    return None
+        return big[close[0]], []
+    return None, []
+
+
+def resolve_place(name: str | None, in_district: str | None = None) -> dict | None:
+    """The place a name means, or None when it is unknown or ambiguous (see `resolve_place_detail`)."""
+    return resolve_place_detail(name, in_district)[0]
+
+
+def _ambiguous_reason(name: str, districts: list[str]) -> str:
+    where = ", ".join(districts[:-1]) + (" and " if len(districts) > 1 else "") + districts[-1]
+    return f"There are several places called {name}, in {where} districts. Which one do you mean?"
 
 
 # ── validation ───────────────────────────────────────────────────────────────────────────────────────
@@ -337,8 +464,10 @@ def _validate_style(a: StyleLayersAction, layer_keys: set[str]) -> Action:
 def _validate_follow_water(a: FollowWaterAction) -> Action:
     """Resolve the place and river on the server. A named place that cannot be found is refused; no place and no river
     means the viewer picks the point on the map."""
-    place = resolve_place(a.place) if a.place else None
+    place, districts = resolve_place_detail(a.place, a.in_district) if a.place else (None, [])
     if a.place and not place:
+        if districts:
+            return UnsupportedAction(type="unsupported", reason=_ambiguous_reason(a.place, districts))
         return UnsupportedAction(type="unsupported", reason="I couldn't find that place on the map. Try a nearby town.")
     river = resolve_river(a.river) if a.river else None
     if a.river and not river:
@@ -374,10 +503,18 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
                 out.append(GoToAction(type="go_to", kind="district", name=d) if d else
                            UnsupportedAction(type="unsupported", reason="I don't know that district."))
             else:
-                p = resolve_place(a.name)
-                out.append(GoToAction(type="go_to", kind="place", name=p["name"], lng=p["lng"], lat=p["lat"]) if p else
-                           UnsupportedAction(type="unsupported",
-                                             reason="I couldn't find that place on the map. Try a nearby town or the district."))
+                p, districts = resolve_place_detail(a.name, a.in_district)
+                hint = resolve_district(a.in_district) if a.in_district else None
+                if p:
+                    out.append(GoToAction(type="go_to", kind="place", name=p["name"], lng=p["lng"], lat=p["lat"]))
+                elif districts:
+                    out.append(UnsupportedAction(type="unsupported", reason=_ambiguous_reason(a.name or "that place", districts)))
+                elif hint:
+                    # the user named a district and the place is not in it: the district is still the right place to go
+                    out.append(GoToAction(type="go_to", kind="district", name=hint))
+                else:
+                    out.append(UnsupportedAction(type="unsupported",
+                                                 reason="I couldn't find that place on the map. Try a nearby town or the district."))
         elif isinstance(a, FollowWaterAction):
             out.append(_validate_follow_water(a))
         elif isinstance(a, StyleLayersAction):
@@ -394,8 +531,9 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
         reply = out[0].reason  # type: ignore[union-attr]
     else:
         reply = (parsed.reply or "").strip()
-        if not reply or re.search(r"\d", reply) or len(reply) > MAX_REPLY_CHARS:
-            if re.search(r"\d", reply or ""):
+        has_digit = lambda t: bool(re.search(r"\d", re.sub(r"\b3D\b", "", t or "")))  # noqa: E731  ("3D" is the name of the button, not a figure)
+        if not reply or has_digit(reply) or len(reply) > MAX_REPLY_CHARS:
+            if has_digit(reply):
                 log.info("assistant reply contained digits; replaced")
             reply = _default_reply(out)
     return AssistantResponse(reply=reply, actions=out[:MAX_ACTIONS])
@@ -425,7 +563,9 @@ satellite heat detections, and a profile for every district.
 Turn the user's message (and the short conversation so far) into up to {MAX_ACTIONS} actions from this fixed set:
 - set_layers: turn map layers on or off by key (from the list you are given). Use only=true to show just those layers.
 - go_to: fly to the whole state, a district (kind "district", name one of the 24), or a named place \
-(kind "place", the name as people write it, e.g. "Jhumri Tilaiya").
+(kind "place", the name as people write it, e.g. "Jhumri Tilaiya"). Many place names are shared by several villages: when the user names a \
+district with the place ("Jharia near Dhanbad", "Barhi in Hazaribagh"), always set in_district to that district. Coalfields (Jharia, Bokaro, \
+Karanpura, Ramgarh, Giridih, Auranga, Daltonganj) are places you can go to by name.
 - facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. annual_rainfall, monsoon_rain_pct, \
 winter_wind_speed, winter_wind_from and monsoon_wind_from (a compass direction the wind blows FROM) are ESTIMATES \
 that Vayu Gati calculates from ERA5 area climate (not a town's weather), and builtup_pct is an estimate from satellite land cover: \
@@ -437,7 +577,7 @@ user explicitly asks to see or go to the winner ("show it", "take me there", "op
 - overview: a summary of the whole state from the checked data (the app computes the figures).
 - follow_water: trace the surface water at a place: the land that drains to it and the path the water takes downstream \
 (where it goes); it does not show ground water or springs. Use it when asked where the water, a river, a stream or rain at a place comes from, \
-goes, flows or drains, or to "follow the water". place: the name of a town or village; river: optionally one of the \
+goes, flows or drains, or to "follow the water". place: the name of a town or village (and in_district when the user names its district); river: optionally one of the \
 major rivers you are given, to put the point on that river. With no place and no river the viewer picks a point on the \
 map. This is a terrain-based estimate; never describe its results yourself (the app shows them).
 - style_layers: change how layers are drawn: items of {{layer, opacity (percent, 10 to 100), move (top, bottom, up, down, \
@@ -447,6 +587,11 @@ ground water". A layer must be on to be seen: if it is off (see the screen state
 Names always stay on top and the full-map pictures (satellite, elevation, land cover, night lights) always stay at the \
 bottom, so you cannot move those, but you can change their opacity.
 - unsupported: when the request can't be done, with a short honest reason.
+
+The map has a 3D button in its toolbar (it tilts the map and shows the land's height, with a district in 3D when one is open). \
+You cannot press it, so for "show the 3D view", "tilt the map" or "see it in 3D" do not say the map has no 3D: reply that the \
+3D button in the toolbar does that, and (if the user names a place) also use go_to so the place is in view. Use a normal \
+reply with a go_to or an empty actions list, not unsupported.
 
 Rules, all of them important:
 1. NEVER write a number, count, area, population or percentage in "reply". The app reads every figure from \
@@ -485,7 +630,7 @@ turn on <layer> for / in / of <district>" is two actions: go_to(district) then s
 the state view. "Show <layer> for the whole state" is go_to(state) then set_layers. Height, hills, low and high ground, relief: the layer "elevation" (colours by height, stretched across the open \
 district) and "relief" (shaded relief and contours). The layer "waterflow" is the same water-tracing tool as a switch in the layers card: switching it on lets the viewer click \
 any point. For a named place use follow_water instead. Water questions: "where does the water from Bokaro go?" is follow_water(place Bokaro). "Follow the Damodar at \
-Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; iron ore mines (Global Energy Monitor) are "ironmines"; steel plants (Global Energy Monitor) are "steelplants"; forest or tree cover loss over time (a play-and-scrub time-lapse, 2001 to 2025) is "forestloss"; how surface water changed (permanent water in any two of the years 1990, 2000, 2005, 2010, 2015 and 2021, side by side) is "waterchange"; how lights at night changed (VIIRS, 2013 to 2021, two years side by side) is "lightschange"; how built-up area changed (GHSL, 1990 to 2020, two years side by side) is "builtchange"; how burn scars changed (MODIS burned area, 2005 to 2025, two years side by side) is "burnchange"; how nitrogen dioxide in the air (Sentinel-5P, 2019 to 2025, two years side by side) changed is "no2change"; how monsoon rain compares between two years (CHIRPS, June to September) is "rainchange"; where floods were mapped (Global Flood Database, 2000 to 2018) is "floodextent"; cement plants are "cementplants"; solar and hydro plants are "renewables"; outlines of mines and quarries of any mineral are "mining"; brick kilns and yards are "brickyards" (partial, OpenStreetMap); likely pollution sources are mining, brickyards, steelplants, cementplants, coalmines, coalplants, \
+Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; iron ore mines (Global Energy Monitor) are "ironmines"; steel plants (Global Energy Monitor) are "steelplants"; forest or tree cover loss over time (a play-and-scrub time-lapse, 2001 to 2025) is "forestloss" (it also has a Compare tab with Landsat satellite pictures of 2000, 2005, 2010, 2015, 2020 and 2025 side by side, so for "compare satellite pictures of 2000 and 2025" or "how did this place look in 2000" switch on "forestloss", go_to the place if one is named, and say in the reply, without writing any year, that its Compare tab has them); how surface water changed (permanent water in any two of the years 1990, 2000, 2005, 2010, 2015 and 2021, side by side) is "waterchange"; how lights at night changed (VIIRS, 2013 to 2021, two years side by side) is "lightschange"; how built-up area changed (GHSL, 1990 to 2020, two years side by side) is "builtchange"; how burn scars changed (MODIS burned area, 2005 to 2025, two years side by side) is "burnchange"; how nitrogen dioxide in the air (Sentinel-5P, 2019 to 2025, two years side by side) changed is "no2change"; how monsoon rain compares between two years (CHIRPS, June to September) is "rainchange"; where floods were mapped (Global Flood Database, 2000 to 2018) is "floodextent"; cement plants are "cementplants"; solar and hydro plants are "renewables"; outlines of mines and quarries of any mineral are "mining"; brick kilns and yards are "brickyards" (partial, OpenStreetMap); likely pollution sources are mining, brickyards, steelplants, cementplants, coalmines, coalplants, \
 power, railways and roads; greenery is protected and landcover; people are \
 places.
 """
