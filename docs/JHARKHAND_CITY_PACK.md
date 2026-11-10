@@ -483,3 +483,7 @@ The legend is no longer a card under the layers card. It is a small "Legend" but
 
 The "Open full map" button on the overview map (it opened the Delhi `/map` page) was removed; the `/map` route itself is unchanged. In its place, on the Jharkhand map, a **Close panels** button at the top right of the map (`[data-panels-btn]` in `ViewControl.ts`): one click closes every panel at once (the layers card, the legend, the 3D bar, the floating cards and the right-hand column, which keeps its cards) so only the map is left; the button then reads **Show panels** and a second click brings everything back as it was. If something new arrives while they are closed (a click on the map, an assistant answer), the panels come back by themselves. The hiding is one CSS rule on the map container (`data-panels-hidden` in `index.css`) plus `SideColumn.setHidden`. 4 browser checks.
 
+## A cross on the district panel (10 Nov 2026, owner's request)
+
+The district panel (profile card in the right-hand column) had a "Whole state" text button as its only way back to the map. It now has a **cross (×)** in its top-right corner (`aria-label` "Close the district and go back to the whole state") that does the same in one click: the district is closed, the panel goes, and the whole state is shown. The text button was removed. The "Close panels" button at the top right of the map is separate: it hides every panel at once without changing what is open. 3 browser checks (and the two existing steps that went back to the whole state now use the cross).
+

@@ -10,7 +10,7 @@ export interface ProfileOptions {
   doc: ProfilesDoc | null
   getTab: () => ProfileTab
   setTab: (tab: ProfileTab) => void
-  /** The "Whole state" button. */
+  /** The × button: close the district and go back to the whole state. */
   onBack: () => void
 }
 
@@ -35,8 +35,10 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   const tt = el('div', 'min-w-0')
   tt.append(el('p', 'truncate text-base font-bold leading-tight text-slate-900', name))
   tt.firstElementChild?.setAttribute('title', `${name} district profile`)
-  const back = el('button', 'focus-ring shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50', 'Whole state')
+  const back = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-base leading-none text-slate-700 hover:bg-slate-50', '\u00D7')
   ;(back as HTMLButtonElement).type = 'button'
+  back.setAttribute('aria-label', 'Close the district and go back to the whole state')
+  back.title = 'Close (back to the whole state)'
   back.addEventListener('click', () => opts.onBack())
   top.append(tt, back)
   box.appendChild(top)

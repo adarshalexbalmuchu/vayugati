@@ -107,7 +107,10 @@ check('3D columns are shown', (await js(`window.__map.getStyle().layers.filter(l
 // a district
 await js(`(()=>{const s=document.querySelector('select');s.value='Ranchi';s.dispatchEvent(new Event('change'));return 1})()`)
 check('a district opens with its profile', await until(`document.body.textContent.includes('Population (2011)')`, 40000))
-await clickButton('Whole state')
+check('the district panel has a cross that closes it', await js(`!!document.querySelector('[aria-label="Close the district and go back to the whole state"]')`))
+check('the old "Whole state" text button is gone from the panel', await js(`![...document.querySelectorAll('[data-vg-dock] button, [data-side-section="district"] button')].some(x=>x.textContent.trim()==='Whole state')`))
+await js(`document.querySelector('[aria-label="Close the district and go back to the whole state"]').click(); 1`)
+check('the cross closes the district and goes back to the whole state', await until(`document.querySelector('select').value==='' && !document.body.textContent.includes('Population (2011)')`, 20000))
 await sleep(4000)
 await clickButton('3D') // 3D off, back to flat
 check('3D button returns to the flat map', await until('Math.round(window.__map.getPitch())===0 && !window.__map.getTerrain()', 40000))
@@ -318,7 +321,7 @@ check('in the tilted state a click on a district opens it', await until(`documen
 await js(`(()=>{const r=document.querySelector('input[aria-label="Height exaggeration"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(r,'5');r.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`)
 await sleep(2500)
 check('the Heights slider sets the exaggeration', (await js(`window.__map.getTerrain()?.exaggeration`)) === 5, String(await js(`window.__map.getTerrain()?.exaggeration`)))
-await clickButton('Whole state')
+await js(`document.querySelector('[aria-label="Close the district and go back to the whole state"]')?.click(); 1`)
 await sleep(3000)
 await clickButton('3D')
 await until('Math.round(window.__map.getPitch())===0', 40000)
