@@ -141,7 +141,7 @@ export class ViewControl implements maplibregl.IControl {
   private groupUi: { keys: CityContextLayerKey[]; count: HTMLSpanElement; dots: HTMLSpanElement }[] = []
   private layersDetails: HTMLDetailsElement | null = null
   private legendList: HTMLDivElement | null = null
-  private legendWrap: HTMLDetailsElement | null = null
+  private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
   private sourceList: HTMLSpanElement | null = null
   private onCredits: (() => void) | null = null
@@ -513,32 +513,45 @@ export class ViewControl implements maplibregl.IControl {
     toolbar.appendChild(panel)
     this.panel3D = panel
 
-    // Legend: what the symbols of the layers that are on mean (the land-cover key appears here too)
-    const legend = document.createElement('details')
-    // Open on a wide screen; closed on a phone, where it would cover most of the map.
-    legend.open = typeof window === 'undefined' || window.innerWidth >= 640
-    // Its own box under the layers card, in the same column (the card is compact, so there is room).
-    legend.className = 'group relative w-full rounded-lg px-2.5 py-1.5 text-slate-700'
+    // Legend: what the symbols of the layers that are on mean (the land-cover key appears here too).
+    // A small "Legend" button at the bottom of the map, closed until it is clicked; the panel then opens upward from it.
+    const legend = document.createElement('div')
+    legend.className = 'absolute bottom-[calc(var(--src-bar-h,0px)+0.5rem)] left-3 z-30 flex flex-col-reverse items-start gap-2 text-slate-700'
+    legend.setAttribute('data-legend', '1')
     this.legendWrap = legend
-    const lsum = document.createElement('summary')
-    lsum.className = 'flex min-h-[24px] cursor-pointer list-none items-center justify-between gap-3'
+    const lbtn = document.createElement('button')
+    lbtn.type = 'button'
+    lbtn.className = 'focus-ring flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white'
+    lbtn.setAttribute('aria-expanded', 'false')
+    lbtn.setAttribute('aria-controls', 'vg-legend-panel')
+    lbtn.title = 'Show or hide the legend'
     const lst = document.createElement('span')
-    lst.className = 'text-[9px] font-bold uppercase tracking-widest text-slate-700'
     lst.textContent = 'Legend'
-    // An arrow on the right shows that the box opens and closes with a click: it points down when closed, up when open.
-    const lchev = chevronIcon('h-3 w-3 shrink-0 text-slate-500 transition-transform group-open:rotate-180')
-    lsum.title = 'Click to open or close the legend'
-    lsum.append(lst, lchev)
+    // the arrow points up while the panel is closed (it opens upward) and down while it is open
+    const lchev = chevronIcon('h-3 w-3 shrink-0 text-slate-500 transition-transform rotate-180')
+    lbtn.append(lst, lchev)
+    const lpanel = document.createElement('div')
+    lpanel.id = 'vg-legend-panel'
+    lpanel.className = 'relative w-[min(300px,calc(100vw-1.5rem))] rounded-lg px-2.5 py-2'
+    lpanel.style.display = 'none'
     const lbody = document.createElement('div')
-    lbody.className = 'mt-1 max-h-[min(32svh,17rem)] space-y-1.5 overflow-y-auto'
+    lbody.className = 'max-h-[min(50svh,22rem)] space-y-1.5 overflow-y-auto'
     this.legendList = document.createElement('div')
     this.legendList.className = 'space-y-[3px]'
     const lc = document.createElement('div')
     lc.style.display = 'none'
     lbody.append(this.legendList, lc)
-    legend.append(lsum, lbody)
-    root.appendChild(legend)
-    glassify(legend, { tint: 0.8 })
+    lpanel.appendChild(lbody)
+    lbtn.addEventListener('click', () => {
+      const open = lpanel.style.display === 'none'
+      lpanel.style.display = open ? '' : 'none'
+      lbtn.setAttribute('aria-expanded', String(open))
+      lchev.classList.toggle('rotate-180', !open)
+    })
+    // column-reverse: the button (first) stays at the bottom, the panel (second) is above it
+    legend.append(lbtn, lpanel)
+    map.getContainer().appendChild(legend)
+    glassify(lpanel, { tint: 0.88 })
     this.lcLegend = lc
     // Sources strip along the bottom edge: one line, the sources of the layers that are on. The map's own controls
     // and the floating buttons sit above it.
@@ -768,7 +781,7 @@ export class ViewControl implements maplibregl.IControl {
         const n = c.querySelector<HTMLElement>(q)
         if (n) n.style.bottom = ''
       }
-      if (this.toolbar) this.toolbar.style.bottom = '0.75rem'
+      if (this.toolbar) this.toolbar.style.bottom = typeof window !== 'undefined' && window.innerWidth < 768 ? '3.5rem' : '0.75rem'
     } else if (bar.parentElement !== c) {
       c.appendChild(bar)
       bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'

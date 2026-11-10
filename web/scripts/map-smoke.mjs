@@ -83,6 +83,12 @@ check('the group counts add up to the layers on and the layers in all', groupCou
   groupCounts.reduce((a, g) => a + (g?.[0] ?? 0), 0) === 2 && (await js(`document.body.textContent.includes('2 of ${keys.length} on')`)))
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, coalmines: true, coalplants: true, dams: true })}); 1`)
 
+// the legend: a small button at the bottom of the map, closed until clicked, opening upward
+check('the legend is a small button at the bottom of the map, closed by default', await until(`(()=>{const w=document.querySelector('[data-legend]');if(!w)return false;const b=w.querySelector('button');const p=w.querySelector('#vg-legend-panel');const m=document.querySelector('.maplibregl-map').getBoundingClientRect();const r=b.getBoundingClientRect();return b.textContent.trim()==='Legend' && b.getAttribute('aria-expanded')==='false' && p.style.display==='none' && r.bottom>m.bottom-70 && r.left<m.left+60})()`, 15000))
+await js(`document.querySelector('[data-legend] button').click(); 1`)
+check('clicking it opens the legend panel upward from the button', await until(`(()=>{const w=document.querySelector('[data-legend]');const b=w.querySelector('button');const p=w.querySelector('#vg-legend-panel');return b.getAttribute('aria-expanded')==='true' && p.style.display!=='none' && p.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1 && p.textContent.includes('State and district outline')})()`, 8000))
+await js(`document.querySelector('[data-legend] button').click(); 1`)
+check('clicking again closes it', await until(`document.querySelector('[data-legend] #vg-legend-panel').style.display==='none'`, 5000))
 // 3D and columns
 await js(`window.__before3d=[window.__map.getCenter().lng,window.__map.getCenter().lat,window.__map.getZoom()];1`)
 await clickButton('3D')
