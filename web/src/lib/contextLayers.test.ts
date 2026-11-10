@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, DEFAULT_CONTEXT_VISIBLE, CONTEXT_SOURCES, activeSources, normalizeBaseImages } from './contextLayers'
 
+describe('legends of the picture layers (each shows every colour of the picture)', () => {
+  // the palettes of the Earth Engine pictures, from the scripts that make them (ingest/scripts/jharkhand/ee_*.py)
+  const PALETTES: Record<string, string[]> = {
+    lightschange: ['090D1C', '1E2860', 'AA692D', 'FAC34B', 'FFFAE4'],
+    builtchange: ['E3CFAE', 'C8895A', '9C4A2B', '4F1F12'],
+    burnchange: ['4E0400', '951003', 'C61503', 'FF1901'],
+    no2change: ['000000', '0000FF', '800080', '00FFFF', '00FF00', 'FFFF00', 'FF0000'],
+    floodextent: ['C3EFFE', '1341E8', '051CB0', '001133'],
+    rainchange: ['001137', '0AAB1E', 'E7EB05', 'FF4A2D', 'E90000'],
+  }
+  it('lists every colour of the palette, in order', () => {
+    for (const [key, colours] of Object.entries(PALETTES)) {
+      const legend = CONTEXT_LEGEND[key as keyof typeof CONTEXT_LEGEND].map((l) => ('color' in l ? l.color.replace('#', '').toUpperCase() : ''))
+      expect(legend, key).toEqual(colours)
+    }
+  })
+})
+
 describe('Jharkhand layer legend', () => {
   it('has an entry, a swatch and a note for every layer', () => {
     for (const d of CONTEXT_LAYER_DEFS) {
