@@ -98,93 +98,150 @@ const el = (tag: string, cls: string, text?: string) => {
   return n
 }
 const people = (n: number) => n.toLocaleString('en-IN')
+const kmText = (km: number) => km.toLocaleString('en-IN', { maximumFractionDigits: 1 })
 /** A distance in plain words. They are straight-line and approximate, so they always say "about". */
-export const distance = (km: number): string => (km === 0 ? 'right at the site' : km < 0.3 ? 'next to the site' : `about ${km.toLocaleString('en-IN', { maximumFractionDigits: 1 })} km`)
-const placeLine = (p: { name: string; kind: string; km: number; pop: number | null }) =>
-  `${p.name}${p.kind === 'village' ? '' : ` (${p.kind})`}: ${p.pop != null ? `${people(p.pop)} people in 2011, ` : ''}${distance(p.km)}`
+export const distance = (km: number): string => (km === 0 ? 'right at the site' : km < 0.3 ? 'next to the site' : `about ${kmText(km)} km`)
+const kmShort = (km: number) => (km === 0 ? 'at the site' : km < 0.3 ? 'next to it' : `${kmText(km)} km`)
+const placeNote = (p: { kind: string; pop: number | null }) =>
+  `${p.kind === 'village' ? 'Village' : p.kind === 'city' ? 'City' : 'Town'}${p.pop == null ? '' : p.pop === 0 ? ', no one counted in 2011' : `, ${people(p.pop)} people in 2011`}`
 
 /** Fill `box` with the card for a site: what the platform's layers hold within the radius, in plain words, with the source of each part
  *  and what is approximate. Only published figures are shown (each Census count is that place's own): nothing is added up or turned
- *  into a percentage. */
+ *  into a percentage. Built to be read quickly: a few "at a glance" tiles first, then one folding section per kind of thing, each row a
+ *  name on the left and its distance on the right. */
 export function renderNearCard(box: HTMLElement, v: NearView): void {
   box.replaceChildren()
   box.classList.add('relative')
-  const close = el('button', 'focus-ring absolute right-1.5 top-1.5 rounded px-1.5 text-base leading-none text-slate-500 hover:bg-slate-100', '\u00D7')
+  const close = el('button', 'focus-ring absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-sm leading-none text-slate-600 hover:bg-slate-200', '\u00D7')
   ;(close as HTMLButtonElement).type = 'button'
   close.setAttribute('aria-label', 'Close')
   close.addEventListener('click', v.onClose)
   box.append(close)
-  box.append(el('p', 'pr-6 text-[10px] font-medium uppercase tracking-wider text-slate-400', 'Around this site'))
-  box.append(el('p', 'pr-6 text-sm font-semibold leading-snug text-slate-900', v.site.name ?? v.site.layerLabel))
-  box.append(el('p', 'text-[11px] leading-snug text-slate-500', `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
-  const chips = el('div', 'mt-1.5 flex items-center gap-1')
-  chips.append(el('span', 'mr-1 text-[11px] text-slate-500', 'Look within'))
+  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', 'Around this site'))
+  box.append(el('p', 'pr-8 text-base font-semibold leading-snug text-slate-900', v.site.name ?? v.site.layerLabel))
+  box.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
+  const chips = el('div', 'mt-2 flex items-center gap-1')
+  chips.append(el('span', 'mr-1 text-[11px] font-medium text-slate-600', 'Look within'))
   for (const r of RADII_KM) {
-    const b = el('button', `focus-ring rounded-full border px-2 py-0.5 text-[11px] font-medium ${r === v.radiusKm ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`, `${r} km`)
+    const b = el('button', `focus-ring rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${r === v.radiusKm ? 'border-accent-500 bg-accent-500 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`, `${r} km`)
     ;(b as HTMLButtonElement).type = 'button'
     b.setAttribute('aria-pressed', String(r === v.radiusKm))
     b.addEventListener('click', () => v.onRadius(r))
     chips.append(b)
   }
   box.append(chips)
-  if (v.scopeName) box.append(el('p', 'mt-1 text-[11px] text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
+  if (v.scopeName) box.append(el('p', 'mt-1.5 text-[11px] leading-snug text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
   const r = v.result
   if (!r) {
-    box.append(el('p', 'mt-2 text-slate-500', 'Reading the map\u2026'))
+    box.append(el('p', 'mt-3 text-slate-500', 'Reading the map\u2026'))
     return
   }
-  const sec = (title: string) => {
-    box.append(el('p', 'mt-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500', title))
-    return (note?: string) => note && box.append(el('p', 'mt-0.5 text-[10px] leading-snug text-slate-400', note))
-  }
-  const line = (text: string, cls = 'mt-0.5 leading-snug text-slate-800') => box.append(el('p', cls, text))
-  const list = (items: string[], max = 6) => {
-    const l = el('ul', 'mt-0.5 space-y-0.5')
-    for (const t of items.slice(0, max)) l.append(el('li', 'leading-snug text-slate-800', t))
-    if (items.length > max) l.append(el('li', 'text-slate-500', 'and more further out'))
-    box.append(l)
-  }
 
-  const people$ = sec('Towns and villages')
-  const near = [...r.people.towns, ...r.people.villages]
-  if (!near.length) line(`No town or village centre within ${v.radiusKm} km.`)
-  else {
-    if (r.people.towns.length) list(r.people.towns.map(placeLine), 4)
-    if (r.people.villages.length) {
-      box.append(el('p', 'mt-1 text-[11px] font-medium text-slate-600', 'Villages'))
-      list(r.people.villages.map(placeLine), 6)
+  // ---- at a glance: the nearest of each thing, straight from the lists below (nothing new is calculated)
+  const settlements = [...r.people.towns, ...r.people.villages].sort((a, b) => a.km - b.km)
+  const nearestPlace = settlements[0] ?? (r.people.nearest ? { ...r.people.nearest, pop: null } : null)
+  const river = [...r.rivers].sort((a, b) => a.km - b.km)[0]
+  const protectedArea = [...r.protectedAreas].sort((a, b) => a.km - b.km)[0]
+  const tile = (label: string, main: string, sub: string) => {
+    const t = el('div', 'min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5')
+    t.append(el('p', 'text-[10px] font-medium uppercase tracking-wide text-slate-500', label))
+    t.append(el('p', 'truncate text-xs font-semibold text-slate-900', main))
+    t.append(el('p', 'truncate text-[11px] text-slate-500', sub))
+    return t
+  }
+  const glance = el('div', 'mt-2.5 grid grid-cols-2 gap-1.5')
+  glance.append(
+    tile('Nearest place', nearestPlace ? nearestPlace.name : 'None listed', nearestPlace ? distance(nearestPlace.km) : `within ${v.radiusKm} km`),
+    tile('Nearest river', river ? river.name : 'None named', river ? distance(river.km) : `within ${v.radiusKm} km`),
+    tile('Protected nature', protectedArea ? protectedArea.name : 'None', protectedArea ? (protectedArea.km === 0 ? 'the site is inside it' : distance(protectedArea.km)) : `within ${v.radiusKm} km`),
+    tile('Ground water', r.block?.gwClass ?? 'Not listed', r.block ? `${r.block.name} block, 2025` : ''),
+  )
+  box.append(glance)
+
+  // ---- sections
+  const section = (title: string, open: boolean) => {
+    const d = el('details', 'mt-2.5 border-t border-slate-200 pt-2') as HTMLDetailsElement
+    d.open = open
+    const sm = el('summary', 'focus-ring flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-900')
+    sm.append(el('span', '', title), el('span', 'text-slate-400', '\u25BE'))
+    d.append(sm)
+    const body = el('div', 'mt-1.5')
+    d.append(body)
+    box.append(d)
+    return {
+      row(name: string, note: string | null, right: string | null) {
+        const rw = el('div', 'flex items-baseline justify-between gap-3 py-1')
+        const left = el('div', 'min-w-0')
+        left.append(el('p', 'text-xs font-medium leading-snug text-slate-800', name))
+        if (note) left.append(el('p', 'text-[11px] leading-snug text-slate-500', note))
+        rw.append(left)
+        if (right) rw.append(el('p', 'shrink-0 whitespace-nowrap text-right text-xs font-medium tabular-nums text-slate-700', right))
+        body.append(rw)
+      },
+      group(label: string) { body.append(el('p', 'mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500', label)) },
+      text(t: string) { body.append(el('p', 'py-1 text-xs leading-snug text-slate-600', t)) },
+      more() { body.append(el('p', 'py-0.5 text-[11px] text-slate-500', 'and more further out')) },
+      source(t: string) { body.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', t)) },
     }
   }
-  if (r.people.nearest && !near.length) line(`The nearest one is ${r.people.nearest.name} (${r.people.nearest.kind}), ${distance(r.people.nearest.km)}.`, 'mt-0.5 text-slate-500')
-  people$('Source: Census of India 2011. Each figure is that whole town or village, counted in 2011 and higher now. A place is listed when its centre point is inside the circle.')
 
-  const water$ = sec('Water')
-  if (!r.rivers.length && !r.lakes.length && !r.dams.length) line(`No named river, lake or large dam within ${v.radiusKm} km.`)
-  if (r.rivers.length) line(`Rivers and streams: ${r.rivers.slice(0, 6).map((x) => `${x.name} (${distance(x.km)})`).join(', ')}${r.rivers.length > 6 ? ', and more' : ''}.`)
-  if (r.lakes.length) line(`Lakes and reservoirs: ${r.lakes.slice(0, 4).map((x) => `${x.name} (${distance(x.km)})`).join(', ')}.`)
-  if (r.dams.length) line(`Large dams: ${r.dams.slice(0, 4).map((x) => `${x.name}${x.river ? ` on the ${x.river}` : ''} (${distance(x.km)})`).join(', ')}.`)
-  water$('Sources: India-WRIS (major rivers), OpenStreetMap (named streams and lakes, drawn by volunteers, not complete), National Register of Large Dams.')
+  const ppl = section('Towns and villages', true)
+  if (!settlements.length) ppl.text(`No town or village centre within ${v.radiusKm} km.`)
+  if (r.people.towns.length) {
+    ppl.group('Towns')
+    r.people.towns.slice(0, 4).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Town, ?/, ''), kmShort(p.km)))
+    if (r.people.towns.length > 4) ppl.more()
+  }
+  if (r.people.villages.length) {
+    ppl.group('Villages')
+    r.people.villages.slice(0, 5).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Village, ?/, ''), kmShort(p.km)))
+    if (r.people.villages.length > 5) ppl.more()
+  }
+  if (r.people.nearest && !settlements.length) ppl.text(`The nearest one is ${r.people.nearest.name} (${r.people.nearest.kind}), ${distance(r.people.nearest.km)}.`)
+  ppl.source('Source: Census of India 2011. Each figure is that whole town or village, counted in 2011 and higher now. A place is listed when its centre point is inside the circle.')
 
-  const nature$ = sec('Protected nature')
-  if (r.protectedAreas.length) list(r.protectedAreas.map((p) => `${p.name}${p.category ? `, ${p.category.toLowerCase()}` : ''}: ${p.km === 0 ? 'the site is inside it' : distance(p.km)}`), 4)
-  else line(`No national park or wildlife sanctuary within ${v.radiusKm} km.`)
-  nature$('Source: India-WRIS. The outlines are approximate.')
+  const wat = section('Water', true)
+  if (!r.rivers.length && !r.lakes.length && !r.dams.length) wat.text(`No named river, lake or large dam within ${v.radiusKm} km.`)
+  if (r.rivers.length) {
+    wat.group('Rivers and streams')
+    r.rivers.slice(0, 6).forEach((x) => wat.row(x.name, null, kmShort(x.km)))
+    if (r.rivers.length > 6) wat.more()
+  }
+  if (r.lakes.length) {
+    wat.group('Lakes and reservoirs')
+    r.lakes.slice(0, 4).forEach((x) => wat.row(x.name, null, kmShort(x.km)))
+  }
+  if (r.dams.length) {
+    wat.group('Large dams')
+    r.dams.slice(0, 4).forEach((x) => wat.row(x.name, x.river ? `on the ${x.river}` : null, kmShort(x.km)))
+  }
+  wat.source('Sources: India-WRIS (major rivers), OpenStreetMap (named streams and lakes, drawn by volunteers, not complete), National Register of Large Dams.')
+
+  const nat = section('Protected nature', true)
+  if (r.protectedAreas.length) r.protectedAreas.slice(0, 4).forEach((p) => nat.row(p.name, p.category ? p.category.toLowerCase() : null, p.km === 0 ? 'inside' : kmShort(p.km)))
+  else nat.text(`No national park or wildlife sanctuary within ${v.radiusKm} km.`)
+  nat.source('Source: India-WRIS. The outlines are approximate.')
 
   const withItems = r.sites.filter((s) => s.items.length)
-  const sites$ = sec('Other mines, plants and yards on the map')
-  if (!withItems.length) line(`None mapped within ${v.radiusKm} km.`)
+  const oth = section('Other mines, plants and yards', false)
+  if (!withItems.length) oth.text(`None mapped within ${v.radiusKm} km.`)
   for (const s of withItems) {
-    box.append(el('p', 'mt-1 text-[11px] font-medium text-slate-600', s.label))
-    list(s.items.map((i) => `${i.name ?? 'Unnamed outline'}: ${distance(i.km)}`), 5)
+    oth.group(s.label)
+    const shown = s.items.slice(0, 5)
+    const unnamed = shown.filter((i) => !i.name)
+    shown.filter((i) => i.name).forEach((i) => oth.row(i.name as string, null, kmShort(i.km)))
+    if (unnamed.length === 1) oth.row('Unnamed outline', null, kmShort(unnamed[0].km))
+    else if (unnamed.length > 1) oth.row(`${unnamed.length} unnamed outlines`, null, `${unnamed.map((i) => kmText(i.km)).join(', ')} km`)
+    if (s.items.length > 5) oth.more()
   }
-  sites$('Only what is mapped is listed. These maps are not complete, so a place with nothing listed may still have one.')
+  oth.source('Only what is mapped is listed. These maps are not complete, so a place with nothing listed may still have one.')
 
   if (r.block) {
-    const gw$ = sec('Ground water in this block')
-    line(`${r.block.name} block${r.block.district ? `, ${r.block.district} district` : ''}.${r.block.gwClass ? ` Status in 2025: ${r.block.gwClass}${r.block.gwStagePct != null ? `; about ${Math.round(r.block.gwStagePct)}% of the yearly recharge is used` : ''}.` : ''}`)
-    gw$('Source: Central Ground Water Board, 2025 assessment, via India-WRIS. It describes the whole block, not this spot.')
+    const gw = section('Ground water in this block', false)
+    gw.row(`${r.block.name} block${r.block.district ? `, ${r.block.district} district` : ''}`, r.block.gwClass ? `Status in 2025: ${r.block.gwClass}${r.block.gwStagePct != null ? `; about ${Math.round(r.block.gwStagePct)}% of the yearly recharge is used` : ''}.` : null, null)
+    gw.source('Source: Central Ground Water Board, 2025 assessment, via India-WRIS. It describes the whole block, not this spot.')
   }
 
-  box.append(el('p', 'mt-2.5 border-t border-slate-200 pt-1.5 text-[10px] leading-snug text-slate-400',
+  box.append(el('p', 'mt-3 border-t border-slate-200 pt-2 text-[10px] leading-snug text-slate-400',
     'Distances are straight-line and approximate. This is a look at what is mapped around the site, not a health or pollution assessment.'))
 }
