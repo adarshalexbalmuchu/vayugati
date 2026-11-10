@@ -673,22 +673,28 @@ export class ViewControl implements maplibregl.IControl {
       this.infoCard = card
     }
     const card = this.infoCard
-    const head = document.createElement('div')
-    head.className = 'flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5'
-    const cap = document.createElement('span')
-    cap.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
-    cap.textContent = 'Selected on the map'
-    const close = document.createElement('button')
-    close.type = 'button'
-    close.className = 'focus-ring flex h-6 w-6 items-center justify-center rounded-md text-base leading-none text-slate-500 hover:bg-slate-100'
-    close.textContent = '\u00D7'
-    close.setAttribute('aria-label', 'Close')
+    // A themed card (see popups.ts) brings its own title and close button; any other content (the height of bare ground) gets a small header with one.
+    let close = content.querySelector<HTMLElement>('[data-info-close]')
+    if (close) {
+      card.replaceChildren(content)
+    } else {
+      const head = document.createElement('div')
+      head.className = 'flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-1.5'
+      const cap = document.createElement('span')
+      cap.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+      cap.textContent = 'Selected on the map'
+      const x = document.createElement('button')
+      x.type = 'button'
+      x.className = 'focus-ring flex h-6 w-6 items-center justify-center rounded-md text-base leading-none text-slate-500 hover:bg-slate-100'
+      x.textContent = '\u00D7'
+      x.setAttribute('aria-label', 'Close')
+      x.setAttribute('data-info-close', '1')
+      head.append(cap, x)
+      content.classList.add('px-3', 'py-2')
+      card.replaceChildren(head, content)
+      close = x
+    }
     close.addEventListener('click', () => this.hideInfo())
-    head.append(cap, close)
-    // the popup's own padding leaves room for its close button; inside the card it is plain padding
-    content.classList.remove('pr-8')
-    content.classList.add('pr-3')
-    card.replaceChildren(head, content)
     card.style.display = ''
     if (this.panelsHidden) this.setPanelsHidden(false) // a click on the map brings its answer; the panels come back
     this.dockable('info', card, map.getContainer())
@@ -731,6 +737,11 @@ export class ViewControl implements maplibregl.IControl {
     b.addEventListener('click', () => this.setPanelsHidden(!this.panelsHidden))
     map.getContainer().appendChild(b)
     this.panelsBtn = b
+  }
+
+  /** Whether clicks are shown as cards in the column (true on a wide screen with a column), so the caller can build the card version of the content. */
+  usesColumn(): boolean {
+    return this.useCol()
   }
 
   /** True when the cards go in the column (a wide screen with a column), false when they float over the map as before (phones). */

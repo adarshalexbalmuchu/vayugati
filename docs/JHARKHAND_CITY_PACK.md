@@ -487,3 +487,7 @@ The "Open full map" button on the overview map (it opened the Delhi `/map` page)
 
 The district panel (profile card in the right-hand column) had a "Whole state" text button as its only way back to the map. It now has a **cross (×)** in its top-right corner (`aria-label` "Close the district and go back to the whole state") that does the same in one click: the district is closed, the panel goes, and the whole state is shown. The text button was removed. The "Close panels" button at the top right of the map is separate: it hides every panel at once without changing what is open. 3 browser checks (and the two existing steps that went back to the whole state now use the cross).
 
+## The click card in the platform's look (10 Nov 2026, owner's request)
+
+What a click on the map shows in the right-hand column was a plain list ("looked too simple"). It now matches the district profile: the kind of feature as a small label, the name in bold with a round close button beside it, short facts as tiles (label over a bold value), longer ones as a list, the caveat as a soft callout with an accent edge, the **What is near this site?** button in the accent colour, and the source in a small footer under "Source". `popupNode(..., 'card')` in `context/popups.ts` builds it (the phone keeps the compact popup); `ViewControl.showInfo` takes the card's own close button (`data-info-close`), and gives any other content (the height of bare ground in 3D) a small header with one.
+

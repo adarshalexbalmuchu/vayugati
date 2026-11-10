@@ -123,7 +123,7 @@ export default function CityContextLayers({
       const el = extra ?? document.createElement('div')
       if (!extra) el.className = 'min-w-[150px] py-2 pl-3 pr-8 text-xs text-slate-700'
       const row = document.createElement('div')
-      row.className = `${extra ? 'mt-2 border-t border-slate-200/80 pt-2' : ''} flex items-baseline justify-between gap-4`
+      row.className = `${extra ? 'mt-2 border-t border-slate-200/80 pt-2' : ''}${extra?.dataset.variant === 'card' ? ' px-4 pb-3' : ''} flex items-baseline justify-between gap-4`
       const lab = document.createElement('span')
       lab.className = 'text-[11px] text-slate-500'
       lab.textContent = 'Surface elevation'
@@ -183,7 +183,7 @@ export default function CityContextLayers({
         controlRef.current.selectDistrict(String(f.properties?.name))
         return
       }
-      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[f.layer.id] ?? f.layer.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat))
+      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[f.layer.id] ?? f.layer.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
       if (f.layer.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
       if (f.layer.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
       const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[f.layer.id] ?? f.layer.id]

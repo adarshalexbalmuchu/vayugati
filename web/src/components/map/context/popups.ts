@@ -20,7 +20,9 @@ export function addNearButton(node: HTMLElement, onClick: () => void): void {
   const b = document.createElement('button')
   b.type = 'button'
   b.dataset.nearButton = '1'
-  b.className = 'focus-ring mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-slate-50'
+  b.className = node.dataset.variant === 'card'
+    ? 'focus-ring mx-4 mb-3 block w-[calc(100%-2rem)] rounded-lg bg-accent-500 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-accent-600'
+    : 'focus-ring mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-slate-50'
   b.textContent = 'What is near this site?'
   b.addEventListener('click', onClick)
   node.insertBefore(b, node.lastElementChild) // above the source line
@@ -163,8 +165,71 @@ export function attachWaterBodyBlock(node: HTMLElement, base: string) {
 
 export const OSM_SOURCE = 'OpenStreetMap, mapped by volunteers (3 Nov 2026). May be incomplete or out of date.'
 
+/** The same content as a card for the right-hand column, in the look of the district profile: a bold title with the close button beside it, short rows as tiles, longer ones as a list,
+ *  the note as a soft callout, and the source in a small footer. The close button is marked `data-info-close`; the owner wires it. */
+function cardNode(
+  el: HTMLElement,
+  c: { eyebrow: string; title: string; rows: [string, string][]; note: string; source: string; layerId: string; props: Record<string, unknown> },
+): HTMLElement {
+  const mk = (tag: string, cls: string, text?: string) => {
+    const n = document.createElement(tag)
+    n.className = cls
+    if (text != null) n.textContent = text
+    return n
+  }
+  el.className = 'text-xs text-slate-700'
+  el.dataset.variant = 'card'
+  const header = mk('div', 'flex items-start justify-between gap-2 px-4 pt-3.5')
+  const heads = mk('div', 'min-w-0')
+  heads.append(mk('p', 'text-[10px] font-semibold uppercase tracking-widest text-slate-500', c.eyebrow), mk('p', 'mt-0.5 text-base font-bold leading-tight text-slate-900', c.title))
+  const close = mk('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-base leading-none text-slate-700 hover:bg-slate-50', '\u00D7') as HTMLButtonElement
+  close.type = 'button'
+  close.setAttribute('aria-label', 'Close')
+  close.title = 'Close'
+  close.setAttribute('data-info-close', '1')
+  header.append(heads, close)
+  const body = mk('div', 'space-y-2.5 px-4 pb-3 pt-2.5')
+  const short = c.rows.filter(([, v]) => v.length <= 16)
+  const long = c.rows.filter(([, v]) => v.length > 16)
+  if (short.length) {
+    const grid = mk('div', 'grid grid-cols-2 gap-1')
+    for (const [k, v] of short) {
+      const t = mk('div', 'rounded-md bg-slate-50 px-2 py-1')
+      t.append(mk('p', 'text-[10px] font-medium uppercase tracking-wide text-slate-500', k), mk('p', 'text-[15px] font-bold tabular-nums leading-tight text-slate-900', v))
+      grid.appendChild(t)
+    }
+    body.appendChild(grid)
+  }
+  if (long.length) {
+    const list = mk('dl', 'divide-y divide-slate-100 rounded-md bg-slate-50')
+    for (const [k, v] of long) {
+      const r = mk('div', 'flex items-baseline justify-between gap-3 px-2.5 py-1.5')
+      r.append(mk('dt', 'text-slate-500', k), mk('dd', 'text-right font-semibold text-slate-900', v))
+      list.appendChild(r)
+    }
+    body.appendChild(list)
+  }
+  // details that arrive after the click (village land use, water bodies of the block) are put into these slots
+  const slotCls = 'rounded-md border border-slate-200 bg-white px-2.5 py-2'
+  if (c.layerId === 'ctx-waterbodies') {
+    const slot = mk('div', slotCls)
+    slot.dataset.waterbodyBlock = blockKey(c.props.district, c.props.name)
+    body.appendChild(slot)
+  }
+  if (c.layerId === 'ctx-places-village') {
+    const slot = mk('div', slotCls)
+    slot.dataset.villageDetails = String(c.props.code ?? '')
+    body.appendChild(slot)
+  }
+  if (c.note) body.appendChild(mk('p', 'whitespace-pre-line rounded-md border-l-2 border-accent-500/60 bg-slate-50 px-2.5 py-2 text-[11px] leading-snug text-slate-600', c.note))
+  const foot = mk('div', 'border-t border-slate-200/80 px-4 py-2.5')
+  foot.append(mk('p', 'text-[9px] font-bold uppercase tracking-widest text-slate-400', 'Source'), mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500', c.source))
+  el.append(header, body, foot)
+  return el
+}
+
 /** A map popup in the platform's design: type label, name in the serif face, a few rows, source in the footer. */
-export function popupNode(props: Record<string, unknown>, layerId: string, district: string | null, basin: string | null = null): HTMLElement {
+export function popupNode(props: Record<string, unknown>, layerId: string, district: string | null, basin: string | null = null, variant: 'popup' | 'card' = 'popup'): HTMLElement {
   const el = document.createElement('div')
   el.className = 'min-w-[180px] max-w-[250px] py-2.5 pl-3 pr-3 text-xs text-slate-700'
   let eyebrow = ''
@@ -423,6 +488,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (polygonLayers.includes(layerId)) note = 'Outline as drawn by volunteers; approximate.'
     source = OSM_SOURCE
   }
+  if (variant === 'card') return cardNode(el, { eyebrow, title, rows, note, source, layerId, props })
   const e = document.createElement('p')
   e.className = 'pr-5 text-[10px] font-medium uppercase tracking-wider text-slate-400'
   e.textContent = eyebrow
