@@ -77,6 +77,9 @@ export class ViewControl implements maplibregl.IControl {
   private infoCard: HTMLDivElement | null = null
   private infoMarker: maplibregl.Marker | null = null
   private onWinResize = () => this.reflow()
+  /** The "Close panels" button at the top right of the map, and whether the panels are closed (the map is then clean). */
+  private panelsBtn: HTMLButtonElement | null = null
+  private panelsHidden = false
   private toolbar: HTMLDivElement | null = null
   private tab: 'overview' | 'nature' | 'sources' = 'overview'
   private lcLegend: HTMLDivElement | null = null
@@ -395,6 +398,7 @@ export class ViewControl implements maplibregl.IControl {
     const dock = document.createElement('div')
     dock.className = 'absolute bottom-[calc(var(--src-bar-h,0px)+7.5rem)] left-2 right-2 z-10 flex max-h-[60svh] flex-col overflow-hidden rounded-lg text-xs text-slate-700 md:bottom-auto md:left-auto md:right-16 md:top-3 md:max-h-[calc(100%-7.5rem)] md:w-[320px]'
     dock.style.display = 'none'
+    dock.setAttribute('data-vg-dock', '1')
     const dockTabs = document.createElement('div')
     dockTabs.className = 'flex gap-1 border-b border-slate-200 bg-slate-50/60 p-1.5'
     dockTabs.style.display = 'none'
@@ -428,6 +432,7 @@ export class ViewControl implements maplibregl.IControl {
     const toolbar = document.createElement('div')
     toolbar.className = 'absolute bottom-8 left-2 right-16 z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-lg px-3 py-2 text-xs text-slate-700 md:left-1/2 md:right-auto md:-translate-x-1/2'
     toolbar.style.display = 'none'
+    toolbar.setAttribute('data-vg-toolbar', '1')
     map.getContainer().appendChild(toolbar)
     glassify(toolbar, { tint: 0.78, distort: true })
     this.toolbar = toolbar
@@ -435,6 +440,7 @@ export class ViewControl implements maplibregl.IControl {
     // sits at the top of the map and has its own close button.
     const water = document.createElement('div')
     // Top centre of the map; on a phone, just under the layers card and the legend bar, across the width (the bottom is taken by the district and chat sheets).
+    water.setAttribute('data-vg-water', '1')
     water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:left-2 max-sm:right-2 max-sm:top-[6.5rem] max-sm:translate-x-0 max-sm:items-stretch'
     const wpanel = document.createElement('div')
     wpanel.className = 'max-h-[45svh] w-[min(300px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
@@ -551,6 +557,7 @@ export class ViewControl implements maplibregl.IControl {
     // column-reverse: the button (first) stays at the bottom, the panel (second) is above it
     legend.append(lbtn, lpanel)
     map.getContainer().appendChild(legend)
+    this.buildPanelsButton(map)
     glassify(lpanel, { tint: 0.88 })
     this.lcLegend = lc
     // Sources strip along the bottom edge: one line, the sources of the layers that are on. The map's own controls
@@ -615,7 +622,7 @@ export class ViewControl implements maplibregl.IControl {
     this.resultsWrap.style.display = show ? '' : 'none'
     if (this.useCol()) {
       // In the column the answers are a card of their own; the layers stay as they are.
-      if (show) { this.resultsWrap.open = true; this.col?.showDetails() }
+      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.resultsWrap.open = true; this.col?.showDetails() }
       return
     }
     if (show) {
@@ -683,6 +690,7 @@ export class ViewControl implements maplibregl.IControl {
     content.classList.add('pr-3')
     card.replaceChildren(head, content)
     card.style.display = ''
+    if (this.panelsHidden) this.setPanelsHidden(false) // a click on the map brings its answer; the panels come back
     this.dockable('info', card, map.getContainer())
     this.col?.showDetails()
     this.infoMarker?.remove()
@@ -696,6 +704,33 @@ export class ViewControl implements maplibregl.IControl {
     this.infoMarker?.remove()
     this.infoMarker = null
     if (this.infoCard) this.infoCard.style.display = 'none'
+  }
+
+  /** Close every panel at once (the layers card, the legend, the 3D bar, the floating cards and the right-hand column), or bring them back. */
+  setPanelsHidden(on: boolean): void {
+    const map = this.map
+    if (!alive(map)) return
+    this.panelsHidden = on
+    map.getContainer().toggleAttribute('data-panels-hidden', on)
+    this.col?.setHidden(on)
+    const b = this.panelsBtn
+    if (b) {
+      b.textContent = on ? 'Show panels' : 'Close panels'
+      b.setAttribute('aria-pressed', String(on))
+    }
+  }
+
+  private buildPanelsButton(map: maplibregl.Map): void {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute('data-panels-btn', '1')
+    b.className = 'focus-ring absolute right-3 top-3 z-30 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white'
+    b.title = 'Close all panels to see only the map; click again to bring them back'
+    b.textContent = 'Close panels'
+    b.setAttribute('aria-pressed', 'false')
+    b.addEventListener('click', () => this.setPanelsHidden(!this.panelsHidden))
+    map.getContainer().appendChild(b)
+    this.panelsBtn = b
   }
 
   /** True when the cards go in the column (a wide screen with a column), false when they float over the map as before (phones). */
@@ -1518,6 +1553,8 @@ export class ViewControl implements maplibregl.IControl {
   onRemove() {
     setSelectedDistrict(null)
     window.removeEventListener('resize', this.onWinResize)
+    this.panelsBtn?.remove()
+    this.panelsBtn = null
     this.hideInfo()
     this.col?.destroy()
     this.col = null

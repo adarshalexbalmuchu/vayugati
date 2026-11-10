@@ -26,6 +26,7 @@ export class SideColumn {
   private chatOpen = false
   private tab: 'details' | 'ask' = 'details'
   private hadDetails = false
+  private hidden = false
   private queued = false
   private mo: MutationObserver
   private onEnd: () => void
@@ -78,6 +79,12 @@ export class SideColumn {
       w.remove()
       this.wrappers.delete(id)
     }
+    this.sync()
+  }
+
+  /** Close every panel at once (the map is then clean): the column is shut but keeps its cards, and opens again when this is turned off. */
+  setHidden(on: boolean): void {
+    this.hidden = on
     this.sync()
   }
 
@@ -142,7 +149,7 @@ export class SideColumn {
       b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${on ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`
       b.setAttribute('aria-pressed', String(on))
     }
-    const width = any || this.chatOpen ? COLUMN_WIDTH : '0px'
+    const width = !this.hidden && (any || this.chatOpen) ? COLUMN_WIDTH : '0px'
     if (this.aside.style.width !== width) this.aside.style.width = width
   }
 }

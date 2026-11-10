@@ -1,9 +1,7 @@
 import type { FeatureCollection, Feature, Polygon, MultiPolygon, Point } from 'geojson'
 import * as maplibregl from '../../lib/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Maximize2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import CityKpiRow from './CityKpiRow'
 import { GlassSurface } from '../GlassSurface'
 import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
@@ -136,7 +134,6 @@ export default function OverviewChoroplethMap({
    *  readings on the map yet, and the KPI figures are Delhi's jobs). */
   hideAqiOverlays?: boolean
 }) {
-  const navigate = useNavigate()
   const { cityId, cityCode, map: city } = useCity()
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null)
   /** The column to the right of the map that the assistant opens into (Jharkhand). */
@@ -594,22 +591,7 @@ export default function OverviewChoroplethMap({
           this card also provided is not lost: the worst ward is already the
           left list's top row (also clickable) whenever nothing is selected. */}
 
-      {/* Open full Map page (Sept 2026) — top-right, above the AQI legend.
-          This Overview map is a compact preview (no time-mode scrubber, no
-          GeoAI, no source-attribution tools); clicking here takes a viewer
-          who wants the full toolset straight to /map instead of leaving them
-          to find it via the side nav. */}
-      <button
-        type="button"
-        onClick={() => navigate('/map')}
-        title="Open full map"
-        aria-label="Open full map"
-        className="focus-ring absolute right-2 top-2 z-10 rounded-lg border border-slate-200/80 bg-white/90 p-1.5 text-slate-500 shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-accent-600"
-      >
-        <Maximize2 className="h-3.5 w-3.5" aria-hidden />
-      </button>
-
-      {/* Compact AQI legend — sits below the fullscreen button, top-right,
+      {/* Compact AQI legend — sits at the top-right,
           clear of the hovered-ward badge (top-left) and the zoom controls
           (bottom-right). Same real liquid-glass <GlassSurface> as the KPI
           bar below and the Map page toolbar (Sept 2026), replacing the

@@ -89,6 +89,13 @@ await js(`document.querySelector('[data-legend] button').click(); 1`)
 check('clicking it opens the legend panel upward from the button', await until(`(()=>{const w=document.querySelector('[data-legend]');const b=w.querySelector('button');const p=w.querySelector('#vg-legend-panel');return b.getAttribute('aria-expanded')==='true' && p.style.display!=='none' && p.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1 && p.textContent.includes('State and district outline')})()`, 8000))
 await js(`document.querySelector('[data-legend] button').click(); 1`)
 check('clicking again closes it', await until(`document.querySelector('[data-legend] #vg-legend-panel').style.display==='none'`, 5000))
+// "Close panels": one button closes every panel so the map is clean, and brings them back
+check('there is no "Open full map" button any more', await js(`!document.querySelector('[aria-label="Open full map"]')`))
+check('the Close panels button is at the top right of the map', await until(`(()=>{const b=document.querySelector('[data-panels-btn]');if(!b)return false;const m=document.querySelector('.maplibregl-map').getBoundingClientRect();const r=b.getBoundingClientRect();return b.textContent==='Close panels' && r.right>m.right-60 && r.top<m.top+60})()`, 15000))
+await js(`document.querySelector('[data-panels-btn]').click(); 1`)
+check('it hides the layers card, the legend and the column, and says Show panels', await until(`(()=>{const vis=(sel)=>{const e=document.querySelector(sel);return !!e && getComputedStyle(e).display!=='none' && e.getBoundingClientRect().width>0};return !vis('[data-layers]') && !vis('[data-legend]') && document.querySelector('aside').getBoundingClientRect().width<5 && document.querySelector('[data-panels-btn]').textContent==='Show panels'})()`, 8000))
+await js(`document.querySelector('[data-panels-btn]').click(); 1`)
+check('a second click brings them back', await until(`(()=>{const e=document.querySelector('[data-layers]');return !!e && getComputedStyle(e).display!=='none' && e.getBoundingClientRect().width>0 && document.querySelector('[data-panels-btn]').textContent==='Close panels'})()`, 8000))
 // 3D and columns
 await js(`window.__before3d=[window.__map.getCenter().lng,window.__map.getCenter().lat,window.__map.getZoom()];1`)
 await clickButton('3D')

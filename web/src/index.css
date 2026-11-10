@@ -146,3 +146,8 @@
   border-radius: 0.5rem !important;
   box-shadow: none !important;
 }
+
+/* "Close panels": every floating panel on the map is hidden while the map container carries data-panels-hidden (the side column is shut by SideColumn.setHidden). */
+.maplibregl-map[data-panels-hidden] :is(.maplibregl-ctrl-top-left, [data-legend], [data-time-bar], [data-year-bar], [data-stack], [data-vg-dock], [data-vg-toolbar], [data-vg-water]) {
+  display: none !important;
+}

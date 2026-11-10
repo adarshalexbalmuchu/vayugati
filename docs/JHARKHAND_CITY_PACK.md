@@ -479,3 +479,7 @@ How it works (`context/sideColumn.ts`, `ViewControl.dockable`): each card keeps 
 
 The legend is no longer a card under the layers card. It is a small "Legend" button at the bottom-left of the map (`[data-legend]` in `ViewControl.ts`), closed by default on every screen; a click opens the same panel upward from the button (the arrow points up while it is closed and down while it is open), and a second click closes it. The button is hidden when no layer on the map has anything to explain. On a narrow screen the 3D bar is lifted above the button, and "Ask the map" sits just above it; an open legend covers "Ask the map" until it is closed. 3 browser checks.
 
+## "Close panels" replaces "Open full map" (10 Nov 2026, owner's request)
+
+The "Open full map" button on the overview map (it opened the Delhi `/map` page) was removed; the `/map` route itself is unchanged. In its place, on the Jharkhand map, a **Close panels** button at the top right of the map (`[data-panels-btn]` in `ViewControl.ts`): one click closes every panel at once (the layers card, the legend, the 3D bar, the floating cards and the right-hand column, which keeps its cards) so only the map is left; the button then reads **Show panels** and a second click brings everything back as it was. If something new arrives while they are closed (a click on the map, an assistant answer), the panels come back by themselves. The hiding is one CSS rule on the map container (`data-panels-hidden` in `index.css`) plus `SideColumn.setHidden`. 4 browser checks.
+
