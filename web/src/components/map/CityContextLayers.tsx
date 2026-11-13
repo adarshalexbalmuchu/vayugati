@@ -47,6 +47,7 @@ export default function CityContextLayers({
   showViewControl = false,
   sidePanel = null,
   footer = null,
+  simulate,
 }: {
   map: maplibregl.Map | null
   cityCode: string | null
@@ -61,6 +62,8 @@ export default function CityContextLayers({
   sidePanel?: HTMLElement | null
   /** A strip under the map and the side column for the sources, across the full width. Without it the strip sits on the map. */
   footer?: HTMLElement | null
+  /** The What If page's map: no layers card, profile, place cards or assistant. `onReady` gets the open district's outline, a test for "inside it" and its name, once Dhanbad is open. */
+  simulate?: { onReady: (api: { geometry: import('geojson').Geometry; inDistrict: (p: { lng: number; lat: number }) => boolean; scope: string }) => void }
 }) {
   const [local, setLocal] = useState<CityContextVisibility>(visibleProp)
   const visible = onVisibleChange ? visibleProp : local
@@ -76,6 +79,8 @@ export default function CityContextLayers({
   visibleRef.current = visible
   const pack = cityCode ? CONTEXT_PACKS[cityCode] : undefined
   const controlRef = useRef<ViewControl | null>(null)
+  const simulateRef = useRef(simulate)
+  useEffect(() => { simulateRef.current = simulate })
   /** Order and opacity of the layers: the viewer's (kept by the control) once it exists, else the default. */
   const restack = (m: maplibregl.Map, v: CityContextVisibility) =>
     controlRef.current ? controlRef.current.applyStack(v) : applyLayerStack(m, defaultStack(), v)
@@ -159,6 +164,7 @@ export default function CityContextLayers({
     }
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
+      if (simulateRef.current) return // the What-if page has no place popups or district clicks
       // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
       if (controlRef.current?.waterActive) {
         traceWater(e.lngLat.lng, e.lngLat.lat)
@@ -290,7 +296,7 @@ export default function CityContextLayers({
     setResultsSlot(ctrl.resultsSlot)
     if (map.getSource(SRC.state)) ctrl.afterLayersAdded()
     loadPack(pack.base)
-      .then((d) => ctrl.setPackData(d))
+      .then((d) => { ctrl.setPackData(d); if (simulateRef.current) ctrl.enterSimulation((api) => simulateRef.current?.onReady(api)) })
       .catch(() => {})
     return () => {
       controlRef.current = null
@@ -342,7 +348,7 @@ export default function CityContextLayers({
     loadProfiles(pack.base).then((d) => { if (live) setFactsDoc(d as unknown as FactsDoc | null) })
     return () => { live = false }
   }, [pack, showViewControl])
-  if (!alive(map) || !pack || !showViewControl) return null
+  if (!alive(map) || !pack || !showViewControl || simulate) return null
   return (
     <MapAssistant
       container={map.getContainer()}

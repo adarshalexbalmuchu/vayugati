@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { FlaskConical, RefreshCw } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import { Card, ErrorState, Skeleton } from '../components/ui'
 import PriorityAlertsPanel from '../components/overview/PriorityAlertsPanel'
@@ -20,6 +21,7 @@ import {
 } from '../lib/overviewRules'
 import { useAsync } from '../lib/useAsync'
 import { useCity } from '../lib/city'
+import { hasContextPack } from '../components/map/CityContextLayers'
 
 /**
  * Overview — the commander's daily City Command Dashboard (launch UI pass).
@@ -36,7 +38,7 @@ import { useCity } from '../lib/city'
  * is set once when <AppShell> is rendered, not re-derived per branch.
  */
 export default function CommandView() {
-  const { cityId } = useCity()
+  const { cityId, cityCode } = useCity()
   const [pollutant, setPollutant] = useState<MapPollutant>('aqi')
   // No longer user-changeable (the 12h/24h/36h/48h picker was removed — dead
   // UI while the forecast pipeline isn't producing results) but still a real
@@ -231,7 +233,18 @@ export default function CommandView() {
         // Sept 2026, 2nd pass: the worst-ward gauge (heroContent) moved
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
-        <div className="flex flex-1 items-center justify-end">
+        <div className="flex flex-1 items-center justify-end gap-2">
+          {/* What if: the simulation opens on its own page with only the map and the what-if card. Offered where the Jharkhand map exists. */}
+          {hasContextPack(cityCode) && (
+            <Link
+              to="/simulate"
+              title="What If: Air Transport (prototype). How wind carries a made-up tracer from coal mines and how a change at one mine alters it. Not a prediction of pollution or exposure."
+              className="focus-ring flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-white/60 bg-white/40 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur hover:bg-white/60"
+            >
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden />
+              What if
+            </Link>
+          )}
           {refreshButton}
         </div>
       }

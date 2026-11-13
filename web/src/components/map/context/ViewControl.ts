@@ -16,7 +16,7 @@ import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard,
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
-import type { Feature } from 'geojson'
+import type { Feature, Geometry } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
@@ -99,6 +99,8 @@ export class ViewControl implements maplibregl.IControl {
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
   private sitingBtn: HTMLButtonElement | null = null
   /** The district card is folded to one line while another card has the column; the arrow on it sets this until the next card opens. */
+  /** The What-if page: only the map and the what-if card (no layers card, profile, place cards, assistant or panel buttons). */
+  private simulation: { onExit: () => void } | null = null
   private profileFolded = false
   private profileExpanded = false
   private cardHome: HTMLElement | null = null
@@ -712,6 +714,7 @@ export class ViewControl implements maplibregl.IControl {
   showInfo(lngLat: { lng: number; lat: number }, content: HTMLElement): boolean {
     const map = this.map
     if (!this.useCol() || !alive(map)) return false
+    if (this.simulation) return true // no place cards on the What If page
     this.focusCard('info')
     if (!this.infoCard) {
       const card = document.createElement('div')
@@ -827,7 +830,7 @@ export class ViewControl implements maplibregl.IControl {
   private syncDock() {
     const dock = this.dock
     if (!dock) return
-    const hasD = !!this.selected
+    const hasD = !!this.selected && !this.simulation
     const side = this.sideChat()
     const hasC = this.chatOpen && !side
     const hasS = this.near != null
@@ -1262,6 +1265,17 @@ export class ViewControl implements maplibregl.IControl {
         })
       }
     }
+  }
+
+  /** Turn the control into the What If page's map: hide the layers card and the panel button, open Dhanbad (outside it is covered, as everywhere), and hand the page what it
+   *  needs to draw its own simulation on the map: the district's outline, a test for "inside it" and its name. */
+  enterSimulation(onReady: (api: { geometry: Geometry; inDistrict: (p: { lng: number; lat: number }) => boolean; scope: string }) => void) {
+    this.simulation = { onExit: () => {} }
+    if (this.el) this.el.style.display = 'none'
+    if (this.panelsBtn) this.panelsBtn.style.display = 'none'
+    this.selectDistrict('Dhanbad')
+    const geometry = this.selectedGeometry()
+    if (this.selected && geometry) onReady({ geometry, inDistrict: this.inOpenDistrict(), scope: this.selected })
   }
 
   closeSiting() {
@@ -1796,7 +1810,7 @@ export class ViewControl implements maplibregl.IControl {
       }
     }
     // nothing to explain: hide the box
-    if (this.legendWrap) this.legendWrap.style.display = any || v.landcover ? '' : 'none'
+    if (this.legendWrap) this.legendWrap.style.display = (any || v.landcover) && !this.simulation ? '' : 'none'
   }
 
   /** The credits the map's own tile sources ask for (basemap, satellite, night lights, terrain), read from the sources of
@@ -2039,10 +2053,13 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!alive(map)) return
     const wide = map.getContainer().clientWidth >= 768
-    const padding = wide
-      ? { top: 40, bottom: 60, left: 360, right: 360 }
-      : { top: 60, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 20, left: 20, right: 20 }
-    map.fitBounds([[w, s], [e, n]], { padding, pitch: 0, bearing: 0, duration: 1200, maxZoom: 11 })
+    // the What If page has no cards beside the map: only its view switch above and its playback bar below
+    const padding = this.simulation
+      ? { top: 110, bottom: 90, left: 24, right: 24 }
+      : wide
+        ? { top: 40, bottom: 60, left: 360, right: 360 }
+        : { top: 60, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 20, left: 20, right: 20 }
+    map.fitBounds([[w, s], [e, n]], { padding, pitch: 0, bearing: 0, duration: this.simulation ? 0 : 1200, maxZoom: 11 })
   }
 
   private sync3DButton() {

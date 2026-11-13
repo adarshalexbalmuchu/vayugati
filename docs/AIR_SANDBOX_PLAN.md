@@ -1,6 +1,6 @@
 # Air quality sandbox plan (proposal, 9 Nov 2026)
 
-Status: proposal for the owner to choose from. Nothing here is built. It follows the platform's standards: credible sources only,
+Status: proposal for the owner to choose from. **First slice built 13 Nov 2026** (see "Built so far" at the end): a coal-mine what-if on the Dhanbad map. The rest is not built. It follows the platform's standards: credible sources only,
 every source credited, simulations labelled as what-if (never forecasts), inputs and limits listed, no made-up precision.
 
 ## 1. What a sandbox means here
@@ -75,3 +75,24 @@ functions; any literature named here is checked (numbered reference) before it i
 3. Hardware timeline (quotes expire 12 Nov 2026), which sets when S2 can start.
 4. May S1 use a model tuned on Delhi, labelled as such, or only criteria that need no model?
 5. Do we request emission data (coal output, haul routes) from the mine operators and JSPCB, knowing the answer may be slow?
+
+
+## Built so far (13 Nov 2026)
+
+**"What If: Air Transport"** (a prototype of a tracer-transport model; it does not predict changes in actual pollution, air quality or community exposure; its own page, `/simulate`, opened by the **What If** button in the Overview header before Refresh; `web/src/lib/transport.ts`, 18 tests; simulation and panels `components/map/context/whatIfCard.ts`; layout `pages/SimulatePage.tsx`; wind in `wind_hourly_belt.json`).
+The first version was a steady-plume footprint with "share of mine air" percentages; it was replaced the same night after review (no baseline and no change, percentages that read as pollution reductions, mine output used as if it were emission, season-average wind only, no model skill). What a what-if simulation is: inputs
+(sources and weather) go through a model; a scenario changes one input and reruns it; the result is the change against a baseline run under the same conditions, with a check against measurements. This page does the first three and is honest about the fourth.
+- **Baseline:** every operating coal mine mapped in Dhanbad releases one unit of tracer an hour (a unit release, as NOAA HYSPLIT does when the release rate is unknown: the result is a dispersion factor, not a concentration). Mine output is NOT used: tonnes mined do not say how much dust is released, and a mine is many sources (excavation, loading, haul roads, stockpiles, blasting; EPA's AP-42 treats them separately).
+- **Scenario:** one mine stops, runs at half or at double from a chosen hour, or a new mine starts at a spot clicked on the map. The same recorded wind is used for both runs; the run starts 12 hours before the change, so tracer already released keeps travelling after a mine stops.
+- **Transport:** a Gaussian puff model with slugs (CALPUFF-style: the tracer released between two puffs is spread along the line between them, so the plume is smooth). A puff is released every 15 minutes, carried by the recorded hourly ERA5 10 m wind (one point, components interpolated between hours), and widens with the distance travelled by the Briggs (1973) open-country curves, neutral air, wind floor 1 m/s,
+  initial size 200 m. A test checks that a long release reproduces the steady plume of `ingest/app/influence.py` within 15%, which another test checks against the Python numbers.
+- **What you see:** the day and hour (1 Jan 2025 to 7 Nov 2026, IST), 12 or 24 hours, then Baseline / After the change / Difference on the map, frame by frame (30 minutes), with a play button and slider, the recorded wind at each frame, and the places that get less (or more) tracer ranked by how much the change reaches them, each with when it peaks. No percentages: bars compare places with each other only. A place within 2 km of the mine is flagged: wind from a 25 km grid cannot say where the air goes at that range. Census 2011 counts are shown with their year.
+- **Not modelled (on the card):** wind that differs across the district or with height; the mixing-layer depth; particle settling and deposition; pits and their night-time inversions; plume rise; rain; chemistry; mines outside the district (the Raniganj mines across the border matter for the east); coal power plants (tall stacks need a different model); separate activities within a mine.
+- **Not validated.** The steady version of this model did not rank nearby stations' PM2.5 better than chance. To become a concentration what-if it needs a release rate per activity (an emission inventory) and a baseline calibrated against our own node data; that waits for the nodes.
+- **Next, in order:** compare a run against a day of node data when nodes exist; haul-road and stockpile sources as separate releases; vertical mixing and settling for dust; a spatially varying wind; a 3D view once the model is trusted.
+
+**Layout of the page (redesigned the same night after a second review).** A map-first workspace, not a stack of cards: a simple header (one title, one line of description, an amber "Unvalidated" badge, a "Method and limits" panel that holds the scientific text); a fixed 320 px **Scenario setup** panel on the left (Source, Change, Weather as day, hour and 12 or 24 hours, and one **Run scenario** button; a notice when the setup has changed since the last run);
+the map filling the rest, with the **Baseline / After the change / Difference** switch and the legend on it (blue = less modelled tracer, orange = more, "the direction of modelled change, not better or worse air", one fixed scale for all hours so the animation does not exaggerate), and the **playback bar** along its bottom (play, slider, "Hour 3 of 12", the date and the recorded wind);
+and a short **places strip** under the map (a one-line summary, the ranked list when opened, capped at 30% of the height so the map stays large). The first run happens by itself and plays once from the moment of the change. On a screen narrower than 768 px the setup panel is a drawer behind a "Scenario setup" button.
+Tested in headless Chrome at 1300, 820 and 390 px wide (no horizontal overflow; map 980x767, 500x603 and 390x417 respectively). The old in-map What if button and card were removed; the page is the only way in.
+Checkpoint rule: not merged or deployed until the page has been looked at by a person on real devices, and until a run has been compared with node data once nodes exist. Agreement of the puff model with the earlier steady-plume code (a test) is a consistency check, not validation.

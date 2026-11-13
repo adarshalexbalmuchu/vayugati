@@ -17,6 +17,7 @@ const CitizensView = lazy(() => import('./pages/CitizensView'))
 const IncidentsView = lazy(() => import('./pages/IncidentsView'))
 const Login = lazy(() => import('./pages/Login'))
 const MapPage = lazy(() => import('./pages/MapPage'))
+const SimulatePage = lazy(() => import('./pages/SimulatePage'))
 const MissionsView = lazy(() => import('./pages/MissionsView'))
 const OpsView = lazy(() => import('./pages/OpsView'))
 const SensorsView = lazy(() => import('./pages/SensorsView'))
@@ -128,6 +129,14 @@ export default function App() {
               element={
                 <RequireRole allow={['commander', 'admin']}>
                   <SensorsView />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/simulate"
+              element={
+                <RequireRole allow={['commander', 'admin']}>
+                  <SimulatePage />
                 </RequireRole>
               }
             />
