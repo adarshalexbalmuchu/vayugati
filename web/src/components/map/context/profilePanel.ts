@@ -12,6 +12,9 @@ export interface ProfileOptions {
   setTab: (tab: ProfileTab) => void
   /** The × button: close the district and go back to the whole state. */
   onBack: () => void
+  /** Folded to one line while another card (a clicked place, Plan monitors, What if) has the column; the arrow opens it again. */
+  folded?: boolean
+  onUnfold?: () => void
 }
 
 /** Fill `box` with the profile of a district: key figures, nature, and where each figure comes from (NA where no
@@ -33,13 +36,27 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
 
   const top = el('div', 'mb-2 flex items-center justify-between gap-2')
   const tt = el('div', 'min-w-0')
-  tt.append(el('p', 'truncate text-base font-bold leading-tight text-slate-900', name))
+  tt.append(el('p', `truncate font-bold leading-tight text-slate-900 ${opts.folded ? 'text-sm' : 'text-base'}`, `${name} district`))
   tt.firstElementChild?.setAttribute('title', `${name} district profile`)
   const back = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-base leading-none text-slate-700 hover:bg-slate-50', '\u00D7')
   ;(back as HTMLButtonElement).type = 'button'
   back.setAttribute('aria-label', 'Close the district and go back to the whole state')
   back.title = 'Close (back to the whole state)'
   back.addEventListener('click', () => opts.onBack())
+  if (opts.folded) {
+    // one line: the district's name, an arrow to open the profile again, and the close button
+    const open = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-xs leading-none text-slate-700 hover:bg-slate-50', '\u25BE')
+    ;(open as HTMLButtonElement).type = 'button'
+    open.setAttribute('aria-label', `Show the ${name} district profile`)
+    open.title = 'Show the district profile'
+    open.addEventListener('click', () => opts.onUnfold?.())
+    const right = el('div', 'flex shrink-0 items-center gap-1.5')
+    right.append(open, back)
+    top.className = 'flex items-center justify-between gap-2'
+    top.append(tt, right)
+    box.appendChild(top)
+    return
+  }
   top.append(tt, back)
   box.appendChild(top)
   if (!p) {

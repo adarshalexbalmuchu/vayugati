@@ -98,6 +98,10 @@ export class ViewControl implements maplibregl.IControl {
   private nearPanel: HTMLDivElement | null = null
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
   private sitingBtn: HTMLButtonElement | null = null
+  /** The district card is folded to one line while another card has the column; the arrow on it sets this until the next card opens. */
+  private profileFolded = false
+  private profileExpanded = false
+  private cardHome: HTMLElement | null = null
   private sitingBox: HTMLDivElement | null = null
   private siting: { n: number; season: Season; data: SitingData | null; zones: Zone[]; openRank: number | null; seq: number; fitted: string } | null = null
   /** The time slider bar of the tree cover loss time-lapse (present while that layer is on). */
@@ -388,7 +392,10 @@ export class ViewControl implements maplibregl.IControl {
     sb.style.display = 'none'
     sb.addEventListener('click', () => (this.siting ? this.closeSiting() : this.openSiting()))
     this.sitingBtn = sb
-    body.appendChild(sb)
+    const tools = document.createElement('div')
+    tools.append(sb)
+    this.cardHome = body
+    body.appendChild(tools)
     body.appendChild(this.buildLayerControl())
 
     // Assistant answers: a drop-down section under the layers. The layers fold away when an answer arrives.
@@ -677,11 +684,35 @@ export class ViewControl implements maplibregl.IControl {
     this.syncDock()
   }
 
+  /** One working card at a time: the clicked place, "Around this site", Plan monitors or What if. Opening one closes the others, and the district card folds to a
+   *  line, so the column never stacks up and each card has the space. */
+  private focusCard(keep: 'info' | 'near' | 'siting') {
+    if (keep !== 'info') this.hideInfo()
+    if (keep !== 'near') this.closeNear()
+    if (keep !== 'siting') this.closeSiting()
+    this.profileExpanded = false
+    this.syncProfileFold()
+  }
+
+  private workingCardOpen(): boolean {
+    const info = this.infoCard
+    return this.near != null || this.siting != null || (info != null && info.isConnected && info.style.display !== 'none')
+  }
+
+  /** Fold or unfold the district card to match: folded while any working card is open (unless the arrow opened it), whole otherwise. */
+  private syncProfileFold() {
+    const want = this.useCol() && this.workingCardOpen() && !this.profileExpanded
+    if (want === this.profileFolded) return
+    this.profileFolded = want
+    this.renderProfile()
+  }
+
   /** What a click on the map shows. On a wide screen it is a card in the column and a ring marks the spot on the map; returns false when there is no column
    *  (a phone), so the caller shows its popup. */
   showInfo(lngLat: { lng: number; lat: number }, content: HTMLElement): boolean {
     const map = this.map
     if (!this.useCol() || !alive(map)) return false
+    this.focusCard('info')
     if (!this.infoCard) {
       const card = document.createElement('div')
       card.setAttribute('data-info-card', '1')
@@ -715,6 +746,7 @@ export class ViewControl implements maplibregl.IControl {
     if (this.panelsHidden) this.setPanelsHidden(false) // a click on the map brings its answer; the panels come back
     this.dockable('info', card, map.getContainer())
     this.col?.showDetails()
+    this.syncProfileFold()
     this.infoMarker?.remove()
     const ring = document.createElement('div')
     ring.className = 'pointer-events-none h-4 w-4 rounded-full border-2 border-white bg-accent-500/40 shadow'
@@ -726,6 +758,7 @@ export class ViewControl implements maplibregl.IControl {
     this.infoMarker?.remove()
     this.infoMarker = null
     if (this.infoCard) this.infoCard.style.display = 'none'
+    this.syncProfileFold()
   }
 
   /** Close every panel at once (the layers card, the legend, the 3D bar, the floating cards and the right-hand column), or bring them back. */
@@ -1096,7 +1129,9 @@ export class ViewControl implements maplibregl.IControl {
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each
    *  reading, whether only the open district may be used. */
   showNear(site: NearSite, scopeFor: () => ((p: LngLat) => boolean) | undefined) {
+    this.focusCard('near')
     this.near = { site, radiusKm: 5, scopeFor, seq: 0 }
+    this.syncProfileFold()
     this.dockTab = 'site'
     void this.refreshNear()
   }
@@ -1107,6 +1142,7 @@ export class ViewControl implements maplibregl.IControl {
     this.nearPanel?.replaceChildren()
     clearNearCircle(this.map)
     if (had) this.syncDock()
+    this.syncProfileFold()
   }
 
   /** Move the view so the whole circle sits in the free space between the layers card and the dock (a phone: above the bottom sheet). */
@@ -1166,10 +1202,13 @@ export class ViewControl implements maplibregl.IControl {
       box.setAttribute('data-siting-card', '1')
       this.sitingBox = box
     }
+    this.focusCard('siting')
     const st = { n: NODE_COUNTS[2] as number, season: 'year' as Season, data: null as SitingData | null, zones: [] as Zone[], openRank: null as number | null, seq: 0, fitted: '' }
     this.siting = st
-    const body = this.sitingBtn?.parentElement
+    const body = this.cardHome
     if (body) this.dockable('siting', this.sitingBox, body)
+    this.syncProfileFold()
+    this.sitingBox.scrollIntoView({ block: 'nearest' })
     this.renderSiting()
     const scope = this.selected
     const seq = ++st.seq
@@ -1236,6 +1275,7 @@ export class ViewControl implements maplibregl.IControl {
     }
     clearSiting(this.map)
     void had
+    this.syncProfileFold()
   }
 
   setWaterStatus(text: string) {
@@ -1915,6 +1955,8 @@ export class ViewControl implements maplibregl.IControl {
       getTab: () => this.tab,
       setTab: (k) => { this.tab = k },
       onBack: () => this.selectDistrict(null),
+      folded: this.profileFolded,
+      onUnfold: () => { this.profileExpanded = true; this.syncProfileFold() },
     })
   }
 

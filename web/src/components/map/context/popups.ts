@@ -378,7 +378,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     const fmt = (v: unknown, d = 0) => (v == null || v === '' ? null : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d }))
     const isVillage = props.kind === 'village'
     eyebrow = isVillage ? 'Village' : `${props.kind === 'city' ? 'City' : 'Town'}${props.status ? ` · ${props.status}` : ''}`
-    title = String(props.name || eyebrow)
+    title = props.name ? `${String(props.name)} ${isVillage ? 'village' : props.kind === 'city' ? 'city' : 'town'}` : eyebrow
     const pop = fmt(props.pop)
     if (pop) rows.push(['Population (2011)', pop])
     if (!isVillage && props.pop2001) rows.push(['Population (2001)', fmt(props.pop2001) ?? ''])
