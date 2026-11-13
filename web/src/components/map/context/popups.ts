@@ -1,6 +1,7 @@
 
 
 import { mineralLabel } from '../../../lib/contextLayers'
+import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 
 /** The popups of these layers get a "What is near this site?" button. */
@@ -26,6 +27,108 @@ export function addNearButton(node: HTMLElement, onClick: () => void): void {
   b.textContent = 'What is near this site?'
   b.addEventListener('click', onClick)
   node.insertBefore(b, node.lastElementChild) // above the source line
+}
+
+export const stationStatusCache = new Map<string, Promise<StationStatusFile | null>>()
+/** Our check of the feed's hourly readings (station_status.json), fetched once, the first time a station in the feed is clicked. */
+export function loadStationStatus(base: string): Promise<StationStatusFile | null> {
+  let p = stationStatusCache.get(base)
+  if (!p) {
+    p = fetch(`${base}/station_status.json`)
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? (r.json() as Promise<StationStatusFile>) : null))
+      .catch(() => null)
+    stationStatusCache.set(base, p)
+  }
+  return p
+}
+
+/** Fill a station's "Our check of its readings" section when the file is in. Facts and the rules used, no verdict on the monitor. */
+export function attachStationCheck(node: HTMLElement, base: string) {
+  const slot = node.querySelector<HTMLElement>('[data-station-check]')
+  const id = Number(slot?.dataset.stationCheck)
+  if (!slot || !id) return
+  loadStationStatus(base).then((file) => {
+    const st = findStation(file, id)
+    if (!file || !st) return
+    const mk = (tag: string, cls: string, text?: string) => {
+      const e = document.createElement(tag)
+      e.className = cls
+      if (text != null) e.textContent = text
+      return e
+    }
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+    const withData = POLLUTANT_ORDER.filter((p) => st.pollutants[p])
+    if (!withData.length) return
+    const lastDays = withData.map((p) => st.pollutants[p].last_day).sort()
+    const lastDay = lastDays[lastDays.length - 1] ?? ''
+    const box = mk('div', 'mt-2 space-y-1.5 border-t border-slate-200/80 pt-1.5')
+    box.appendChild(mk('p', 'text-[10px] font-medium uppercase tracking-wider text-slate-400', 'Our check of its readings'))
+    box.appendChild(mk('p', 'text-[11px] leading-snug text-slate-500',
+      `Made by Vayu Gati from the hourly readings the feed published, ${dayLabel(file.start_day)} to ${dayLabel(lastDay)}. It is not a CPCB finding. A flag is a prompt to look at the readings, not a statement that the monitor is faulty.`))
+    for (const p of withData) {
+      const c = st.pollutants[p]
+      const d = document.createElement('details')
+      d.className = 'rounded border border-slate-200 bg-white px-1.5 py-1'
+      d.appendChild(mk('summary', 'cursor-pointer text-[11px] leading-snug text-slate-800', `${POLLUTANT_LABEL[p]} — ${summaryLine(c, lastDay)}`))
+      const W = 220
+      const H = 56
+      const g = chartGeometry(c, W, H)
+      if (g.path) {
+        const ns = 'http://www.w3.org/2000/svg'
+        const svg = document.createElementNS(ns, 'svg')
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+        svg.setAttribute('class', 'mt-1 block w-full')
+        svg.setAttribute('role', 'img')
+        svg.setAttribute('aria-label', `${POLLUTANT_LABEL[p]} daily average, with flagged days marked`)
+        const line = document.createElementNS(ns, 'path')
+        line.setAttribute('d', g.path)
+        line.setAttribute('fill', 'none')
+        line.setAttribute('stroke', '#334155')
+        line.setAttribute('stroke-width', '1.2')
+        svg.appendChild(line)
+        for (const x of g.repeat) {
+          const t = document.createElementNS(ns, 'line')
+          t.setAttribute('x1', String(x))
+          t.setAttribute('x2', String(x))
+          t.setAttribute('y1', String(H - 7))
+          t.setAttribute('y2', String(H))
+          t.setAttribute('stroke', '#EF6C00')
+          t.setAttribute('stroke-width', '1')
+          svg.appendChild(t)
+        }
+        for (const x of g.zero) {
+          const t = document.createElementNS(ns, 'line')
+          t.setAttribute('x1', String(x))
+          t.setAttribute('x2', String(x))
+          t.setAttribute('y1', String(H - 7))
+          t.setAttribute('y2', String(H))
+          t.setAttribute('stroke', '#455A64')
+          t.setAttribute('stroke-width', '1')
+          svg.appendChild(t)
+        }
+        for (const pt of g.flat) {
+          const dot = document.createElementNS(ns, 'circle')
+          dot.setAttribute('cx', String(pt.x))
+          dot.setAttribute('cy', String(pt.y))
+          dot.setAttribute('r', '1.3')
+          dot.setAttribute('fill', '#C62828')
+          svg.appendChild(dot)
+        }
+        d.appendChild(svg)
+        const fmt = (v: number | null) => (v == null ? '' : v.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
+        d.appendChild(mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500',
+          `Daily average, from ${fmt(g.min)} to ${fmt(g.max)} ${c.unit}, ${dayLabel(c.first_day)} to ${dayLabel(c.last_day)}. Days with fewer than 18 hourly readings are left out of the line.`))
+        d.appendChild(mk('p', 'text-[10px] leading-snug text-slate-500', 'Red dot: a day that barely moved. Orange tick: 12 or more identical hours. Dark tick: 12 or more hours of exactly zero.'))
+      }
+      box.appendChild(d)
+    }
+    box.appendChild(mk('p', 'text-[10px] leading-snug text-slate-400', `${cap(file.rules.A)}. ${cap(file.rules.B)}. ${cap(file.rules.C)}. These limits are ours; we found no standard that sets them. Days are Indian calendar days.`))
+    const last = new Date(st.last_reading_utc)
+    if (!Number.isNaN(last.getTime())) {
+      box.appendChild(mk('p', 'text-[10px] leading-snug text-slate-400', `Last reading in the feed: ${last.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST.`))
+    }
+    slot.appendChild(box)
+  })
 }
 
 export const KIND_LABEL: Record<string, string> = {
@@ -219,6 +322,11 @@ function cardNode(
   if (c.layerId === 'ctx-places-village') {
     const slot = mk('div', slotCls)
     slot.dataset.villageDetails = String(c.props.code ?? '')
+    body.appendChild(slot)
+  }
+  if (c.layerId === 'ctx-airmonitors' && c.props.openaq_id) {
+    const slot = mk('div', slotCls)
+    slot.dataset.stationCheck = String(c.props.openaq_id)
     body.appendChild(slot)
   }
   if (c.note) body.appendChild(mk('p', 'whitespace-pre-line rounded-md border-l-2 border-accent-500/60 bg-slate-50 px-2.5 py-2 text-[11px] leading-snug text-slate-600', c.note))
@@ -532,6 +640,11 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   if (layerId === 'ctx-places-village') {
     const slot = document.createElement('div')
     slot.dataset.villageDetails = String(props.code ?? '')
+    el.appendChild(slot)
+  }
+  if (layerId === 'ctx-airmonitors' && props.openaq_id) {
+    const slot = document.createElement('div')
+    slot.dataset.stationCheck = String(props.openaq_id)
     el.appendChild(slot)
   }
   if (note) {

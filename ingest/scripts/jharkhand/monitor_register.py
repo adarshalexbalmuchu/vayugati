@@ -124,7 +124,7 @@ def main() -> None:
         add({"id": "feed-" + p["name"].split(",")[0].lower().replace(" ", "-"), "name": p["name"], "kind": "continuous",
              "operator": "Jharkhand State Pollution Control Board (JSPCB)", "tier": "A", "feed": True,
              "position_basis": "Coordinates from the real-time feed.", "site": p["name"],
-             "pollutants": p.get("pollutants") or [],
+             "pollutants": p.get("pollutants") or [], "openaq_id": p.get("openaq_id"),
              "source": FEED["title"], "source_ref": FEED["ref"], "source_date": FEED["date"],
              "status": "In the national real-time feed when this layer was built. Whether it reads correctly is a separate question: see the station checks."},
             lng, lat)

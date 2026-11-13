@@ -120,6 +120,7 @@
     "PM2.5",
     "SO2"
    ],
+   "openaq_id": 3409415,
    "source": "CPCB real-time feed (data.gov.in) and OpenAQ, as read by build_layers.py stations",
    "source_ref": "web/public/city-packs/jharkhand/stations.geojson",
    "source_date": "8 Nov 2026",
@@ -149,6 +150,7 @@
     "PM2.5",
     "SO2"
    ],
+   "openaq_id": 5546,
    "source": "CPCB real-time feed (data.gov.in) and OpenAQ, as read by build_layers.py stations",
    "source_ref": "web/public/city-packs/jharkhand/stations.geojson",
    "source_date": "8 Nov 2026",

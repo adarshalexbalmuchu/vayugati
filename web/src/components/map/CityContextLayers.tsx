@@ -34,7 +34,7 @@ import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
 import { basemapProvider, maptilerKey } from '../../lib/basemaps'
-import { NEAR_SITE_LAYERS, addNearButton, attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
+import { NEAR_SITE_LAYERS, addNearButton, attachStationCheck, attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
 import { siteCenter } from '../../lib/nearSite'
 import { loadProfiles } from './context/profiles'
 export { CONTEXT_PACKS, hasContextPack } from './context/pack'
@@ -186,6 +186,7 @@ export default function CityContextLayers({
       const node = popupNode(f.properties ?? {}, COLUMN_POPUP[f.layer.id] ?? f.layer.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
       if (f.layer.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
       if (f.layer.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
+      if (f.layer.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
       const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[f.layer.id] ?? f.layer.id]
       const at = siteKind && f.geometry ? siteCenter(f.geometry) : null
       if (siteKind && at) {
