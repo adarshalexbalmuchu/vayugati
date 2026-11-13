@@ -79,6 +79,8 @@ functions; any literature named here is checked (numbered reference) before it i
 
 ## Built so far (13 Nov 2026)
 
+> The architecture behind this prototype (the physical model, real scenario inputs, outputs by tier, data and validation gates) is in [WHAT_IF_ARCHITECTURE.md](WHAT_IF_ARCHITECTURE.md). The prototype is frozen until that is agreed.
+
 **"What If: Air Transport"** (a prototype of a tracer-transport model; it does not predict changes in actual pollution, air quality or community exposure; its own page, `/simulate`, opened by the **What If** button in the Overview header before Refresh; `web/src/lib/transport.ts`, 18 tests; simulation and panels `components/map/context/whatIfCard.ts`; layout `pages/SimulatePage.tsx`; wind in `wind_hourly_belt.json`).
 The first version was a steady-plume footprint with "share of mine air" percentages; it was replaced the same night after review (no baseline and no change, percentages that read as pollution reductions, mine output used as if it were emission, season-average wind only, no model skill). What a what-if simulation is: inputs
 (sources and weather) go through a model; a scenario changes one input and reruns it; the result is the change against a baseline run under the same conditions, with a check against measurements. This page does the first three and is honest about the fourth.
