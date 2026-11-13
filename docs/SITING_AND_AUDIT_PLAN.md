@@ -100,6 +100,17 @@ places to check, not proven hot spots, and the node data should decide. Places a
 Not done: a plan for several districts (the register of monitors exists only for Dhanbad); the full district-cover test (`test:cover`); an upwind and downwind pair as its own design; moving the nodes as the prototypes show how much the air varies across 1 to 2 km (the 1.5 km coverage and 3 km spacing are Beijing's, not measured here).
 Hardware count: the plan assumes 2 prototypes then 12 nodes (AIR_SANDBOX_PLAN); the quote expired on 12 Nov 2026 and the current count is unknown, so the node count is an input.
 
+### How far does one monitor speak for its surroundings? What our nine stations show (13 Nov 2026)
+
+The 1.5 km coverage and 3 km spacing in the panel are Beijing's grid, a design choice, not a measured range for our nodes. The only local evidence is the nine continuous stations: `scripts/jharkhand/station_agreement.py` takes every pair (36), hourly PM2.5 and PM10 from 1 Nov 2025 on,
+drops the days the Phase 1 checks flag, and measures the coefficient of divergence (COD: 0 identical, 0.2 and under conventionally called homogeneous, a convention from memory and not checked), the typical relative gap and the rank correlation, against the distance between the pair.
+- Asansol and Durgapur only (21 pairs, 1.4 to 47 km): agreement barely changes with distance. PM2.5 median COD 0.28 for pairs 0-5 km, 5-20 km and 20-60 km apart (typical gap 27%, 31%, 38%; rank correlation 0.87, 0.79, 0.75). PM10 0.22, 0.24, 0.23. Even the two pairs 1.4 km apart differ typically by 27-35% (PM2.5)
+  and 16-29% (PM10): a floor of siting and instrument differences, and PM there is mostly a regional level over tens of km.
+- The two Jharkhand stations are different: Sardar Patel Nagar and Jorapokhar, 11 km apart, have PM2.5 COD 0.68 (typical gap 130%, rank correlation 0.00) and PM10 0.39 (rank correlation 0.25). Pairs with a Jharkhand station have median PM2.5 COD 0.48, against 0.28 among the Asansol and Durgapur stations. Air in the coalfield may vary a lot over about 10 km,
+  which would favour hyperlocal nodes, but Jorapokhar's PM2.5 is uncorrelated with every station (and Phase 1 flagged 11% of its days), so this may be a data problem and not real variation. It cannot be told apart yet.
+- Limits: 36 pairs, one Jharkhand pair, none between 8 and 11 km inside Jharkhand, nothing under 1.4 km; stations differ in siting and instruments, so a gap is not only distance.
+So no range for a node can be read from this. The first 2 prototypes should measure it: a few nodes at about 1, 3 and 10 km apart in the coalfield for several weeks beside a reference station, then fit how agreement falls with distance and set the panel's radius and spacing from that (IS 5182 9.1 asks for the same kind of temporary simultaneous measurement).
+
 Read 13 Nov 2026: CPCB 2003 lists five monitoring objectives (background data, status and trend, exposure level determination, scavenging behaviour, air quality management; 3.1) and IS 5182 (Part 14) lists seven, (a) to (g), of which the last is outside its scope (4.2). The "three objectives" are CAP-India's grouping, not either document's, and the station types are A to F (IS Table 1).
 
 ## Rules decided
