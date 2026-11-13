@@ -53,6 +53,7 @@ export const FILES = {
   coalmines: 'coalmines.geojson',
   coalboundaries: 'coalboundaries.geojson',
   coalplants: 'coalplants.geojson',
+  airmonitors: 'airmonitors.geojson',
 } as const
 /** Files the code itself needs (the state mask, district lookup and heat-detection dates). Everything else is given to
  *  MapLibre as a URL, so each layer loads on its own: one slow or missing file cannot hold up the rest. */

@@ -117,6 +117,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: '15 solar and hydro plants of Global Energy Monitor\u2019s Global Integrated Power Tracker (September 2026 release, CC BY 4.0) that are operating, being built or planned and placed exactly. Not complete: 14 projects placed only approximately (including the large floating solar plans on the Maithon, Panchet and Tilaiya dams) and the one wind farm are left out, and small solar below 1 MW is not tracked.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
     note: 'The 15 coal-fired power plants of Jharkhand in Global Energy Monitor\u2019s Global Coal Plant Tracker (July 2026 release, CC BY 4.0), with owner, unit capacities and start years. Includes captive plants of steel and other works.' },
+  { key: 'airmonitors', label: 'Air monitors named in public records (Dhanbad\u2013Jharia)', on: false,
+    note: 'Air monitors of the Dhanbad\u2013Jharia area named in public records: manual stations (coordinates printed in the Dhanbad city action plan under the National Clean Air Programme), continuous stations in the national real-time feed, and continuous monitors the Dhanbad Municipal Corporation reported to the National Green Tribunal in 2023, shown about where the site is one mapped place (ring). Monitors named only by locality are not drawn. Not a complete list; a point does not mean it works.' },
   { key: 'forestloss', label: 'Tree cover loss 2001\u20132025 (time-lapse)', on: false,
     note: 'Where tree cover was lost each year, 2001 to 2025: green stood in 2000, pink is lost since (Hansen et al., Global Forest Watch, 30 m, CC BY 4.0; trees over 5 m with 10%+ canopy). Loss is any removal of trees (felling, mining, fire), not only deforestation. Read where it happened, not how much each year: the satellites and method changed (2011, 2015), so years are not comparable and no totals are shown. A second view compares satellite pictures from 2000 on. Press play.' },
   { key: 'waterchange', label: 'Surface water: before and after (JRC)', on: false,
@@ -181,7 +183,7 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
   { label: 'Change over time', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
-  { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange'] },
+  { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange', 'airmonitors'] },
   { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'watermonths', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic', 'floodextent'] },
   { label: 'People', keys: ['places', 'population', 'services'] },
@@ -193,7 +195,7 @@ export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', watermonths: '#3F83C9', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -243,6 +245,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   renewables: ['Global Energy Monitor (CC BY 4.0)'],
   mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)', 'Global Energy Monitor (CC BY 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)'],
+  airmonitors: ['Dhanbad city action plan, National Clean Air Programme', 'National Green Tribunal, OA 687 of 2023 (Government of Jharkhand report)', 'CPCB real-time feed (data.gov.in)', 'OpenStreetMap contributors (ODbL)'],
   seismic: ['India-WRIS'],
   blocks: ['India-WRIS'],
   constituencies: ['India-WRIS'],
@@ -357,6 +360,11 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   coalplants: [
     { shape: 'dot', color: '#B23A48', label: 'Coal power plant (GEM)' },
     { shape: 'column', color: '#B23A48', label: COLUMN_SCALE.plants.label, only3D: true },
+  ],
+  airmonitors: [
+    { shape: 'dot', color: '#5E35B1', label: 'Continuous monitor, position published' },
+    { shape: 'dot', color: '#F57C00', label: 'Manual station (sampled, results later)' },
+    { shape: 'ring', color: '#5E35B1', label: 'Position about: placed from the site’s name' },
   ],
   cementplants: [
     { shape: 'dot', color: '#3F4650', label: 'Cement plant with kiln (makes clinker)' },

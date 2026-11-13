@@ -446,6 +446,17 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.district) rows.push(['District', String(props.district)])
     note = 'Counted by the census (every water body it found), placed in blocks by position: a few beside a border may sit in the neighbouring block. Census positions are too rough to show single ponds.'
     source = 'First Census of Water Bodies (census year 2018-19), Ministry of Jal Shakti, via data.gov.in. Block outlines: India-WRIS.'
+  } else if (layerId === 'ctx-airmonitors') {
+    eyebrow = `Air monitor · ${props.kind === 'manual' ? 'manual' : 'continuous'}`
+    title = String(props.label || props.name || 'Air monitor')
+    if (props.operator) rows.push(['Run by', String(props.operator)])
+    rows.push(['Type', props.kind === 'manual' ? 'Manual: air is sampled and results are reported later, not live' : 'Continuous: meant to give readings through the day'])
+    if (props.site && props.site !== props.label) rows.push(['Site as listed', String(props.site)])
+    rows.push(['In the national real-time feed', props.feed === true || props.feed === 'true' ? 'Yes' : 'No'])
+    rows.push(['Position', String(props.position_basis ?? '')])
+    if (district) rows.push(['District', district])
+    note = `${String(props.status ?? '')}\nA point shows where a public record puts a monitor. It does not say the monitor works, or what it measures.`
+    source = `${String(props.source ?? '')}${props.source_date ? `, ${String(props.source_date)}` : ''}.`
   } else if (layerId === 'ctx-monitors') {
     const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
     eyebrow = label[String(props.kind)] ?? 'Monitoring station'

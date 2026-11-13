@@ -198,7 +198,17 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
+  // Air monitors named in public records. Filled = coordinates published; white centre with a ring = position about (placed from the site's name).
+  map.addLayer({ id: 'ctx-airmonitors', type: 'circle', source: SRC.airmonitors, layout: { visibility: vis('airmonitors') },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 12, 7.5],
+      'circle-color': ['case', ['==', ['get', 'tier'], 'B'], '#FFFFFF', ['match', ['get', 'kind'], 'manual', '#F57C00', '#5E35B1']],
+      'circle-stroke-color': ['case', ['==', ['get', 'tier'], 'B'], '#5E35B1', '#FFFFFF'],
+      'circle-stroke-width': ['case', ['==', ['get', 'tier'], 'B'], 2.4, 1.5] } })
   if (font) {
+    map.addLayer({ id: 'ctx-airmonitors-label', type: 'symbol', source: SRC.airmonitors, minzoom: 9.5,
+      layout: { visibility: vis('airmonitors'), 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1.1],
+        'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+      paint: { 'text-color': '#3E2A7A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
     map.addLayer({ id: 'ctx-coalplants-label', type: 'symbol', source: SRC.coalplants, minzoom: 8,
       layout: { visibility: vis('coalplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
