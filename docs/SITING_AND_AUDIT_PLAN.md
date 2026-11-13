@@ -69,9 +69,38 @@ trustworthy (18+ hourly values, none of the Phase 1 flags), rank the stations by
   Chas 64% winter; Ranchi 34% winter and 13% monsoon (nearest source 30 km); Hazaribag 9% winter, 51% monsoon; Deoghar 0% (nearest source 45 km). The highest values are small places inside the coalfield, which says where mines are as much as where the wind goes. Not yet a layer: it has no
   validation, and the platform's rule is no weak features.
 
-Before phase 2: read CPCB's 2003 guideline and IS 5182 (Part 14) to fix the objective categories. The "three objectives" (population exposure, compliance,
-source characterisation) are CAP-India's grouping of CPCB's objectives, not CPCB's own list; the EU classes (traffic, industrial, urban and rural
-background) differ.
+### Siting panel v3: zones for our own low-cost nodes, from how the UK and China do it (built 13 Nov 2026)
+
+v1 (three sorts of towns) and v2 (greedy cover at the regulatory station density) were replaced. The owner's steer: place by the literature on dense low-cost networks, using people nearby, wind direction, nearby coal sites and
+similar facts; do not size by the regulatory station count or radius. What was read, and what is taken:
+
+- **Breathe London (UK)**, pilot technical report 2018-2020 and the Blueprint guide (EDF, Imperial College, Google, CERC; read in full where cited). Siting criteria: coverage across the whole area; fill gaps in the regulatory network; prioritise sensitive places such as primary
+  schools and medical facilities; mix traffic levels and site types; reserve three "gold pods" (six more loaned later) for calibrating the rest by periodic co-location with reference monitors; power, weight, height and permissions. The Blueprint: "You don't need hundreds of monitors to get
+  started ... prioritise sensitive and suspect areas ... like schools and hospitals near industrial facilities"; one reference monitor is needed to anchor the sensors. Microscale siting tested at three sites: effect minimal, so small sensors can go where reference stations cannot.
+- **Beijing (China)**, Beijing Municipal Environmental Monitoring Center slides, 2018 (read): 1,500 PM2.5 sensors since the 2015 upgrade; layout principles even coverage, high density in key areas, dynamic calibration, elastic layout; 3 x 3 km grid in the plains (8 x 8 km in mountains), one sensor per
+  grid cell; sensors compared with standard stations before installation and calibrated against them ("cloud quality control"). Lanzhou (448 micro stations, 500 m grid mapping; Wang et al. 2022, read) shows what dense networks are used for, not how they were sited. A Hebei standard (DB13/T 2545-2017: cells of 2 km or less, nearer the
+  higher-emitting sources) and China's HJ 664-2013 (weigh urban area size, population, traffic and sources) were seen only in search summaries: **unverified**.
+- **Fattoruso et al. 2020**, Atmosphere 11:1215 (abstract only; the full text was blocked): a site-suitability map for low-cost stations from emission patterns and street-canyon effects, picking hotspots of high spatial variability. We have no emission inventory or street geometry, so this is noted, not used.
+- **CPCB 2003, 4.1(iii)** ("monitoring stations should be located in areas that are downwind from the sources") and **IS 5182 (Part 14) 8.1.4** (one upwind and one downwind of a source) for wind; **CPCB Table 4.2** (WHO 1977) for the industrial-side to residential split, 6 of 10 and 3 of 5. The checklist for the spot reuses
+  IS 5182 / CPCB clearances (9.1 to 9.4, Tables 4.3 and 4.4) and Breathe London's logistics.
+
+How it works (`web/src/lib/siting.ts`, 15 tests; card `sitingCard.ts`; opened by **Plan monitors** while Dhanbad is open). The user picks the number of nodes (2 prototypes, 6 or 12) and the season of wind (whole year by default):
+1. **Calibration**: one node beside each reference-grade station in the district (Jorapokhar, Sardar Patel Nagar), while nodes last.
+2. The rest are split 60:40, **source side** to **gap-filling**, alternating gap, source, gap, ...
+3. **Gap-filling**: the 1 km square from which a node would newly reach the most people (each Census 2011 place's own count orders the choice; no sum is shown), where a place is covered when a monitor we hold or an earlier node is within 1.5 km (half Beijing's 3 km grid).
+4. **Source side**: the square on which operating coal mines and plants within 3 km are most often upwind in the chosen season, preferring squares with a school, college or hospital within 1.5 km (OpenStreetMap, 297 listed around Dhanbad, partial; else squares with a place nearby).
+   "Upwind" is the share of all hours the wind blows from the source toward the square (a 22.5 degree compass point), from ERA5 at one point (`wind_rose_belt.json`, built by `wind_rose_belt.py`).
+5. Nodes at least 3 km apart (Beijing's grid), at least 1.5 km from any monitor we hold (including the 8 continuous stations across the border at Asansol and Durgapur, counted for coverage only). Squares in a lake or a mine outline are skipped; a road through a square is a hint.
+Output: numbered squares on the map in three colours (calibration, gap, source side) with a 1.5 km circle; a card where each zone says why it is there (places newly reached, coal sites upwind with how often, schools and hospitals near, nearest monitor), the checklist with clauses, a folded basis, and a CSV.
+What it shows (12 nodes, whole year): 2 calibration, then alternating gap and source-side zones; the first gap zone is the eastern towns (Chirkunda, Siuliban), 17 km from the nearest monitor; source-side zones fall near Rajpura, Mahlidih, Kairidih and other mines. In winter (wind from NNW, peak 335 degrees) the source side moves to the south-east of the
+mines; in the monsoon (from ESE) to the north-west.
+
+Limits, stated on the card: it places zones, not spots, and the spot is chosen on site; the wind is one ERA5 point for the whole district and is direction only. **The wind criterion is not validated here**: a plume model on the same wind did not rank nearby stations' PM2.5 better than chance (Phase 2 result), so source-side zones are
+places to check, not proven hot spots, and the node data should decide. Places are Census centre points (village positions approximate); sensitive sites are volunteer-mapped; monitors we do not hold are not counted; the coal list is not complete; sources are the operating ones in Jharkhand, so sources across the border are missing.
+Not done: a plan for several districts (the register of monitors exists only for Dhanbad); the full district-cover test (`test:cover`); an upwind and downwind pair as its own design; moving the nodes as the prototypes show how much the air varies across 1 to 2 km (the 1.5 km coverage and 3 km spacing are Beijing's, not measured here).
+Hardware count: the plan assumes 2 prototypes then 12 nodes (AIR_SANDBOX_PLAN); the quote expired on 12 Nov 2026 and the current count is unknown, so the node count is an input.
+
+Read 13 Nov 2026: CPCB 2003 lists five monitoring objectives (background data, status and trend, exposure level determination, scavenging behaviour, air quality management; 3.1) and IS 5182 (Part 14) lists seven, (a) to (g), of which the last is outside its scope (4.2). The "three objectives" are CAP-India's grouping, not either document's, and the station types are A to F (IS Table 1).
 
 ## Rules decided
 

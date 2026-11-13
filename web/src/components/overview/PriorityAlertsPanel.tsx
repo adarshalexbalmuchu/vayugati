@@ -25,7 +25,7 @@ export default function PriorityAlertsPanel({
             Priority Alerts
           </span>
         }
-        subtitle={`Wards predicted to cross severe within ${windowHours}h`}
+        subtitle={`Wards predicted to cross severe within ${windowHours}h${alerts.length > 1 ? ` (${alerts.length}; scroll for the rest)` : ''}`}
       />
       {alerts.length === 0 ? (
         <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-500">
@@ -33,15 +33,15 @@ export default function PriorityAlertsPanel({
           No wards predicted to cross severe within {windowHours}h.
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-y-auto">
+        <ul className="max-h-14 snap-y snap-mandatory divide-y divide-slate-100 overflow-y-auto">
           {alerts.map((a) => {
             const selected = a.wardId === selectedWardId
             return (
-              <li key={a.wardId}>
+              <li key={a.wardId} className="snap-start">
                 <button
                   type="button"
                   onClick={() => onSelectWard(a.wardId)}
-                  className={`focus-ring flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
+                  className={`focus-ring flex h-14 w-full items-center gap-3 px-4 text-left transition ${
                     selected ? 'bg-accent-50' : 'hover:bg-slate-50'
                   }`}
                 >

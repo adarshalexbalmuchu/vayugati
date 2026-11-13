@@ -186,7 +186,7 @@ export default function CommandView() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
         {/* Priority alerts — compact banner, shown only when wards are flagged */}
         {severeAlerts.length > 0 && (
-          <div className="shrink-0 max-h-[96px] overflow-hidden border-b border-slate-100 px-3 pt-3">
+          <div className="shrink-0 border-b border-slate-100 px-3 pt-3">
             <PriorityAlertsPanel
               alerts={severeAlerts}
               windowHours={windowHours}

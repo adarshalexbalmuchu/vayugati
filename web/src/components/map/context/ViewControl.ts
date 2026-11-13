@@ -11,6 +11,8 @@ import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from '.
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
+import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
+import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
 import { renderProfilePanel } from './profilePanel'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -26,7 +28,7 @@ import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY,
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { groundwaterAt } from './groundwater'
-import { alive, bboxOf, labelFont, maskOutside } from './geo'
+import { alive, bboxOf, districtAt, labelFont, maskOutside } from './geo'
 
 function loadStack(): LayerStack {
   try {
@@ -94,6 +96,10 @@ export class ViewControl implements maplibregl.IControl {
   private waterPanel: HTMLDivElement | null = null
   /** The "What is near this site?" card (a tab of the dock) and the site it is about. */
   private nearPanel: HTMLDivElement | null = null
+  /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
+  private sitingBtn: HTMLButtonElement | null = null
+  private sitingBox: HTMLDivElement | null = null
+  private siting: { n: number; season: Season; data: SitingData | null; zones: Zone[]; openRank: number | null; seq: number; fitted: string } | null = null
   /** The time slider bar of the tree cover loss time-lapse (present while that layer is on). */
   private timeBar: TimeBar | null = null
   private timeLoading = false
@@ -373,6 +379,16 @@ export class ViewControl implements maplibregl.IControl {
     this.buildStackPanel(map)
     setOpen(typeof window === 'undefined' || window.innerWidth >= 640)
 
+    // Plan monitors: shown only while Dhanbad is open (the register of monitors covers the Dhanbad-Jharia belt).
+    const sb = document.createElement('button')
+    sb.type = 'button'
+    sb.textContent = 'Plan monitors'
+    sb.title = 'Where a new air monitor would fill a gap, from published facts'
+    sb.className = 'focus-ring w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50'
+    sb.style.display = 'none'
+    sb.addEventListener('click', () => (this.siting ? this.closeSiting() : this.openSiting()))
+    this.sitingBtn = sb
+    body.appendChild(sb)
     body.appendChild(this.buildLayerControl())
 
     // Assistant answers: a drop-down section under the layers. The layers fold away when an answer arrives.
@@ -1130,6 +1146,98 @@ export class ViewControl implements maplibregl.IControl {
     draw(analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() }))
   }
 
+  /** The siting card is offered for Dhanbad only: that is where the register of monitors (and so "far from a monitor") is known. */
+  private syncSitingButton() {
+    if (this.sitingBtn) this.sitingBtn.style.display = this.selected === 'Dhanbad' ? '' : 'none'
+  }
+
+  private inOpenDistrict(): (p: { lng: number; lat: number }) => boolean {
+    const open = this.selected
+    const fc = { type: 'FeatureCollection' as const, features: this.districts }
+    return (p) => !open || districtAt(fc, p.lng, p.lat) === open
+  }
+
+  private openSiting() {
+    const geom = this.selectedGeometry()
+    if (!this.selected || !geom || !alive(this.map)) return
+    if (!this.sitingBox) {
+      const box = document.createElement('div')
+      box.className = 'rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-700'
+      box.setAttribute('data-siting-card', '1')
+      this.sitingBox = box
+    }
+    const st = { n: NODE_COUNTS[2] as number, season: 'year' as Season, data: null as SitingData | null, zones: [] as Zone[], openRank: null as number | null, seq: 0, fitted: '' }
+    this.siting = st
+    const body = this.sitingBtn?.parentElement
+    if (body) this.dockable('siting', this.sitingBox, body)
+    this.renderSiting()
+    const scope = this.selected
+    const seq = ++st.seq
+    void loadSitingData(this.pack.base, geom, this.inOpenDistrict()).then((data) => {
+      if (this.siting !== st || seq !== st.seq || this.selected !== scope) return
+      st.data = data
+      st.zones = computePlan(data, st.n, st.season)
+      this.renderSiting()
+    })
+  }
+
+  private renderSiting() {
+    const st = this.siting
+    const box = this.sitingBox
+    const map = this.map
+    if (!st || !box || !alive(map) || !this.selected) return
+    if (this.sitingBtn) this.sitingBtn.setAttribute('aria-pressed', 'true')
+    const replan = () => {
+      if (st.data) st.zones = computePlan(st.data, st.n, st.season)
+      st.openRank = null
+      this.renderSiting()
+    }
+    renderSitingCard(box, {
+      scopeName: this.selected, data: st.data, zones: st.zones, n: st.n, season: st.season, openRank: st.openRank,
+      onSeason: (sn) => { st.season = sn; replan() },
+      onCount: (n) => { st.n = n; replan() },
+      onZone: (z) => {
+        if ((z?.rank ?? null) === st.openRank) return
+        st.openRank = z?.rank ?? null
+        this.renderSiting()
+        if (z && alive(this.map)) this.map.flyTo({ center: [z.cell.lng, z.cell.lat], zoom: Math.max(this.map.getZoom(), 12.5), duration: 700 })
+      },
+      onClose: () => this.closeSiting(),
+    })
+    if (st.data) {
+      drawSiting(map, st.zones, st.data.grid, st.openRank)
+      // Move the view to the zones when the list changes (not on every redraw), clear of the layers card and the column.
+      const key = `${st.season}-${st.n}`
+      if (st.zones.length && st.fitted !== key) {
+        st.fitted = key
+        const wide = typeof window !== 'undefined' && window.innerWidth >= 768
+        const h = map.getContainer().clientHeight
+        const r = 1.5 // half the grid width, km
+        const dLat = r / 110.574
+        const w = st.zones.map((z) => z.cell.lng)
+        const l = st.zones.map((z) => z.cell.lat)
+        const dLng = r / (111.32 * Math.cos((l[0] * Math.PI) / 180))
+        map.fitBounds([[Math.min(...w) - dLng, Math.min(...l) - dLat], [Math.max(...w) + dLng, Math.max(...l) + dLat]], {
+          padding: wide ? { top: 50, bottom: 60, left: 350, right: 60 } : { top: 70, bottom: Math.round(h * 0.55), left: 30, right: 30 },
+          maxZoom: 12, duration: 700,
+        })
+      }
+    }
+  }
+
+  closeSiting() {
+    const had = this.siting != null
+    this.siting = null
+    this.sitingBtn?.setAttribute('aria-pressed', 'false')
+    if (this.sitingBox) {
+      this.col?.drop('siting', this.sitingBox)
+      this.docked.delete('siting')
+      this.sitingBox.remove()
+    }
+    clearSiting(this.map)
+    void had
+  }
+
   setWaterStatus(text: string) {
     if (!this.waterPanel) return
     this.waterPanel.style.display = ''
@@ -1582,6 +1690,7 @@ export class ViewControl implements maplibregl.IControl {
       if (n) n.style.bottom = ''
     }
     this.closeNear()
+    this.closeSiting()
     this.timeBar?.destroy()
     this.timeBar = null
     this.compare?.destroy()
@@ -1753,10 +1862,12 @@ export class ViewControl implements maplibregl.IControl {
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     this.selected = f ? name : null
     this.closeNear() // its readings were for the old scope
+    this.closeSiting()
     this.timeBar?.syncScope()
     this.compare?.setScope()
     this.yearView?.compare.setScope()
     setSelectedDistrict(this.selected)
+    this.syncSitingButton()
     if (this.select) this.select.value = this.selected ?? ''
     // Picking a district shows its profile; the chat keeps its tab when it was the chat that moved the map.
     if (this.selected) this.dockTab = fromChat && this.chatOpen ? 'ask' : 'district'
