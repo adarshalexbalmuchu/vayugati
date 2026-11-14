@@ -1,0 +1,45 @@
+kind,name,n_days,mean_ugm3,sd_daily_ugm3,lag1_autocorr
+single station,"Asansol Court Area, Asansol",331,80.97971903645488,39.74763599046323,0.9014317027635679
+single station,Tata Stadium,189,98.10110896376571,33.544051790492716,0.6211829013759561
+single station,"Sardar Patel Nagar, Dhanbad",208,129.55877221115873,59.93094048644604,0.7645531240581492
+single station,"PCBL Residential Complex, Durgapur",313,73.70098864671422,36.95202973091736,0.8580164952919836
+single station,"Mahabir Colliery, Asansol",327,79.22863217772648,43.14998544978826,0.9035207483442667
+single station,"Sidhu Kanhu Indoor Stadium, Durgapur",328,92.30750299249569,43.10070851858049,0.8429432289318142
+single station,"Mahishkapur Road_B-Zone, Durgapur",314,73.38652851075618,39.92242618049315,0.8739645993420007
+single station,"Trivenidevi Bhalotia College, Asansol",319,67.55625445921468,42.23235430918159,0.923808083006326
+single station,"Evelyn Lodge, Asansol",333,72.69981033094969,39.92444527076924,0.9046716094184168
+pair daily difference,"Asansol Court Area, Asansol - Tata Stadium",185,-37.491912105335444,34.95703398512862,0.6073737765433264
+pair daily difference,"Asansol Court Area, Asansol - Sardar Patel Nagar, Dhanbad",207,-41.05334365860454,49.79657255873298,0.6714241394487127
+pair daily difference,"Asansol Court Area, Asansol - PCBL Residential Complex, Durgapur",305,9.29609414807619,17.0726224441764,0.46217209766966766
+pair daily difference,"Asansol Court Area, Asansol - Mahabir Colliery, Asansol",318,2.1770827761647524,20.26438494849616,0.5800509954015507
+pair daily difference,"Asansol Court Area, Asansol - Sidhu Kanhu Indoor Stadium, Durgapur",319,-10.924300758857763,21.59093262693309,0.5216412490595506
+pair daily difference,"Asansol Court Area, Asansol - Mahishkapur Road_B-Zone, Durgapur",305,10.133779306157845,22.761125017560968,0.6404840997336277
+pair daily difference,"Asansol Court Area, Asansol - Trivenidevi Bhalotia College, Asansol",312,15.188493726621633,15.268020572216367,0.4504934945698328
+pair daily difference,"Asansol Court Area, Asansol - Evelyn Lodge, Asansol",324,7.9795438860666446,11.208998559241865,0.6179019794567233
+pair daily difference,"Tata Stadium - PCBL Residential Complex, Durgapur",171,46.08546028136453,35.73443577277377,0.5214841807538922
+pair daily difference,"Tata Stadium - Mahabir Colliery, Asansol",180,43.47095092083983,35.12541043463716,0.5509894909667041
+pair daily difference,"Tata Stadium - Sidhu Kanhu Indoor Stadium, Durgapur",183,28.014183276243287,37.375128738240136,0.4593075102634501
+pair daily difference,"Tata Stadium - Mahishkapur Road_B-Zone, Durgapur",171,47.61781422341006,42.96055814520989,0.5880627230677277
+pair daily difference,"Tata Stadium - Trivenidevi Bhalotia College, Asansol",173,56.81170897705878,35.064963304257574,0.5385519071502086
+pair daily difference,"Tata Stadium - Evelyn Lodge, Asansol",185,48.320001795788485,34.20059774798026,0.5815735156238103
+pair daily difference,"Sardar Patel Nagar, Dhanbad - PCBL Residential Complex, Durgapur",194,48.57445998431793,46.718391109696405,0.5784547263476918
+pair daily difference,"Sardar Patel Nagar, Dhanbad - Mahabir Colliery, Asansol",199,41.089842386846975,50.92634016334194,0.6525158965345907
+pair daily difference,"Sardar Patel Nagar, Dhanbad - Sidhu Kanhu Indoor Stadium, Durgapur",202,27.39074004080491,48.32332180179933,0.608057659282988
+pair daily difference,"Sardar Patel Nagar, Dhanbad - Mahishkapur Road_B-Zone, Durgapur",194,50.74826654209635,55.425975716302446,0.7040561623234355
+pair daily difference,"Sardar Patel Nagar, Dhanbad - Trivenidevi Bhalotia College, Asansol",201,54.043879129153346,52.60356853617548,0.6994650969131118
+pair daily difference,"Sardar Patel Nagar, Dhanbad - Evelyn Lodge, Asansol",206,47.56702887240518,48.47057808940065,0.6651065554169738
+pair daily difference,"PCBL Residential Complex, Durgapur - Mahabir Colliery, Asansol",302,-7.151476783234732,20.214349150656865,0.44467956134470454
+pair daily difference,"PCBL Residential Complex, Durgapur - Sidhu Kanhu Indoor Stadium, Durgapur",305,-20.05455440788709,21.76924748314475,0.5429752496230937
+pair daily difference,"PCBL Residential Complex, Durgapur - Mahishkapur Road_B-Zone, Durgapur",290,0.7446433229849249,23.37302974567191,0.6865526524307276
+pair daily difference,"PCBL Residential Complex, Durgapur - Trivenidevi Bhalotia College, Asansol",295,5.67309735635719,17.181145145809175,0.43840716140297087
+pair daily difference,"PCBL Residential Complex, Durgapur - Evelyn Lodge, Asansol",308,-0.9723300413659487,16.441329088155495,0.5066451087023386
+pair daily difference,"Mahabir Colliery, Asansol - Sidhu Kanhu Indoor Stadium, Durgapur",316,-13.095707404342114,23.166249750567548,0.3938283087326003
+pair daily difference,"Mahabir Colliery, Asansol - Mahishkapur Road_B-Zone, Durgapur",300,8.208319647420181,30.299913521007326,0.7281141691068983
+pair daily difference,"Mahabir Colliery, Asansol - Trivenidevi Bhalotia College, Asansol",307,12.891503860639661,17.39418027988918,0.5608311113608831
+pair daily difference,"Mahabir Colliery, Asansol - Evelyn Lodge, Asansol",320,6.000331139149752,17.490285758646312,0.4684076581869052
+pair daily difference,"Sidhu Kanhu Indoor Stadium, Durgapur - Mahishkapur Road_B-Zone, Durgapur",304,21.126898408926703,24.7356914843714,0.6034753128916334
+pair daily difference,"Sidhu Kanhu Indoor Stadium, Durgapur - Trivenidevi Bhalotia College, Asansol",308,25.902738259303845,19.52224042812053,0.393949662704713
+pair daily difference,"Sidhu Kanhu Indoor Stadium, Durgapur - Evelyn Lodge, Asansol",321,19.618934668597262,19.128386850935275,0.32197815466469976
+pair daily difference,"Mahishkapur Road_B-Zone, Durgapur - Trivenidevi Bhalotia College, Asansol",295,4.710965884221059,22.357576908120816,0.6397309411928395
+pair daily difference,"Mahishkapur Road_B-Zone, Durgapur - Evelyn Lodge, Asansol",306,-1.2413475439867945,22.514096799266976,0.6187180465644428
+pair daily difference,"Trivenidevi Bhalotia College, Asansol - Evelyn Lodge, Asansol",312,-6.727384037055436,13.827205474110835,0.2616734170500363

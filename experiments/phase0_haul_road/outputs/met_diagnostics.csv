@@ -1,0 +1,4 @@
+year,hours,mean_ws_ms,calm_lt_0p5_pct,daytime_convective_pct,stable_pct,neutral_pct,unstable_pct,ustar_median,H_midday_median_Wm2,zic_midday_median_m,rain_hours_ge_0p1mm,annual_rain_mm
+2022,8736,2.29,1.7,45.9,52.9,3.1,44.0,0.165,211.0,1160.0,1737,981.0
+2023,8736,2.25,1.4,45.9,53.2,2.6,44.2,0.165,208.0,1300.0,1608,1160.0
+2025,8736,2.2,1.9,46.1,52.9,2.8,44.3,0.156,204.0,1130.0,2080,1503.0

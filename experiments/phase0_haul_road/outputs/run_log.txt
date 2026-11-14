@@ -1,0 +1,81 @@
+                               0         1         2
+year                    2022.000  2023.000  2025.000
+hours                   8736.000  8736.000  8736.000
+mean_ws_ms                 2.290     2.250     2.200
+calm_lt_0p5_pct            1.700     1.400     1.900
+daytime_convective_pct    45.900    45.900    46.100
+stable_pct                52.900    53.200    52.900
+neutral_pct                3.100     2.600     2.800
+unstable_pct              44.000    44.200    44.300
+ustar_median               0.165     0.165     0.156
+H_midday_median_Wm2      211.000   208.000   204.000
+zic_midday_median_m     1160.000  1300.000  1130.000
+rain_hours_ge_0p1mm     1737.000  1608.000  2080.000
+annual_rain_mm           981.000  1160.000  1503.000
+base    2022: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1750.6 ug/m3 per g/s, annual-mean max = 92.64
+vh3     2022: 8736 hours x 46 receptors, 8 s, max 1-h chi/Q = 2430.3 ug/m3 per g/s, annual-mean max = 113.66
+vh5     2022: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1330.6 ug/m3 per g/s, annual-mean max = 78.11
+narrow  2022: 8736 hours x 46 receptors, 10 s, max 1-h chi/Q = 1769.3 ug/m3 per g/s, annual-mean max = 92.41
+wide    2022: 8736 hours x 46 receptors, 6 s, max 1-h chi/Q = 1728.3 ug/m3 per g/s, annual-mean max = 92.96
+base    2023: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1750.6 ug/m3 per g/s, annual-mean max = 106.10
+vh3     2023: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 2430.3 ug/m3 per g/s, annual-mean max = 130.12
+vh5     2023: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1330.6 ug/m3 per g/s, annual-mean max = 89.42
+narrow  2023: 8736 hours x 46 receptors, 10 s, max 1-h chi/Q = 1769.3 ug/m3 per g/s, annual-mean max = 105.82
+wide    2023: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1728.3 ug/m3 per g/s, annual-mean max = 106.51
+base    2025: 8736 hours x 46 receptors, 8 s, max 1-h chi/Q = 1750.6 ug/m3 per g/s, annual-mean max = 95.00
+vh3     2025: 8736 hours x 46 receptors, 8 s, max 1-h chi/Q = 2430.3 ug/m3 per g/s, annual-mean max = 116.47
+vh5     2025: 8736 hours x 46 receptors, 7 s, max 1-h chi/Q = 1330.6 ug/m3 per g/s, annual-mean max = 80.11
+narrow  2025: 8736 hours x 46 receptors, 10 s, max 1-h chi/Q = 1769.3 ug/m3 per g/s, annual-mean max = 94.77
+wide    2025: 8736 hours x 46 receptors, 6 s, max 1-h chi/Q = 1728.3 ug/m3 per g/s, annual-mean max = 95.33
+AP-42 Eq 1a central PM10 EF: 847 g/VKT (CMPDI 2017 uses 530 g/VKT)
+2022 {'none': np.float64(57.96), 'baseline': np.float64(27.0), 'intervention': np.float64(13.33)} t/yr (PM10, 364 days)
+2023 {'none': np.float64(57.96), 'baseline': np.float64(28.06), 'intervention': np.float64(13.34)} t/yr (PM10, 364 days)
+2025 {'none': np.float64(57.96), 'baseline': np.float64(26.18), 'intervention': np.float64(13.16)} t/yr (PM10, 364 days)
+baseline direct AERMOD run 11 s; max |hourly diff| over receptors = 0.03595 ug/m3
+intervention direct AERMOD run 11 s; max |hourly diff| over receptors = 0.02496 ug/m3
+annual-mean rel. diff: max |1.02e-05|
+receptor  annual_mean_baseline_ugm3  annual_mean_intervention_ugm3  annual_diff_ugm3  annual_reduction_pct  ens_annual_diff_p05  ens_annual_diff_p50  ens_annual_diff_p95  ens_reduction_frac_p05  ens_reduction_frac_p95
+ R1_N100                      17.10                           8.68              8.42                 49.23                 1.66                 6.29                23.19                   16.72                   62.03
+ R2_S100                      41.78                          17.05             24.73                 59.19                 4.52                16.40                56.60                   23.95                   70.53
+ R3_N400                       3.99                           2.04              1.95                 48.85                 0.45                 1.69                 6.45                   16.74                   62.01
+ R4_S400                      15.54                           6.27              9.27                 59.64                 1.61                 6.00                21.23                   23.92                   70.60
+R5_E1000                       2.67                           0.97              1.70                 63.73                 0.29                 1.06                 3.70                   25.06                   72.67
+R6_NE800                       1.70                           0.85              0.85                 49.87                 0.18                 0.66                 2.45                   17.56                   62.09
+    scenario  central_t_per_yr  ens_p05  ens_p50  ens_p95
+uncontrolled             57.96    13.42    42.13   127.22
+    baseline             28.06     6.37    20.89    69.08
+intervention             13.34     2.88    10.58    38.95
+emission reduction baseline->intervention: p05 18% p50 51% p95 64%
+receptor        input  spearman_annual_diff  spearman_reduction_frac
+ R2_S100     silt_pct                  0.61                     0.01
+ R2_S100    ef_factor                  0.49                    -0.01
+ R2_S100        trips                  0.37                     0.02
+ R2_S100         base                  0.24                     0.18
+ R2_S100           m0                  0.11                     0.86
+ R2_S100          rad                  0.11                     0.16
+ R2_S100 variant_code                 -0.06                    -0.03
+ R2_S100    year_code                  0.05                     0.05
+ R2_S100        trate                  0.03                     0.01
+ R2_S100      empty_t                 -0.01                    -0.03
+variant  base  narrow   vh3   vh5  wide
+base_R2 32.10   29.70 35.10 27.70 30.40
+diff_R2 16.80   15.60 18.40 15.10 16.10
+year     2022  2023  2025
+base_R2 27.60 35.00 30.10
+diff_R2 14.60 18.10 16.40
+figures written
+observed: median single-station SD of daily PM10 = 40, median between-station daily-difference SD = 23 ug/m3, lag-1 autocorr of differences 0.58, median mean PM10 79
+R2_S100: 286 of 364 days exposed (>5 ug/m3 baseline); mean daily difference on exposed days 31.3 ug/m3, SD of that difference 20.1
+R4_S400: 208 of 364 days exposed (>5 ug/m3 baseline); mean daily difference on exposed days 15.9 ug/m3, SD of that difference 8.7
+receptor                                                              instrument                       effect_size  true_effect_ugm3  noise_sd_ugm3  exposed_days_needed_total  calendar_days_needed
+ R2_S100                               reference-grade (assumed 10 % of reading)                           central              31.3           34.4                         71                    91
+ R2_S100                               reference-grade (assumed 10 % of reading) low end of assumed ranges (x0.25)               7.8           26.7                        684                   871
+ R2_S100 low-cost node (assumed 35 % of reading, humidity artefact unquantified)                           central              31.3           62.7                        236                   300
+ R2_S100 low-cost node (assumed 35 % of reading, humidity artefact unquantified) low end of assumed ranges (x0.25)               7.8           49.2                       2318                  2950
+ R4_S400                               reference-grade (assumed 10 % of reading)                           central              15.9           28.2                        185                   324
+ R4_S400                               reference-grade (assumed 10 % of reading) low end of assumed ranges (x0.25)               4.0           26.1                       2532                  4430
+ R4_S400 low-cost node (assumed 35 % of reading, humidity artefact unquantified)                           central              15.9           53.2                        659                  1153
+ R4_S400 low-cost node (assumed 35 % of reading, humidity artefact unquantified) low end of assumed ranges (x0.25)               4.0           47.3                       8331                 14579
+........                                                                 [100%]
+8 passed in 0.29s
+./run_all.sh  161.67s user 1.66s system 99% cpu 2:44.88 total

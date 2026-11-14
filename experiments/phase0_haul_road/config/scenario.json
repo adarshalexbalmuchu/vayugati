@@ -1,0 +1,18 @@
+{
+  "_status": "HYPOTHETICAL ROAD. Nothing in this file is a surveyed Jharia road. Activity numbers are borrowed from the CMPDI Cluster-V study for Nichitpur (see docs/EVIDENCE_REGISTER.md) only to keep the order of magnitude realistic.",
+  "met": { "lat": 23.78, "lon": 86.43, "years": [2022, 2023, 2025], "primary_year": 2023, "utc_offset_hours": 5.5,
+           "z0_m": 0.1, "albedo": 0.2, "bowen": 1.0, "ref_height_m": 10.0 },
+  "road": { "length_m": 1000.0, "bearing_deg_from_north": 90.0, "width_m": 12.0, "vehicle_height_m": 4.0, "plume_extra_width_m": 6.0,
+            "origin_xy_m": [-500.0, 0.0] },
+  "traffic": { "payload_t": 20.0, "loaded_round_trips_per_day": 94.0, "operating_hours": [6, 22], "hourly_shape": "flat",
+               "empty_weight_t": 16.0, "note": "94 round trips/day = Nichitpur 2015-16 daily despatch 1,874 te / 20 te dumper (CMPDI Annexure 7); one 1.0 km piece of a road, traffic on every piece" },
+  "emission": { "pollutant": "PM10", "ap42_k_lb_per_vmt": 1.5, "ap42_a": 0.9, "ap42_b": 0.45, "silt_pct": 8.4, "lb_per_vmt_to_g_per_vkt": 281.9,
+                "short_ton_per_tonne": 1.10231 },
+  "receptors": { "ring_distances_m": [50, 100, 200, 400, 800, 1600], "ring_bearings_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+                 "selected": { "R1_N100": [0, 100], "R2_S100": [0, -100], "R3_N400": [0, 400], "R4_S400": [0, -400], "R5_E1000": [1000, 0], "R6_NE800": [566, 566] } },
+  "watering": { "baseline": { "passes_per_day": 2, "pass_hours_local": [9, 15] },
+                "intervention": { "passes_per_day": 7, "pass_hours_local": [6, 8, 10, 12, 14, 16, 18] },
+                "moisture_ratio_after_pass": 3.0, "drying": { "base_rate_per_h": 0.15, "radiation_rate_per_h_per_kwm2": 0.55, "traffic_rate_per_h_per_100_passes_h": 0.10 },
+                "rain_threshold_mm_per_h": 0.1, "rain_moisture_ratio": 3.0,
+                "note": "AP-42 13.2.2 gives CE as a bilinear function of moisture ratio (Fig 13.2.2-2) but NO drying model. The drying model here is an assumption chosen only to give plausible inter-pass behaviour; its parameters are uncertain and sampled in the ensemble." }
+}

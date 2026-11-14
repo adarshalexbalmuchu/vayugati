@@ -1,0 +1,9 @@
+input,low,high,distribution,basis
+silt_pct,2.8,18.0,loguniform,"AP-42 13.2.2 Table 13.2.2-1, western surface coal mining, haul road to/from pit: range of site means 2.8-18 % (mean 8.4)"
+empty_t,14.0,18.0,uniform,ASSUMED dump-truck tare for a 20 t payload
+trips,43.0,120.0,uniform,43 = Nichitpur 2014-15 (868 te/day / 20 te); 94 = 2015-16; 120 = ASSUMED growth above latest documented year
+ef_factor,0.5,2.0,loguniform,ASSUMED multiplicative departure of the real road from AP-42 Eq 1a (CMPDI's 530 g/VKT is 0.63 x the central Eq 1a value)
+m0,1.5,5.0,uniform,"ASSUMED moisture ratio right after a water pass (control 37-95 % at that instant, AP-42 Fig 13.2.2-2)"
+base,0.05,0.4,uniform,"ASSUMED baseline drying rate, 1/h"
+rad,0.2,1.0,uniform,"ASSUMED radiation-driven drying, 1/h per kW/m2"
+trate,0.0,0.5,uniform,"ASSUMED traffic-driven drying, 1/h per 100 passes/h"

@@ -1,0 +1,9 @@
+receptor,instrument,effect_size,true_effect_ugm3,noise_sd_ugm3,exposed_days_needed_total,calendar_days_needed
+R2_S100,reference-grade (assumed 10 % of reading),central,31.3,34.4,71,91
+R2_S100,reference-grade (assumed 10 % of reading),low end of assumed ranges (x0.25),7.8,26.7,684,871
+R2_S100,"low-cost node (assumed 35 % of reading, humidity artefact unquantified)",central,31.3,62.7,236,300
+R2_S100,"low-cost node (assumed 35 % of reading, humidity artefact unquantified)",low end of assumed ranges (x0.25),7.8,49.2,2318,2950
+R4_S400,reference-grade (assumed 10 % of reading),central,15.9,28.2,185,324
+R4_S400,reference-grade (assumed 10 % of reading),low end of assumed ranges (x0.25),4.0,26.1,2532,4430
+R4_S400,"low-cost node (assumed 35 % of reading, humidity artefact unquantified)",central,15.9,53.2,659,1153
+R4_S400,"low-cost node (assumed 35 % of reading, humidity artefact unquantified)",low end of assumed ranges (x0.25),4.0,47.3,8331,14579
