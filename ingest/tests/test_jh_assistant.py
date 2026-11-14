@@ -347,3 +347,37 @@ def test_a_dev_server_on_another_localhost_port_is_allowed_to_call_the_assistant
     other = c.options("/jharkhand/ask", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
     assert other.status_code == 400
 
+
+
+BUNDLED = Path(__file__).resolve().parent.parent / "app" / "jh_pack"
+WEB_PACK = Path(__file__).resolve().parents[2] / "web" / "public" / "city-packs" / "jharkhand"
+PACK_FILES = ["district_profiles.json", "places.geojson", "majorrivers.geojson", "districts.geojson", "coalmines.geojson"]
+
+
+def test_bundled_pack_has_every_file_the_assistant_reads():
+    """Render builds from ingest/ only (no web/ folder), so the assistant must carry its own copy of the data."""
+    for f in PACK_FILES:
+        assert (BUNDLED / f).is_file(), f"missing {f} in ingest/app/jh_pack"
+
+
+def test_assistant_resolves_districts_from_the_bundled_copy_alone(monkeypatch):
+    """The 14 Nov 2026 bug: with no web/ folder every district answered 'I don't know that district'."""
+    monkeypatch.setattr(ja, "PACK_DIR", BUNDLED)
+    monkeypatch.setattr(ja, "_districts_cache", None)
+    monkeypatch.setattr(ja, "_places_cache", None)
+    assert ja.resolve_district("Ranchi") == "Ranchi"
+    assert ja.resolve_district("take me to dhanbad".split()[-1]) == "Dhanbad"
+    assert len(ja.district_names()) == 24
+
+
+def test_pack_dir_falls_back_to_the_bundled_copy(monkeypatch):
+    monkeypatch.delenv("JH_PACK_DIR", raising=False)
+    assert (ja._find_pack_dir() / "district_profiles.json").is_file()
+
+
+def test_bundled_copy_matches_the_web_copy():
+    """Keep the two in step: after changing web/public/city-packs/jharkhand/<file>, copy it to ingest/app/jh_pack/."""
+    if not WEB_PACK.exists():
+        return
+    for f in PACK_FILES:
+        assert (BUNDLED / f).read_bytes() == (WEB_PACK / f).read_bytes(), f"ingest/app/jh_pack/{f} differs from the web copy; copy it over"

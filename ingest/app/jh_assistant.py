@@ -34,7 +34,25 @@ MAX_ACTIONS = 3
 MAX_HISTORY = 6
 MAX_REPLY_CHARS = 280
 
-PACK_DIR = Path(os.getenv("JH_PACK_DIR", str(Path(__file__).resolve().parents[2] / "web" / "public" / "city-packs" / "jharkhand")))
+def _find_pack_dir() -> Path:
+    """Where the Jharkhand map data (districts, places, rivers, coal mines) lives.
+
+    Order: JH_PACK_DIR, the copy bundled next to this file (it travels with the Docker image: Render builds from ingest/ only,
+    so the web/ folder is NOT there), then the repo's web/public copy (local development). Before 14 Nov 2026 only the last
+    was tried; on Render every lookup then came back empty and every district answered "I don't know that district"."""
+    here = Path(__file__).resolve()
+    candidates = []
+    if os.getenv("JH_PACK_DIR"):
+        candidates.append(Path(os.environ["JH_PACK_DIR"]))
+    candidates.append(here.parent / "jh_pack")
+    candidates.append(here.parents[2] / "web" / "public" / "city-packs" / "jharkhand")
+    for c in candidates:
+        if (c / "district_profiles.json").is_file():
+            return c
+    return candidates[0]
+
+
+PACK_DIR = _find_pack_dir()
 
 # Published figures (Census, ISFR (FSI), CGWB, CPCB/JSPCB station lists) and the few estimates we calculate because they build a premise
 # (built-up share from ESA WorldCover, the ERA5 climate fields); the estimates are labelled "estimate" wherever they are shown. Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
@@ -174,6 +192,7 @@ def district_names() -> list[str]:
             doc = json.load(open(PACK_DIR / "district_profiles.json"))
             _districts_cache = sorted(doc["districts"])
         except (OSError, ValueError, KeyError):
+            log.error("Jharkhand map data not found at %s: every district and place lookup will fail", PACK_DIR)
             _districts_cache = []
     return _districts_cache
 
