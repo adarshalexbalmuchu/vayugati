@@ -44,14 +44,25 @@ for y in (2022, 2023):
         full = np.full((len(d), conc.shape[1]), np.nan); full[ii] = cc
         res[pathway] = (full, keys, cm)
     common = ~np.isnan(res["S"][0][:, 0]) & ~np.isnan(res["E"][0][:, 0]) & ~np.isnan(res["custom"][0][:, 0])
+    # CONSISTENT VALID-HOUR COVERAGE: an hour counts only if every pipeline has boundary-layer parameters and a non-calm wind there (AERMOD returns 0 for calm and missing hours, which would otherwise
+    # bias the pipeline with more calm/missing hours low). Masks are read from each SFC file.
+    def valid_keys(path):
+        ok = {}
+        for l in open(path).read().splitlines()[1:]:
+            f = l.split(); k = (int(f[0]) % 100) * 1000000 + int(f[1]) * 10000 + int(f[2]) * 100 + int(f[4]); ok[k] = (float(f[15]) >= 0.3 and float(f[5]) > -900 and float(f[6]) > 0)
+        return ok
+    keys_by_row = (d["date_model"].dt.strftime("%y%m%d").astype(int) * 100 + d["hour_ending"]).to_numpy()
+    vm = {pw: np.array([valid_keys(pth).get(int(k), False) for k in keys_by_row]) for pw, pth in (("custom", RUNS / "met" / f"{y}.sfc"), ("E", RUNS / "met_aermet" / f"E_{y}.sfc"), ("S", RUNS / "met_aermet" / f"S_{y}.sfc"))}
+    allvalid = vm["custom"] & vm["E"] & vm["S"] & common
     for pathway in ("custom", "E", "S"):
         full = res[pathway][0]
         for rn in ("R1_N100", "R2_S100", "R4_S400", "R5_E1000"):
             j = names.index(rn)
             for scen in ("baseline", "intervention"):
                 a_all = np.nansum(full[:, j] * q[scen]) / len(d)                               # missing hours contribute zero
-                a_com = np.mean(full[common, j] * q[scen][common])                              # hours valid in all three pipelines
-                rows.append(dict(year=y, pathway=pathway, receptor=rn, scenario=scen, hours_with_output=int((~np.isnan(full[:, j])).sum()), hours_common=int(common.sum()),
+                a_com = np.mean(full[common, j] * q[scen][common])                              # hours with output in all three pipelines (S calm/missing hours still included as zeros)
+                a_val = np.mean(full[allvalid, j] * q[scen][allvalid])                          # hours genuinely valid (non-calm, boundary layer known) in all three: the consistent comparison
+                rows.append(dict(year=y, pathway=pathway, receptor=rn, scenario=scen, hours_with_output=int((~np.isnan(full[:, j])).sum()), hours_common=int(common.sum()), hours_valid_all=int(allvalid.sum()), valid_E=int(vm['E'].sum()), valid_S=int(vm['S'].sum()), valid_custom=int(vm['custom'].sum()), mean_consistent_valid_hours=a_val,
                                  annual_mean_all_hours=a_all, mean_common_hours=a_com))
     # meteorology differences custom vs E (identical ERA5 inputs): friction velocity, L, H, mixing height, wind
     def read_sfc(path):
@@ -68,7 +79,7 @@ for y in (2022, 2023):
         var_rows.append(dict(year=y, variable=v, n=int(m.sum()), median_custom=a[m].median(), median_AERMET_E=b[m].median(), median_abs_diff=(a[m] - b[m]).abs().median(), spearman=a[m].corr(b[m], method="spearman")))
 pd.DataFrame(rows).to_csv(OUT / "met_pipeline_comparison.csv", index=False); pd.DataFrame(var_rows).to_csv(OUT / "met_variable_comparison.csv", index=False)
 t = pd.DataFrame(rows); pd.set_option("display.width", 200)
-piv = t[t.scenario == "baseline"].pivot_table(index=["year", "receptor"], columns="pathway", values="mean_common_hours")
+piv = t[t.scenario == "baseline"].pivot_table(index=["year", "receptor"], columns="pathway", values="mean_consistent_valid_hours")
 piv["E/custom"] = piv["E"] / piv["custom"]; piv["S/custom"] = piv["S"] / piv["custom"]; print(piv.round(2).to_string())
 print(t[(t.scenario == "baseline") & (t.receptor == "R2_S100")][["year", "pathway", "hours_with_output", "hours_common", "annual_mean_all_hours", "mean_common_hours"]].round(2).to_string(index=False))
 print(pd.DataFrame(var_rows).round(2).to_string(index=False))

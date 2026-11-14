@@ -1,64 +1,60 @@
-# Data requests: final drafts and recipient verification (14 Nov 2026)
+# Data requests: short drafts and recipient record (updated 14 Nov 2026)
 
-**Nothing has been sent.** These are drafts for the owner to edit and approve. Priority as directed: (1) BCCL/CMPDI for Nichitpur activity and monitoring, (2) CSIR-NEERI for modelling inputs and methodology, (3) JSPCB for ambient observations. Sender name, role and contact are left as placeholders: fill them in yourself, and send from an address you choose.
+**Nothing has been sent.** Sender name, role and contact are filled in separately. These shorter drafts replace the three longer ones; the longer versions are in git history (commit 8cc1899).
 
-## 1. Recipients and how well each is verified
+## 1. Recipients
 
-| Recipient | Address or email | Verification | Before sending |
+| To | Email (as supplied by the project owner as verified) | Source URL and verification date | My own check (14 Nov 2026) |
 |---|---|---|---|
-| **BCCL, Environment Department (HOD / General Manager, Environment)** | Bharat Coking Coal Limited, Koyla Bhawan, Koyla Nagar, Dhanbad 826005. Email **gmenv.bccl@coalindia.in** | The address is printed as BCCL's own "Customer" line on CMPDI test reports inside the March 2026 Cluster V compliance report (PDF p. 567), but the scan is low resolution and the local part could not be read with certainty. The postal address and the title "General Manager (Environment)" appear in several filings found by search | Read the address off the BCCL site or a letter; do not send to an address read from a blurry scan. Also consider a formal RTI application to the BCCL Central Public Information Officer (name and email not found; use the national RTI online portal) |
-| **CMPDI, Regional Institute II, Environment Laboratory (Dhanbad)** | the test-report header prints an email at coalindia.in that was **not legible**; CMPDI headquarters: Gondwana Place, Kanke Road, Ranchi 834031; an environment-department email was found only in third-party directories | **Not verified** | Obtain the address from cmpdi.co.in or from BCCL; CMPDI reports are issued to BCCL, so route the request through BCCL's Environment Department |
-| **CSIR-NEERI, Nagpur** | Director, CSIR-NEERI, Nagpur (the institute says correspondence goes "to Director" only); the CSIR directory of December 2022 lists director@neeri.res.in; telephone 0712-2249885 | The email comes from a 2022 directory; the Director changed (additional charge to Dr C Anandharamakrishnan from end December 2024 per a news report, nothing newer found). The report's principal investigator is named in the report as Dr Rajesh Biniwale; **no email found for him** and none is guessed | Confirm Director's name and email, and the RTI officer, on neeri.res.in; copy the PI by name only if a verified address is found |
-| **Jharkhand State Pollution Control Board (JSPCB), Ranchi** | Member Secretary, JSPCB, Dhurwa, Ranchi 834004; member-secretary@jspcb.nic.in; general info@jspcb.org; telephone 0651-2442740 | Both emails come from an NGT filing and a directory of unclear date; current Member Secretary not confirmed | Confirm on jspcb.org; ask for the Dhanbad Regional Office contact as well |
+| BCCL Environment Department, Koyla Bhawan, Dhanbad 826005 | gmenv.bccl@coalindia.in | Printed as the "Customer" email on CMPDI test reports in BCCL's Cluster V compliance report, Oct 2025 to Mar 2026, PDF p. 567: [PDF](https://archive.bcclweb.in/EC_Compliance_1stOctober2025_to_31stMarch26/Cluster%205%20MArch%2026.pdf); owner confirmation date: to be filled | Consistent with the scan, which is too blurred to read the address with certainty by itself |
+| CMPDI Regional Institute II, Environment Laboratory, Dhanbad (CC) | rdri2.cmpdi@coalindia.in | Official page URL and date: **to be filled by the owner** (the same CMPDI test reports print an RI-II email at coalindia.in in the header, illegible in the scan) | I could not confirm it: cmpdi.co.in/contact-us returned 404 |
+| CSIR-NEERI, Director, Nagpur | director.neeri@csir.res.in | Official page URL and date: **to be filled by the owner** | neeri.res.in could not be opened by my tool (certificate error); an older CSIR directory (Dec 2022) listed a different address, director@neeri.res.in |
+| JSPCB | info@jspcb.org | Official page URL and date: **to be filled by the owner** | the page my tool fetched at jspcb.org did not show the address and did not look like the Jharkhand board's site; please confirm the official domain |
 
-No personal email of any named person was used or searched for.
+Where my check is blank or negative I rely on the owner's verification; those four rows need the URL and date typed in before sending.
 
-## 2. Draft A: BCCL Environment Department (copy to CMPDI RI-II once its address is confirmed)
+## 2. Draft A: BCCL Environment Department (CC: CMPDI RI-II)
 
-**Subject:** Request for Nichitpur colliery haul-road and dust-monitoring information (public-interest air-quality modelling for the Jharia coalfield)
+**Subject:** Request: Nichitpur colliery haul-road and dust-monitoring information
 
 Dear Sir/Madam,
 
-We are a small team building a public, documented model of air quality around the Jharia coalfield for Dhanbad residents and officials. We have read BCCL's six-monthly Cluster V environmental clearance compliance reports (April to September 2025 and October 2025 to March 2026) and CMPDI's 2017 road-transport dust study (Annexure 7). To avoid inventing inputs for Nichitpur colliery we request the following, in any convenient form (monthly totals are sufficient where daily data are not held):
+We are building a public, documented air-quality model for the Jharia coalfield. Using BCCL's Cluster V compliance reports (to March 2026) and the CMPDI 2017 road study, may we request, in any form (monthly totals are enough):
 
-1. Coal despatched from Nichitpur colliery by mode (road and rail via Bansjora Railway Siding), by month, for 2023-24 to 2025-26, with the weighbridge records at the Nichitpur weighbridge and the Bansjora siding weighbridge (aggregated by month).
-2. The route(s) used by coal trucks from Nichitpur to the Bansjora siding: length, surface (paved or unpaved), width, and a map or GPS trace; and any change since the 2017 CMPDI study.
-3. Fleet details: number and type of trucks/dumpers on this route, payload and typical loaded and empty weight, shifts, operating hours, rest days.
-4. Dust control: the mobile water/mist sprinkler schedule on the route (passes per day, times, volumes), tanker numbers, the fixed sprinklers and fog cannons at the siding, any road surface treatment, and the sprinkling records referred to in the compliance report. Annexure 3 of the two reports lists the Nichitpur/Sendra Bansjora mobile sprinklers differently; which is current?
-5. Monitoring: CMPDI fortnightly ambient results (PM10, PM2.5, SO2, NO2) for stations Nichitpur (A8), Basseriya, Pootki Balihari and Moonidih UGP from October 2023 onward with sampling dates; exact station coordinates and sampler height; whether the real-time PM10 analysers at Bansjora Railway Siding and the colliery offices (Annexure 3) are installed, where, and whether their data can be shared; the on-site meteorological data used in the 2017 study and any current record.
-6. Any update of the CMPDI road-transport pollution-load study after 2017, and the basis of the 0.53 kg/VKT emission rate.
-7. Whether BCCL would be open to a discussion of a joint, BCCL-supervised measurement campaign (we are not asking for permission to deploy anything at this stage).
+1. Nichitpur coal despatch by road and by rail, monthly, 2023-24 to 2025-26, with weighbridge totals (colliery and Bansjora siding).
+2. The truck route from Nichitpur to the siding: length, surface, width, and a map or GPS trace.
+3. Fleet size and payloads, operating hours and rest days.
+4. Water-spray schedule and records for this route (passes per day, times, volumes), and which sprinkler inventory is current.
+5. CMPDI fortnightly PM10/PM2.5 results for Nichitpur (A8) and nearby stations since October 2023, with sampling dates and coordinates; the status and data of the real-time PM10 analysers at Bansjora siding; the 2016 on-site hourly meteorological data (Dugda Guest House) behind Annexure 7.
+6. Any update to the 2017 road-dust study.
 
-We will cite BCCL/CMPDI as the source, state each figure's date and limits, and send you anything we produce for correction before it is published.
+We will cite BCCL/CMPDI, state limits, and share outputs for correction before publishing. We are not asking to deploy anything.
 
-Thank you,
-[Name] [role] [contact]
+Thank you, [sender]
 
-## 3. Draft B: CSIR-NEERI
+## 3. Draft B: CSIR-NEERI, Director
 
-**Subject:** Request for inputs and clarification on "Source apportionment of ambient air particulate matter in Jharia coalfields region" (April 2022)
+**Subject:** Request: inputs and clarification, Jharia source apportionment report (April 2022)
 
 Dear Director,
 
-We have studied the final report (as annexed to the Jharkhand Environment Secretary's affidavit in NGT OA 687 of 2023) for a public, reproducible air-quality model of the Jharia coalfield. To use it correctly we would be grateful for the following, or a pointer to where they are available:
+We are using the final report (annexed in NGT OA 687 of 2023) for a public, reproducible model. Could you share, or point us to:
 
-1. Methodological clarification. (a) The source shares in section 4.2 (for example PM10 summer: domestic 22%, transport 25%, industry 16%) sum to 113%, 107% (PM10 winter), 107% and 105% (PM2.5), whereas Figures 4.2 and 4.3 and section 4.3 give different shares that sum to 100%. Which set is final, and what does section 4.2 report? (b) Annexure 1 lists no coal-dust or mine-dust profile; which fitted profile represents "coal mining" (6 to 8%), and could mine and haul-road dust sit under road or soil dust? (c) Table 2.7: which EEA 2019 emission factors, activity data and year were used per mine? PM2.5 is 0.50 to 0.51 times PM10 for all 18 mines; is this a property of the factors? (d) Katras II appears in Tables 3.6/3.7 but not in the 13-site list; Harina winter PM2.5 and Katras II PM10 have ranges that do not bracket the means.
-2. Data. Per-sample PM10/PM2.5 and chemistry with site coordinates; the CMB input and output files; the Table 2.7 workbook.
-3. AERMOD inputs: source coordinates and emission rates, the receptor grid, and the WRF/MMIF meteorological files for the two sampling windows.
+1. Which source shares are final: section 4.2 text (summing to 113%, 107%, 107%, 105%) or Figures 4.2/4.3 and section 4.3 (summing to 100%)?
+2. The CMB inputs, outputs and profile list; which profile represents "coal mining", and whether mine and haul-road dust may sit under road or soil dust.
+3. The Table 2.7 workbook (EEA 2019 factors, activity data, year) and the AERMOD source and meteorological inputs.
+4. Per-sample PM10/PM2.5 data with site coordinates, and the status of Katras II.
 
-We will cite NEERI, label every figure by its table and page, and share our analysis with you before publication.
+We will cite NEERI and share our analysis before publication.
 
-Thank you, [Name] [role] [contact]
+Thank you, [sender]
 
 ## 4. Draft C: JSPCB
 
-**Subject:** Request for ambient air-quality observations and station details, Dhanbad district
+**Subject:** Request: ambient air-quality station details and data, Dhanbad district
 
-Dear Member Secretary,
+Dear Sir/Madam,
 
-For a public air-quality model of Dhanbad and the Jharia coalfield we use the open data feeds of your monitors. We request: (1) the list of ambient monitoring stations in Dhanbad district (continuous and manual) with coordinates, instrument type, sampling method and operating status; (2) hourly or daily PM10 and PM2.5 for these stations from 2022 onward, with data-validation flags; (3) the reason and dates of gaps (for example the Sardar Patel Nagar PM10 series, which ends in August 2026 in the open feed); (4) any calibration or collocation records. We will cite JSPCB as the source and share anything we produce for correction.
+For a public model of Dhanbad and Jharia air quality, could you provide: (1) the list of ambient monitors in Dhanbad district with coordinates, instrument type and status; (2) hourly or daily PM10 and PM2.5 from 2022, with validation flags; (3) reasons and dates for data gaps (for example the Sardar Patel Nagar PM10 series, ending August 2026 in the open feed); (4) calibration or co-location records. We will cite JSPCB and share outputs for correction.
 
-Thank you, [Name] [role] [contact]
-
-## 5. Sending checklist (for the owner)
-Confirm each recipient on its official site; choose the sender identity; decide whether to file under RTI for BCCL; attach only the two public report URLs; keep copies. Nothing leaves this repository automatically.
+Thank you, [sender]

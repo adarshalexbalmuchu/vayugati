@@ -25,21 +25,41 @@ Scope: the hypothetical 1 km haul-road experiment in [experiments/phase0_haul_ro
 
 **Verification of AERMET inputs and outputs.** Variables read and used (checked in the AERMET reports and the SFC): wind speed and direction, temperature, pressure (used), cloud (as tenths) and insolation, ERA5 mixing height (SFC ZIC equals ERA5 height, capped at AERMET's 4,000 m), precipitation. AERMET notes that "solar angle approach" is used for stability (no Obukhov length supplied), resets sensible heat flux to 0.1 W m⁻² when it computes a non-positive flux in a convective hour (28 such hours in 2023), and caps the convective boundary-layer height at its 4,000 m ceiling in 28 hours (ERA5 gave more). The E file has 8,717 of 8,736 hours with boundary-layer values; 42 calm hours (below the 0.3 m/s threshold). AERMOD read the files without errors.
 
-**Comparison of what the three pipelines do to the result** (annual-mean PM10 from the road, baseline emissions, µg/m³, hours valid in all three pipelines; 2022 and 2023):
+**Comparison of the three pipelines under consistent valid-hour coverage** (`outputs/met_pipeline_comparison.csv`). A pipeline-to-pipeline comparison is only fair on hours where all three have usable meteorology. AERMOD returns zero for calm and missing hours, so a pipeline with more of them looks "cleaner" even if its dispersion is not. The first version of this table compared annual means with Ranchi's calm and missing hours counted as zeros, and reported a factor of two that was largely a **coverage artefact**; it is replaced. Hours valid in all three pipelines (non-calm wind, boundary-layer parameters present): **5,780 of 8,736 in 2023 (66%) and 5,937 in 2022**, limited by the Ranchi file. Mean over those hours, baseline emissions, µg/m³ (these are valid-hour means, not annual means):
 
 | Receptor | custom | AERMET E (ERA5) | E / custom | AERMET S (Ranchi) | S / custom |
 |---|---|---|---|---|---|
-| R1 100 m N, 2023 | 17.1 | 17.0 | 0.99 | 13.2 | 0.77 |
-| R2 100 m S, 2023 | 41.7 | 39.1 | 0.94 | 23.2 | 0.56 |
-| R4 400 m S, 2023 | 15.5 | 13.7 | 0.88 | 8.1 | 0.52 |
-| R5 1,000 m E, 2023 | 2.7 | 2.2 | 0.80 | 3.2 | 1.18 |
-| R2, 2022 | 36.3 | 34.5 | 0.95 | 20.4 | 0.56 |
+| R1 100 m N, 2023 | 16.9 | 16.7 | 0.99 | 19.9 | 1.18 |
+| R2 100 m S, 2023 | 31.3 | 30.0 | 0.96 | 34.9 | 1.11 |
+| R4 400 m S, 2023 | 10.7 | 9.7 | 0.91 | 12.2 | 1.14 |
+| R5 1,000 m E, 2023 | 1.6 | 1.5 | 0.90 | 4.8 | 2.92 |
+| R2, 2022 | 26.7 | 25.8 | 0.96 | 29.7 | 1.11 |
 
-- **E against custom (same ERA5 inputs): small differences.** Heat flux, friction velocity (rank correlation 0.99) and mixing height (identical in convective hours) agree; the Obukhov length differs in stable hours (median 5.4 m in AERMET against 2.7 m in the custom file) and the mechanical mixing height is a little higher. Near-road receptors move by 1 to 12%, the 1 km receptor by 20 to 29% (it is sensitive to light-wind hours). The causes of the stable-hour difference were not isolated, so we do not claim which implementation is better; the AERMET-processed file is the standard route and is now the primary one.
-- **S against E: a factor of about two, driven by the meteorological source, not the processing.** Ranchi observes lower winds than ERA5 at the same point (below), reports calm (below 0.5 m/s) in 31 to 33% of hours, has 2,708 calm or missing hours and lacks a morning sounding on 135 days (only 6,098 of 8,712 hours get boundary-layer values); AERMOD treats calm and missing hours as zero concentration. A plateau airport 124 km away is not Jharia.
+- **E against custom (same ERA5 inputs): small differences (0 to 10%).** Heat flux, friction velocity (rank correlation 0.99) and mixing height (identical in convective hours) agree; the Obukhov length differs in stable hours (median 5.4 m in AERMET against 2.7 m in the custom file) and the mechanical mixing height is a little higher. The causes were not isolated, so we do not claim which implementation is better; the AERMET-processed file is the standard route and is primary.
+- **S against E, on the same valid hours: Ranchi gives 11 to 18% higher near-road values** (lighter winds and a different direction distribution per valid hour), and 2.9 times at the 1,000 m east receptor (direction-sensitive). The earlier "factor of two lower" came from coverage: the Ranchi file has 31 to 33% calm reports and no morning sounding on 135 days (2023), so only 66% of hours are usable and AERMOD's annual mean over all hours (23.2 against 39.2 µg/m³ at R2) counts the rest as zero. **A standard NWS-only run therefore cannot give an annual mean without a policy for calm and missing hours**; that, not dispersion, is the main difference between the pipelines. A plateau airport 124 km away is still not Jharia.
+
 - **ERA5 against Ranchi surface observations** (`outputs/era5_vs_ranchi_obs.csv`; this evaluates ERA5 as a product at one station, not at the road): mean wind 2.4 to 2.5 m/s in ERA5 against 1.7 observed (**bias +0.7 m/s, about +44%**), RMSE 1.5 m/s, correlation 0.56 to 0.58; wind direction within 30° in 66 to 69% of hours with wind above 1.5 m/s (median absolute error 19 to 21°); temperature bias -0.2 to 0.0 °C, RMSE 1.5 °C. ERA5 probably over-predicts light-wind ventilation, which would **bias concentrations low** in the model; the size cannot be stated without a local mast.
 - **Surface roughness matters more than anything else in the processing** (`outputs/surface_sensitivity.csv`, AERMET-E, 2023): roughness length 0.03, 0.1, 0.3, 0.5 m gives R2 baseline 42.5, 39.2, 31.3, 25.2 µg/m³ and R4 17.5, 13.7, 9.1, 6.6; albedo and Bowen ratio over plausible ranges change it by under 2%. Roughness is not in the ensemble and has no local value: **a gap**.
-- **Comparison with local observations: not possible yet.** CMPDI's on-site hourly 2016 series exists in Annexure 7 (scanned; not extracted) and would be the first V-MET check.
+- **Comparison with local observations:** see section 2b (CMPDI 2016 summary against ERA5).
+
+## 2b. CMPDI 2016 on-site meteorology against ERA5 (`scripts/14_cmpdi_met_vs_era5.py`, `outputs/cmpdi_vs_era5*.csv`)
+
+**What the data are.** CMPDI's 2017 road-dust study (Cluster V, Annexure 7; job 094214112) reports a micro-meteorological station on the **roof of the BCCL Dugda Guest House**, hourly records of temperature, humidity, wind speed and direction, cloud cover and rainfall, **1 January to 31 March 2016** (91 days; the wind-rose figure caption says 15 January). **Only summaries are published**: a seasonal speed-by-direction frequency table (Table 1.2) and text statistics. The hourly series is not in the report, so matching "dates, times and locations" can be done only at the level of the whole period, not hour by hour. Dugda is about 23.76 N, 86.15 E from public sources (the guest-house coordinates are not given), about 20 km west of Nichitpur. Mounting height, instrument type and starting threshold, exposure and calibration are not stated. Internal inconsistencies: the text gives calm as "45% of time", Table 1.2 gives 48.40%; Table 1.2 has no entries between 0.5 and 0.6 m/s. Mean pressure 732.3 mmHg (976 hPa) is about 13 hPa below ERA5's (989 to 990 hPa) at the same latitude, which is not explained (a higher site, a roof instrument, or an offset).
+
+**Comparison (ERA5 for 1 Jan to 31 Mar 2016; the Dugda and Nichitpur points fall in the same ERA5 cell, so results are identical):**
+
+| Quantity | CMPDI roof station | ERA5 |
+|---|---|---|
+| Mean wind speed | 0.69 m/s | 2.0 m/s |
+| Calm (below 0.5 m/s) | 48.4% | 2.7% |
+| 0.6 to 1.5 / 1.6 to 3.5 / above 3.5 m/s | 37.3 / 14.0 / 0.15% | 25.2 / 66.1 / 6.0% |
+| Highest hourly wind | 13.2 m/s | 6.5 m/s |
+| Direction | NW 15.7%, W 11.5%, NE 4.7% | NW, WNW, NNW most frequent; shape overlap with CMPDI 0.65 (rank correlation 0.63) |
+| Highest / lowest temperature | 39.3 / 6.2 °C | 38.4 / 6.9 °C |
+| Daily mean relative humidity | 32 to 65% | 30 to 87% |
+| Rainfall in the period | 94.5 mm | 49.0 mm |
+
+**Reading it.** Temperature and the prevailing quarter (north-west) agree; **wind speed does not: ERA5 is about 2.9 times windier on average and has almost no calms**, and ERA5 rainfall is about half the recorded. The CMPDI station is a roof-top instrument of unknown exposure and starting threshold in a built-up area, so it may under-read free-stream wind; ERA5 is a 25 km average that smooths local lulls. **Neither is a ground truth for a haul road**, and this comparison is **not used as a correction**. It does show that ERA5 may over-ventilate near-surface stagnation (two independent stations, Ranchi +44% and Dugda about +190%, point the same way, with very different exposure), which is why the wind-speed factor below spans 0.35 to 1.3 as a scenario. It also means that in this season a large part of the hours would be calm for AERMOD, which gives no concentration in calm hours although real concentrations build up then: the model is **least reliable in exactly the conditions when dust accumulates**. Interannual context: ERA5 Jan to Mar 2023 has the same wind statistics as 2016 (2.0 m/s, 3.1% calm).
 
 ## 3. Numerical audit of the reported hypothetical results
 
@@ -50,8 +70,46 @@ Re-run with the AERMET (E) meteorology: R2 (100 m south) annual mean **39.2 µg/
 | Hourly release profile | traffic on at model-clock 06:00 to 22:00, every one of 364 days, flat; watering passes at the start of the stated hours; **no rest days, shutdowns, shift pattern or monsoon stand-downs** | an assumption, now stated; real data needed |
 | Baseline and intervention emissions | arithmetic verified independently. **Nearly half of the baseline control is the rain rule:** with no water passes at all, rain alone gives a mean control of 24.7%, the 2 passes bring it to 51.6%. ERA5 reports at least 0.1 mm in 18.4% of hours (at least 1 mm in 3.7%), which looks like drizzle bias | rain-rule sensitivity added: with a 1 mm/h threshold and ratio 2, baseline control 43.8%, R2 baseline 42.5 (vs 39.2) and difference 26.0 (vs 22.9). **Treat baseline control as soft**; the intervention (76 to 77%) hardly depends on rain |
 | 100 m receptor | coordinates verified (0, -100 m from the road centreline, outside the 19 m volume exclusion zone); an analytic line-source cross-check agrees within about 11%, on only 4 to 5 hours | the cross-check is thin; a wind-tunnel or measurement comparison is not available |
-| Uncertainty assumptions | the central case is **not** the median (66th percentile of the difference) because inputs are log-uniform; the ensemble is stable (5th to 95th: 4.3 to 4.6 / 16.4 to 16.9 / 56.7 to 61.5 across 1,000 to 6,000 members and four seeds). The ranges are assumed and independent; **roughness length, wind-speed bias and the rain rule are not in the ensemble** | documented; these three are the next additions |
+| Uncertainty assumptions | the central case is **not** the median (66th percentile of the difference) because inputs are log-uniform; the ensemble is stable (5th to 95th: 4.3 to 4.6 / 16.4 to 16.9 / 56.7 to 61.5 across 1,000 to 6,000 members and four seeds). The ranges are assumed and independent; roughness length, wind-speed scaling and the rain rule were not in this ensemble | now covered by the scenario design in section 3b; the ensemble is reclassified as an exploratory range sample |
 | Silt content | AP-42 8.4% is a US coal haul-road mean; the ensemble spans the AP-42 site range 2.8 to 18% | needs a site sample |
+
+## 3b. Is the hypothetical result robust to plausible modelling choices? (`scripts/15_sensitivity.py`, `outputs/sensitivity/`)
+
+**Design.** A deterministic factorial of **physically plausible scenarios**, not a probability model: 4 wind-speed scalings (0.35, 0.7, 1.0, 1.3 times ERA5, applied before AERMET; direction unchanged) × 4 roughness lengths (0.03, 0.1, 0.3, 0.5 m) [each of these 16 needs its own AERMET and AERMOD run] × 4 rain rules (as used; 1 mm/h with ratio 3; 1 mm/h with ratio 2; ignored) × 3 post-pass moisture levels (ratio 1.5, 3, 5) × 3 drying-rate multipliers (0.5, 1, 2) × 3 silt contents (2.8, 8.4, 18%) × 3 traffic levels (43, 94, 120 round trips a day): 5,184 cells at each of three receptors, 2023 meteorology, base source geometry. **Every combination is evaluated, so no independence between inputs is assumed**, and no cell is more probable than another. The wind scaling is a scenario, **not a correction**: the Ranchi (+44%) and CMPDI-Dugda (about +190%) comparisons motivate the range but neither sets a value for Nichitpur. Valid-hour coverage: 95.0 to 99.6% of hours per scenario; 8,303 hours (95%) valid in all 16; restricting each scenario to those common hours changes the annual means by -8% to +5%.
+
+**One input at a time around the reference** (R2, 100 m south; reference: 39.2 baseline, 16.3 intervention, 22.9 difference, 58% reduction):
+
+| Input (range) | Baseline, µg/m³ | Difference, µg/m³ | Fractional reduction |
+|---|---|---|---|
+| Wind scaling 1.3 to 0.35 | 27.8 to 83.5 | 16.1 to 48.6 | 58 to 58% (no change) |
+| Roughness 0.5 to 0.03 m | 25.2 to 42.5 | 14.5 to 24.9 | 58 to 59% |
+| Rain rule (as used to ignored) | 39.2 to 43.0 | 22.9 to 26.6 | 58 to 62% |
+| Post-pass moisture ratio 5 to 1.5 | 26.3 to 57.8 | 17.6 to 10.4 | 67 to 18% |
+| Drying-rate multiplier 0.5 to 2 | 24.3 to 55.9 | 9.1 to 34.1 | 38 to 61% |
+| Silt 2.8 to 18% | 14.6 to 77.8 | 8.5 to 45.5 | 58% (no change) |
+| Round trips 43 to 120 | 17.6 to 50.5 | 10.2 to 29.6 | 58 to 59% |
+
+**Envelope** (R2): over the whole design the baseline spans **1.0 to 416 µg/m³** (10th to 90th percentile of cells 7.8 to 129; max/min 410) and the intervention difference **0.5 to 236**; meteorology alone (wind and roughness, emissions at reference) gives a baseline of 16 to 88 (a factor 5.5; at 400 m a factor 10), emission and control inputs alone (meteorology at reference) 2.4 to 181 (a factor 76). Two coherent corners: **dusty, poorly ventilated, little control** (wind 0.35, roughness 0.03, no rain credit, moisture 1.5, drying ×2, silt 18%, 120 trips) gives 416 baseline, 337 intervention, difference 80, reduction 19%, and 137 t/yr of emission; **damp, well ventilated, rough, little traffic** gives 1.0, 0.5, 0.5 and 1.9 t/yr. Corners are bounds on the design, not forecasts.
+
+**Shares of variance in the design** (log scale, balanced design: a property of the chosen levels, not of reality): baseline at R2: silt 41%, traffic 17.5%, wind scaling 16.4%, post-pass moisture 10.3%, drying rate 8.4%, roughness 3.0%, rain rule 0.1%, all pairwise interactions under 3% (the model is nearly multiplicative); intervention difference: silt 38%, traffic 16.5%, drying rate 15.9%, wind 15.3%, moisture 6.4%, roughness 3.0%; **fractional reduction: post-pass moisture 87%, drying rate 9%, everything else about 0%**.
+
+**What is robust and what is not.**
+- **Robust:** the intervention lowers the road's concentration in all 5,184 cells (reduction 11 to 77%); the downwind side exceeds the upwind side and concentration falls with distance in every meteorological scenario (R2 over R1 at the envelope minimum, median and maximum: 16/9.5, 41/20, 88/68); **the fractional benefit is nearly independent of meteorology (57 to 59%)**.
+- **Not robust:** the **absolute concentration and the absolute difference** (two orders of magnitude over the plausible space; meteorology alone a factor 5 to 10); and the **fractional benefit itself**, which depends on road-moisture behaviour (15 to 77%).
+- Dependence: wind speed and roughness are physically linked at a real site (a rough, sheltered site has lower wind), and silt, moisture, drying and traffic are linked through how the road is run; the factorial and the two corners cover these combinations, but the **share-of-variance numbers say nothing about real-world correlation**.
+
+**Scenario sensitivity versus probabilistic ensemble.** A probabilistic ensemble needs a distribution backed by evidence for each input. None exists yet:
+
+| Input | Evidence available | Supports a distribution? |
+|---|---|---|
+| Silt | AP-42: site means 2.8 to 18% (mean 8.4) at 3 US coal-mine sites, 21 samples | No (US, few sites; nothing for Jharia) |
+| Traffic | Nichitpur despatch for 3 years 2013 to 16 (HIST) | No (3 values, old) |
+| Wind scaling | ERA5 against Ranchi (+44%) and Dugda roof (+190%) | No (two non-comparable stations; neither at the road) |
+| Roughness | land-use classes only | No (no local value) |
+| Rain rule, moisture, drying | none (AP-42 gives a response curve, no drying law) | No |
+| Interannual meteorology | 3 years (2022, 2023, 2025) | No (n = 3) |
+
+**Consequence:** the earlier "ensemble" (uniform and log-uniform sampling of assumed ranges, 5th to 95th percentiles) is **reclassified as an exploratory range sample**; its percentiles are not likelihoods, and no figure here should be quoted as a confidence or credible interval. A probabilistic ensemble can be built only after the measurements listed in section 6.
 
 ## 4. The statistical power calculation (the "three months" and "871 days" claims)
 
@@ -70,24 +128,37 @@ Re-run with the AERMET (E) meteorology: R2 (100 m south) annual mean **39.2 µg/
 | same, pair noise half as large (purpose-sited pair, assumed) | 69 / 42 | 258 / 149 | 1,003 / 563 |
 | Low-cost nodes (35% error assumed), pair noise as observed | 282 / 255 | 927 / 817 | 3,346 / 2,907 |
 
-Roughly, a central-size effect would take about **3 to 4 months (about 90 to 120 calendar days)** with reference-grade instruments **if the assumptions hold**, half-size effects about 1 to 1.5 years, quarter-size effects several years, and low-cost PM10 nodes alone would need years even at the central effect. **These are planning illustrations of how sensitive the answer is, not field-test requirements**; real variability at a purpose-sited pair, the true effect size and the instrument error must be measured first.
+Roughly, a central-size effect would take about **3 to 4 months (about 90 to 120 calendar days)** with reference-grade instruments **if the assumptions hold**, half-size effects about 1 to 1.5 years, quarter-size effects several years, and low-cost PM10 nodes alone would need years even at the central effect. The central effect used here is one cell of a design whose difference at R2 spans 0.5 to 236 µg/m³ (section 3b), so the required duration could be far shorter or far longer. **These are planning illustrations of how sensitive the answer is, not field-test requirements**; real variability at a purpose-sited pair, the true effect size and the instrument error must be measured first.
 
-## 5. Unverified scientific assumptions (ranked by effect on the answer)
+## 5. Which uncertainties dominate, and what can reduce them
 
-1. Emission factor: AP-42 Eq 1a with US silt; Jharia silt and the factor's applicability are untested (CMPDI uses 530 g/VKT, 0.63 of ours).
-2. The watering/drying law and the post-pass moisture (it alone sets the fractional benefit, rank correlation 0.86).
-3. Roughness length and wind speed bias (section 2): each moves the result by tens of per cent.
-4. Traffic: the 94 round trips a day, the 364-day schedule, and that this road carries that share of Nichitpur coal.
-5. The ERA5 point (23.75 N, 86.5 E) represents the road; no local mast.
-6. AERMOD volume-source representation and flat terrain near a real pit and haul road.
-7. The rain rule and ERA5 drizzle.
-8. Instrument errors and pair noise in the power calculation.
+Ranked by effect on the **absolute** concentration (variance shares and spans above) and on the **fractional benefit**:
 
-## 6. Next milestones
+| Rank | Uncertainty | Effect | Reducible from public records? | Needs field measurement? |
+|---|---|---|---|---|
+| 1 | Road silt content (and the AP-42 applicability) | baseline ×0.37 to ×2.0; 38 to 41% of design variance | partly: published Indian haul-road silt values, if any (not yet searched) | **yes**: silt sampling (AP-42 App. C.1) |
+| 2 | Traffic on this road (trips, hours, rest days, share of coal) | ×0.45 to ×1.3; 16 to 18% | partly: BCCL weighbridge records by request; Annexure 3 | counts to confirm |
+| 3 | Wind speed at the road (ERA5 bias) | ×0.7 to ×2.1; 15 to 16% | **partly**: CMPDI 2016 hourly series (request), other stations; ERA5 bias maps | **yes**: a mast at the road |
+| 4 | Road-moisture behaviour after watering (post-pass moisture and drying) | decides the fractional benefit (15 to 77%; 87% of its variance); difference ×0.4 to ×1.5 | no (no data exist) | **yes**: moisture sampling before and after passes, spray logs |
+| 5 | Surface roughness | ×0.64 to ×1.09; 3% | **yes**: land-use classification and AERMET/AERSURFACE-type guidance for the land cover around the site | a site description |
+| 6 | Rain rule and ERA5 drizzle | ≤ ×1.1 baseline, up to +16% on the difference | **yes**: rain gauges (IMD, CMPDI 2016 gauge: 94.5 mm vs ERA5 49 mm) | optional gauge |
+| 7 | Geometry, vehicle height, receptor placement | ±10% | partly | survey |
+| 8 | AERMOD near-road and calm-hour behaviour | unquantified; calm hours give no concentration | no | **yes**: paired measurements |
 
-**Modelling (public data, no approval needed):** (a) extract CMPDI's 2016 on-site meteorology and run the first V-MET comparison against ERA5 and the AERMET files; (b) add roughness length, wind-speed bias and the rain rule to the ensemble; (c) check ERA5 against more stations (Asansol, Durgapur, Purulia if hourly data exist) and consider a WRF-MMIF run for the winter and summer windows NEERI used; (d) re-run once the Nichitpur road, traffic and spray data arrive, and drop "hypothetical" only for the inputs actually supplied.
-**Field-data milestone (needs BCCL access):** one month of paired measurements at a purpose-sited upwind/downwind pair with a wind and radiation mast, silt and moisture samples, traffic counts and spray logs; its purpose is to measure the real pair noise, the real moisture-drying behaviour and the real emission rate, after which a V-CONC test and the power calculation can be redone on real numbers.
-**Requests:** drafts in [DATA_REQUEST_DRAFTS.md](DATA_REQUEST_DRAFTS.md) (unsent); Nichitpur evidence in [NICHITPUR_EVIDENCE.md](NICHITPUR_EVIDENCE.md).
+**What cannot be known without measurement:** the real emission rate and its control (ranks 1, 2, 4), the real wind at the road (3) and whether AERMOD reproduces the near-road increment (8).
+
+## 6. Minimum field data before the method is applied to Nichitpur, and next milestones
+
+**Minimum set** (without all of these, any Nichitpur number would be unconstrained by data):
+1. **Road facts:** route, length, surface and width on a surveyed trace; trips by month from weighbridge records; operating hours and rest days; spray schedule and volumes.
+2. **Emission inputs measured:** road-surface silt samples (several, along the route) and surface moisture before and after water passes (several cycles, hot and cool days).
+3. **Wind and radiation:** a mast at the road for at least a month (10 m wind, temperature, solar radiation, rain), to fix the wind scaling and calm frequency and to replace ERA5 in the model.
+4. **Concentration pair:** reference-grade (or co-located and calibrated) PM10 at an upwind site and one or two downwind sites 100 to 300 m away, same month, to test whether the modelled increment is reproduced and to measure the real pair noise.
+5. **Competing sources:** a survey (Sendra Bansjora 1.0 km, East Bassuriya 1.5 km, Tetulmari 1.8 km, the Bansjora siding, rail, brick kilns) and wind-sector analysis plan.
+
+**Public-record steps first (no approval needed):** (a) request the CMPDI 2016 hourly series (draft A item 5) and re-do the comparison hour by hour; (b) search for published silt and road-dust measurements on Indian coal haul roads; (c) land-cover-based roughness for the Nichitpur surroundings; (d) check ERA5 wind against more stations; (e) only then decide whether any scenario range can be narrowed enough to justify a probabilistic treatment.
+
+**Modelling next:** a WRF-MMIF run for comparison with ERA5; a GRAL or other engine test for low-wind nights; a calm-hour treatment; extend to PM2.5 only after PM10 passes its gates.
 
 ## 7. How this fits the wider product
 The Nichitpur PM10 experiment is one component of Vayu Gati's environmental intelligence system. Track A (observed conditions), Track B (intervention simulation) and Track C (exposure, health, heat) remain as in the feasibility document; no UI and no health step was started.

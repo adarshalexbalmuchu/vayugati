@@ -64,7 +64,7 @@ Rescaling is C[h, r] = χ/Q[h, r] × Q[h], with χ/Q from a unit run.
 | Meteorology | 3 years; no error model for ERA5 | local mast |
 | Dispersion model | structural uncertainty not quantified (one engine) | GRAL or measurements |
 
-Output ranges are **spread across stated plausible inputs, sampled uniformly or log-uniformly, and are not confidence intervals**; no probability is attached. Sensitivity is shown by rank correlation, and the ranges are in `outputs/ensemble_input_ranges.csv`.
+Output ranges are **spreads across stated plausible scenarios, not confidence intervals**; no probability is attached. Two separate things are kept apart: (1) **physically plausible scenario sensitivity** (a factorial over discrete levels, evaluating every combination, so no independence is assumed; PHASE0_AUDIT.md section 3b), and (2) a **probabilistic ensemble**, which requires an evidence-backed distribution for each input and **does not yet exist** for any input (the earlier uniform-sampled 'ensemble' is an exploratory range sample only). Meteorology and roughness are scenarios of their own, each needing its own AERMET and AERMOD run.
 
 ## 7. Observed concentration versus modelled source increment; background
 

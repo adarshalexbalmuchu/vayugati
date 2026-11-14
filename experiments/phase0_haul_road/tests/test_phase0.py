@@ -80,3 +80,20 @@ def test_epa_benchmarks_identical():
     if not p.exists():
         import pytest; pytest.skip("run scripts/11_epa_benchmarks.py (needs the 96 MB EPA sample zip)")
     b = pd.read_csv(p); assert (b["n"] == b["n_identical"]).all() and b["same_length"].all()
+
+
+def test_sensitivity_reference_cell_reproduces_primary_run():
+    g = pd.read_csv(OUT / "sensitivity" / "met_grid_R2.csv"); ref = g[(g.wind == 1.0) & (g.z0 == 0.1)].iloc[0]
+    prim = pd.read_csv(OUT / "aermet_E" / "receptor_table.csv").set_index("receptor").loc["R2_S100", "annual_mean_baseline_ugm3"]
+    assert abs(ref["base"] - prim) / prim < 1e-3
+
+
+def test_intervention_reduces_concentration_in_every_scenario_cell():
+    R = pd.read_csv(OUT / "sensitivity" / "factorial_R2_S100.csv")
+    assert len(R) == 5184 and (R["diff"] > 0).all() and (R["interv"] < R["base"]).all()
+
+
+def test_cmpdi_wind_table_transcription_is_consistent():
+    t = pd.read_csv(Path(__file__).resolve().parent.parent / "data" / "cmpdi_2016_wind_table.csv")
+    assert (t[["v_0p6_1p5", "v_1p6_3p5", "v_gt3p5"]].sum(axis=1) - t["total_printed"]).abs().max() < 0.05     # rows add to the printed totals (rounding)
+    assert abs(t[["v_0p6_1p5", "v_1p6_3p5", "v_gt3p5"]].sum().sum() + 48.40 - 100) < 0.5

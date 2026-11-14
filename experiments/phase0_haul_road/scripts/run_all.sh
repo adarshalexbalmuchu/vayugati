@@ -14,5 +14,8 @@ python 07_detectability.py
 python 08_aermet.py
 python 09_met_comparison.py
 python 10_audit.py
+python 14_cmpdi_met_vs_era5.py
+python 15_sensitivity.py > ../outputs/sensitivity_run_log.txt
+python 16_sensitivity_figures.py
 [ -f ../build/AERMOD_Sample_Run.zip ] && python 11_epa_benchmarks.py || echo "EPA benchmark skipped: put AERMOD_Sample_Run.zip in build/"
 cd .. && python -m pytest tests -q

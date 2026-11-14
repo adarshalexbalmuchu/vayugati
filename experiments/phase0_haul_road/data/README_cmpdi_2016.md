@@ -1,0 +1,4 @@
+# CMPDI 2016 on-site meteorology: what exists
+
+Source: CMPDI, "road transport pollution load" study, job 094214112 (2017), Cluster V; reproduced as Annexure 7 of BCCL's Cluster V compliance reports (Apr-Sep 2025 PDF pp. 91-93; the Oct 2025-Mar 2026 report repeats it, PDF p. 92 onward). Table 1.2 (seasonal wind distribution, 1 Jan to 31 Mar 2016) transcribed here from the page image: calm (<0.5 m/s) 48.40 %; 0.6-1.5 m/s 37.32 %; 1.6-3.5 m/s 13.97 %; >3.5 m/s 0.15 %. Direction rows in `cmpdi_2016_wind_table.csv` (percent of all hours).
+Text (section 1.4): micro-met set-up on the roof of the BCCL Dugda Guest House; temperature, humidity, wind speed and direction, cloud cover, rainfall recorded hourly; wind 0.5 to 13.2 m/s, seasonal mean 0.69 m/s; Tmax 39.3, Tmin 6.2 C; daily mean RH 32.2 to 65.0 %; mean pressure 732.3 mmHg; total rainfall 94.5 mm. **Only these summaries are published, not the hourly series.**
