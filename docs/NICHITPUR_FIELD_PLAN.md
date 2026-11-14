@@ -1,5 +1,7 @@
 # Nichitpur field-measurement plan, version 3 (draft for approval, 14 Nov 2026)
 
+> **Superseded in part (14 Nov 2026):** the phasing (1a/1b), PM10 option choice and cost sections of this version are replaced by [PHASE1_PLAN.md](PHASE1_PLAN.md) (three stages, borrowed continuous monitors preferred, shared-infrastructure costs, go/no-go gates). The measurement list, sample counts and QA below remain the reference.
+
 **Status: a plan only.** Nothing has been purchased, installed or measured; no one has been asked for access; Phase 1 has not started. The Phase 0 road-dust model is **a completed engineering feasibility exercise, not an evaluated environmental model**; its numbers are not predictions for Nichitpur. Neither the AP-42 literature nor the Indian studies (Mandal 2012, Chaulya 2002, read in full) let us narrow the silt or emission-factor assumptions ([INDIAN_ROAD_DUST_EVIDENCE.md](INDIAN_ROAD_DUST_EVIDENCE.md)); this plan measures what the model cannot take from literature. Written for the project owner and for the BCCL/CMPDI technical staff who would host it. Companion: [ROAD_SILT_PROTOCOL.md](ROAD_SILT_PROTOCOL.md).
 
 **Changes from version 2** (owner decisions of 14 Nov 2026): the three-basis silt calculation is kept and is now one protocol; **co-located SPM monitoring is optional**, not mandatory; essential and optional work are separated; sample counts, repeats, QA and an itemised cost estimate are added; historical Indian silt values are **not** interchangeable with AP-42 silt unless sampling comparability is demonstrated.
