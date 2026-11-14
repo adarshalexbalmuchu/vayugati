@@ -1,4 +1,0 @@
-# Chaulya et al. (2002) Table XIX (page 51), Rajpura validation mine: measured vs calculated, haul and transport road only. Units g/s/m.
-road,measured_gsm,calculated_gsm,accuracy_pct_published
-haul,0.0127,0.0115,90.0
-transport,0.0132,0.0126,95.4

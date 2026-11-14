@@ -1,5 +1,7 @@
 # What If: simulation architecture and pilot roadmap (revised 13 Nov 2026)
 
+> **Update 14 Nov 2026:** the tracer-transport page and its code described below were removed from this branch (git history up to commit edc3cb7). Only the concentration what-if (Phase 0, AERMOD) is kept.
+
 > **Superseded in part (14 Nov 2026).** The technical sections of this document (met pipeline, emission model, validation thresholds, uncertainty, the 6 to 8% argument for the pilot) are replaced by [SIMULATION_ARCHITECTURE_V2.md](SIMULATION_ARCHITECTURE_V2.md) after a critical review; the pilot choice is revisited in [PILOT_SITE_COMPARISON.md](PILOT_SITE_COMPARISON.md). The claim ladder, output tiers and the frozen-prototype rule still stand. Read this file as history for everything else.
 
 
