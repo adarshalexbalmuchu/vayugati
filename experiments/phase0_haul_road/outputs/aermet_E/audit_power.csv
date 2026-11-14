@@ -1,0 +1,25 @@
+design,instrument,pair_noise,effect,effect_ugm3,noise_sd,exposed_days_total
+A.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,central effect,28.9,37.1,97
+A.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.5,14.5,36.3,371
+A.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.25,7.2,36.0,1455
+A.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",central effect,28.9,31.2,69
+A.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.5,14.5,30.3,258
+A.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.25,7.2,29.9,1003
+A.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,central effect,28.9,63.3,282
+A.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.5,14.5,57.4,927
+A.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.25,7.2,54.6,3346
+A.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",central effect,28.9,60.1,254
+A.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.5,14.5,53.8,813
+A.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.25,7.2,50.7,2893
+B.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,central effect,28.9,31.4,70
+B.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.5,14.5,30.5,262
+B.,"reference-grade, 10 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.25,7.2,30.1,1016
+B.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",central effect,28.9,24.2,42
+B.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.5,14.5,23.0,149
+B.,"reference-grade, 10 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.25,7.2,22.4,563
+B.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,central effect,28.9,60.2,255
+B.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.5,14.5,53.9,817
+B.,"low-cost, 35 % reading error (ASSUMED)",pair noise = observed between-station SD 23,effect x0.25,7.2,50.8,2907
+B.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",central effect,28.9,56.7,227
+B.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.5,14.5,50.0,704
+B.,"low-cost, 35 % reading error (ASSUMED)","pair noise = half of that (purpose-sited pair, ASSUMED)",effect x0.25,7.2,46.7,2454

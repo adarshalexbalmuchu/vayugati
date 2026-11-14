@@ -3,7 +3,7 @@ The ensemble varies EMISSION and CONTROL inputs by rescaling, and the DISPERSION
 It samples ASSUMED plausible ranges (ranges below are stated, not calibrated): the output spread is conditional on those ranges and is NOT a confidence interval."""
 import numpy as np, pandas as pd
 from scipy.stats import spearmanr
-from p0lib import CFG, OUT, load_era5, year_slice, central_params, emission_series, receptor_list
+from p0lib import CFG, OUT, OUTM, load_era5, year_slice, central_params, emission_series, receptor_list
 
 rng = np.random.default_rng(20261114)
 N = 3000
@@ -46,7 +46,7 @@ for yi, y in enumerate(YEARS):
     for vi, vname in enumerate(VARIANTS):
         sel = np.where(assign_v[idx_y] == vi)[0]
         if len(sel) == 0: continue
-        unit = np.load(OUT / f"unit_{vname}_{y}.npz")["conc"].astype(np.float64)      # (hours, receptors), ug/m3 per g/s
+        unit = np.load(OUTM / f"unit_{vname}_{y}.npz")["conc"].astype(np.float64)      # (hours, receptors), ug/m3 per g/s
         ud = unit.reshape(n_d, 24, R)
         for sc in ("baseline", "intervention"):
             q = Q[sc][sel]
@@ -58,7 +58,7 @@ frac = diff / ann["baseline"]
 
 # ---- central case (all inputs at their central values, base geometry, primary year)
 yc = CFG["met"]["primary_year"]; d = year_slice(df, yc); n_h = len(d); n_d = n_h // 24
-pc = central_params(); unit = np.load(OUT / f"unit_base_{yc}.npz")["conc"].astype(np.float64)
+pc = central_params(); unit = np.load(OUTM / f"unit_base_{yc}.npz")["conc"].astype(np.float64)
 qc = {sc: emission_series(d, pc, sc)[0] for sc in ("none", "baseline", "intervention")}
 rows = []
 for j, nm in enumerate(names):
@@ -75,7 +75,7 @@ for j, nm in enumerate(names):
     for nmn, arr in (("annual_baseline", ann["baseline"][:, j]), ("annual_intervention", ann["intervention"][:, j]), ("annual_diff", diff[:, j]), ("reduction_frac", frac[:, j] * 100)):
         r[f"ens_{nmn}_p05"], r[f"ens_{nmn}_p50"], r[f"ens_{nmn}_p95"] = np.percentile(arr, [5, 50, 95])
     rows.append(r)
-tab = pd.DataFrame(rows); tab.to_csv(OUT / "receptor_table.csv", index=False)
+tab = pd.DataFrame(rows); tab.to_csv(OUTM / "receptor_table.csv", index=False)
 sel = tab[tab.receptor.str.startswith("R")]
 pd.set_option("display.width", 250); pd.set_option("display.float_format", lambda v: f"{v:,.2f}")
 print(sel[["receptor", "annual_mean_baseline_ugm3", "annual_mean_intervention_ugm3", "annual_diff_ugm3", "annual_reduction_pct", "ens_annual_diff_p05", "ens_annual_diff_p50", "ens_annual_diff_p95", "ens_reduction_frac_p05", "ens_reduction_frac_p95"]].to_string(index=False))
@@ -83,7 +83,7 @@ print(sel[["receptor", "annual_mean_baseline_ugm3", "annual_mean_intervention_ug
 es = pd.DataFrame({"scenario": ["uncontrolled", "baseline", "intervention"], "central_t_per_yr": [qc[k].sum() * 3600 / 1e6 for k in ("none", "baseline", "intervention")],
                    "ens_p05": [np.percentile(emis_t[k], 5) for k in ("none", "baseline", "intervention")], "ens_p50": [np.percentile(emis_t[k], 50) for k in ("none", "baseline", "intervention")],
                    "ens_p95": [np.percentile(emis_t[k], 95) for k in ("none", "baseline", "intervention")]})
-es.to_csv(OUT / "emission_summary.csv", index=False); print(es.to_string(index=False))
+es.to_csv(OUTM / "emission_summary.csv", index=False); print(es.to_string(index=False))
 ered = 1 - emis_t["intervention"] / emis_t["baseline"]; print("emission reduction baseline->intervention: p05 %.0f%% p50 %.0f%% p95 %.0f%%" % tuple(100 * np.percentile(ered, [5, 50, 95])))
 
 # ---- sensitivity: Spearman rank correlation of the annual difference at four receptors with each input; categorical inputs via group medians
@@ -93,9 +93,9 @@ for rn in ("R1_N100", "R2_S100", "R4_S400", "R5_E1000"):
     j = names.index(rn)
     for k, v in inputs.items():
         srows.append(dict(receptor=rn, input=k, spearman_annual_diff=spearmanr(v, diff[:, j])[0], spearman_reduction_frac=spearmanr(v, frac[:, j])[0]))
-sens = pd.DataFrame(srows); sens.to_csv(OUT / "sensitivity.csv", index=False)
+sens = pd.DataFrame(srows); sens.to_csv(OUTM / "sensitivity.csv", index=False)
 print(sens[sens.receptor == "R2_S100"].sort_values("spearman_annual_diff", key=abs, ascending=False).to_string(index=False))
 gm = pd.DataFrame({"variant": np.array(VARIANTS)[assign_v], "year": np.array(YEARS)[assign_y], "diff_R2": diff[:, names.index("R2_S100")], "base_R2": ann["baseline"][:, names.index("R2_S100")]})
 print(gm.groupby("variant")[["base_R2", "diff_R2"]].median().round(1).T.to_string()); print(gm.groupby("year")[["base_R2", "diff_R2"]].median().round(1).T.to_string())
-np.savez_compressed(OUT / "ensemble_arrays.npz", ann_base=ann["baseline"].astype(np.float32), ann_int=ann["intervention"].astype(np.float32), names=np.array(names), **{k: v for k, v in s.items()}, variant=assign_v, year=assign_y)
-pd.DataFrame([dict(input=k, low=lo, high=hi, distribution=dist, basis=b) for k, (lo, hi, dist, b) in RANGES.items()]).to_csv(OUT / "ensemble_input_ranges.csv", index=False)
+np.savez_compressed(OUTM / "ensemble_arrays.npz", ann_base=ann["baseline"].astype(np.float32), ann_int=ann["intervention"].astype(np.float32), names=np.array(names), **{k: v for k, v in s.items()}, variant=assign_v, year=assign_y)
+pd.DataFrame([dict(input=k, low=lo, high=hi, distribution=dist, basis=b) for k, (lo, hi, dist, b) in RANGES.items()]).to_csv(OUTM / "ensemble_input_ranges.csv", index=False)

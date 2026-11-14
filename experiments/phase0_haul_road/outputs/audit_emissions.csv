@@ -1,0 +1,4 @@
+check,scenario,p0lib_t_per_yr,independent_t_per_yr,max_abs_hourly_diff_gps
+independent emission recomputation,baseline,28.058508494884876,28.058508494884876,8.881784197001252e-16
+independent emission recomputation,intervention,13.343276192463334,13.343276192463334,9.992007221626409e-16
+uncontrolled closed form,none,57.956737754742264,57.956737754742264,0.0

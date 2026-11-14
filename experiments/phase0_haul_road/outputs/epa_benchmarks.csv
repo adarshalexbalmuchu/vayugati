@@ -1,0 +1,4 @@
+model,compared,n,n_identical,same_length
+AERMOD v26135,dated result lines of aermod.out,624,624,True
+AERMET v26135 (source dated 24142),SFC file lines,9217,9217,True
+AERMET,PFL file lines (tokens),119808,119808,True

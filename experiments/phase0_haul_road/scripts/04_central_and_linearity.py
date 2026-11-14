@@ -2,7 +2,7 @@
 Writes outputs/central_emissions_<year>.csv and outputs/linearity_check.csv."""
 import sys
 import numpy as np, pandas as pd
-from p0lib import CFG, RUNS, OUT, load_era5, year_slice, central_params, emission_series, ap42_pm10_g_per_vkt, mean_weight_short_tons, receptor_list, read_postfile
+from p0lib import CFG, RUNS, OUT, OUTM, load_era5, year_slice, central_params, emission_series, ap42_pm10_g_per_vkt, mean_weight_short_tons, receptor_list, read_postfile
 import importlib.util
 spec = importlib.util.spec_from_file_location("r3", "03_run_unit.py"); r3 = importlib.util.module_from_spec(spec); spec.loader.exec_module(r3)
 
@@ -12,12 +12,12 @@ for y in CFG["met"]["years"]:
     d = year_slice(df, y)
     q = {s: emission_series(d, p, s)[0] for s in ("none", "baseline", "intervention")}
     out = pd.DataFrame({"hour_ending": d["hour_ending"], "date": d["date_model"].dt.date, **{f"Q_{s}_gps": v for s, v in q.items()}})
-    out.to_csv(OUT / f"central_emissions_{y}.csv", index=False)
+    out.to_csv(OUTM / f"central_emissions_{y}.csv", index=False)
     print(y, {s: round(v.sum() * 3600 / 1e6, 2) for s, v in q.items()}, "t/yr (PM10, 364 days)")
 
 # linearity check: AERMOD with HOURLY emissions vs unit run x emission, base geometry, primary year
 d = year_slice(df, y0); n_vol = int(np.ceil(CFG["road"]["length_m"] / (CFG["road"]["width_m"] + CFG["road"]["plume_extra_width_m"])))
-unit = np.load(OUT / f"unit_base_{y0}.npz")["conc"].astype(np.float64)
+unit = np.load(OUTM / f"unit_base_{y0}.npz")["conc"].astype(np.float64)
 rows = []
 for scen in ("baseline", "intervention"):
     q = emission_series(d, p, scen)[0]
@@ -36,5 +36,5 @@ for scen in ("baseline", "intervention"):
         rows.append(dict(scenario=scen, receptor=nm, aermod_hourly_annual_mean=a, rescaled_unit_annual_mean=b, rel_diff=(a - b) / b if b else 0.0,
                          max_abs_hourly_diff=float(np.abs(conc[:, j] - resc[:, j]).max())))
     print(scen, "direct AERMOD run %.0f s; max |hourly diff| over receptors = %.4g ug/m3" % (dt_run, np.abs(conc - resc).max()))
-pd.DataFrame(rows).to_csv(OUT / "linearity_check.csv", index=False)
+pd.DataFrame(rows).to_csv(OUTM / "linearity_check.csv", index=False)
 lc = pd.DataFrame(rows); print("annual-mean rel. diff: max |%.2e|" % lc["rel_diff"].abs().max())

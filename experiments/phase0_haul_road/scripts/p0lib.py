@@ -15,6 +15,16 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "scenario.json").read_text())
 RUNS = ROOT / "runs"          # scratch run directories (not committed)
 OUT = ROOT / "outputs"
+import os
+MET_MODE = os.environ.get("P0_MET", "custom")          # "custom" = own ERA5 conversion (step 2); "E" = ERA5 through AERMET ONSITE (step 8)
+OUTM = OUT if MET_MODE == "custom" else OUT / f"aermet_{MET_MODE}"
+OUTM.mkdir(parents=True, exist_ok=True)
+
+
+def met_paths(year: int):
+    if MET_MODE == "custom":
+        return RUNS / "met" / f"{year}.sfc", RUNS / "met" / f"{year}.pfl"
+    return RUNS / "met_aermet" / f"{MET_MODE}_{year}.sfc", RUNS / "met_aermet" / f"{MET_MODE}_{year}.pfl"
 AERMOD = ROOT / "bin" / "aermod"
 
 G = 9.80665
@@ -211,7 +221,7 @@ def receptor_list() -> list[tuple[str, float, float]]:
 
 
 def aermod_input(year: int, met_sfc: str, met_pfl: str, vh: float, plume_extra: float, emis_mode: str, hourly_file: str | None, postfile: str,
-                 start_md: tuple[int, int] = (1, 2)) -> str:
+                 start_md: tuple[int, int] = (1, 2), end_md: tuple[int, int] = (12, 31)) -> str:
     rd = CFG["road"]
     wp = rd["width_m"] + plume_extra
     pts, step = road_volumes(rd["length_m"], rd["bearing_deg_from_north"], tuple(rd["origin_xy_m"]), wp)
@@ -237,7 +247,7 @@ def aermod_input(year: int, met_sfc: str, met_pfl: str, vh: float, plume_extra: 
     for name, x, y in receptor_list():
         lines.append(f"   DISCCART {x:.1f} {y:.1f}")
     lines += ["RE FINISHED", "ME STARTING", f"   SURFFILE {met_sfc}", f"   PROFFILE {met_pfl}", f"   SURFDATA 99999 {year} HYPOTHETICAL_ERA5", f"   UAIRDATA 99999 {year} HYPOTHETICAL_ERA5",
-              "   PROFBASE 219.0 METERS", f"   STARTEND {year % 100} {start_md[0]} {start_md[1]} {year % 100} 12 31", "ME FINISHED", "OU STARTING",
+              "   PROFBASE 219.0 METERS", f"   STARTEND {year % 100} {start_md[0]} {start_md[1]} {year % 100} {end_md[0]} {end_md[1]}", "ME FINISHED", "OU STARTING",
               f"   POSTFILE 1 ALL PLOT {postfile}", "   MAXTABLE ALLAVE 5", "   SUMMFILE aermod_summary.txt", "OU FINISHED"]
     return "\n".join(lines) + "\n"
 
@@ -267,7 +277,7 @@ def central_params() -> dict:
                 ef_factor=np.array([1.0]))
 
 
-def emission_series(d: pd.DataFrame, p: dict, scenario: str) -> np.ndarray:
+def emission_series(d: pd.DataFrame, p: dict, scenario: str, rain_threshold: float | None = None, rain_ratio: float | None = None, passes_override: list | None = None) -> np.ndarray:
     """Hourly PM10 emission of the whole road piece in g/s, shape (members, hours), for scenario 'none' (uncontrolled), 'baseline' or 'intervention'.
     Q = EF[g/VKT] x ef_factor x VKT_per_hour x (1 - CE_hour) / 3600, with EF from AP-42 Eq 1a and CE from the watering model; rain mitigation acts through the moisture state."""
     t, w, rd = CFG["traffic"], CFG["watering"], CFG["road"]
@@ -282,6 +292,6 @@ def emission_series(d: pd.DataFrame, p: dict, scenario: str) -> np.ndarray:
     if scenario == "none":
         ce = np.zeros_like(vkt)
     else:
-        ce = hourly_control(d["shortwave_radiation"].to_numpy() / 1000.0, d["precipitation"].to_numpy(), hour_local, w[scenario]["pass_hours_local"], passes,
-                            p["m0"], p["base"], p["rad"], p["trate"], w["rain_threshold_mm_per_h"], w["rain_moisture_ratio"])
+        ce = hourly_control(d["shortwave_radiation"].to_numpy() / 1000.0, d["precipitation"].to_numpy(), hour_local, w[scenario]["pass_hours_local"] if passes_override is None else passes_override, passes,
+                            p["m0"], p["base"], p["rad"], p["trate"], w["rain_threshold_mm_per_h"] if rain_threshold is None else rain_threshold, w["rain_moisture_ratio"] if rain_ratio is None else rain_ratio)
     return ef[:, None] * vkt * (1.0 - ce) / 3600.0

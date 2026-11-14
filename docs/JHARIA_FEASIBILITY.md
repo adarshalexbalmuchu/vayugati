@@ -99,7 +99,7 @@ Cluster II (Muraidih, Shatabdi, Phularitand OCP) on the BCCL archive: 11 pages, 
 
 ## 4. What the near-source calculation says about the pilot (replaces version 1 section 7)
 
-The Phase 0 experiment (hypothetical 1 km road with Nichitpur-scale traffic) puts the road's own annual-mean PM10 at roughly 42 µg/m³ at 100 m downwind (south, of the prevailing northerly) and 16 at 400 m, against 17 and 4 on the upwind (north) side, under the central assumptions; stepping up watering lowers those by about half (central), with a very wide range across assumed inputs. That says a haul-road measure **can** matter at 100 to 400 m and cannot be seen at a regional monitor. It does not say what happens at any real road. Details and the detectability analysis: PHASE0_GO_NO_GO.md.
+The Phase 0 experiment (hypothetical 1 km road with Nichitpur-scale traffic) puts the road's own annual-mean PM10 at roughly 39 µg/m³ at 100 m downwind (south, of the prevailing northerly) and 14 at 400 m, against 17 and 4 on the upwind (north) side, under the central assumptions with AERMET-processed meteorology; stepping up watering lowers those by about 60% (central), with a very wide range across assumed inputs. That says a haul-road measure **can** matter at 100 to 400 m and cannot be seen at a regional monitor. It does not say what happens at any real road. Details and the detectability analysis: PHASE0_GO_NO_GO.md.
 
 ## 5. The three tracks (Task 6)
 

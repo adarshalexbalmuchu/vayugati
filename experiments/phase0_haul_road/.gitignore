@@ -5,3 +5,5 @@ outputs/unit_*.npz
 outputs/ensemble_arrays.npz
 __pycache__/
 .pytest_cache/
+outputs/*/unit_*.npz
+outputs/*/ensemble_arrays.npz

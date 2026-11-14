@@ -1,4 +1,5 @@
-"""Step 7: could a field measurement see the modelled intervention effect? Uses (i) the modelled daily signal at a receptor 100 m downwind (central case) and
+"""SUPERSEDED by step 10 section 5 (see docs/PHASE0_AUDIT.md): the signal variability used here was the SD of the within-day baseline-minus-intervention difference, which understates the arm-level variability of an alternate-day comparison, and the noise assumptions were not varied. Kept for the observed-variability table it writes.
+Step 7: could a field measurement see the modelled intervention effect? Uses (i) the modelled daily signal at a receptor 100 m downwind (central case) and
 (ii) the REAL day-to-day variability of PM10 at nine regulatory monitors in the Dhanbad-Asansol-Durgapur belt (OpenAQ, Oct 2025 - Nov 2026, from ingest/data/history/openaq_belt).
 Design assumed: alternate-day randomised crossover (baseline-watering days vs intervention-watering days), measuring the DOWNWIND-minus-UPWIND PM10 difference each day
 so regional background cancels to the extent two sites differ only by noise. The between-station daily-difference SD of the monitors below is used as a stand-in for that residual noise

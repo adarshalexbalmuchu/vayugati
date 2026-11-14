@@ -60,3 +60,23 @@ def test_ensemble_samples_stay_inside_declared_ranges():
     z = np.load(OUT / "ensemble_arrays.npz", allow_pickle=True); r = pd.read_csv(OUT / "ensemble_input_ranges.csv").set_index("input")
     for k in r.index:
         assert z[k].min() >= r.loc[k, "low"] - 1e-9 and z[k].max() <= r.loc[k, "high"] + 1e-9, k
+
+
+def test_aermet_onsite_file_keeps_the_era5_clock():
+    # regression for a 12-hour shift found when the ONSITE time adjustment was set to -6: the AERMET SFC wind must equal the ERA5 wind in the same model-clock hour
+    y = CFG["met"]["primary_year"]; d = year_slice(load_era5(), y).set_index(["date_model", "hour_ending"])
+    rows = [l.split() for l in (Path(__file__).resolve().parent.parent / "runs" / "met_aermet" / f"E_{y}.sfc").read_text().splitlines()[1:]]
+    ok = tot = 0
+    for f in rows[::37]:
+        ws = float(f[15])
+        if ws >= 900: continue
+        key = (pd.Timestamp(int(f[0]), int(f[1]), int(f[2])), int(f[4]))
+        tot += 1; ok += abs(d.loc[key, "wind_speed_10m"] - ws) < 0.02
+    assert tot > 100 and ok / tot > 0.98
+
+
+def test_epa_benchmarks_identical():
+    p = OUT / "epa_benchmarks.csv"
+    if not p.exists():
+        import pytest; pytest.skip("run scripts/11_epa_benchmarks.py (needs the 96 MB EPA sample zip)")
+    b = pd.read_csv(p); assert (b["n"] == b["n_identical"]).all() and b["same_length"].all()
