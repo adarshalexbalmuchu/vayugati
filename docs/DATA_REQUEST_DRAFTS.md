@@ -1,17 +1,19 @@
 # Data requests: short drafts and recipient record (updated 14 Nov 2026)
 
-**Nothing has been sent.** Sender name, role and contact are filled in separately. These shorter drafts replace the three longer ones; the longer versions are in git history (commit 8cc1899).
+**This repository has sent nothing.** The owner reports that Draft A (BCCL, CC CMPDI RI-II) has been sent; Drafts B and C and the follow-up A-2 below are unsent. Sender name, role and contact are filled in separately. These shorter drafts replace the three longer ones (longer versions in git history, commit 8cc1899).
 
-## 1. Recipients
+## 1. Recipients and verification (checked 14 Nov 2026)
 
-| To | Email (as supplied by the project owner as verified) | Source URL and verification date | My own check (14 Nov 2026) |
+"Verified" below means the address is printed in an official source we could open on that date. **It does not mean delivery is confirmed**; no address was tested by sending.
+
+| To | Address | Official source and what it shows | Status |
 |---|---|---|---|
-| BCCL Environment Department, Koyla Bhawan, Dhanbad 826005 | gmenv.bccl@coalindia.in | Printed as the "Customer" email on CMPDI test reports in BCCL's Cluster V compliance report, Oct 2025 to Mar 2026, PDF p. 567: [PDF](https://archive.bcclweb.in/EC_Compliance_1stOctober2025_to_31stMarch26/Cluster%205%20MArch%2026.pdf); owner confirmation date: to be filled | Consistent with the scan, which is too blurred to read the address with certainty by itself |
-| CMPDI Regional Institute II, Environment Laboratory, Dhanbad (CC) | rdri2.cmpdi@coalindia.in | Official page URL and date: **to be filled by the owner** (the same CMPDI test reports print an RI-II email at coalindia.in in the header, illegible in the scan) | I could not confirm it: cmpdi.co.in/contact-us returned 404 |
-| CSIR-NEERI, Director, Nagpur | director.neeri@csir.res.in | Official page URL and date: **to be filled by the owner** | neeri.res.in could not be opened by my tool (certificate error); an older CSIR directory (Dec 2022) listed a different address, director@neeri.res.in |
-| JSPCB | info@jspcb.org | Official page URL and date: **to be filled by the owner** | the page my tool fetched at jspcb.org did not show the address and did not look like the Jharkhand board's site; please confirm the official domain |
+| BCCL Environment Department, Koyla Bhawan, Koyla Nagar, Dhanbad 826005 | gmenv.bccl@coalindia.in | [BCCL "Executives Details of Environment Deptt."](https://archive.bcclweb.in/environment/exe_env_details.pdf) (one page, undated; the URL you gave, bcclweb.in/environment/exe_env_details.pdf, returns the site shell, the PDF is served from archive.bcclweb.in): lists it as the e-mail of the Dy. GM (Env). Also printed on CMPDI test reports in the Cluster V compliance report | **Listed in an official document.** First email already sent by the owner (send date to be recorded here) |
+| CMPDI Regional Institute II, Koyla Bhawan, Dhanbad 826005 (CC) | rdri2.cmpdi@coalindia.in | [CMPDI "Regional Institutes" page](https://www.cmpdi.co.in/en/node/5644) (the URL you gave, /en/organisation-profile/regional-institutes, returns 404 today; the page is at /en/node/5644): "Regional Institute - II ... Dhanbad ... email: rdri2[dot]cmpdi[at]coalindia[dot]in", tel +91 326 2230789 | **Listed in an official page** |
+| CSIR-NEERI, Director, Nagpur | director.neeri@csir.res.in | [NEERI-hosted PDF UCCW_STP_2026.pdf](https://www.neeri.res.in/file_homes/UCCW_STP_2026.pdf) (2 pages, a technology brochure; the site certificate fails in some tools but opens with curl): "Director, CSIR - NEERI, Nagpur, Maharashtra, director.neeri@csir.res.in". The document does not name the Director | **Listed in an official NEERI document** (not a contact page; not a directory) |
+| JSPCB | **do not use info@jspcb.org** | The [NIC consent-management contact page](https://jhkocmms.nic.in/OCMMS/userMaster/Contactus.gsp) still prints "Email: info@jspcb.org", and gives the Dhanbad Regional Office as H.I.G.-1, Sardar Patel Nagar, Hirapur, Dhanbad 826001, tel 0326-2204933. **But the website jspcb.org is now an unrelated German-language site** ("Luftverschmutzung in Deutschland"), so that address no longer belongs to the board, or is unmonitored, and a message to it could reach a third party. The board's own site, [jharkhandspcb.in/contact.php](https://jharkhandspcb.in/contact.php), lists instead: ro_dhanbad@jharkhandspcb.in (Dhanbad RO), ro_ranchi@jharkhandspcb.in, ranchijspcb@gmail.com, head office H.E.C., Dhurwa, Ranchi 834004 (no Member Secretary named, phone fields blank) | **info@jspcb.org not verified and not recommended.** Suggested: ro_dhanbad@jharkhandspcb.in (and ro_ranchi@jharkhandspcb.in for the head office), from jharkhandspcb.in; owner to confirm |
 
-Where my check is blank or negative I rely on the owner's verification; those four rows need the URL and date typed in before sending.
+Named individuals' addresses appear on the BCCL page; none is used or copied here.
 
 ## 2. Draft A: BCCL Environment Department (CC: CMPDI RI-II)
 
@@ -32,6 +34,25 @@ We will cite BCCL/CMPDI, state limits, and share outputs for correction before p
 
 Thank you, [sender]
 
+### Draft A-2: follow-up to the BCCL/CMPDI thread (NOT SENT; send as a reply in the existing thread, after owner approval)
+
+**Subject:** (reply in the same thread) Follow-up: hourly meteorological records, Dugda Guest House, 1 Jan to 31 Mar 2016
+
+Dear Sir/Madam,
+
+Further to our earlier request, item 5: CMPDI's 2017 road-transport dust study for Cluster V (job 094214112, Annexure 7 of the compliance reports) used a meteorological station on the roof of the BCCL Dugda Guest House, with hourly records from 1 January to 31 March 2016. The report gives only summary statistics. Could you share the **original hourly records** (spreadsheet or CSV is fine), with:
+
+1. Timestamp for each record: date and hour, whether the stamp is the start or the end of the hour, and the time zone (IST or UTC).
+2. Wind speed (m/s) and wind direction (degrees, and whether it is the direction the wind blows from), with averaging period and recording resolution.
+3. Temperature (°C), relative humidity (%), rainfall (mm per hour), and, if recorded, cloud cover and station pressure.
+4. Instrument details: make and model of the sensors, starting threshold of the anemometer, height of each sensor above the roof and above ground, and the roof height.
+5. Station coordinates (decimal degrees, with datum) and a short description of the surroundings.
+6. Quality-control information: missing or rejected values and how they are flagged, calibration dates, and how calm hours were defined (the study text gives 45% calm, its Table 1.2 gives 48.4%).
+
+If hourly data no longer exist, the WRPLOT input file or daily summaries would still help. We will cite CMPDI/BCCL and share anything we produce for correction.
+
+Thank you, [sender]
+
 ## 3. Draft B: CSIR-NEERI, Director
 
 **Subject:** Request: inputs and clarification, Jharia source apportionment report (April 2022)
@@ -49,7 +70,7 @@ We will cite NEERI and share our analysis before publication.
 
 Thank you, [sender]
 
-## 4. Draft C: JSPCB
+## 4. Draft C: JSPCB (address to be confirmed, see section 1: do not use info@jspcb.org)
 
 **Subject:** Request: ambient air-quality station details and data, Dhanbad district
 
