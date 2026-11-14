@@ -1,5 +1,7 @@
 # Phase 0 results, go/no-go and next steps (14 Nov 2026)
 
+> **Status (owner decision, 14 Nov 2026):** the Phase 0 results are a **completed engineering feasibility exercise, not an evaluated environmental model**. The literature reviewed does not support narrowing the Nichitpur silt or emission-factor assumptions. The next milestone is a field-measurement plan: [NICHITPUR_FIELD_PLAN.md](NICHITPUR_FIELD_PLAN.md) (no Phase 1 work until approved).
+
 > **Robustness update (14 Nov 2026, later):** over 5,184 plausible-scenario combinations the absolute concentration is **not robust** (R2 baseline 1 to 416 µg/m³; meteorology alone a factor 5 to 10). That the intervention lowers concentration in every combination, and that its fractional size barely depends on meteorology, **follow from how the model is built** (watering is defined as an emission reduction; concentration is linear in emission) and are **not validation of watering effectiveness**; the fractional size is set by the assumed road-moisture response (15 to 77%); details and the minimum field data in [PHASE0_AUDIT.md](PHASE0_AUDIT.md) sections 3b, 5, 6.
 >
 > **Updated the same day after the owner's review:** the primary results below now use meteorology processed by the real AERMET (see [PHASE0_AUDIT.md](PHASE0_AUDIT.md)); the earlier custom-meteorology numbers are in the audit's comparison table. The detectability figures of the first version (71 and 684 days) were **withdrawn**; revised values and their assumptions are in the audit, section 4.

@@ -1,5 +1,7 @@
 # Phase 0: haul-road PM10 intervention experiment (HYPOTHETICAL road)
 
+**Status (owner decision, 14 Nov 2026): a completed engineering feasibility exercise, not an evaluated environmental model. No further hypothetical scenarios are to be added.** Next milestone: `docs/NICHITPUR_FIELD_PLAN.md`.
+
 **This is not a Jharia result.** The road is invented (1 km, east-west, flat ground). Traffic is scaled to what CMPDI documented for Nichitpur in 2015-16 (94 loaded round trips a day, 20 t dumpers) so the order of magnitude is realistic; nothing else comes from a real road. It tests the workflow: meteorology -> emissions -> AERMOD unit run -> scenario difference at receptors -> uncertainty -> detectability. Not integrated into the public interface.
 
 ## Reproduce

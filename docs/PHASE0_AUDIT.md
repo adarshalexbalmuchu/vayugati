@@ -1,5 +1,7 @@
 # Phase 0 technical audit (14 Nov 2026)
 
+> **Status (owner decision, 14 Nov 2026):** the Phase 0 modelling is a completed engineering feasibility exercise, not an evaluated environmental model. Next milestone: [NICHITPUR_FIELD_PLAN.md](NICHITPUR_FIELD_PLAN.md).
+
 Scope: the hypothetical 1 km haul-road experiment in [experiments/phase0_haul_road/](../experiments/phase0_haul_road/README.md). Written for the project owner and technical reviewers. It states what has been demonstrated, what was wrong and is now fixed, what remains unverified, and the next milestone. **No number here is a Jharia result.**
 
 ## 1. What has actually been demonstrated

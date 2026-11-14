@@ -11,7 +11,7 @@
 | BCCL Environment Department, Koyla Bhawan, Koyla Nagar, Dhanbad 826005 | gmenv.bccl@coalindia.in | [BCCL "Executives Details of Environment Deptt."](https://archive.bcclweb.in/environment/exe_env_details.pdf) (one page, undated; the URL you gave, bcclweb.in/environment/exe_env_details.pdf, returns the site shell, the PDF is served from archive.bcclweb.in): lists it as the e-mail of the Dy. GM (Env). Also printed on CMPDI test reports in the Cluster V compliance report | **Listed in an official document.** First email already sent by the owner (send date to be recorded here) |
 | CMPDI Regional Institute II, Koyla Bhawan, Dhanbad 826005 (CC) | rdri2.cmpdi@coalindia.in | [CMPDI "Regional Institutes" page](https://www.cmpdi.co.in/en/node/5644) (the URL you gave, /en/organisation-profile/regional-institutes, returns 404 today; the page is at /en/node/5644): "Regional Institute - II ... Dhanbad ... email: rdri2[dot]cmpdi[at]coalindia[dot]in", tel +91 326 2230789 | **Listed in an official page** |
 | CSIR-NEERI, Director, Nagpur | director.neeri@csir.res.in | [NEERI-hosted PDF UCCW_STP_2026.pdf](https://www.neeri.res.in/file_homes/UCCW_STP_2026.pdf) (2 pages, a technology brochure; the site certificate fails in some tools but opens with curl): "Director, CSIR - NEERI, Nagpur, Maharashtra, director.neeri@csir.res.in". The document does not name the Director | **Listed in an official NEERI document** (not a contact page; not a directory) |
-| JSPCB | **do not use info@jspcb.org** | The [NIC consent-management contact page](https://jhkocmms.nic.in/OCMMS/userMaster/Contactus.gsp) still prints "Email: info@jspcb.org", and gives the Dhanbad Regional Office as H.I.G.-1, Sardar Patel Nagar, Hirapur, Dhanbad 826001, tel 0326-2204933. **But the website jspcb.org is now an unrelated German-language site** ("Luftverschmutzung in Deutschland"), so that address no longer belongs to the board, or is unmonitored, and a message to it could reach a third party. The board's own site, [jharkhandspcb.in/contact.php](https://jharkhandspcb.in/contact.php), lists instead: ro_dhanbad@jharkhandspcb.in (Dhanbad RO), ro_ranchi@jharkhandspcb.in, ranchijspcb@gmail.com, head office H.E.C., Dhurwa, Ranchi 834004 (no Member Secretary named, phone fields blank) | **info@jspcb.org not verified and not recommended.** Suggested: ro_dhanbad@jharkhandspcb.in (and ro_ranchi@jharkhandspcb.in for the head office), from jharkhandspcb.in; owner to confirm |
+| JSPCB, Dhanbad Regional Office (To); JSPCB Ranchi (CC) | **To: ro_dhanbad@jharkhandspcb.in; CC: ranchijspcb@gmail.com** (owner decision, 14 Nov 2026) | Both are listed on the board's own site, [jharkhandspcb.in/contact.php](https://jharkhandspcb.in/contact.php), checked 14 Nov 2026 (the page also lists ro_ranchi@jharkhandspcb.in and head office H.E.C., Dhurwa, Ranchi 834004). The NIC consent-management page gives the Dhanbad Regional Office as H.I.G.-1, Sardar Patel Nagar, Hirapur, Dhanbad 826001, tel 0326-2204933. **`info@jspcb.org` is no longer suitable and must not be used again**: the page it was printed on is out of date, and the website jspcb.org is now an unrelated German-language site (so it is not the board's domain). **An earlier email was sent to info@jspcb.org** (by the owner, before this check; date and content to be recorded by the owner); it should be treated as possibly undelivered or received by a third party, and nothing further should be sent there | **Listed on the official site; delivery not confirmed** |
 
 Named individuals' addresses appear on the BCCL page; none is used or copied here.
 
@@ -70,12 +70,38 @@ We will cite NEERI and share our analysis before publication.
 
 Thank you, [sender]
 
-## 4. Draft C: JSPCB (address to be confirmed, see section 1: do not use info@jspcb.org)
+## 4. Draft C: JSPCB (corrected; ready to send on the owner's approval)
+
+**To:** ro_dhanbad@jharkhandspcb.in   **CC:** ranchijspcb@gmail.com   (do not use info@jspcb.org)
+
+This is a corrected request: if the earlier message to info@jspcb.org reached anyone at JSPCB it did not do so through the board's domain, so the text below stands alone and refers to no earlier email.
 
 **Subject:** Request: ambient air-quality station details and data, Dhanbad district
 
 Dear Sir/Madam,
 
-For a public model of Dhanbad and Jharia air quality, could you provide: (1) the list of ambient monitors in Dhanbad district with coordinates, instrument type and status; (2) hourly or daily PM10 and PM2.5 from 2022, with validation flags; (3) reasons and dates for data gaps (for example the Sardar Patel Nagar PM10 series, ending August 2026 in the open feed); (4) calibration or co-location records. We will cite JSPCB and share outputs for correction.
+For a public, documented model of Dhanbad and Jharia air quality, could you provide: (1) the list of ambient monitors in Dhanbad district with coordinates, instrument type and status; (2) hourly or daily PM10 and PM2.5 from 2022, with validation flags; (3) reasons and dates for data gaps (for example the Sardar Patel Nagar PM10 series, ending August 2026 in the open feed); (4) calibration or co-location records. We will cite JSPCB and share outputs for correction.
 
 Thank you, [sender]
+
+## 5. Follow-up schedule and literature requests
+
+**Draft A-2 (hourly 2016 Dugda meteorology): approved by the owner on 14 Nov 2026; stays unsent.** It is a reply in the existing BCCL/CMPDI thread (To gmenv.bccl@coalindia.in, CC rdri2.cmpdi@coalindia.in), never a new thread or a duplicate. **Send about five working days after the first email if no substantive reply has arrived.**
+
+| Item | Value |
+|---|---|
+| Date the first BCCL/CMPDI email was sent | _owner to record_ |
+| Substantive reply received (date, from whom) | _owner to record_ |
+| Follow-up due (first email + 5 working days, excluding weekends and public holidays) | _to be calculated once the send date is recorded_ |
+| Follow-up sent (date) | _owner to record_ |
+
+**Full-text requests for the literature (owner approved; they need the owner's email address and a CAPTCHA, so they are submitted by the owner):**
+
+| Paper | "Request a copy" link | Record |
+|---|---|---|
+| Mandal et al. (2012), *Environ Monit Assess* 184:3427-3441 | http://cimfr.csircentral.net/cgi/request_doc?docid=556 | https://cimfr.csircentral.net/586/ |
+| Chaulya et al. (2002), *Water, Air and Soil Pollution* 140:21-55 | http://cimfr.csircentral.net/cgi/request_doc?docid=256 | https://cimfr.csircentral.net/133/ |
+
+Links found on the two repository records on 14 Nov 2026. Suggested message for the form: "Request for a research copy of this paper for a public, non-commercial study of coal-mine road dust in the Jharia coalfield; we will cite it." **Status, 14 Nov 2026 (from the owner's screenshot):** the owner tried the form for Mandal et al. (docid 556) and the repository returned **"The system is currently unable to send email"** and a configuration warning (**"Unknown field reference captcha"**). The request is therefore **not confirmed as submitted**. The Chaulya form (docid 256) has not been tried. The fault is on the repository's side. Options, in order: (1) retry the form later; (2) use the "administrator" link on the form page to report the fault and ask for the copies; (3) write to the paper's authors or the CIMFR library through addresses on the CIMFR site (none has been looked up yet); (4) institutional access (a university or CSIR library) or the publisher. The owner's email address is not recorded in this repository. Status values to record: _submitted (date) / received (date)_.
+
+**The literature assessment continues only when the actual papers are in hand;** no equation or value from either paper is used before then.
