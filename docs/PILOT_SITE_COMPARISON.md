@@ -1,0 +1,19 @@
+# Pilot site comparison for the first haul-road modelling experiment (14 Nov 2026)
+
+Criteria (the owner's): identifiable source geometry, activity records, monitoring feasibility, scientific usefulness. **Not** production size. Colliery names are not assumed to be the same operation across documents.
+
+| Criterion | **A. Muraidih / Phularitand** (Cluster II; Phularitand UG in Cluster XV) | **B. Nichitpur** (Cluster V, Sijua Area) | **C. Other Cluster V mines** (Tetulmari, Mudidih, Sendra Bansjora) |
+|---|---|---|---|
+| Identity | Muraidih OCP, Shatabdi OCP and Phularitand OCP are separate Cluster II operations; Phularitand UG is a different (Cluster XV) operation. GEM's "Muraidi Phularitand" and NEERI's "Phularitand" and "Shatabdi (Muraidhih)" entries cannot be mapped to each other on present evidence | One named colliery; same name in CMPDI Annexure 7, IIT(ISM) Annexure 12 and NEERI Table 2.7; NEERI area 791,140 m² | Same cluster documents; Tetulmari also in NEERI (876,320 m²); Mudidih not in NEERI's 18 |
+| Source geometry | **None found** (no road, siding or distance in the Cluster II file on the archive) | Face to Bansjora railway siding **2.8 km** (CMPDI); no coordinates or road trace | Tetulmari, Mudidih: distances in Annexure 7; Sendra Bansjora 0.2 km (too short to be a useful road segment) |
+| Activity records | None found | **Daily despatch 1,101 / 868 / 1,874 te/day (2013-14 to 2015-16)**, 20 te dumpers, VKT and kg/day; BCCL's compliance table states regular water spraying at Nichitpur (sprinkler numbers listed for Nichitpur/Sendra Bansjora; schedule not given) | Tetulmari 3,818 / 3,693 / 2,216 te/day; Mudidih 1,536 / 1,367 te/day |
+| Meteorology | none site-specific | CMPDI on-site hourly 2016 for the cluster (Annexure 7); ERA5 anywhere | same |
+| Measured PM10 nearby | none found | **IIT(ISM) 11-13 Feb 2022 at Nichitpur colliery office: PM10 99.76 µg/m³** (3 days), Basseriya, Pootki Balihari, Moonidih UG; no JSPCB station in the immediate area | same Annexure 12 sites |
+| Monitoring feasibility | unknown | A sampling location at the colliery office was used by IIT(ISM) in 2022 (whether it is a standing station is not stated); access via BCCL Sijua Area; road is internal haul/despatch road | similar |
+| Scientific usefulness | Large OCP complex, but nothing to model it with yet | Traffic-heavy documented road, with a source-year range (factor 2.2) that shows how much activity varies; a good test of the uncertainty treatment | Tetulmari's 2013-14 load (364 kg/day) is the largest of the rows read (not every Cluster V mine was read) |
+| Main risk | No inputs; identity uncertain | **Activity is 9 to 12 years old**; EF fixed not measured; no geometry; CMPDI road loads and NEERI's mine totals disagree by 0.15 to 5.7× (see feasibility 2.3) | Same age and EF problems |
+| Overall | Not viable for Phase 1 until BCCL supplies road and activity data | **Best-documented candidate: recommended for the first real (non-hypothetical) experiment** after current activity, a road trace and a site visit | Second choice; Tetulmari for a replicate |
+
+**Why the owner's choice (Muraidih-Phularitand, architecture decision 3) is changed:** that choice rested on size and a single GEM name. Against the stated criteria the documents we could obtain favour Nichitpur. This is a recommendation for the owner to confirm; nothing was contacted.
+
+**What must be true before Nichitpur becomes a real experiment:** (1) a 2023-2025 activity record (despatch by road segment, trips, watering schedule); (2) the road trace (field GPS or high-resolution imagery, checked on the ground); (3) road silt and moisture samples (AP-42 Appendix C.1/C.2); (4) a meteorology source checked against a local sensor; (5) an upwind/downwind PM10 design as in PHASE0_GO_NO_GO.md. Until then the Phase 0 road stays labelled hypothetical, with Nichitpur 2015-16 activity used only for scale.

@@ -1,4 +1,4 @@
-"""Step 2: ERA5 -> AERMOD surface (.SFC) and profile (.PFL) files for each year, plus met diagnostics. See docs/PHASE0_MET_PIPELINE.md for what this is and is not."""
+"""Step 2: ERA5 -> AERMOD surface (.SFC) and profile (.PFL) files for each year, plus met diagnostics. See docs/SIMULATION_ARCHITECTURE_V2.md section 2 for what this is and is not."""
 import pandas as pd
 from p0lib import CFG, RUNS, OUT, load_era5, year_slice, boundary_layer, write_met, stability_class
 

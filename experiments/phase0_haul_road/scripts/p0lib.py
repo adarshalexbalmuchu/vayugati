@@ -38,7 +38,7 @@ def year_slice(df: pd.DataFrame, year: int) -> pd.DataFrame:
     return out
 
 
-# ---------------------------------------------------------------- boundary-layer parameters (AERMET formulations; see docs/PHASE0_MET_PIPELINE.md)
+# ---------------------------------------------------------------- boundary-layer parameters (AERMET formulations; see docs/SIMULATION_ARCHITECTURE_V2.md section 2)
 def _psi_m_unstable(zeta: np.ndarray) -> np.ndarray:
     x = (1.0 - 16.0 * zeta) ** 0.25
     return 2 * np.log((1 + x) / 2) + np.log((1 + x * x) / 2) - 2 * np.arctan(x) + math.pi / 2

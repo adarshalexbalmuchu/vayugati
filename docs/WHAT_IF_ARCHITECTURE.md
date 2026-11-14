@@ -1,5 +1,8 @@
 # What If: simulation architecture and pilot roadmap (revised 13 Nov 2026)
 
+> **Superseded in part (14 Nov 2026).** The technical sections of this document (met pipeline, emission model, validation thresholds, uncertainty, the 6 to 8% argument for the pilot) are replaced by [SIMULATION_ARCHITECTURE_V2.md](SIMULATION_ARCHITECTURE_V2.md) after a critical review; the pilot choice is revisited in [PILOT_SITE_COMPARISON.md](PILOT_SITE_COMPARISON.md). The claim ladder, output tiers and the frozen-prototype rule still stand. Read this file as history for everything else.
+
+
 Status: a design document. The transport prototype stays frozen on the branch `what-if-air-transport` (commits `01c8474`, `48eab0f`), not merged and not deployed. **No change to the
 simulation implementation is planned until the pilot's Phase 0 has produced its outputs.** This revision records the owner's decisions of 13 Nov 2026 and adds the practical roadmap (section 10).
 
