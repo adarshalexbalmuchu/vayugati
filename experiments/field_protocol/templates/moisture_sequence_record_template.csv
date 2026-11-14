@@ -1,0 +1,1 @@
+cycle_id,station_id,date,time_of_water_pass,tanker_id,tanker_volume_L,passes_that_hour,minutes_after_pass,sample_id,sample_time,container_tare_g,wet_plus_container_g,dry_plus_container_g,oven_temp_C,drying_time_h,trucks_since_pass,air_temp_C,rh_pct,solar_wm2,wind_ms,rain_mm_last_6h,is_unwatered_reference_day,notes
