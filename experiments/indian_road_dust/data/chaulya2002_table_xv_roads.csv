@@ -1,0 +1,19 @@
+# Numerical inputs and published emission rates for haul and transport roads, transcribed from Chaulya et al. (2002), Water Air Soil Pollut 140:21-55, Table XV (page 42) and Table XIX (page 51).
+# Only the numbers needed for the road equations are stored (no table text). Units: m, s = %, u = m/s, v = m/s, f = vehicle movements per hour, c = dumper capacity in tonnes, E_published = g/s per metre of road.
+road,mine,coalfield,m_pct,s_pct,u_ms,v_ms,f_per_h,c_t,E_published_gsm
+haul,Sasti,Wardha Valley,15.2,32.0,3.0,2.7,12,35,0.0132
+haul,Block II,Jharia,12.4,34.5,1.8,2.6,18,35,0.0144
+haul,Kusunda,Jharia,18.4,30.0,2.5,2.5,16,35,0.0112
+haul,Lakhanpur,Ib Valley,22.3,29.0,2.3,2.7,22,35,0.0085
+haul,Belpahar,Ib Valley,22.0,30.6,2.4,2.7,15,35,0.0090
+haul,Ananta,Talcher,20.9,32.4,2.7,2.7,16,35,0.0094
+haul,Jagannath,Talcher,20.6,31.5,2.5,2.6,17,35,0.0097
+haul,Rajpura,Raniganj,18.5,32.0,3.1,2.5,11,35,0.0127
+transport,Sasti,Wardha Valley,10.5,29.9,3.2,10,18,,0.0140
+transport,Block II,Jharia,9.8,30.0,3.2,10,27,,0.0146
+transport,Kusunda,Jharia,17.0,27.5,2.8,10,24,,0.0119
+transport,Lakhanpur,Ib Valley,20.2,26.0,2.5,11,28,,0.0084
+transport,Belpahar,Ib Valley,19.2,27.3,1.8,11,22,,0.0115
+transport,Ananta,Talcher,19.8,28.8,2.8,10,24,,0.0106
+transport,Jagannath,Talcher,19.9,28.6,2.7,11,26,,0.0098
+transport,Rajpura,Raniganj,16.1,30.8,3.1,10,16,,0.0132
