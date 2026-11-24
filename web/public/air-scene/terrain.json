@@ -1,0 +1,13 @@
+{
+ "west": 86.18,
+ "south": 23.6,
+ "east": 86.66,
+ "north": 23.92,
+ "cols": 432,
+ "rows": 288,
+ "unit": "decimetres",
+ "order": "north row first",
+ "minM": 45.0,
+ "maxM": 588.7,
+ "source": "FABDEM V1-2 (University of Bristol), CC BY-NC-SA 4.0, block-averaged 4 x 4 (about 120 m)"
+}

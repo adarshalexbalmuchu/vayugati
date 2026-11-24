@@ -27,6 +27,8 @@ const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
+// Development preview only: this route does not exist in a production build (import.meta.env.DEV is false there).
+const AirScenePage = import.meta.env.DEV ? lazy(() => import('./pages/AirScenePage')) : null
 
 // "/app" -> the logged-in user's home view, or /login
 function Home() {
@@ -62,6 +64,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
             </Route>
+            {AirScenePage && <Route path="/air-scene" element={<AirScenePage />} />}
             <Route path="/app" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route
