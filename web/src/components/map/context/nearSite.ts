@@ -117,9 +117,9 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
   close.setAttribute('aria-label', 'Close')
   close.addEventListener('click', v.onClose)
   box.append(close)
-  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', 'Around this site'))
+  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', v.site.layerKey === 'point' ? 'Around this point' : 'Around this site'))
   box.append(el('p', 'pr-8 text-base font-semibold leading-snug text-slate-900', v.site.name ?? v.site.layerLabel))
-  box.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
+  box.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'point' ? 'the point you clicked' : v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
   const chips = el('div', 'mt-2 flex items-center gap-1')
   chips.append(el('span', 'mr-1 text-[11px] font-medium text-slate-600', 'Look within'))
   for (const r of RADII_KM) {
@@ -130,6 +130,14 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     chips.append(b)
   }
   box.append(chips)
+  if (import.meta.env.DEV) {
+    // the same circle as a round piece of ground in 3D (development preview: the "Air today" page is not in the public build)
+    const a = el('a', 'focus-ring mt-2 block rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50', 'View this circle as a 3D slab (preview)') as HTMLAnchorElement
+    a.href = `/air-scene?lat=${v.site.lat.toFixed(4)}&lon=${v.site.lng.toFixed(4)}&km=${v.radiusKm}`
+    a.target = '_blank'
+    a.rel = 'noopener'
+    box.append(a)
+  }
   if (v.scopeName) box.append(el('p', 'mt-1.5 text-[11px] leading-snug text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
   const r = v.result
   if (!r) {

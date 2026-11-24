@@ -12,6 +12,11 @@ const ctx: CommandContext = {
     { slug: 'saraikela-kharsawan', name: 'Saraikela-Kharsawan' },
     { slug: 'kodarma', name: 'Kodarma' },
   ],
+  places: [
+    { name: 'Dhanbad', lng: 86.43, lat: 23.8, pop: 1195298 },
+    { name: 'Ranchi', lng: 85.33, lat: 23.37, pop: 1073427 },
+    { name: 'Bokaro Steel City', lng: 86.15, lat: 23.67, pop: 413934 },
+  ],
 }
 
 const one = (t: string) => parseCommand(t, ctx).actions
@@ -75,5 +80,17 @@ describe('command box', () => {
 
   it('describes what happened in plain words', () => {
     expect(say(one('show Ranchi, hide wind'.replace(', ', ' and ')))).toBe('Showing Ranchi · Wind streaks off')
+  })
+
+  it('cuts a circle around a town, with the size said or 10 km, kept between 2 and 30 km', () => {
+    expect(one('circle 5 km around Dhanbad')).toEqual([{ type: 'circle', lat: 23.8, lon: 86.43, km: 5, name: 'Dhanbad' }])
+    expect(one('15 km around ranchi')).toEqual([{ type: 'circle', lat: 23.37, lon: 85.33, km: 15, name: 'Ranchi' }])
+    expect(one('circle around Bokaro Steel City')[0]).toMatchObject({ type: 'circle', km: 10 })
+    expect(one('circle 900 km around Dhanbad')[0]).toMatchObject({ km: 30 })
+    expect(say(one('circle 5 km around Dhanbad'))).toBe('Cutting a 5 km circle around Dhanbad')
+  })
+
+  it('does not guess a circle when the town is not known', () => {
+    expect(one('circle 5 km around Atlantis')).toEqual([])
   })
 })

@@ -2,10 +2,13 @@
  * The command box on the "Air today" page: plain typed commands ("show Ranchi, satellite 2000, hide wind") turned into actions.
  * It is a fixed set of words, not a language model: what it does not recognise it says so, and never guesses.
  */
+import { CIRCLE_MAX_KM, CIRCLE_MIN_KM } from './airScene'
+
 export type LayerName = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
 
 export type SceneAction =
   | { type: 'area'; slug: string; name: string }
+  | { type: 'circle'; lat: number; lon: number; km: number; name: string }
   | { type: 'ground'; mode: string; label: string }
   | { type: 'layer'; key: LayerName; on: boolean; label: string }
   | { type: 'stretch'; value: number }
@@ -15,6 +18,8 @@ export type SceneAction =
 export interface CommandContext {
   areas: { slug: string; name: string }[]
   years: string[]
+  /** towns and cities, for "circle 10 km around Ranchi" (optional) */
+  places?: { name: string; lng: number; lat: number; pop: number }[]
 }
 
 export interface CommandResult {
@@ -74,6 +79,15 @@ export function parseCommand(input: string, ctx: CommandContext): CommandResult 
 }
 
 function clause(c: string, ctx: CommandContext): SceneAction[] {
+  // a round slab: "circle 10 km around Ranchi", "5 km around Dhanbad", "circle near Bokaro" (10 km when no size is said)
+  if (/\b(circle|around|radius)\b/.test(c) && ctx.places) {
+    const km = c.match(/(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*)/)
+    const town = [...ctx.places].sort((a, b) => b.pop - a.pop).find((p) => has(c, p.name.toLowerCase()))
+    if (town) {
+      const r = Math.min(CIRCLE_MAX_KM, Math.max(CIRCLE_MIN_KM, km ? Number(km[1]) : 10))
+      return [{ type: 'circle', lat: town.lat, lon: town.lng, km: r, name: town.name }]
+    }
+  }
   if (/\b(reset|re-centre|recentre|re-center|recenter|default view)\b/.test(c)) return [{ type: 'reset' }]
   if (/\b(play|animate|start)\b/.test(c)) return [{ type: 'play', on: true }]
   if (/\b(pause|stop)\b/.test(c) && !LAYERS.some((l) => l.words.some((w) => has(c, w)))) return [{ type: 'play', on: false }]
@@ -108,12 +122,13 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
   return []
 }
 
-export const COMMAND_HELP = 'Try: show Ranchi · satellite 2000 · colours · hide wind · show monitors · stretch 8 · play · reset'
+export const COMMAND_HELP = 'Try: show Ranchi · circle 10 km around Dhanbad · satellite 2000 · colours · hide wind · show monitors · stretch 8 · play · reset'
 
 export function describe(actions: SceneAction[]): string {
   return actions
     .map((a) => {
       if (a.type === 'area') return `Showing ${a.name}`
+      if (a.type === 'circle') return `Cutting a ${a.km} km circle around ${a.name}`
       if (a.type === 'ground') return `Ground: ${a.label}`
       if (a.type === 'layer') return `${a.label} ${a.on ? 'on' : 'off'}`
       if (a.type === 'stretch') return `Hills stretched ×${a.value}`

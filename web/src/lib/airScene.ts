@@ -339,3 +339,46 @@ export function maskCentroid(m: Mask): { fx: number; fy: number } | null {
 export function districtSlug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
+
+// ---------- a circle on the map as an area ----------
+
+export const CIRCLE_MIN_KM = 2
+export const CIRCLE_MAX_KM = 30
+
+/** The ring of a circle of radius km around lat/lon, as lon/lat points (closed, `steps` corners), measured on the ground. */
+export function circleRing(lat: number, lon: number, km: number, steps = 180): Ring {
+  const out: Ring = []
+  const mLat = 110574
+  const mLon = metresPerDegLon(lat)
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * 2 * Math.PI
+    out.push([lon + (km * 1000 * Math.sin(a)) / mLon, lat + (km * 1000 * Math.cos(a)) / mLat])
+  }
+  out.push(out[0])
+  return out
+}
+
+/** A circle from the page address (?lat=&lon=&km=), or null if it is not a sensible one. Radius is kept between CIRCLE_MIN_KM and CIRCLE_MAX_KM. */
+export function parseCircle(get: (k: string) => string | null): { lat: number; lon: number; km: number } | null {
+  const num = (k: string): number => {
+    const v = get(k)
+    return v == null || v.trim() === '' ? NaN : Number(v)
+  }
+  const lat = num('lat')
+  const lon = num('lon')
+  const km = num('km')
+  if (![lat, lon, km].every(Number.isFinite) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return null
+  return { lat, lon, km: Math.min(CIRCLE_MAX_KM, Math.max(CIRCLE_MIN_KM, km)) }
+}
+
+/** The nearest town or city of a list to a point, with its distance in km (straight line). */
+export function nearestPlace<T extends { lng: number; lat: number }>(places: T[], lat: number, lon: number): { place: T; km: number } | null {
+  let best: { place: T; km: number } | null = null
+  for (const p of places) {
+    const dx = (p.lng - lon) * metresPerDegLon(lat)
+    const dy = (p.lat - lat) * 110574
+    const km = Math.hypot(dx, dy) / 1000
+    if (!best || km < best.km) best = { place: p, km }
+  }
+  return best
+}

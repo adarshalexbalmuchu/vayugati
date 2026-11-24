@@ -123,6 +123,8 @@ export class AirSceneEngine {
   private airGroup = new THREE.Group()
   private blh: number | null = null
   private labelsShown = true
+  /** pins and cubes are drawn for a whole district; in a smaller area they shrink with it (1 at 60 km across and above) */
+  private markerScale = 1
   private monitors: Marker[] = []
   private mines: Marker[] = []
   private towns: { label: CSS2DObject; x: number; z: number }[] = []
@@ -469,25 +471,26 @@ export class AirSceneEngine {
   }
 
   private buildMarkers(g: TerrainGrid): void {
-    const pinGeo = new THREE.CylinderGeometry(110, 110, 1800, 10)
-    const headGeo = new THREE.SphereGeometry(420, 16, 12)
+    const s = (this.markerScale = Math.min(1, Math.max(0.2, Math.max(g.widthM, g.depthM) / 60000)))
+    const pinGeo = new THREE.CylinderGeometry(110 * s, 110 * s, 1800 * s, 10)
+    const headGeo = new THREE.SphereGeometry(420 * s, 16, 12)
     for (const m of this.data.monitors) {
       if (!this.inside(m.lng, m.lat)) continue
       const { x, z } = toScene(g.meta, m.lng, m.lat)
       const colour = m.kind === 'continuous' ? '#3ee6c5' : '#ffd166'
       const head = new THREE.Mesh(headGeo, new THREE.MeshBasicMaterial({ color: colour }))
       const pin = new THREE.Mesh(pinGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.8 }))
-      pin.position.y = -900 - 420
+      pin.position.y = (-900 - 420) * s
       head.add(pin)
       const label = this.makeLabel(shortMonitorName(m.title))
-      label.position.set(0, 700, 0)
+      label.position.set(0, 700 * s, 0)
       head.add(label)
       this.markersGroup.add(head)
       this.pickables.push(head)
       head.userData.info = m
-      this.monitors.push({ mesh: head, x, z, halfH: 1800, info: m, label })
+      this.monitors.push({ mesh: head, x, z, halfH: 1800 * s, info: m, label })
     }
-    const mineGeo = new THREE.BoxGeometry(420, 420, 420)
+    const mineGeo = new THREE.BoxGeometry(420 * s, 420 * s, 420 * s)
     for (const m of this.data.mines) {
       if (!this.inside(m.lng, m.lat)) continue
       const { x, z } = toScene(g.meta, m.lng, m.lat)
@@ -495,7 +498,7 @@ export class AirSceneEngine {
       this.markersGroup.add(mesh)
       this.pickables.push(mesh)
       mesh.userData.info = m
-      this.mines.push({ mesh, x, z, halfH: 210, info: m })
+      this.mines.push({ mesh, x, z, halfH: 210 * s, info: m })
     }
   }
 
@@ -507,8 +510,8 @@ export class AirSceneEngine {
     for (const p of inside) {
       if (placed.length >= 10) break
       const { x, z } = toScene(g.meta, p.lng, p.lat)
-      // a town within about 6 km of a bigger one that is already named would only pile its name on top of it
-      if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < 6000)) continue
+      // a town within about 6 km (less in a small area) of a bigger one that is already named would only pile its name on top of it
+      if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < 6000 * this.markerScale)) continue
       placed.push({ x, z })
       const el = document.createElement('div')
       el.textContent = p.name
@@ -600,7 +603,7 @@ export class AirSceneEngine {
 
   private placeMarkers(): void {
     const g = this.data.grid
-    for (const m of this.monitors) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH + 420, m.z)
+    for (const m of this.monitors) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH + 420 * this.markerScale, m.z)
     for (const m of this.mines) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH, m.z)
     for (const t of this.towns) t.label.position.set(t.x, heightAt(g, t.x, t.z) * this.exag + 250, t.z)
   }
@@ -620,6 +623,12 @@ export class AirSceneEngine {
     else if (key === 'lines') this.lines.visible = on
     else if (key === 'places') this.townsGroup.visible = on
     else if (key === 'leases') this.leasesGroup.visible = on
+  }
+
+  /** How many records of each kind are drawn inside the area (plain counts of the map-layer records, for the legend). */
+  counts(): { continuous: number; manual: number; mines: number; towns: number } {
+    const continuous = this.monitors.filter((m) => m.info.kind === 'continuous').length
+    return { continuous, manual: this.monitors.length - continuous, mines: this.mines.length, towns: this.towns.length }
   }
 
   /** Move the camera towards or away from what it looks at (the on-screen + and - buttons). factor < 1 comes closer. */

@@ -159,6 +159,18 @@ export default function CityContextLayers({
     }
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
+      // Circle slab (development preview): this click is the centre of the circle. Only a point inside Jharkhand counts.
+      if (controlRef.current?.circlePicking) {
+        if (polygonAt(data?.state, e.lngLat.lng, e.lngLat.lat) == null) return
+        const ctrl = controlRef.current
+        ctrl.stopCirclePick()
+        ctrl.hideInfo()
+        ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng: e.lngLat.lng, lat: e.lngLat.lat }, () => {
+          const open = controlRef.current?.selectedName
+          return open ? (p) => districtAt(data?.districts, p.lng, p.lat) === open : undefined
+        })
+        return
+      }
       // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
       if (controlRef.current?.waterActive) {
         traceWater(e.lngLat.lng, e.lngLat.lat)

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   advance,
+  circleRing,
+  nearestPlace,
+  parseCircle,
   bboxOverlaps,
   boxSizeM,
   densifyRing,
@@ -285,5 +288,40 @@ describe('district file names', () => {
     expect(districtSlug('Ranchi')).toBe('ranchi')
     expect(districtSlug('Pashchimi Singhbhum')).toBe('pashchimi-singhbhum')
     expect(districtSlug('Saraikela-Kharsawan')).toBe('saraikela-kharsawan')
+  })
+})
+
+describe('a circle as an area', () => {
+  it('makes a closed ring whose points are all the radius from the centre', () => {
+    const ring = circleRing(23.8, 86.4, 10)
+    expect(ring[0]).toEqual(ring[ring.length - 1])
+    for (const [lon, lat] of ring) {
+      const dx = (lon - 86.4) * 111320 * Math.cos((23.8 * Math.PI) / 180)
+      const dy = (lat - 23.8) * 110574
+      expect(Math.hypot(dx, dy) / 1000).toBeCloseTo(10, 1)
+    }
+  })
+  it('encloses the centre and not a point twice as far away', () => {
+    const box: TerrainMeta = { west: 86.2, south: 23.6, east: 86.6, north: 24.0, cols: 2, rows: 2, minM: 0, maxM: 1 }
+    const m = rasterMask([circleRing(23.8, 86.4, 10)], box, 400)
+    expect(maskAt(m, box, 86.4, 23.8)).toBe(true)
+    expect(maskAt(m, box, 86.4 + 0.2, 23.8)).toBe(false)
+  })
+  it('reads a circle from the address and keeps the radius between 2 and 30 km', () => {
+    const q = (s: string) => new URLSearchParams(s)
+    const get = (s: string) => (k: string) => q(s).get(k)
+    expect(parseCircle(get('lat=23.8&lon=86.4&km=10'))).toEqual({ lat: 23.8, lon: 86.4, km: 10 })
+    expect(parseCircle(get('lat=23.8&lon=86.4&km=500'))?.km).toBe(30)
+    expect(parseCircle(get('lat=23.8&lon=86.4&km=0.1'))?.km).toBe(2)
+    expect(parseCircle(get('lat=23.8&lon=86.4'))).toBeNull()
+    expect(parseCircle(get('lat=abc&lon=86.4&km=5'))).toBeNull()
+    expect(parseCircle(get('lat=99&lon=86.4&km=5'))).toBeNull()
+  })
+  it('finds the nearest place and its distance', () => {
+    const places = [{ lng: 86.43, lat: 23.8, name: 'A' }, { lng: 85.3, lat: 23.35, name: 'B' }]
+    const n = nearestPlace(places, 23.85, 86.43)
+    expect(n?.place.name).toBe('A')
+    expect(n?.km).toBeCloseTo(5.5, 0)
+    expect(nearestPlace([], 23, 86)).toBeNull()
   })
 })
