@@ -130,9 +130,9 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     chips.append(b)
   }
   box.append(chips)
-  if (import.meta.env.DEV) {
-    // the same circle as a round piece of ground in 3D (development preview: the "Air today" page is not in the public build)
-    const a = el('a', 'focus-ring mt-2 block rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50', 'View this circle as a 3D slab (preview)') as HTMLAnchorElement
+  {
+    // the same circle as a round piece of ground in 3D ("Air today")
+    const a = el('a', 'focus-ring mt-2 block rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50', 'View this circle as a 3D slab') as HTMLAnchorElement
     a.href = `/air-scene?lat=${v.site.lat.toFixed(4)}&lon=${v.site.lng.toFixed(4)}&km=${v.radiusKm}`
     a.target = '_blank'
     a.rel = 'noopener'

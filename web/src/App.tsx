@@ -27,8 +27,7 @@ const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
-// Development preview only: this route does not exist in a production build (import.meta.env.DEV is false there).
-const AirScenePage = import.meta.env.DEV ? lazy(() => import('./pages/AirScenePage')) : null
+const AirScenePage = lazy(() => import('./pages/AirScenePage'))
 
 // "/app" -> the logged-in user's home view, or /login
 function Home() {
@@ -64,7 +63,17 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
             </Route>
-            {AirScenePage && <Route path="/air-scene" element={<AirScenePage />} />}
+            {/* "Air today": the 3D scene is part of the platform, so it is behind the same login as the map. */}
+            <Route
+              path="/air-scene"
+              element={
+                <RequireRole allow={['commander', 'admin']}>
+                  <AirScenePage />
+                </RequireRole>
+              }
+            />
+            {/* Development server only: the same page without the login, for checking it in a browser that cannot sign in. */}
+            {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}
             <Route path="/app" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route

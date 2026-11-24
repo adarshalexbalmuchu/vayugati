@@ -1,5 +1,5 @@
 /**
- * "Air today" (development preview, /air-scene, only in the dev server). A 3D slab of any Jharkhand district (or the Dhanbad-Jharia
+ * "Air today" (/air-scene, inside the platform's login). A 3D slab of any Jharkhand district (or the Dhanbad-Jharia
  * belt), cut to its real outline, with the regional wind, the mixing height, the air monitors and the coal mines drawn on it.
  * It shows data, it does not simulate pollution.
  */
@@ -9,10 +9,12 @@ import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, n
 import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LayerKey, type LonLat, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
+import { SCENE_BASE } from '../lib/airSceneData'
+import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
 import { card, cardStyle, DayCurve, Kicker, LegendRow, MUTED, PanelButton, RULE, Section, WindArrow, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
-const SCENE = '/air-scene/'
+const SCENE = SCENE_BASE // the public storage bucket (see lib/airSceneData.ts)
 const weatherUrl = (lat: number, lon: number): string =>
   `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}` +
   '&hourly=wind_speed_10m,wind_direction_10m,wind_speed_100m,wind_direction_100m,boundary_layer_height,temperature_2m' +
@@ -100,21 +102,42 @@ function polygonsOf(sh: Shared, name: string): Ring[][] {
   return type === 'Polygon' ? [coordinates as Ring[]] : (coordinates as Ring[][])
 }
 
+let tileIndex: Promise<TileIndex> | null = null
+
+/** The ground of a circle: the 30 m tiles under its box, fetched in parallel and joined here (no server). */
+async function circleGround(c: { lat: number; lon: number; km: number }): Promise<{ meta: TerrainMeta; bin: ArrayBuffer }> {
+  tileIndex ??= getJson<TileIndex>(`${SCENE}tiles30/index.json`)
+  const ix = await tileIndex.catch((e: unknown) => {
+    tileIndex = null
+    throw e
+  })
+  const box = circleBox(c.lat, c.lon, c.km)
+  const names = tilesNeeded(ix, box)
+  const have = new Set(ix.tiles)
+  if (names.some((n) => !have.has(n))) throw new Error('There is no ground data for that place; pick a point in or near Jharkhand.')
+  const got = await Promise.all(
+    names.map(async (n) => {
+      const r = await fetch(`${SCENE}tiles30/${n}.bin`)
+      if (!r.ok) throw new Error(`${SCENE}tiles30/${n}.bin: ${r.status}`)
+      return [n, new Int16Array(await r.arrayBuffer())] as const
+    }),
+  )
+  return assembleGround(ix, new Map(got), box)
+}
+
 async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   const c = area.circle
-  // a circle's ground is cut by the dev server from the local height tiles; a district's was made beforehand
-  const base = c
-    ? (await getJson<{ base: string }>(`/air-scene-api/circle?lat=${c.lat}&lon=${c.lon}&km=${c.km}`)).base
-    : area.slug === BELT
-      ? `${SCENE}terrain`
-      : `${SCENE}districts/${area.slug}`
-  const [meta, bin] = await Promise.all([
-    getJson<TerrainMeta>(`${base}.json`),
-    fetch(`${base}.bin`).then((r) => {
-      if (!r.ok) throw new Error(`${base}.bin: ${r.status}`)
-      return r.arrayBuffer()
-    }),
-  ])
+  const base = area.slug === BELT ? `${SCENE}terrain` : `${SCENE}districts/${area.slug}`
+  const loaded = c
+    ? await circleGround(c)
+    : await Promise.all([
+        getJson<TerrainMeta>(`${base}.json`),
+        fetch(`${base}.bin`).then((r) => {
+          if (!r.ok) throw new Error(`${base}.bin: ${r.status}`)
+          return r.arrayBuffer()
+        }),
+      ]).then(([meta, bin]) => ({ meta, bin }))
+  const { meta, bin } = loaded
   const grid = decodeTerrain(bin, meta)
   const ring = c ? circleRing(c.lat, c.lon, c.km) : null
   const polygons = ring ? [[ring]] : area.slug === BELT ? null : polygonsOf(sh, area.name)
@@ -219,7 +242,7 @@ export default function AirScenePage() {
   onRef.current = on
 
   useEffect(() => {
-    document.title = 'Air today (preview)'
+    document.title = 'Air today'
     Promise.all([loadShared(), getJson<AreaInfo[]>(`${SCENE}districts/index.json`)])
       .then(([sh, list]) => {
         setShared(sh)
@@ -401,7 +424,7 @@ export default function AirScenePage() {
           <Link to="/command" className="text-[11px] font-medium hover:underline" style={{ color: '#2f6fd0' }}>
             ← Back to platform
           </Link>
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Preview</span>
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Beta</span>
         </div>
         <div className="mt-3">
           <Kicker>Air today</Kicker>

@@ -15,6 +15,7 @@ export interface LandsatIndex {
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
+    img.crossOrigin = 'anonymous' // the pictures may come from the storage bucket; a canvas with a picture from elsewhere cannot go into WebGL without it
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error(`could not load ${url}`))
     img.src = url

@@ -31,7 +31,7 @@ import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPa
 import { ViewControl } from './context/ViewControl'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
-import { announceCircleSlab, onCircleSlabToggle } from '../../lib/circleSlabBus'
+import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
@@ -161,7 +161,7 @@ export default function CityContextLayers({
     }
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
-      // Circle slab (development preview): this click is the centre of the circle. Only a point inside Jharkhand counts.
+      // Circle slab: this click is the centre of the circle. Only a point inside Jharkhand counts.
       if (controlRef.current?.circlePicking) {
         if (polygonAt(data?.state, e.lngLat.lng, e.lngLat.lat) == null) return
         const ctrl = controlRef.current
@@ -287,19 +287,17 @@ export default function CityContextLayers({
     // turned (the district 3D view), so it is hidden while the map is flat and north is up.
     const nav = new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true })
     map.addControl(nav, 'bottom-right')
-    // Circle slab (development preview): the header's circle button starts and stops picking a centre; the note and Esc live here with the map
-    let stopCircleListen: (() => void) | null = null
+    // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
     }
-    if (import.meta.env.DEV) {
-      ctrl.onCirclePick = (on) => {
-        setCircleHint(map.getContainer(), on)
-        announceCircleSlab(on)
-      }
-      stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
-      document.addEventListener('keydown', onEsc)
+    ctrl.onCirclePick = (on) => {
+      setCircleHint(map.getContainer(), on)
+      announceCircleSlab(on)
     }
+    const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
+    document.addEventListener('keydown', onEsc)
+    announceCircleSlabReady(true)
     const compass = map.getContainer().querySelector('.maplibregl-ctrl-compass')?.parentElement ?? null
     const syncCompass = () => {
       const shown = map.getPitch() > 1 || Math.abs(map.getBearing()) > 1
@@ -327,7 +325,8 @@ export default function CityContextLayers({
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
         map.removeControl(nav)
-        stopCircleListen?.()
+        stopCircleListen()
+        announceCircleSlabReady(false)
         document.removeEventListener('keydown', onEsc)
         if (ctrl.circlePicking) ctrl.stopCirclePick()
         map.removeControl(ctrl)

@@ -4,6 +4,8 @@
  */
 const TOGGLE = 'vg:circle-slab-toggle'
 const STATE = 'vg:circle-slab-state'
+const READY = 'vg:circle-slab-ready'
+let ready = false
 
 export function toggleCircleSlab(): void {
   window.dispatchEvent(new CustomEvent(TOGGLE))
@@ -24,4 +26,21 @@ export function onCircleSlabState(cb: (on: boolean) => void): () => void {
   const h = (e: Event) => cb((e as CustomEvent<boolean>).detail === true)
   window.addEventListener(STATE, h)
   return () => window.removeEventListener(STATE, h)
+}
+
+/** Map side: say whether a map that can pick a circle centre is on the page (the header button only shows then). */
+export function announceCircleSlabReady(on: boolean): void {
+  ready = on
+  window.dispatchEvent(new CustomEvent<boolean>(READY, { detail: on }))
+}
+
+export function circleSlabReady(): boolean {
+  return ready
+}
+
+/** Header side: call `cb(ready)` whenever a map that can pick a circle appears or goes away. */
+export function onCircleSlabReady(cb: (on: boolean) => void): () => void {
+  const h = (e: Event) => cb((e as CustomEvent<boolean>).detail === true)
+  window.addEventListener(READY, h)
+  return () => window.removeEventListener(READY, h)
 }

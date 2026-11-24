@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { RefreshCw, ScanSearch } from 'lucide-react'
-import { onCircleSlabState, toggleCircleSlab } from '../lib/circleSlabBus'
+import { useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
 import { Card, ErrorState, Skeleton } from '../components/ui'
 import PriorityAlertsPanel from '../components/overview/PriorityAlertsPanel'
@@ -233,31 +233,13 @@ export default function CommandView() {
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
         <div className="flex flex-1 items-center justify-end gap-2">
-          {/* Development preview only: the "Air today" 3D scene is not in the public build (see App.tsx). The circle button picks a point on the map and opens it there. */}
-          {import.meta.env.DEV && <CircleSlabButton />}
+          {/* The circle button picks a point on the map and opens the round area around it as a 3D slab ("Air today"). */}
+          <CircleSlabButton />
           {refreshButton}
         </div>
       }
     >
       <div className="flex h-full flex-col overflow-hidden">{body}</div>
     </AppShell>
-  )
-}
-
-/** Development preview: pick a point on the map, then see the round area around it as a 3D slab ("Air today"). The map does the picking (see lib/circleSlabBus.ts). */
-function CircleSlabButton() {
-  const [on, setOn] = useState(false)
-  useEffect(() => onCircleSlabState(setOn), [])
-  return (
-    <button
-      type="button"
-      onClick={toggleCircleSlab}
-      aria-pressed={on}
-      aria-label="Circle slab (preview)"
-      title="Circle slab: click a point on the map, then open the round area around it in 3D (preview)"
-      className={`focus-ring flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border text-slate-700 shadow-sm backdrop-blur-sm transition ${on ? 'border-blue-700 bg-blue-700 text-white' : 'border-white/60 bg-white/40 hover:bg-white/60'}`}
-    >
-      <ScanSearch className="h-4 w-4" aria-hidden />
-    </button>
   )
 }

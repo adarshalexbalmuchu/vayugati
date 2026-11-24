@@ -4,6 +4,7 @@ import turfDistance from '@turf/distance'
 import { point as turfPoint } from '@turf/helpers'
 import { Layers2, ListTree } from 'lucide-react'
 import { aqiLevel } from '../components/AqiBadge'
+import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
 import MapView, { type IncidentFeatureProps, type WardBoundaryFeatureProps, type WindArrowProps } from '../components/MapView'
 import ChangeModeSummaryPanel, { type ChangeRow } from '../components/map/ChangeModeSummaryPanel'
@@ -1296,6 +1297,7 @@ export default function MapPage() {
               </span>
             )}
           </button>
+          <CircleSlabButton />
           {!mapFirst && (
           <button
             type="button"

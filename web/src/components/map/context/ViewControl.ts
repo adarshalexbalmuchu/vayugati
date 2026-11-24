@@ -395,12 +395,12 @@ export class ViewControl implements maplibregl.IControl {
     this.sitingBtn = sb
     body.appendChild(sb)
 
-    // 3D slab of the open district (development preview: the "Air today" page is not in the public build).
-    if (import.meta.env.DEV) {
+    // 3D slab of the open district ("Air today")
+    {
       const slab = document.createElement('a')
       slab.target = '_blank'
       slab.rel = 'noopener'
-      slab.textContent = 'View as 3D slab (preview)'
+      slab.textContent = 'View as 3D slab'
       slab.title = 'The open district cut out of the ground in 3D, with today\'s wind and mixing height'
       slab.className = 'focus-ring block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50'
       slab.style.display = 'none'
@@ -1188,7 +1188,7 @@ export class ViewControl implements maplibregl.IControl {
   /** The siting card is offered for Dhanbad only: that is where the register of monitors (and so "far from a monitor") is known. */
   private syncSitingButton() {
     if (this.sitingBtn) this.sitingBtn.style.display = this.selected === 'Dhanbad' ? '' : 'none'
-    if (import.meta.env.DEV && this.slabLink) {
+    if (this.slabLink) {
       this.slabLink.style.display = this.selected ? '' : 'none'
       if (this.selected) this.slabLink.href = `/air-scene?area=${districtSlug(this.selected)}`
     }
