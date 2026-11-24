@@ -49,3 +49,7 @@ data/jharkhand/sources/nightlights/
 
 # Earth Engine tools and cache (installed locally, not part of the app)
 .ee-tools/
+
+# "Air today" preview data: made by ingest/scripts/jharkhand/air_scene_districts.py and ee_sentinel2.py (about 60 MB of terrain and 40 MB of pictures; too big for git)
+web/public/air-scene/districts/
+web/public/air-scene/sentinel2/

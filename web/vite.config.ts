@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -15,8 +16,18 @@ function gitShortSha(): string {
   }
 }
 
+// The "Air today" preview page (dev server only, see App.tsx) keeps its height files in public/air-scene. They are about 25 MB,
+// and nothing in a production build can open them, so the build leaves them out.
+const leaveOutPreviewData = {
+  name: 'leave-out-air-scene-preview',
+  apply: 'build' as const,
+  closeBundle() {
+    rmSync('dist/air-scene', { recursive: true, force: true })
+  },
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), leaveOutPreviewData],
   // MapLibre 6 starts its worker from a file next to the library (new URL(..., import.meta.url)); pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },
   define: {

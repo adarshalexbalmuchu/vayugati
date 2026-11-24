@@ -1,0 +1,124 @@
+/**
+ * The command box on the "Air today" page: plain typed commands ("show Ranchi, satellite 2000, hide wind") turned into actions.
+ * It is a fixed set of words, not a language model: what it does not recognise it says so, and never guesses.
+ */
+export type LayerName = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
+
+export type SceneAction =
+  | { type: 'area'; slug: string; name: string }
+  | { type: 'ground'; mode: string; label: string }
+  | { type: 'layer'; key: LayerName; on: boolean; label: string }
+  | { type: 'stretch'; value: number }
+  | { type: 'play'; on: boolean }
+  | { type: 'reset' }
+
+export interface CommandContext {
+  areas: { slug: string; name: string }[]
+  years: string[]
+}
+
+export interface CommandResult {
+  actions: SceneAction[]
+  /** parts of the text that were not understood */
+  unknown: string[]
+}
+
+/** Other spellings of the district names that appear in the map's data. */
+const ALIASES: Record<string, string> = {
+  'west singhbhum': 'pashchimi-singhbhum',
+  'paschim singhbhum': 'pashchimi-singhbhum',
+  'pashchim singhbhum': 'pashchimi-singhbhum',
+  'east singhbhum': 'purbi-singhbhum',
+  'purba singhbhum': 'purbi-singhbhum',
+  koderma: 'kodarma',
+  seraikela: 'saraikela-kharsawan',
+  saraikela: 'saraikela-kharsawan',
+  kharsawan: 'saraikela-kharsawan',
+  sahebganj: 'sahibganj',
+  pakaur: 'pakur',
+  hazaribag: 'hazaribagh',
+  jharia: 'belt',
+  belt: 'belt',
+}
+
+// longer phrases first, so "mine areas" is not read as "mines"
+const LAYERS: { key: LayerName; words: string[]; label: string }[] = [
+  { key: 'leases', words: ['mine areas', 'mine area', 'leases', 'lease'], label: 'Mine areas' },
+  { key: 'lid', words: ['mixing height', 'mixing layer', 'boundary layer', 'mixing', 'lid'], label: 'Mixing height' },
+  { key: 'monitors', words: ['air monitors', 'monitors', 'monitor', 'stations', 'station'], label: 'Air monitors' },
+  { key: 'mines', words: ['coal mines', 'mines', 'mine'], label: 'Coal mines' },
+  { key: 'lines', words: ['rivers', 'river', 'roads', 'road', 'edges', 'edge', 'outline', 'lines'], label: 'Rivers, roads, district edge' },
+  { key: 'places', words: ['town names', 'towns', 'town', 'cities', 'city', 'places', 'labels', 'names'], label: 'Town names' },
+  { key: 'wind', words: ['wind streaks', 'streaks', 'wind'], label: 'Wind streaks' },
+]
+
+const OFF = /\b(hide|off|remove|without|disable|stop showing|no)\b/
+
+const has = (text: string, word: string): boolean => new RegExp(`(^|[^a-z])${word}([^a-z]|$)`).test(text)
+
+export function parseCommand(input: string, ctx: CommandContext): CommandResult {
+  const actions: SceneAction[] = []
+  const unknown: string[] = []
+  const clauses = input
+    .toLowerCase()
+    .split(/[,;.\n]+|\band\b|\bthen\b/)
+    .map((c) => c.trim())
+    .filter(Boolean)
+
+  for (const c of clauses) {
+    const found = clause(c, ctx)
+    if (found.length === 0) unknown.push(c)
+    else actions.push(...found)
+  }
+  return { actions, unknown }
+}
+
+function clause(c: string, ctx: CommandContext): SceneAction[] {
+  if (/\b(reset|re-centre|recentre|re-center|recenter|default view)\b/.test(c)) return [{ type: 'reset' }]
+  if (/\b(play|animate|start)\b/.test(c)) return [{ type: 'play', on: true }]
+  if (/\b(pause|stop)\b/.test(c) && !LAYERS.some((l) => l.words.some((w) => has(c, w)))) return [{ type: 'play', on: false }]
+
+  const stretch = c.match(/\b(?:stretch|exaggerat\w*|hills?|vertical)\D{0,12}(\d+(?:\.\d+)?)/)
+  if (stretch) return [{ type: 'stretch', value: Math.min(8, Math.max(1, Number(stretch[1]))) }]
+
+  // ground picture: the sharp one, a year, or "colours"
+  if (/\b(sharp|sharper|sharpest|sentinel|detailed|hd)\b/.test(c) && !/\bbelt\b/.test(c)) return [{ type: 'ground', mode: 'sharp', label: 'Satellite, 2025 (sharp, Sentinel-2)' }]
+  if (/\b(colou?rs?|height colou?rs?|by height)\b/.test(c)) return [{ type: 'ground', mode: 'colours', label: 'Colours by height' }]
+  const year = ctx.years.find((y) => has(c, y))
+  if (year && !/\b(area|district)\b/.test(c)) return [{ type: 'ground', mode: year, label: `Satellite, ${year}` }]
+  if (/\b(satellite|picture|photo|photograph)\b/.test(c)) return [{ type: 'ground', mode: ctx.years[ctx.years.length - 1], label: `Satellite, ${ctx.years[ctx.years.length - 1]}` }]
+
+  // layers
+  for (const l of LAYERS) {
+    if (l.words.some((w) => has(c, w))) {
+      const on = !OFF.test(c) // "show", "on" or just the name all mean on
+      return [{ type: 'layer', key: l.key, on, label: l.label }]
+    }
+  }
+
+  // an area: its name, an alias, or its slug
+  const alias = Object.entries(ALIASES).find(([k]) => has(c, k))
+  const slug = alias?.[1]
+  const byName = ctx.areas
+    .filter((a) => a.slug !== 'belt')
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((a) => has(c, a.name.toLowerCase()) || has(c, a.slug))
+  const target = slug ? ctx.areas.find((a) => a.slug === slug) : byName
+  if (target) return [{ type: 'area', slug: target.slug, name: target.name }]
+  return []
+}
+
+export const COMMAND_HELP = 'Try: show Ranchi · satellite 2000 · colours · hide wind · show monitors · stretch 8 · play · reset'
+
+export function describe(actions: SceneAction[]): string {
+  return actions
+    .map((a) => {
+      if (a.type === 'area') return `Showing ${a.name}`
+      if (a.type === 'ground') return `Ground: ${a.label}`
+      if (a.type === 'layer') return `${a.label} ${a.on ? 'on' : 'off'}`
+      if (a.type === 'stretch') return `Hills stretched ×${a.value}`
+      if (a.type === 'play') return a.on ? 'Playing the hours' : 'Paused'
+      return 'View reset'
+    })
+    .join(' · ')
+}

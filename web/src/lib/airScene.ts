@@ -14,6 +14,8 @@ export interface TerrainMeta {
   rows: number
   minM: number
   maxM: number
+  /** about how many metres apart the height points are (the Dhanbad-Jharia belt file does not state it: about 60) */
+  cellM?: number
 }
 
 export interface TerrainGrid {
@@ -179,4 +181,161 @@ export function hourLabel(time: string): string {
   const h = d.getUTCHours()
   const ampm = h >= 12 ? 'pm' : 'am'
   return `${day} ${h % 12 === 0 ? 12 : h % 12} ${ampm}`
+}
+
+// ---------- cutting the ground to a district's outline ----------
+
+export type Ring = [number, number][] // [lon, lat] points
+
+/** The scene (x east, z south, metres from the box centre) back to lon/lat. */
+export function fromScene(meta: TerrainMeta, x: number, z: number): { lon: number; lat: number } {
+  const { widthM, depthM } = boxSizeM(meta)
+  return {
+    lon: meta.west + (x / widthM + 0.5) * (meta.east - meta.west),
+    lat: meta.north - (z / depthM + 0.5) * (meta.north - meta.south),
+  }
+}
+
+export interface Mask {
+  w: number
+  h: number
+  /** 255 inside the outline, 0 outside; row 0 is the north edge, and the picture spans the whole box */
+  data: Uint8Array
+}
+
+/**
+ * Fill an outline (or several, with holes) into a picture the same shape as the box. Even-odd rule: a ring inside a ring is a hole,
+ * and separate rings (a district in two parts) are both filled. A pixel is inside when its centre is.
+ */
+export function rasterMask(rings: Ring[], meta: TerrainMeta, maxDim = 1600): Mask {
+  const { widthM, depthM } = boxSizeM(meta)
+  const big = Math.max(widthM, depthM)
+  const w = Math.max(2, Math.round((maxDim * widthM) / big))
+  const h = Math.max(2, Math.round((maxDim * depthM) / big))
+  const data = new Uint8Array(w * h)
+  const dLon = (meta.east - meta.west) / w
+  const dLat = (meta.north - meta.south) / h
+  const crossings: number[][] = Array.from({ length: h }, () => [])
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const [x0, y0] = ring[i]
+      const [x1, y1] = ring[i + 1]
+      if (y0 === y1) continue
+      const ymin = Math.min(y0, y1)
+      const ymax = Math.max(y0, y1)
+      // rows whose centre latitude lies in [ymin, ymax)
+      const j0 = Math.max(0, Math.floor((meta.north - ymax) / dLat - 0.5) + 1)
+      const j1 = Math.min(h - 1, Math.floor((meta.north - ymin) / dLat - 0.5))
+      for (let j = j0; j <= j1; j++) {
+        const lat = meta.north - (j + 0.5) * dLat
+        crossings[j].push(x0 + ((lat - y0) / (y1 - y0)) * (x1 - x0))
+      }
+    }
+  }
+  for (let j = 0; j < h; j++) {
+    const xs = crossings[j].sort((a, b) => a - b)
+    for (let c = 0; c + 1 < xs.length; c += 2) {
+      const i0 = Math.max(0, Math.ceil((xs[c] - meta.west) / dLon - 0.5))
+      const i1 = Math.min(w - 1, Math.ceil((xs[c + 1] - meta.west) / dLon - 0.5) - 1)
+      for (let i = i0; i <= i1; i++) data[j * w + i] = 255
+    }
+  }
+  return { w, h, data }
+}
+
+export function maskAt(m: Mask, meta: TerrainMeta, lon: number, lat: number): boolean {
+  const i = Math.floor(((lon - meta.west) / (meta.east - meta.west)) * m.w)
+  const j = Math.floor(((meta.north - lat) / (meta.north - meta.south)) * m.h)
+  if (i < 0 || j < 0 || i >= m.w || j >= m.h) return false
+  return m.data[j * m.w + i] !== 0
+}
+
+export function maskFraction(m: Mask): number {
+  let n = 0
+  for (let i = 0; i < m.data.length; i++) if (m.data[i]) n++
+  return n / m.data.length
+}
+
+/** Lowest and highest ground inside the outline (the part of the box outside it is not drawn, so it should not set the colours). */
+export function heightRange(g: TerrainGrid, m: Mask): { min: number; max: number } {
+  const { cols, rows, west, east, north, south } = g.meta
+  let lo = Infinity
+  let hi = -Infinity
+  for (let r = 0; r < rows; r++) {
+    const lat = north - (r / (rows - 1)) * (north - south)
+    for (let k = 0; k < cols; k++) {
+      if (!maskAt(m, g.meta, west + (k / (cols - 1)) * (east - west), lat)) continue
+      const v = g.h[r * cols + k]
+      if (v < lo) lo = v
+      if (v > hi) hi = v
+    }
+  }
+  return lo <= hi ? { min: lo, max: hi } : { min: g.meta.minM, max: g.meta.maxM }
+}
+
+/** Add points so that no two neighbours along a closed outline are further apart than maxStep metres. */
+export function densifyRing(pts: { x: number; z: number }[], maxStep: number): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = []
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / maxStep))
+    for (let s = 0; s < n; s++) out.push({ x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })
+  }
+  out.push(pts[pts.length - 1])
+  return out
+}
+
+// ---------- building one ground picture from several Web Mercator pictures ----------
+
+/** Pixel size of a picture covering bbox [west, south, east, north] in Web Mercator, with its longer side = maxDim. */
+export function mercatorCanvasSize(bbox: [number, number, number, number], maxDim: number): { w: number; h: number } {
+  const [w, s, e, n] = bbox
+  const across = ((e - w) * Math.PI) / 180
+  const up = mercatorY(n) - mercatorY(s)
+  return across >= up ? { w: maxDim, h: Math.max(1, Math.round((maxDim * up) / across)) } : { w: Math.max(1, Math.round((maxDim * across) / up)), h: maxDim }
+}
+
+/** Where a picture with edges tile = [west, south, east, north] lands on a canvas (cw x ch) that covers bbox. Both in Web Mercator. */
+export function tilePlacement(
+  bbox: [number, number, number, number],
+  tile: [number, number, number, number],
+  cw: number,
+  ch: number,
+): { x: number; y: number; w: number; h: number } {
+  const [w, s, e, n] = bbox
+  const [tw, ts, te, tn] = tile
+  const top = mercatorY(n)
+  const span = top - mercatorY(s)
+  return {
+    x: ((tw - w) / (e - w)) * cw,
+    y: ((top - mercatorY(tn)) / span) * ch,
+    w: ((te - tw) / (e - w)) * cw,
+    h: ((mercatorY(tn) - mercatorY(ts)) / span) * ch,
+  }
+}
+
+export function bboxOverlaps(a: [number, number, number, number], b: [number, number, number, number]): boolean {
+  return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+}
+
+/** The middle of the filled part, as a fraction across (0 = west, 1 = east) and down (0 = north, 1 = south) the box. null if nothing is filled. */
+export function maskCentroid(m: Mask): { fx: number; fy: number } | null {
+  let n = 0
+  let sx = 0
+  let sy = 0
+  for (let j = 0; j < m.h; j++) {
+    for (let i = 0; i < m.w; i++) {
+      if (!m.data[j * m.w + i]) continue
+      n++
+      sx += i + 0.5
+      sy += j + 0.5
+    }
+  }
+  return n === 0 ? null : { fx: sx / n / m.w, fy: sy / n / m.h }
+}
+
+/** "Pashchimi Singhbhum" -> "pashchimi-singhbhum": the name of a district's height file (the same rule as the preparation script). */
+export function districtSlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }

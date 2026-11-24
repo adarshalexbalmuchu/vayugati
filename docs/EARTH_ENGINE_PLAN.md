@@ -55,3 +55,12 @@ Items 0 to 8 are finished: built and tested for 0 to 3, 4 (burn scars), 5, 6 (NO
 ## Watching the quota
 
 The Landsat set is the heaviest job (about 15 requests per year, six years). The items after it are light (one picture or a few per year). After items 1 to 3, look at the quota page of the Cloud project (Earth Engine, Quotas) before starting 4 to 8.
+
+
+## Sentinel-2 pictures for the "Air today" slab (24 Nov 2026, development preview only)
+
+- **What:** a sharper ground picture for the 3D district slab (`web/src/pages/AirScenePage.tsx`, dev server only): `ingest/scripts/jharkhand/ee_sentinel2.py`. True colour from Copernicus Sentinel-2 Level-2A (`COPERNICUS/S2_SR_HARMONIZED`, 10 m), the median of the 2025 dry season (1 Nov 2024 to 31 Mar 2025), clouds, cloud shadow and cirrus removed per pixel with the product's own scene classification (SCL 3, 8, 9, 10). Same colour stretch as the Landsat pictures (0.02 to 0.28, gamma 1.3: our display choice, said on screen). Scenes are never picked by cloud cover.
+- **Two detail levels:** Dhanbad, Bokaro, Ramgarh, Hazaribagh and Giridih at about 14 m a pixel (a 2 x 2 grid of pieces); the other 19 districts at about 20 to 25 m (one piece, cut in four, and again in four, when Earth Engine reports "User memory limit exceeded": the script does this itself).
+- **Licence:** Copernicus Sentinel data is free and open (ESA); the credit "Contains modified Copernicus Sentinel data (2024-25)" is on the page. Re-check before a public launch, like every item here.
+- **Weight:** about 40 MB of pictures and 60 MB of terrain (`air_scene_districts.py`, FABDEM, CC BY-NC-SA 4.0). Both are far over the repo gate, so `web/public/air-scene/districts/` and `sentinel2/` are git-ignored and rebuilt by the scripts. A public launch needs them in storage (for example Supabase storage or a bucket), not in git.
+- **Not yet checked against anything:** the sharp pictures are a display layer (no number comes from them). Before they are shown publicly, compare the pits and clearings with the mines layer, as for Landsat.

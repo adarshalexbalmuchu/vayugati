@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { Box, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { Card, ErrorState, Skeleton } from '../components/ui'
 import PriorityAlertsPanel from '../components/overview/PriorityAlertsPanel'
@@ -231,7 +232,17 @@ export default function CommandView() {
         // Sept 2026, 2nd pass: the worst-ward gauge (heroContent) moved
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
-        <div className="flex flex-1 items-center justify-end">
+        <div className="flex flex-1 items-center justify-end gap-2">
+          {/* Development preview only: the "Air today" 3D scene is not in the public build (see App.tsx). */}
+          {import.meta.env.DEV && (
+            <Link
+              to="/air-scene"
+              className="focus-ring flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-white/60 bg-white/40 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-sm transition hover:bg-white/60"
+            >
+              <Box className="h-3.5 w-3.5" aria-hidden />
+              Simulation
+            </Link>
+          )}
           {refreshButton}
         </div>
       }

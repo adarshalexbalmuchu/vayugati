@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   advance,
+  bboxOverlaps,
   boxSizeM,
+  densifyRing,
+  districtSlug,
+  fromScene,
+  heightRange,
+  mercatorCanvasSize,
+  maskAt,
+  maskCentroid,
+  maskFraction,
+  rasterMask,
+  tilePlacement,
   compassName,
   decodeTerrain,
   heightAt,
@@ -157,5 +168,122 @@ describe('picture mapping', () => {
       expect(v).toBeGreaterThanOrEqual(0)
       expect(v).toBeLessThanOrEqual(1)
     }
+  })
+})
+
+describe('cutting to an outline', () => {
+  const box: TerrainMeta = { west: 0, south: 0, east: 10, north: 10, cols: 11, rows: 11, minM: 0, maxM: 100 }
+  const square = [[[2, 2], [8, 2], [8, 8], [2, 8], [2, 2]] as [number, number][]]
+
+  it('fills the inside of an outline and leaves the outside', () => {
+    const m = rasterMask(square, box, 100)
+    expect(maskAt(m, box, 5, 5)).toBe(true)
+    expect(maskAt(m, box, 1, 5)).toBe(false)
+    expect(maskAt(m, box, 5, 9)).toBe(false)
+    expect(maskAt(m, box, 20, 5)).toBe(false)
+    expect(maskFraction(m)).toBeCloseTo(0.36, 1) // 6 x 6 out of 10 x 10
+  })
+
+  it('leaves a hole inside a ring empty, and fills a second separate ring', () => {
+    const hole: [number, number][] = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]
+    const apart: [number, number][] = [[9, 0.5], [9.8, 0.5], [9.8, 1.5], [9, 1.5], [9, 0.5]]
+    const m = rasterMask([...square, hole, apart], box, 100)
+    expect(maskAt(m, box, 5, 5)).toBe(false)
+    expect(maskAt(m, box, 3, 3)).toBe(true)
+    expect(maskAt(m, box, 9.4, 1)).toBe(true)
+  })
+
+  it('handles an outline that is not a rectangle', () => {
+    const tri = [[[0, 0], [10, 0], [0, 10], [0, 0]] as [number, number][]] // lower-left half
+    const m = rasterMask(tri, box, 200)
+    expect(maskAt(m, box, 2, 2)).toBe(true)
+    expect(maskAt(m, box, 8, 8)).toBe(false)
+    expect(maskFraction(m)).toBeCloseTo(0.5, 1)
+  })
+
+  it('finds the middle of the filled part', () => {
+    const m = rasterMask(square, box, 100) // 2..8 across and 2..8 up, so the middle is at the centre of the box
+    const c = maskCentroid(m)
+    expect(c?.fx).toBeCloseTo(0.5, 2)
+    expect(c?.fy).toBeCloseTo(0.5, 2)
+    const left = maskCentroid(rasterMask([[[0, 0], [4, 0], [4, 10], [0, 10], [0, 0]]], box, 100))
+    expect(left?.fx).toBeCloseTo(0.2, 2)
+    expect(maskCentroid(rasterMask([], box, 20))).toBeNull()
+  })
+
+  it('finds the lowest and highest ground only inside the outline', () => {
+    const cells = new Int16Array(11 * 11)
+    for (let r = 0; r < 11; r++) for (let k = 0; k < 11; k++) cells[r * 11 + k] = (k === 0 ? 9000 : 100 + k * 10) // a tall wall of ground on the left edge, outside the outline
+    const g = decodeTerrain(cells.buffer, box)
+    const m = rasterMask(square, box, 200)
+    const r = heightRange(g, m)
+    expect(r.max).toBeLessThan(200)
+    expect(r.min).toBeGreaterThanOrEqual(12)
+  })
+
+  it('turns scene coordinates back into lon/lat', () => {
+    const c = fromScene(meta, 0, 0)
+    expect(c.lon).toBeCloseTo((meta.west + meta.east) / 2)
+    expect(c.lat).toBeCloseTo((meta.south + meta.north) / 2)
+    const p = toScene(meta, 86.3, 23.7)
+    const q = fromScene(meta, p.x, p.z)
+    expect(q.lon).toBeCloseTo(86.3)
+    expect(q.lat).toBeCloseTo(23.7)
+  })
+
+  it('adds points along long edges and keeps the ends', () => {
+    const out = densifyRing([{ x: 0, z: 0 }, { x: 1000, z: 0 }, { x: 1000, z: 300 }], 250)
+    expect(out[0]).toEqual({ x: 0, z: 0 })
+    expect(out[out.length - 1]).toEqual({ x: 1000, z: 300 })
+    expect(out.length).toBe(4 + 2 + 1)
+    for (let i = 0; i < out.length - 1; i++) expect(Math.hypot(out[i + 1].x - out[i].x, out[i + 1].z - out[i].z)).toBeLessThanOrEqual(250.001)
+  })
+})
+
+describe('joining satellite pictures', () => {
+  const bbox: [number, number, number, number] = [86, 23, 87, 24]
+
+  it('sizes the picture to the shape of the area', () => {
+    const s = mercatorCanvasSize(bbox, 1000)
+    expect(s.h).toBe(1000) // a degree of latitude is taller than a degree of longitude on the map at 23 N
+    expect(s.w).toBeGreaterThan(900)
+    expect(s.w).toBeLessThan(1000)
+    const wide = mercatorCanvasSize([86, 23, 87, 23.5], 1000)
+    expect(wide.w).toBe(1000)
+    expect(wide.h).toBeLessThan(600)
+    const tall = mercatorCanvasSize([86, 23, 86.5, 24], 1000)
+    expect(tall.h).toBe(1000)
+    expect(tall.w).toBeLessThan(600)
+  })
+
+  it('puts a picture that covers the whole area over the whole canvas', () => {
+    const p = tilePlacement(bbox, bbox, 800, 820)
+    expect(p.x).toBeCloseTo(0)
+    expect(p.y).toBeCloseTo(0)
+    expect(p.w).toBeCloseTo(800)
+    expect(p.h).toBeCloseTo(820)
+  })
+
+  it('puts a western half on the left and a northern half on top', () => {
+    const west = tilePlacement(bbox, [86, 23, 86.5, 24], 800, 800)
+    expect(west.x).toBeCloseTo(0)
+    expect(west.w).toBeCloseTo(400)
+    const north = tilePlacement(bbox, [86, 23.5, 87, 24], 800, 800)
+    expect(north.y).toBeCloseTo(0)
+    expect(north.h).toBeGreaterThan(400) // Mercator stretches towards the north, so the northern half of the latitudes is a bit more than half the height
+    expect(north.h).toBeLessThan(410)
+  })
+
+  it('knows whether two areas overlap', () => {
+    expect(bboxOverlaps(bbox, [86.5, 23.5, 88, 25])).toBe(true)
+    expect(bboxOverlaps(bbox, [87, 23, 88, 24])).toBe(false)
+  })
+})
+
+describe('district file names', () => {
+  it('turns a district name into its file name', () => {
+    expect(districtSlug('Ranchi')).toBe('ranchi')
+    expect(districtSlug('Pashchimi Singhbhum')).toBe('pashchimi-singhbhum')
+    expect(districtSlug('Saraikela-Kharsawan')).toBe('saraikela-kharsawan')
   })
 })
