@@ -8,7 +8,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
-import { advance, heightAt, insideBox, toScene, windAtHeight, type Hour, type TerrainGrid } from './airScene'
+import { advance, heightAt, imageUV, insideBox, toScene, windAtHeight, type Hour, type TerrainGrid } from './airScene'
 
 export type LonLat = [number, number]
 
@@ -27,6 +27,10 @@ export interface EngineData {
   rivers: LonLat[][]
   roads: LonLat[][]
   district: LonLat[][]
+  /** approximate mine areas (polygon rings) */
+  leases: LonLat[][]
+  /** real satellite pictures to drape on the ground: edges [west, south, east, north] and a way to name each year's file */
+  imagery: { bbox: [number, number, number, number]; url: (year: string) => string }
 }
 
 export interface Hover {
@@ -36,11 +40,11 @@ export interface Hover {
   y: number
 }
 
-export type LayerKey = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines'
+export type LayerKey = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines' | 'leases'
 
 /** The streaks move about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
 export const TIME_SCALE = 400
-const PARTICLES = 1500
+const PARTICLES = 1200
 
 const RAMP: [number, THREE.Color][] = [
   [0, new THREE.Color('#1f4a40')],
@@ -95,6 +99,11 @@ export class AirSceneEngine {
   private lidWire!: THREE.Mesh
   private lidGround!: Float32Array
   private lines!: THREE.Group
+  private leasesGroup!: THREE.Group
+  private terrainMesh!: THREE.Mesh
+  private colourMat!: THREE.MeshStandardMaterial
+  private imageMat!: THREE.MeshStandardMaterial
+  private textures = new Map<string, THREE.Texture>()
   private streaks!: THREE.LineSegments
   private px = new Float32Array(PARTICLES)
   private pz = new Float32Array(PARTICLES)
@@ -165,7 +174,9 @@ export class AirSceneEngine {
     const { cols, rows } = g.meta
     const pos = new Float32Array(cols * rows * 3)
     const col = new Float32Array(cols * rows * 3)
+    const uv = new Float32Array(cols * rows * 2)
     const c = new THREE.Color()
+    const m = g.meta
     for (let r = 0; r < rows; r++) {
       for (let k = 0; k < cols; k++) {
         const i = r * cols + k
@@ -177,6 +188,9 @@ export class AirSceneEngine {
         col[i * 3] = c.r
         col[i * 3 + 1] = c.g
         col[i * 3 + 2] = c.b
+        const { u, v } = imageUV(this.data.imagery.bbox, m.west + (k / (cols - 1)) * (m.east - m.west), m.north - (r / (rows - 1)) * (m.north - m.south))
+        uv[i * 2] = u
+        uv[i * 2 + 1] = v
       }
     }
     const idx = new Uint32Array((cols - 1) * (rows - 1) * 6)
@@ -198,9 +212,13 @@ export class AirSceneEngine {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
     geo.setIndex(new THREE.BufferAttribute(idx, 1))
     geo.computeVertexNormals()
-    this.world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })))
+    this.colourMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })
+    this.imageMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.9, 1.9, 1.9), roughness: 1, metalness: 0 })
+    this.terrainMesh = new THREE.Mesh(geo, this.colourMat)
+    this.world.add(this.terrainMesh)
   }
 
   private buildSlabWalls(g: TerrainGrid): void {
@@ -245,6 +263,9 @@ export class AirSceneEngine {
     plate.rotation.x = -Math.PI / 2
     plate.position.y = floor
     this.world.add(plate)
+    const note = this.makeLabel('Sides and floor are only a drawing, not real rock')
+    note.position.set(0, g.meta.minM - 40, g.depthM / 2 + 40)
+    this.world.add(note)
   }
 
   private buildLid(g: TerrainGrid): void {
@@ -272,8 +293,8 @@ export class AirSceneEngine {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     geo.setIndex(idx)
-    this.lid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#79aaff', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }))
-    this.lidWire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#9ec3ff', wireframe: true, transparent: true, opacity: 0.07, depthWrite: false }))
+    this.lid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#79aaff', transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }))
+    this.lidWire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#9ec3ff', wireframe: true, transparent: true, opacity: 0.035, depthWrite: false }))
     this.lid.visible = false
     this.lidWire.visible = false
     this.lid.renderOrder = 2
@@ -311,6 +332,9 @@ export class AirSceneEngine {
     this.lines.add(this.lineSet(g, this.data.rivers, '#4da6ff', 0.95, 14))
     this.lines.add(this.lineSet(g, this.data.district, '#ffffff', 0.55, 16))
     this.world.add(this.lines)
+    this.leasesGroup = new THREE.Group()
+    this.leasesGroup.add(this.lineSet(g, this.data.leases, '#ff8a3d', 0.95, 22))
+    this.world.add(this.leasesGroup)
   }
 
   private makeLabel(text: string): CSS2DObject {
@@ -359,7 +383,7 @@ export class AirSceneEngine {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PARTICLES * 6), 3))
     const col = new Float32Array(PARTICLES * 6)
-    for (let i = 0; i < PARTICLES; i++) col.set([0.5, 0.68, 0.8, 0, 0, 0], i * 6)
+    for (let i = 0; i < PARTICLES; i++) col.set([0.42, 0.58, 0.7, 0, 0, 0], i * 6)
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
     this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
     this.streaks.frustumCulled = false
@@ -387,6 +411,25 @@ export class AirSceneEngine {
 
   private lidOn = true
 
+  /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year draped on the ground. */
+  async setGround(mode: string): Promise<void> {
+    if (mode === 'colours') {
+      this.terrainMesh.material = this.colourMat
+      return
+    }
+    let tex = this.textures.get(mode)
+    if (!tex) {
+      tex = await new THREE.TextureLoader().loadAsync(this.data.imagery.url(mode))
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+      this.textures.set(mode, tex)
+    }
+    if (this.disposed) return
+    this.imageMat.map = tex
+    this.imageMat.needsUpdate = true
+    this.terrainMesh.material = this.imageMat
+  }
+
   setExaggeration(v: number): void {
     this.exag = v
     this.world.scale.y = v
@@ -413,6 +456,7 @@ export class AirSceneEngine {
       this.monitors.forEach((m) => { m.mesh.visible = on; if (m.label) m.label.visible = on && this.labelsShown })
     }
     else if (key === 'lines') this.lines.visible = on
+    else if (key === 'leases') this.leasesGroup.visible = on
   }
 
   resetView(): void {
@@ -511,6 +555,7 @@ export class AirSceneEngine {
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
       else mat?.dispose?.()
     })
+    this.textures.forEach((x) => x.dispose())
     this.renderer.dispose()
     dom.remove()
     this.labels.domElement.remove()

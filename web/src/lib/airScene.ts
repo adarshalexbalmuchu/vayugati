@@ -55,6 +55,20 @@ export function toScene(meta: TerrainMeta, lon: number, lat: number): { x: numbe
   return { x: (fx - 0.5) * widthM, z: (fy - 0.5) * depthM }
 }
 
+function mercatorY(latDeg: number): number {
+  const r = (latDeg * Math.PI) / 180
+  return Math.log(Math.tan(Math.PI / 4 + r / 2))
+}
+
+/**
+ * Where a longitude/latitude falls on a picture whose pixels are Web Mercator and whose edges are bbox = [west, south, east, north]
+ * (the Landsat close-ups). u runs west to east, v south (0) to north (1), the way three.js reads a texture.
+ */
+export function imageUV(bbox: [number, number, number, number], lon: number, lat: number): { u: number; v: number } {
+  const [w, s, e, n] = bbox
+  return { u: (lon - w) / (e - w), v: (mercatorY(lat) - mercatorY(s)) / (mercatorY(n) - mercatorY(s)) }
+}
+
 export function insideBox(meta: TerrainMeta, lon: number, lat: number): boolean {
   return lon >= meta.west && lon <= meta.east && lat >= meta.south && lat <= meta.north
 }

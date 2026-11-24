@@ -43,8 +43,10 @@ function points(g: Geo, describe: (p: Record<string, unknown>) => { title: strin
 
 const s = (v: unknown): string => (v == null || v === '' ? 'not stated' : String(v))
 
+const YEARS = ['2000', '2005', '2010', '2015', '2020', '2025']
+
 async function loadData(): Promise<EngineData> {
-  const [meta, bin, mon, mines, rivers, roads, districts] = await Promise.all([
+  const [meta, bin, mon, mines, rivers, roads, districts, leases, landsat] = await Promise.all([
     getJson<TerrainMeta>(`${SCENE}terrain.json`),
     fetch(`${SCENE}terrain.bin`).then((r) => {
       if (!r.ok) throw new Error(`terrain.bin: ${r.status}`)
@@ -55,6 +57,8 @@ async function loadData(): Promise<EngineData> {
     getJson<Geo>(`${PACK}majorrivers.geojson`),
     getJson<Geo>(`${PACK}roads.geojson`),
     getJson<Geo>(`${PACK}districts.geojson`),
+    getJson<Geo>(`${PACK}coalboundaries.geojson`),
+    getJson<{ areas: { jharia: { bbox: [number, number, number, number] } } }>(`${PACK}landsat.json`),
   ])
   const grid: TerrainGrid = decodeTerrain(bin, meta)
   return {
@@ -67,6 +71,8 @@ async function loadData(): Promise<EngineData> {
     rivers: lines(rivers),
     roads: lines(roads),
     district: lines({ features: districts.features.filter((f) => f.properties.name === 'Dhanbad') }),
+    leases: lines(leases),
+    imagery: { bbox: landsat.areas.jharia.bbox, url: (year) => `${PACK}landsat/jharia_${year}.jpg` },
   }
 }
 
@@ -76,6 +82,7 @@ const TOGGLES: { key: LayerKey; label: string }[] = [
   { key: 'monitors', label: 'Air monitors' },
   { key: 'mines', label: 'Coal mines' },
   { key: 'lines', label: 'Rivers, roads, district edge' },
+  { key: 'leases', label: 'Mine areas (approximate)' },
 ]
 
 function nowInIndia(): string {
@@ -92,8 +99,10 @@ export default function AirScenePage() {
   const [idx, setIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [exag, setExag] = useState(5)
-  const [on, setOn] = useState<Record<LayerKey, boolean>>({ wind: true, lid: true, monitors: true, mines: true, lines: true })
+  const [on, setOn] = useState<Record<LayerKey, boolean>>({ wind: true, lid: true, monitors: true, mines: true, lines: true, leases: true })
   const [hover, setHover] = useState<Hover | null>(null)
+  const [ground, setGround] = useState('2025')
+  const [groundNote, setGroundNote] = useState<string | null>(null)
 
   useEffect(() => {
     document.title = 'Air today (preview)'
@@ -123,6 +132,23 @@ export default function AirScenePage() {
 
   useEffect(() => engine.current?.setHour(hours[idx] ?? null), [hours, idx, data])
   useEffect(() => engine.current?.setExaggeration(exag), [exag, data])
+  useEffect(() => {
+    const e = engine.current
+    if (!e) return
+    let live = true
+    e.setGround(ground)
+      .then(() => {
+        if (live) setGroundNote(null)
+      })
+      .catch(() => {
+        if (!live) return
+        setGroundNote('The satellite picture could not be loaded.')
+        void e.setGround('colours')
+      })
+    return () => {
+      live = false
+    }
+  }, [ground, data])
 
   useEffect(() => {
     if (!playing || hours.length === 0) return
@@ -177,9 +203,29 @@ export default function AirScenePage() {
         <p className="mt-2 text-xs leading-snug text-slate-300">
           The mixing height is how deep the layer of air is that pollution can spread through. When it is low, as in early mornings, pollution stays close to the ground.
         </p>
+        <details className="mt-2 text-xs leading-snug text-slate-300">
+          <summary className="cursor-pointer text-slate-100">How real is this?</summary>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            <li><b>Ground shape:</b> a satellite elevation model (FABDEM, from radar flown 2011–2015), about 30 m grid, shown at about 60 m. A pit dug or deepened since then is not in it, and steep pit walls are blurred. It cannot show how deep a mine is.</li>
+            <li><b>Ground picture:</b> real Landsat photographs (a dry-season median for the year chosen). The ground shape stays the same when you change the year, so an older or newer picture will not match the hills exactly.</li>
+            <li><b>Mine areas:</b> approximate outlines taken from BCCL reports. The orange cubes mark reported mine positions, not pit shapes.</li>
+            <li><b>Below the ground:</b> nothing is shown. The sides and floor are only a drawing, not real rock. No coal seams, workings or underground fires are included.</li>
+            <li><b>Wind and mixing height:</b> one value for the whole box from a weather model, not adjusted for the hills.</li>
+          </ul>
+        </details>
       </div>
 
       <div className={`absolute right-3 top-3 w-52 ${panel}`}>
+        <label className="mb-2 block text-xs text-slate-300">
+          Ground picture
+          <select aria-label="Ground picture" className="mt-1 block w-full rounded bg-slate-800 px-1 py-1 text-sm text-slate-100" value={ground} onChange={(e) => setGround(e.target.value)}>
+            {YEARS.slice().reverse().map((y) => (
+              <option key={y} value={y}>Satellite, {y}</option>
+            ))}
+            <option value="colours">Colours by height</option>
+          </select>
+        </label>
+        {groundNote && <p className="mb-2 text-xs text-amber-200">{groundNote}</p>}
         <p className="mb-1 text-xs uppercase tracking-wide text-slate-300">Show</p>
         {TOGGLES.map((t) => (
           <label key={t.key} className="flex cursor-pointer items-center gap-2 py-0.5">
@@ -215,7 +261,7 @@ export default function AirScenePage() {
 
       <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-[11px] leading-snug text-slate-300">
         Wind and mixing height: one value for the whole box from a regional weather model (Open-Meteo), not adjusted for the hills. The streaks move about {TIME_SCALE} times faster than the real wind.
-        Terrain: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0). Rivers, roads, mines and monitors: Vayu Gati map layers, with sources on the main map.
+        Ground shape: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0), radar data from 2011–2015. Ground picture: USGS Landsat (public domain), via Google Earth Engine. Rivers, roads, mine areas, mines and monitors: Vayu Gati map layers, with sources on the main map.
         This is data drawn as a scene. It is not a simulation of pollution.
       </p>
 

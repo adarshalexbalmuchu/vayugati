@@ -5,6 +5,7 @@ import {
   compassName,
   decodeTerrain,
   heightAt,
+  imageUV,
   hourLabel,
   insideBox,
   nowIndex,
@@ -128,5 +129,33 @@ describe('hourly weather', () => {
     expect(hourLabel('2026-11-24T06:00')).toBe('Tue 6 am')
     expect(hourLabel('2026-11-24T12:00')).toBe('Tue 12 pm')
     expect(hourLabel('2026-11-24T00:00')).toBe('Tue 12 am')
+  })
+})
+
+describe('picture mapping', () => {
+  const bbox: [number, number, number, number] = [86.05, 23.55, 86.6, 23.95]
+
+  it('maps the picture corners to 0 and 1', () => {
+    expect(imageUV(bbox, 86.05, 23.55)).toEqual({ u: 0, v: 0 })
+    const ne = imageUV(bbox, 86.6, 23.95)
+    expect(ne.u).toBeCloseTo(1)
+    expect(ne.v).toBeCloseTo(1)
+  })
+
+  it('puts north higher than south and east further right', () => {
+    const a = imageUV(bbox, 86.3, 23.6)
+    const b = imageUV(bbox, 86.4, 23.9)
+    expect(b.v).toBeGreaterThan(a.v)
+    expect(b.u).toBeGreaterThan(a.u)
+  })
+
+  it('keeps the scene box inside the picture', () => {
+    for (const [lo, la] of [[86.12, 23.6], [86.6, 23.92], [86.12, 23.92], [86.6, 23.6]]) {
+      const { u, v } = imageUV(bbox, lo, la)
+      expect(u).toBeGreaterThanOrEqual(0)
+      expect(u).toBeLessThanOrEqual(1)
+      expect(v).toBeGreaterThanOrEqual(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
   })
 })

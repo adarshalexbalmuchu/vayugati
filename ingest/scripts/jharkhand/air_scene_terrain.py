@@ -7,7 +7,7 @@ a bare-earth model: forest and buildings removed).
 Writes web/public/air-scene/terrain.bin  (Int16, little-endian, row-major from the NORTH row down, height in decimetres)
        web/public/air-scene/terrain.json (box, size, step, min and max height in metres)
 
-The cells are block averages of 4 x 4 FABDEM cells (about 120 m), enough for a 48 km x 35 km view and a small download.
+The cells are block averages of 2 x 2 FABDEM cells (about 60 m): fine enough to show open-pit benches as hollows, small enough to download (about 1 MB).
 """
 import json
 from pathlib import Path
@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[3]
 TIF = ROOT / "data" / "jharkhand" / "sources" / "fabdem" / "N23E086_FABDEM_V1-2.tif"
 OUT = ROOT / "web" / "public" / "air-scene"
 
-WEST, SOUTH, EAST, NORTH = 86.18, 23.60, 86.66, 23.92
-BLOCK = 4
+WEST, SOUTH, EAST, NORTH = 86.12, 23.60, 86.60, 23.92  # inside the Landsat close-up of Jharia (86.05-86.6, 23.55-23.95)
+BLOCK = 2
 
 
 def main() -> None:
@@ -44,7 +44,7 @@ def main() -> None:
         "cols": int(b.shape[1]), "rows": int(b.shape[0]),
         "unit": "decimetres", "order": "north row first",
         "minM": round(float(b.min()), 1), "maxM": round(float(b.max()), 1),
-        "source": "FABDEM V1-2 (University of Bristol), CC BY-NC-SA 4.0, block-averaged 4 x 4 (about 120 m)",
+        "source": "FABDEM V1-2 (University of Bristol), CC BY-NC-SA 4.0, block-averaged 2 x 2 (about 60 m)",
     }
     (OUT / "terrain.json").write_text(json.dumps(meta, indent=1))
     print(meta, "| source pixel", [round(float(x), 6) for x in px], "| masked cells", nodata_cells, "| bytes", dm.nbytes)
