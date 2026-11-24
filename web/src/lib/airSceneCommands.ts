@@ -10,6 +10,7 @@ export type SceneAction =
   | { type: 'area'; slug: string; name: string }
   | { type: 'circle'; lat: number; lon: number; km: number; name: string }
   | { type: 'ground'; mode: string; label: string }
+  | { type: 'no2'; year: string | null }
   | { type: 'layer'; key: LayerName; on: boolean; label: string }
   | { type: 'stretch'; value: number }
   | { type: 'play'; on: boolean }
@@ -18,6 +19,8 @@ export type SceneAction =
 export interface CommandContext {
   areas: { slug: string; name: string }[]
   years: string[]
+  /** years of satellite NO2 pictures, for "show NO2 2023" (optional) */
+  no2Years?: string[]
   /** towns and cities, for "circle 10 km around Ranchi" (optional) */
   places?: { name: string; lng: number; lat: number; pop: number }[]
 }
@@ -66,7 +69,7 @@ export function parseCommand(input: string, ctx: CommandContext): CommandResult 
   const unknown: string[] = []
   const clauses = input
     .toLowerCase()
-    .split(/[,;.\n]+|\band\b|\bthen\b/)
+    .split(/[,;\n]+|(?<!\d)\.|\.(?!\d)|\band\b|\bthen\b/) // a full stop between digits is a decimal point (12.5 km), not the end of a part
     .map((c) => c.trim())
     .filter(Boolean)
 
@@ -95,6 +98,12 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
   const stretch = c.match(/\b(?:stretch|exaggerat\w*|hills?|vertical)\D{0,12}(\d+(?:\.\d+)?)/)
   if (stretch) return [{ type: 'stretch', value: Math.min(8, Math.max(1, Number(stretch[1]))) }]
 
+  // satellite NO2 on the ground: "show no2", "no2 2022", "hide no2" (the latest year when none is said)
+  if (ctx.no2Years?.length && /(^|[^a-z])(no2|no₂|nitrogen dioxide)([^a-z]|$)/.test(c)) {
+    if (OFF.test(c)) return [{ type: 'no2', year: null }]
+    return [{ type: 'no2', year: ctx.no2Years.find((y) => has(c, y)) ?? ctx.no2Years[ctx.no2Years.length - 1] }]
+  }
+
   // ground picture: the sharp one, a year, or "colours"
   if (/\b(sharp|sharper|sharpest|sentinel|detailed|hd)\b/.test(c) && !/\bbelt\b/.test(c)) return [{ type: 'ground', mode: 'sharp', label: 'Satellite, 2025 (sharp, Sentinel-2)' }]
   if (/\b(colou?rs?|height colou?rs?|by height)\b/.test(c)) return [{ type: 'ground', mode: 'colours', label: 'Colours by height' }]
@@ -122,7 +131,7 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
   return []
 }
 
-export const COMMAND_HELP = 'Try: show Ranchi · circle 10 km around Dhanbad · satellite 2000 · colours · hide wind · show monitors · stretch 8 · play · reset'
+export const COMMAND_HELP = 'Try: show Ranchi · circle 10 km around Dhanbad · satellite 2000 · colours · no2 2023 · hide wind · show monitors · stretch 8 · play · reset'
 
 export function describe(actions: SceneAction[]): string {
   return actions
@@ -130,6 +139,7 @@ export function describe(actions: SceneAction[]): string {
       if (a.type === 'area') return `Showing ${a.name}`
       if (a.type === 'circle') return `Cutting a ${a.km} km circle around ${a.name}`
       if (a.type === 'ground') return `Ground: ${a.label}`
+      if (a.type === 'no2') return a.year ? `Satellite NO₂ ${a.year} on the ground` : 'Satellite NO₂ off'
       if (a.type === 'layer') return `${a.label} ${a.on ? 'on' : 'off'}`
       if (a.type === 'stretch') return `Hills stretched ×${a.value}`
       if (a.type === 'play') return a.on ? 'Playing the hours' : 'Paused'

@@ -100,8 +100,9 @@ export class ViewControl implements maplibregl.IControl {
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
   private sitingBtn: HTMLButtonElement | null = null
   private slabLink: HTMLAnchorElement | null = null
-  private circleBtn: HTMLButtonElement | null = null
   private pickingCircle = false
+  /** told whenever picking a circle centre starts or stops (the icon in the map's control stack follows it) */
+  onCirclePick: ((on: boolean) => void) | null = null
   private sitingBox: HTMLDivElement | null = null
   private siting: { n: number; season: Season; data: SitingData | null; zones: Zone[]; openRank: number | null; seq: number; fitted: string } | null = null
   /** The time slider bar of the tree cover loss time-lapse (present while that layer is on). */
@@ -406,15 +407,6 @@ export class ViewControl implements maplibregl.IControl {
       this.slabLink = slab
       body.appendChild(slab)
 
-      // A round piece of ground around a point you click (development preview): the circle card opens with a link to the 3D slab.
-      const cb = document.createElement('button')
-      cb.type = 'button'
-      cb.textContent = 'Circle slab (preview)'
-      cb.title = 'Click a point on the map, then open the round piece of ground around it in 3D'
-      cb.className = 'focus-ring block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50'
-      cb.addEventListener('click', () => (this.pickingCircle ? this.stopCirclePick() : this.startCirclePick()))
-      this.circleBtn = cb
-      body.appendChild(cb)
     }
     body.appendChild(this.buildLayerControl())
 
@@ -1130,14 +1122,14 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     this.pickingCircle = true
     map.getCanvas().style.cursor = 'crosshair'
-    if (this.circleBtn) this.circleBtn.textContent = 'Click a point on the map… (cancel)'
+    this.onCirclePick?.(true)
   }
 
   stopCirclePick() {
     this.pickingCircle = false
     const map = this.map
     if (alive(map)) map.getCanvas().style.cursor = ''
-    if (this.circleBtn) this.circleBtn.textContent = 'Circle slab (preview)'
+    this.onCirclePick?.(false)
   }
 
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each

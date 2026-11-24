@@ -1,0 +1,27 @@
+/**
+ * Circle slab (development preview): the header button and the map are in different parts of the page, so they talk through two window events.
+ * The header button asks to start or stop picking a circle centre; the map answers with whether picking is now on (the button follows).
+ */
+const TOGGLE = 'vg:circle-slab-toggle'
+const STATE = 'vg:circle-slab-state'
+
+export function toggleCircleSlab(): void {
+  window.dispatchEvent(new CustomEvent(TOGGLE))
+}
+
+export function announceCircleSlab(on: boolean): void {
+  window.dispatchEvent(new CustomEvent<boolean>(STATE, { detail: on }))
+}
+
+/** Map side: call `cb` whenever the header button is pressed. Returns the way to stop listening. */
+export function onCircleSlabToggle(cb: () => void): () => void {
+  window.addEventListener(TOGGLE, cb)
+  return () => window.removeEventListener(TOGGLE, cb)
+}
+
+/** Header side: call `cb(on)` whenever the map starts or stops picking. Returns the way to stop listening. */
+export function onCircleSlabState(cb: (on: boolean) => void): () => void {
+  const h = (e: Event) => cb((e as CustomEvent<boolean>).detail === true)
+  window.addEventListener(STATE, h)
+  return () => window.removeEventListener(STATE, h)
+}

@@ -136,7 +136,22 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     a.href = `/air-scene?lat=${v.site.lat.toFixed(4)}&lon=${v.site.lng.toFixed(4)}&km=${v.radiusKm}`
     a.target = '_blank'
     a.rel = 'noopener'
-    box.append(a)
+    // any radius, not only the three buttons above: type it (2 to 30 km); the circle on the map, the card and the link follow
+    const free = el('label', 'mt-2 flex items-center gap-2 text-[11px] font-medium text-slate-600', 'Any size')
+    const num = document.createElement('input')
+    num.type = 'number'
+    num.min = '2'
+    num.max = '30'
+    num.step = '0.5'
+    num.value = String(v.radiusKm)
+    num.setAttribute('aria-label', 'Circle radius in km')
+    num.className = 'focus-ring w-20 rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800'
+    num.addEventListener('change', () => {
+      const km = Math.min(30, Math.max(2, Math.round(Number(num.value) * 10) / 10))
+      if (Number.isFinite(km)) v.onRadius(km)
+    })
+    free.append(num, el('span', '', 'km'))
+    box.append(free, a)
   }
   if (v.scopeName) box.append(el('p', 'mt-1.5 text-[11px] leading-snug text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
   const r = v.result

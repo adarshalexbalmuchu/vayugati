@@ -39,6 +39,24 @@ def box_for(lat: float, lon: float, km: float) -> tuple[float, float, float, flo
     return lon - dlon - PAD, lat - dlat - PAD, lon + dlon + PAD, lat + dlat + PAD
 
 
+def fill_seams(a: np.ndarray, max_share: float = 0.01) -> np.ndarray:
+    """Where two height tiles meet, a hairline of cells can come out empty (a circle crossing a whole degree of longitude or latitude).
+    Fill such cells from their neighbours; if more than max_share of the box is empty, the ground really is missing, so leave it for the caller to refuse."""
+    gaps = np.isnan(a)
+    if not gaps.any() or gaps.mean() > max_share:
+        return a
+    a = a.copy()
+    for _ in range(4):
+        if not np.isnan(a).any():
+            break
+        p = np.pad(a, 1, constant_values=np.nan)
+        near = np.stack([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+        with np.errstate(all="ignore"):
+            mean = np.nanmean(near, axis=0)
+        a = np.where(np.isnan(a), mean, a)
+    return a
+
+
 def build(lat: float, lon: float, km: float) -> str:
     if not (MIN_KM <= km <= MAX_KM):
         raise SystemExit(f"radius must be between {MIN_KM:g} and {MAX_KM:g} km")
@@ -56,6 +74,7 @@ def build(lat: float, lon: float, km: float) -> str:
             s.close()
     a = arr[0].astype("float64")
     a[a == -9999] = np.nan
+    a = fill_seams(a)
     block = max(1, math.ceil(math.sqrt(a.shape[0] * a.shape[1] / MAX_CELLS)))
     rows, cols = (a.shape[0] // block) * block, (a.shape[1] // block) * block
     a = a[:rows, :cols]

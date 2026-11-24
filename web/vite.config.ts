@@ -1,5 +1,5 @@
 import { execFile, execSync } from 'node:child_process'
-import { rmSync } from 'node:fs'
+import { createReadStream, existsSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -48,8 +48,21 @@ const circleSlabs = {
       const root = resolve(import.meta.dirname, '..')
       execFile(resolve(root, 'ingest/.venv/bin/python'), [resolve(root, 'ingest/scripts/jharkhand/air_scene_circle.py'), String(lat), String(lon), String(km)], { cwd: root, timeout: 120000 }, (err, stdout, stderr) => {
         if (err) send(500, { error: (stderr || String(err)).slice(-300) })
-        else send(200, { base: `/air-scene/circles/${stdout.trim()}` })
+        else send(200, { base: `/air-scene-api/ground/${stdout.trim()}` })
       })
+    })
+    // The files are sent from here, not from public/: Vite lists public files when it starts and is slow to notice new ones, so a circle cut just now would be answered with the page's HTML.
+    server.middlewares.use('/air-scene-api/ground', (req, res) => {
+      const name = decodeURIComponent((req.url ?? '').split('?')[0].replace(/^\//, ''))
+      const file = resolve(import.meta.dirname, 'public/air-scene/circles', name)
+      if (!/^c_[0-9.]+_[0-9.]+_[0-9.]+\.(bin|json)$/.test(name) || !existsSync(file)) {
+        res.statusCode = 404
+        res.end('not found')
+        return
+      }
+      res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json' : 'application/octet-stream')
+      res.setHeader('Cache-Control', 'no-store')
+      createReadStream(file).pipe(res)
     })
   },
 }

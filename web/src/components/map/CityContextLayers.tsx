@@ -30,6 +30,8 @@ import type { ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPack } from './context/pack'
 import { ViewControl } from './context/ViewControl'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
+import { setCircleHint } from './context/circleSlabHint'
+import { announceCircleSlab, onCircleSlabToggle } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
@@ -285,6 +287,19 @@ export default function CityContextLayers({
     // turned (the district 3D view), so it is hidden while the map is flat and north is up.
     const nav = new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true })
     map.addControl(nav, 'bottom-right')
+    // Circle slab (development preview): the header's circle button starts and stops picking a centre; the note and Esc live here with the map
+    let stopCircleListen: (() => void) | null = null
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
+    }
+    if (import.meta.env.DEV) {
+      ctrl.onCirclePick = (on) => {
+        setCircleHint(map.getContainer(), on)
+        announceCircleSlab(on)
+      }
+      stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
+      document.addEventListener('keydown', onEsc)
+    }
     const compass = map.getContainer().querySelector('.maplibregl-ctrl-compass')?.parentElement ?? null
     const syncCompass = () => {
       const shown = map.getPitch() > 1 || Math.abs(map.getBearing()) > 1
@@ -312,6 +327,9 @@ export default function CityContextLayers({
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
         map.removeControl(nav)
+        stopCircleListen?.()
+        document.removeEventListener('keydown', onEsc)
+        if (ctrl.circlePicking) ctrl.stopCirclePick()
         map.removeControl(ctrl)
       } catch {
         // map already removed

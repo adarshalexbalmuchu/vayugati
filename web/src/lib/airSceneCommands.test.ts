@@ -3,6 +3,7 @@ import { describe as say, parseCommand, type CommandContext } from './airSceneCo
 
 const ctx: CommandContext = {
   years: ['2000', '2005', '2010', '2015', '2020', '2025'],
+  no2Years: ['2019', '2020', '2021', '2022', '2023', '2024', '2025'],
   areas: [
     { slug: 'belt', name: 'Dhanbad–Jharia belt (detailed box)' },
     { slug: 'dhanbad', name: 'Dhanbad' },
@@ -87,10 +88,21 @@ describe('command box', () => {
     expect(one('15 km around ranchi')).toEqual([{ type: 'circle', lat: 23.37, lon: 85.33, km: 15, name: 'Ranchi' }])
     expect(one('circle around Bokaro Steel City')[0]).toMatchObject({ type: 'circle', km: 10 })
     expect(one('circle 900 km around Dhanbad')[0]).toMatchObject({ km: 30 })
+    expect(one('circle 12.5 km around Dhanbad')[0]).toMatchObject({ km: 12.5 })
+    expect(one('circle 2.5 km around Ranchi. hide wind')).toHaveLength(2)
     expect(say(one('circle 5 km around Dhanbad'))).toBe('Cutting a 5 km circle around Dhanbad')
   })
 
   it('does not guess a circle when the town is not known', () => {
     expect(one('circle 5 km around Atlantis')).toEqual([])
+  })
+
+  it('puts satellite NO2 of a year on the ground, or takes it off', () => {
+    expect(one('show no2 2022')).toEqual([{ type: 'no2', year: '2022' }])
+    expect(one('nitrogen dioxide')).toEqual([{ type: 'no2', year: '2025' }])
+    expect(one('hide no2')).toEqual([{ type: 'no2', year: null }])
+    expect(say(one('no2 2023'))).toBe('Satellite NO₂ 2023 on the ground')
+    // a plain year still means the photograph
+    expect(one('satellite 2020')).toEqual([{ type: 'ground', mode: '2020', label: 'Satellite, 2020' }])
   })
 })

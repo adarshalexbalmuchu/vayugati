@@ -57,7 +57,7 @@ export interface EngineData {
    * The real satellite picture to drape on the ground. bbox = [west, south, east, north] of the picture, in Web Mercator;
    * load(year, maxSide) returns it (maxSide = the biggest picture side the graphics card can take).
    */
-  imagery: { bbox: [number, number, number, number]; sharp: boolean; load: (year: string, maxSide: number) => Promise<TexImageSource> }
+  imagery: { bbox: [number, number, number, number]; sharp: boolean; no2: boolean; load: (year: string, maxSide: number, no2Year?: string | null) => Promise<TexImageSource> }
   /** towns to name on the ground (Census 2011 towns), biggest first is not required */
   places: { lng: number; lat: number; name: string; pop: number }[]
   /** what the area is called, for the note on the slab */
@@ -572,21 +572,22 @@ export class AirSceneEngine {
 
   private lidOn = true
 
-  /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). */
-  async setGround(mode: string): Promise<void> {
+  /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). no2Year adds that year's satellite NO2 picture on top of a photo. */
+  async setGround(mode: string, no2Year: string | null = null): Promise<void> {
     if (mode === 'colours') {
       this.terrainMesh.material = this.colourMat
       return
     }
-    let tex = this.textures.get(mode)
+    const key = no2Year ? `${mode}|no2-${no2Year}` : mode
+    let tex = this.textures.get(key)
     if (!tex) {
-      const src = await this.data.imagery.load(mode, Math.min(4096, this.renderer.capabilities.maxTextureSize))
+      const src = await this.data.imagery.load(mode, Math.min(4096, this.renderer.capabilities.maxTextureSize), no2Year)
       if (this.disposed) return
       tex = new THREE.Texture(src)
       tex.needsUpdate = true
       tex.colorSpace = THREE.SRGBColorSpace
       tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
-      this.textures.set(mode, tex)
+      this.textures.set(key, tex)
     }
     if (this.disposed) return
     this.imageMat.map = tex

@@ -41,14 +41,31 @@ export interface SharpPiece {
   bbox: BBox
 }
 
-export function imageryFor(bbox: BBox, idx: LandsatIndex, pack: string, sharp: SharpPiece[] | null = null) {
+/** Satellite NO2 (Sentinel-5P TROPOMI, yearly mean, about 5 km): the pieces from no2.json, one picture per piece per year in city-packs/jharkhand/no2/. */
+export interface No2Index {
+  years: { key: string; note?: string }[]
+  pieces: { name: string; bbox: BBox }[]
+  source: string
+}
+
+/** The NO2 pictures of one year that touch bbox. */
+export function no2Sources(bbox: BBox, idx: No2Index, pack: string, year: string): { url: string; bbox: BBox }[] {
+  return idx.pieces.filter((p) => bboxOverlaps(p.bbox, bbox)).map((p) => ({ url: `${pack}no2/${p.name}_${year}.png`, bbox: p.bbox }))
+}
+
+/** How much of the NO2 picture is added to the ground picture (the picture is added with "screen", so black, the lowest values, adds nothing). */
+export const NO2_STRENGTH = 0.9
+
+export function imageryFor(bbox: BBox, idx: LandsatIndex, pack: string, sharp: SharpPiece[] | null = null, no2: No2Index | null = null) {
   return {
     bbox,
     sharp: sharp != null && sharp.length > 0,
-    load: async (year: string, maxSide: number): Promise<TexImageSource> => {
+    no2: no2 != null,
+    load: async (year: string, maxSide: number, no2Year: string | null = null): Promise<TexImageSource> => {
       // 'sharp' is the Sentinel-2 picture; every year (and any area without a sharp picture) is Landsat
       const srcs = year === 'sharp' && sharp && sharp.length > 0 ? sharp : sourcesFor(bbox, idx, pack, year === 'sharp' ? '2025' : year)
-      const imgs = await Promise.all(srcs.map((s) => loadImage(s.url)))
+      const overSrcs = no2 && no2Year ? no2Sources(bbox, no2, pack, no2Year) : []
+      const [imgs, overImgs] = await Promise.all([Promise.all(srcs.map((s) => loadImage(s.url))), Promise.all(overSrcs.map((s) => loadImage(s.url)))])
       const { w, h } = mercatorCanvasSize(bbox, maxSide)
       const canvas = document.createElement('canvas')
       canvas.width = w
@@ -64,6 +81,19 @@ export function imageryFor(bbox: BBox, idx: LandsatIndex, pack: string, sharp: S
         // a pixel of overlap, so that neighbouring pictures leave no hairline between them
         ctx.drawImage(img, Math.floor(p.x), Math.floor(p.y), Math.ceil(p.w) + 1, Math.ceil(p.h) + 1)
       })
+      if (overImgs.length > 0) {
+        // the NO2 picture goes on last, not sharpened or smoothed: its squares are the satellite's own pixels (about 5 km)
+        ctx.filter = 'none'
+        ctx.imageSmoothingEnabled = false
+        ctx.globalCompositeOperation = 'screen'
+        ctx.globalAlpha = NO2_STRENGTH
+        overImgs.forEach((img, i) => {
+          const p = tilePlacement(bbox, overSrcs[i].bbox, w, h)
+          ctx.drawImage(img, Math.floor(p.x), Math.floor(p.y), Math.ceil(p.w) + 1, Math.ceil(p.h) + 1)
+        })
+        ctx.globalAlpha = 1
+        ctx.globalCompositeOperation = 'source-over'
+      }
       return canvas
     },
   }
