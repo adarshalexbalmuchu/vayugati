@@ -233,7 +233,7 @@ export default function CommandView() {
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
         <div className="flex flex-1 items-center justify-end gap-2">
-          {/* The circle button picks a point on the map and opens the round area around it as a 3D slab ("Air today"). */}
+          {/* The circle button picks a point on the map and opens the round area around it as a 3D slab ("3D slab"). */}
           <CircleSlabButton />
           {refreshButton}
         </div>

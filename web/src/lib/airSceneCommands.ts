@@ -131,7 +131,7 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
   return []
 }
 
-export const COMMAND_HELP = 'Try: show Ranchi · circle 10 km around Dhanbad · satellite 2000 · colours · no2 2023 · hide wind · show monitors · stretch 8 · play · reset'
+export const COMMAND_HELP = 'Try: show Ranchi · circle 10 km around Dhanbad · satellite 2000 · colours · no2 2023 · hide mines · show monitors · stretch 8 · reset'
 
 export function describe(actions: SceneAction[]): string {
   return actions

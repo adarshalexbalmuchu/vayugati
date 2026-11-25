@@ -400,12 +400,12 @@ export class ViewControl implements maplibregl.IControl {
     this.sitingBtn = sb
     body.appendChild(sb)
 
-    // 3D slab of the open district ("Air today")
+    // 3D slab of the open district ("3D slab")
     {
       const slab = document.createElement('a')
       linkToSlab(slab)
       slab.textContent = 'View as 3D slab'
-      slab.title = 'The open district cut out of the ground in 3D, with today\'s wind and mixing height'
+      slab.title = 'The open district cut out of the ground in 3D, with map layers and water flow'
       slab.className = 'focus-ring block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50'
       slab.style.display = 'none'
       this.slabLink = slab

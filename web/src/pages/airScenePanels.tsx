@@ -1,20 +1,22 @@
 /**
- * Small pieces of the "Air today" panels (development preview): light editorial cards around the dark satellite slab.
+ * Small pieces of the "3D slab" panels: the platform's own white cards (slate text, one blue accent) around the slab.
  * A big number with its sentence as the legend, rows with a checkbox and a swatch, and a day curve of the published mixing height.
  */
 import type { ReactNode } from 'react'
 
 /** Colours of the light panels (paper, ink, rules). */
-export const INK = '#1b2430'
-export const MUTED = '#5b6675'
-export const RULE = '#e4dfd3'
-export const PAPER = 'rgba(251,249,244,0.95)'
+export const INK = '#0f172a' // slate-900
+export const MUTED = '#64748b' // slate-500
+export const RULE = '#e2e8f0' // slate-200
+export const ACCENT = '#0F6CBD' // the platform's one blue (tailwind accent-500)
+export const PAPER = '#ffffff'
 
-export const card = 'rounded-xl p-4 text-sm shadow-xl backdrop-blur'
-export const cardStyle = { background: PAPER, color: INK, border: `1px solid ${RULE}` }
+/** The platform's card: white, rounded, a thin ring and its soft shadow (same as .card in index.css). */
+export const card = 'rounded-2xl p-4 text-sm shadow-card ring-1 ring-ink-900/5'
+export const cardStyle = { background: PAPER, color: INK }
 
 export function Kicker({ children }: { children: ReactNode }) {
-  return <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: MUTED }}>{children}</p>
+  return <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: MUTED }}>{children}</p>
 }
 
 /** A thin rule with a small heading, to split a card into parts. */
@@ -34,8 +36,8 @@ export function WindArrow({ from, size = 34 }: { from: number; size?: number }) 
       <circle r="18" fill="none" stroke={RULE} strokeWidth="1.5" />
       <text y="-9.5" textAnchor="middle" fontSize="6" fill={MUTED} fontWeight="600">N</text>
       <g transform={`rotate(${from + 180})`}>
-        <line x1="0" y1="9" x2="0" y2="-9" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-        <polygon points="0,-13 -4.5,-6 4.5,-6" fill={INK} />
+        <line x1="0" y1="9" x2="0" y2="-9" stroke={ACCENT} strokeWidth="2" strokeLinecap="round" />
+        <polygon points="0,-13 -4.5,-6 4.5,-6" fill={ACCENT} />
       </g>
     </svg>
   )
@@ -72,10 +74,10 @@ export function DayCurve({ values, index, onPick }: { values: (number | null)[];
         onPick(Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))
       }}
     >
-      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill="#79aaff" opacity="0.22" stroke="none" />
-      <path d={d} fill="none" stroke="#2f6fd0" strokeWidth="1.6" />
-      <line x1={x(index)} x2={x(index)} y1="0" y2={h} stroke={INK} strokeWidth="1" opacity="0.5" />
-      {cur != null && <circle cx={x(index)} cy={y(cur)} r="3.4" fill={INK} stroke="#fff" strokeWidth="1.2" />}
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={ACCENT} opacity="0.12" stroke="none" />
+      <path d={d} fill="none" stroke={ACCENT} strokeWidth="1.6" />
+      <line x1={x(index)} x2={x(index)} y1="0" y2={h} stroke={MUTED} strokeWidth="1" opacity="0.5" />
+      {cur != null && <circle cx={x(index)} cy={y(cur)} r="3.4" fill={ACCENT} stroke="#fff" strokeWidth="1.2" />}
     </svg>
   )
 }
@@ -105,7 +107,7 @@ export function LegendRow({ label, checked, onChange, swatch, colour, count, sub
   return (
     <div>
       <label className="flex cursor-pointer items-center gap-2 py-1">
-        <input type="checkbox" className="h-3.5 w-3.5 shrink-0" style={{ accentColor: INK }} checked={checked} onChange={onChange} />
+        <input type="checkbox" className="h-3.5 w-3.5 shrink-0" style={{ accentColor: ACCENT }} checked={checked} onChange={onChange} />
         <Swatch kind={swatch} colour={colour} />
         <span className="flex-1 leading-tight">{label}</span>
         {count != null && <span className="tabular-nums font-semibold">{count}</span>}
@@ -127,7 +129,7 @@ export function PanelButton({ children, ...rest }: React.ButtonHTMLAttributes<HT
     <button
       type="button"
       {...rest}
-      className={`rounded-md py-1 text-xs font-medium hover:bg-[#ece7da] ${rest.className ?? ''}`}
+      className={`focus-ring rounded-lg py-1.5 text-xs font-medium hover:bg-slate-50 ${rest.className ?? ''}`}
       style={{ border: `1px solid ${RULE}`, background: '#fff', color: INK }}
     >
       {children}

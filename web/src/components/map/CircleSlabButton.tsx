@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { circleSlabReady, onCircleSlabReady, onCircleSlabState, toggleCircleSlab } from '../../lib/circleSlabBus'
 
 /**
- * Header button of the platform: pick a point on the map, then see the round area around it as a 3D slab ("Air today").
+ * Header button of the platform: pick a point on the map, then see the round area around it as a 3D slab ("3D slab").
  * The map does the picking (lib/circleSlabBus.ts); the button shows only while a map that can do it is on the page (the Jharkhand map).
  */
 export default function CircleSlabButton() {

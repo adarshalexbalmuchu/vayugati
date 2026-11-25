@@ -63,7 +63,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
             </Route>
-            {/* "Air today": the 3D scene is part of the platform, so it is behind the same login as the map. */}
+            {/* "3D slab": the 3D scene is part of the platform, so it is behind the same login as the map. */}
             <Route
               path="/air-scene"
               element={

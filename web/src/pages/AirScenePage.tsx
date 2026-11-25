@@ -1,27 +1,22 @@
 /**
- * "Air today" (/air-scene, inside the platform's login). A 3D slab of any Jharkhand district (or the Dhanbad-Jharia
- * belt), cut to its real outline, with the regional wind, the mixing height, the air monitors and the coal mines drawn on it.
- * It shows data, it does not simulate pollution.
+ * "3D slab" (/air-scene, inside the platform's login). A 3D slab of any Jharkhand district (or the Dhanbad-Jharia
+ * belt), cut to its real outline, with map layers (rivers, roads, mines, monitors, towns) and a satellite picture on it, and a water-flow trace.
+ * It shows published data and a terrain-based water estimate; it is not a simulation.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, nearestPlace, parseCircle, hourLabel, nowIndex, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
-import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LayerKey, type LonLat, type PointFeature } from '../lib/airSceneEngine'
+import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, decodeTerrain, nearestPlace, parseCircle, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
+import { AirSceneEngine, type EngineData, type Hover, type LayerKey, type LonLat, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
 import { onHydroProgress } from '../lib/hydro'
-import { card, cardStyle, DayCurve, Kicker, LegendRow, MUTED, PanelButton, RULE, Section, WindArrow, INK } from './airScenePanels'
+import { card, cardStyle, Kicker, LegendRow, ACCENT, MUTED, PanelButton, RULE, Section, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
 const SCENE = SCENE_BASE // the public storage bucket (see lib/airSceneData.ts)
-const weatherUrl = (lat: number, lon: number): string =>
-  `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}` +
-  '&hourly=wind_speed_10m,wind_direction_10m,wind_speed_100m,wind_direction_100m,boundary_layer_height,temperature_2m' +
-  '&past_days=1&forecast_days=2&timezone=Asia%2FKolkata&wind_speed_unit=ms'
-
 type Geo = { features: { geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }[] }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -189,18 +184,12 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
 }
 
 const TOGGLES: { key: LayerKey; label: string }[] = [
-  { key: 'wind', label: 'Wind streaks' },
-  { key: 'lid', label: 'Mixing height' },
   { key: 'monitors', label: 'Air monitors' },
   { key: 'mines', label: 'Coal mines' },
   { key: 'lines', label: 'Rivers, roads, district edge' },
   { key: 'leases', label: 'Mine areas (approximate)' },
   { key: 'places', label: 'Town names' },
 ]
-
-function nowInIndia(): string {
-  return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).replace(' ', 'T')
-}
 
 export default function AirScenePage() {
   const box = useRef<HTMLDivElement>(null)
@@ -210,12 +199,12 @@ export default function AirScenePage() {
   const [areas, setAreas] = useState<AreaInfo[]>([])
   const [data, setData] = useState<EngineData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [weatherError, setWeatherError] = useState<string | null>(null)
-  const [hours, setHours] = useState<Hour[]>([])
+  // the scene still takes a weather hour, but this page no longer loads any: it shows land, layers and water only
+  const [hours] = useState<Hour[]>([])
   const [idx, setIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [exag, setExag] = useState(5)
-  const [on, setOn] = useState<Record<LayerKey, boolean>>({ wind: true, lid: true, monitors: true, mines: true, lines: true, leases: true, places: true })
+  const [on, setOn] = useState<Record<LayerKey, boolean>>({ wind: false, lid: false, monitors: true, mines: true, lines: true, leases: true, places: true })
   const [hover, setHover] = useState<Hover | null>(null)
   const [ground, setGround] = useState('sharp') // 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
@@ -249,7 +238,7 @@ export default function AirScenePage() {
   onRef.current = on
 
   useEffect(() => {
-    document.title = 'Air today'
+    document.title = '3D slab'
     Promise.all([loadShared(), getJson<AreaInfo[]>(`${SCENE}districts/index.json`)])
       .then(([sh, list]) => {
         setShared(sh)
@@ -274,27 +263,6 @@ export default function AirScenePage() {
     }
   }, [shared, area])
 
-  const centre = data ? { lat: (data.grid.meta.south + data.grid.meta.north) / 2, lon: (data.grid.meta.west + data.grid.meta.east) / 2 } : null
-  const lat = centre?.lat
-  const lon = centre?.lon
-  useEffect(() => {
-    if (lat == null || lon == null) return
-    let live = true
-    setWeatherError(null)
-    getJson<{ hourly: Parameters<typeof parseHourly>[0] }>(weatherUrl(lat, lon))
-      .then((w) => {
-        if (!live) return
-        const hs = parseHourly(w.hourly)
-        setHours(hs)
-        setIdx(nowIndex(hs, nowInIndia()))
-      })
-      .catch((e: unknown) => {
-        if (live) setWeatherError(e instanceof Error ? e.message : 'Could not load the weather')
-      })
-    return () => {
-      live = false
-    }
-  }, [lat, lon])
 
   useEffect(() => {
     if (!data || !box.current) return
@@ -433,7 +401,6 @@ export default function AirScenePage() {
     setCommand('')
   }
 
-  const h = hours[idx]
   const row = (key: LayerKey, label: string, swatch: Parameters<typeof LegendRow>[0]['swatch'], colour: string, extra?: Partial<Parameters<typeof LegendRow>[0]>) => (
     <LegendRow key={key} label={label} checked={on[key]} onChange={() => toggle(key)} swatch={swatch} colour={colour} {...extra} />
   )
@@ -446,75 +413,36 @@ export default function AirScenePage() {
       <div ref={box} className="absolute inset-0" />
 
       <div className="absolute left-3 right-3 top-3 z-20 flex gap-2 min-[900px]:hidden">
-        {(['today', 'layers'] as const).map((k) => (
+        {(['layers'] as const).map((k) => (
           <button
             key={k}
             type="button"
             aria-pressed={sheet === k}
-            className="flex-1 rounded-full px-3 py-2 text-xs font-semibold shadow-xl"
-            style={sheet === k ? { background: INK, color: '#fff' } : { ...cardStyle }}
+            className="focus-ring flex-1 rounded-full px-3 py-2 text-xs font-semibold shadow-card ring-1 ring-ink-900/5"
+            style={sheet === k ? { background: ACCENT, color: '#fff' } : { ...cardStyle }}
             onClick={() => setSheet(sheet === k ? null : k)}
           >
-            {k === 'today' ? `Air today · ${data ? data.name : ''}` : 'Layers and view'}
+            {`3D slab · ${data ? data.name : ''} · layers`}
           </button>
         ))}
       </div>
 
-      <div className={`absolute z-10 left-3 top-3 max-h-[calc(100vh-1.5rem)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-8rem)] ${sheet === 'today' ? '' : 'max-[899px]:hidden'} ${card}`} style={cardStyle}>
+      <div className={`absolute z-10 left-3 top-3 max-h-[calc(100vh-1.5rem)] w-[min(19rem,calc(100vw-1.5rem))] overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-8rem)] ${sheet === 'layers' ? '' : 'max-[899px]:hidden'} ${card}`} style={cardStyle}>
         <div className="flex items-center justify-between gap-2">
-          <Link to="/command" className="text-[11px] font-medium hover:underline" style={{ color: '#2f6fd0' }}>
+          <Link to="/command" className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
             ← Back to platform
           </Link>
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Beta</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Beta</span>
         </div>
         <div className="mt-3">
-          <Kicker>Air today</Kicker>
-          <h1 className="text-2xl font-semibold leading-tight">{data ? data.name : area?.name ?? ''}</h1>
+          <Kicker>3D slab</Kicker>
+          <h1 className="text-xl font-semibold leading-tight">{data ? data.name : area?.name ?? ''}</h1>
         </div>
-
-        {h ? (
-          <>
-            {h.blh != null ? (
-              <div className="mt-3">
-                <p className="leading-none">
-                  <span className="text-5xl font-bold tabular-nums tracking-tight">{Math.round(h.blh)}</span>
-                  <span className="ml-1 text-xl font-semibold">m</span>
-                </p>
-                <p className="mt-1.5 text-[13px] leading-snug">
-                  <b>mixing height</b> at {hourLabel(h.time)}: how deep the layer of air is that pollution can spread through.
-                  When it is low, as in early mornings, pollution stays close to the ground.
-                </p>
-                <div className="mt-2">
-                  <DayCurve values={hours.map((x) => x.blh)} index={idx} onPick={(i) => { setPlaying(false); setIdx(Math.min(hours.length - 1, Math.max(0, i))) }} />
-                  <p className="flex justify-between text-[10px]" style={{ color: MUTED }}>
-                    <span>{hourLabel(hours[0].time)}</span>
-                    <span>{hourLabel(hours[hours.length - 1].time)}</span>
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-[13px]" style={{ color: MUTED }}>The weather model gave no mixing height for this hour.</p>
-            )}
-
-            <Section title="Wind">
-              <div className="flex items-center gap-3">
-                <WindArrow from={h.dir10} />
-                <div className="leading-snug">
-                  <p><b className="tabular-nums">{h.speed10.toFixed(1)} m/s</b> from {compassName(h.dir10)} <span style={{ color: MUTED }}>near the ground</span></p>
-                  <p><b className="tabular-nums">{h.speed100.toFixed(1)} m/s</b> from {compassName(h.dir100)} <span style={{ color: MUTED }}>at 100 m</span></p>
-                  {h.temp != null && <p style={{ color: MUTED }}>Temperature <b className="tabular-nums" style={{ color: INK }}>{h.temp.toFixed(0)} °C</b></p>}
-                </div>
-              </div>
-            </Section>
-          </>
-        ) : (
-          <p className="mt-3" style={{ color: MUTED }}>{weatherError ? `Weather could not be loaded (${weatherError}).` : 'Loading the weather…'}</p>
-        )}
 
         <Section title="Area">
           <select
             aria-label="Area"
-            className="block w-full rounded-md bg-white px-2 py-1.5 text-sm"
+            className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
             style={{ border: `1px solid ${RULE}`, color: INK }}
             value={area?.slug ?? ''}
             onChange={(e) => {
@@ -541,7 +469,7 @@ export default function AirScenePage() {
                   max={CIRCLE_MAX_KM}
                   step={0.5}
                   defaultValue={area.circle.km}
-                  className="w-20 rounded-md bg-white px-2 py-1 text-sm"
+                  className="focus-ring w-20 rounded-lg bg-white px-2 py-1 text-sm"
                   style={{ border: `1px solid ${RULE}`, color: INK }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur()
@@ -554,7 +482,7 @@ export default function AirScenePage() {
                 key={`r-${area.circle.km}`}
                 aria-label="Circle radius slider"
                 className="mt-1 block w-full"
-                style={{ accentColor: INK }}
+                style={{ accentColor: ACCENT }}
                 type="range"
                 min={CIRCLE_MIN_KM}
                 max={CIRCLE_MAX_KM}
@@ -566,69 +494,26 @@ export default function AirScenePage() {
               <span className="mt-1 block text-[11px]">Any size from {CIRCLE_MIN_KM} to {CIRCLE_MAX_KM} km. Type it, or drag and let go. Or type “circle 7.5 km around Ranchi”.</span>
             </div>
           ) : (
-            <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. Or type “circle 10 km around Dhanbad” for a smaller round piece.</p>
+            <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. Or type “circle 10 km around Dhanbad” for a round piece.</p>
           )}
         </Section>
 
-        <details className="mt-3 pt-3 text-xs leading-snug" style={{ borderTop: `1px solid ${RULE}`, color: MUTED }}>
-          <summary className="cursor-pointer text-[13px] font-semibold" style={{ color: INK }}>How real is this?</summary>
-          <ul className="mt-1.5 list-disc space-y-1 pl-4">
-            <li><b>Outline:</b> {area?.circle ? `a circle of ${area.circle.km} km radius around the chosen point. It is not an administrative boundary, and it may cross district edges.` : 'the district edge from the Vayu Gati map layer. The ground is cut to it, so the edge follows the real boundary.'}</li>
-            <li><b>Ground shape:</b> a satellite elevation model (FABDEM, from radar flown 2011–2015), about 30 m grid, shown at about {data?.grid.meta.cellM ?? 60} m. A pit dug or deepened since then is not in it, and steep pit walls are blurred. It cannot show how deep a mine is.</li>
-            <li><b>Ground picture:</b> {hasSharp ? 'the sharp picture is Copernicus Sentinel-2 (10 m a pixel, a median of the 2025 dry season, clouds removed); the year pictures below it are ' : ''}real Landsat photographs (a dry-season median for the year chosen), about 90 m a pixel across the state and about 30 m in the coalfield areas (Jharia, Bokaro, Karanpura, Saranda, Rajmahal). The ground shape stays the same when you change the year, so an older or newer picture will not match the hills exactly.</li>
-            <li><b>Mine areas:</b> approximate outlines taken from BCCL reports. The orange cubes mark reported mine positions, not pit shapes.</li>
-            <li><b>Below the ground:</b> nothing is shown. The sides and floor are only a drawing, not real rock. No coal seams, workings or underground fires are included.</li>
-            <li><b>Wind and mixing height:</b> one value for the whole area (taken at its centre) from a weather model, not adjusted for the hills.</li>
-          </ul>
-        </details>
-      </div>
-
-      <form
-        className="absolute z-10 left-1/2 top-3 w-[min(26rem,calc(100vw-23rem))] min-w-[16rem] -translate-x-1/2 max-[899px]:hidden"
-        onSubmit={(e) => {
-          e.preventDefault()
-          runCommand(command)
-        }}
-      >
-        <input
-          aria-label="Type a command"
-          className="w-full rounded-full px-4 py-2 text-sm shadow-xl outline-none backdrop-blur placeholder:text-[#8a93a0] focus:ring-2 focus:ring-[#2f6fd0]"
-          style={{ background: 'rgba(251,249,244,0.95)', color: INK, border: `1px solid ${RULE}` }}
-          placeholder="Type a command: show Ranchi, satellite 2000, hide wind…"
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-        />
-        {reply && (
-          <p className="mt-1.5 rounded-lg px-3 py-1.5 text-xs shadow-lg" style={{ background: 'rgba(251,249,244,0.95)', color: INK, border: `1px solid ${RULE}` }} role="status">
-            {reply}
-          </p>
-        )}
-      </form>
-
-      <div className={`absolute z-10 right-3 top-3 max-h-[calc(100vh-1.5rem)] w-60 overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-8rem)] ${sheet === 'layers' ? '' : 'max-[899px]:hidden'} ${card}`} style={cardStyle}>
-        <Kicker>On the map</Kicker>
-        <div className="mt-1">
-          {row('wind', 'Wind streaks', 'line', '#52738f')}
-          {row('lid', 'Mixing height', 'sheet', '#79aaff')}
+        <Section title="Layers">
+        <div>
           {row('monitors', 'Air monitors', 'dot', '#2bb89c', {
-            count: counts ? counts.continuous + counts.manual : undefined,
-            sub: counts
-              ? [
-                  { swatch: 'dot', colour: '#3ee6c5', label: 'Continuous', count: counts.continuous },
-                  { swatch: 'dot', colour: '#e8b020', label: 'Manual', count: counts.manual },
-                ]
-              : undefined,
+            count: counts && counts.continuous + counts.manual > 0 ? counts.continuous + counts.manual : undefined,
           })}
-          {row('mines', 'Coal mines', 'square', '#ff8a3d', { count: counts?.mines })}
+          {row('mines', 'Coal mines', 'square', '#ff8a3d', { count: counts?.mines || undefined })}
           {row('leases', 'Mine areas (approximate)', 'outline', '#ff8a3d')}
           {row('lines', 'Rivers, roads, district edge', 'line', '#7a8794')}
-          {row('places', 'Town names', 'text', INK, { count: counts?.towns })}
+          {row('places', 'Town names', 'text', INK, { count: counts?.towns || undefined })}
         </div>
+        </Section>
 
         <Section title="Ground picture">
           <select
             aria-label="Ground picture"
-            className="block w-full rounded-md bg-white px-2 py-1.5 text-sm"
+            className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
             style={{ border: `1px solid ${RULE}`, color: INK }}
             value={shownGround}
             onChange={(e) => setGround(e.target.value)}
@@ -644,7 +529,7 @@ export default function AirScenePage() {
             Satellite NO₂ on the ground
             <select
               aria-label="Satellite NO2"
-              className="mt-1 block w-full rounded-md bg-white px-2 py-1.5 text-sm disabled:opacity-50"
+              className="mt-1 block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm disabled:opacity-50"
               style={{ border: `1px solid ${RULE}`, color: INK }}
               value={no2Year}
               disabled={shownGround === 'colours'}
@@ -669,14 +554,14 @@ export default function AirScenePage() {
           )}
           <label className="mt-2 block text-xs" style={{ color: MUTED }}>
             Hills stretched ×{exag}
-            <input aria-label="Vertical stretch of the terrain" className="block w-full" style={{ accentColor: INK }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
+            <input aria-label="Vertical stretch of the terrain" className="block w-full" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
           </label>
         </Section>
 
         <Section title="Follow water">
           <PanelButton
             aria-pressed={followOn}
-            className={`w-full ${followOn ? '!bg-[#0b3c7d] !text-white' : ''}`}
+            className={`w-full ${followOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
             onClick={() => setFollowOn(!followOn)}
           >
             {followOn ? 'Click the ground to trace the water' : 'Follow water'}
@@ -709,7 +594,7 @@ export default function AirScenePage() {
             </div>
           )}
           <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>
-            A terrain-based estimate from a 90 m flow grid made from FABDEM. It does not know dams, canals, pumping or drains. River names: India-WRIS. It shows where water would run, not how much falls or whether it floods.
+            A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.
           </p>
         </Section>
 
@@ -725,38 +610,40 @@ export default function AirScenePage() {
           </p>
         </Section>
         <p className="mt-3 pt-3 text-[10px] leading-snug min-[900px]:hidden" style={{ borderTop: `1px solid ${RULE}`, color: MUTED }}>
-        Wind and mixing height: one value for the whole area from a regional weather model (Open-Meteo), not adjusted for the hills. The streaks move about {TIME_SCALE} times faster than the real wind.
         Ground shape: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0), radar data from 2011–2015. Ground picture: USGS Landsat (public domain), via Google Earth Engine, with contrast and colour raised a little for display. Town names: Census of India 2011.{hasSharp ? ' Sharp ground picture: contains modified Copernicus Sentinel data (2024–25).' : ''}{no2On ? ` Satellite NO₂: contains modified Copernicus Sentinel-5P data (ESA), ${no2Year} mean, via Google Earth Engine.` : ''} Rivers, roads, mine areas, mines and monitors: Vayu Gati map layers, with sources on the main map.
-        This is data drawn as a scene. It is not a simulation of pollution.
+        This is published data drawn as a scene.
         </p>
       </div>
 
-      {hours.length > 0 && (
-        <div className="absolute z-10 bottom-16 left-1/2 w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-full px-3 py-2 text-sm shadow-xl backdrop-blur" style={cardStyle}>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={playing ? 'Pause' : 'Play the next hours'}
-              className="w-16 rounded-full py-1 text-xs font-semibold text-white hover:opacity-90"
-              style={{ background: INK }}
-              onClick={() => setPlaying(!playing)}
-            >
-              {playing ? 'Pause' : 'Play'}
-            </button>
-            <input aria-label="Hour" className="w-full" style={{ accentColor: INK }} type="range" min={0} max={hours.length - 1} value={idx} onChange={(e) => { setPlaying(false); setIdx(Number(e.target.value)) }} />
-            <span className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums">{h ? hourLabel(h.time) : ''}</span>
-          </div>
-        </div>
-      )}
+      <form
+        className="absolute z-10 left-1/2 top-3 w-[min(26rem,calc(100vw-23rem))] min-w-[16rem] -translate-x-1/2 max-[899px]:hidden"
+        onSubmit={(e) => {
+          e.preventDefault()
+          runCommand(command)
+        }}
+      >
+        <input
+          aria-label="Type a command"
+          className="w-full rounded-full px-4 py-2 text-sm shadow-card outline-none ring-1 ring-ink-900/5 placeholder:text-slate-400 focus:ring-2 focus:ring-accent-400"
+          style={{ background: '#fff', color: INK }}
+          placeholder="Type a command: show Ranchi, satellite 2000, circle 10 km around Dhanbad…"
+          value={command}
+          onChange={(e) => setCommand(e.target.value)}
+        />
+        {reply && (
+          <p className="mt-1.5 rounded-lg px-3 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ background: '#fff', color: INK }} role="status">
+            {reply}
+          </p>
+        )}
+      </form>
 
-      <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-[11px] leading-snug text-slate-300 max-[899px]:hidden">
-        Wind and mixing height: one value for the whole area from a regional weather model (Open-Meteo), not adjusted for the hills. The streaks move about {TIME_SCALE} times faster than the real wind.
+      <p className="pointer-events-none absolute bottom-2 left-[20.5rem] right-3 text-[10px] leading-snug text-slate-300 max-[899px]:hidden">
         Ground shape: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0), radar data from 2011–2015. Ground picture: USGS Landsat (public domain), via Google Earth Engine, with contrast and colour raised a little for display. Town names: Census of India 2011.{hasSharp ? ' Sharp ground picture: contains modified Copernicus Sentinel data (2024–25).' : ''}{no2On ? ` Satellite NO₂: contains modified Copernicus Sentinel-5P data (ESA), ${no2Year} mean, via Google Earth Engine.` : ''} Rivers, roads, mine areas, mines and monitors: Vayu Gati map layers, with sources on the main map.
-        This is data drawn as a scene. It is not a simulation of pollution.
+        This is published data drawn as a scene.
       </p>
 
       {hover && (
-        <div className="pointer-events-none absolute z-20 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-xl" style={{ ...cardStyle, left: hover.x + 14, top: hover.y + 14 }}>
+        <div className="pointer-events-none absolute z-20 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ ...cardStyle, left: hover.x + 14, top: hover.y + 14 }}>
           <p className="font-semibold">{hover.title}</p>
           {hover.lines.map((l) => (
             <p key={l} style={{ color: MUTED }}>{l}</p>
