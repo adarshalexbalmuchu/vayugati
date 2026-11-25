@@ -691,10 +691,14 @@ export default function AirScenePage() {
           {waterResult && (
             <div className="mt-2 text-xs leading-snug">
               <p className="font-semibold">{waterResult.nearRiver ? `On the ${waterResult.nearRiver}` : 'Not on a mapped river'}</p>
-              <p className="mt-1">
-                Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
-                <b>{waterResult.areaKm2 < 10 ? waterResult.areaKm2.toFixed(1) : Math.round(waterResult.areaKm2).toLocaleString('en-IN')} km²</b> reaches this point.
-              </p>
+              {waterResult.areaKm2 < 0.1 ? (
+                <p className="mt-1">Almost nothing drains into this point: it is on a ridge or high ground. The line shows where water falling here would run. Click lower down, or next to a stream, to see an area.</p>
+              ) : (
+                <p className="mt-1">
+                  Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
+                  <b>{waterResult.areaKm2 < 1 ? waterResult.areaKm2.toFixed(2) : waterResult.areaKm2 < 10 ? waterResult.areaKm2.toFixed(1) : Math.round(waterResult.areaKm2).toLocaleString('en-IN')} km²</b> reaches this point.
+                </p>
+              )}
               {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
               {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your click was moved onto the stream next to it.</p>}
               <p className="mt-1.5" style={{ color: MUTED }}>
