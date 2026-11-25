@@ -161,18 +161,6 @@ export default function CityContextLayers({
     }
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
-      // Circle slab: this click is the centre of the circle. Only a point inside Jharkhand counts.
-      if (controlRef.current?.circlePicking) {
-        if (polygonAt(data?.state, e.lngLat.lng, e.lngLat.lat) == null) return
-        const ctrl = controlRef.current
-        ctrl.stopCirclePick()
-        ctrl.hideInfo()
-        ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng: e.lngLat.lng, lat: e.lngLat.lat }, () => {
-          const open = controlRef.current?.selectedName
-          return open ? (p) => districtAt(data?.districts, p.lng, p.lat) === open : undefined
-        })
-        return
-      }
       // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
       if (controlRef.current?.waterActive) {
         traceWater(e.lngLat.lng, e.lngLat.lat)
@@ -295,6 +283,28 @@ export default function CityContextLayers({
       setCircleHint(map.getContainer(), on)
       announceCircleSlab(on)
     }
+    let packData: PackData | null = null // the layer data, for the circle tool (the map's own copy is in the effect above)
+    ctrl.circleHooks = {
+      inState: (x, y) => polygonAt(packData?.state, x, y) != null,
+      // a plain click: the card for that point, with the radius box
+      onPoint: (lng, lat) => {
+        ctrl.stopCirclePick()
+        ctrl.hideInfo()
+        ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng, lat }, () => {
+          const open = controlRef.current?.selectedName
+          return open ? (p) => districtAt(packData?.districts, p.lng, p.lat) === open : undefined
+        })
+      },
+      // a drag: the slab of that circle opens straight away, in a new tab so the map stays where it is
+      onCircle: (lng, lat, km) => {
+        ctrl.stopCirclePick()
+        const a = document.createElement('a')
+        a.href = `/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}`
+        a.target = '_blank'
+        a.rel = 'noopener'
+        a.click()
+      },
+    }
     const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
     document.addEventListener('keydown', onEsc)
     announceCircleSlabReady(true)
@@ -315,7 +325,10 @@ export default function CityContextLayers({
     setResultsSlot(ctrl.resultsSlot)
     if (map.getSource(SRC.state)) ctrl.afterLayersAdded()
     loadPack(pack.base)
-      .then((d) => ctrl.setPackData(d))
+      .then((d) => {
+        packData = d
+        ctrl.setPackData(d)
+      })
       .catch(() => {})
     return () => {
       controlRef.current = null

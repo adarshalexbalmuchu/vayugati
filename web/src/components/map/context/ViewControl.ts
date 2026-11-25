@@ -25,6 +25,7 @@ import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BAS
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
+import { attachCircleDrag, type CircleDragHooks } from './circleDrag'
 import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setElevationRange, updateElevationColors } from './terrain'
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
@@ -101,6 +102,9 @@ export class ViewControl implements maplibregl.IControl {
   private sitingBtn: HTMLButtonElement | null = null
   private slabLink: HTMLAnchorElement | null = null
   private pickingCircle = false
+  /** What a click or a drag does while the circle tool is on (set by the component that owns the map) and the way to switch the drag off. */
+  circleHooks: CircleDragHooks | null = null
+  private circleDetach: (() => void) | null = null
   /** told whenever picking a circle centre starts or stops (the icon in the map's control stack follows it) */
   onCirclePick: ((on: boolean) => void) | null = null
   private sitingBox: HTMLDivElement | null = null
@@ -1122,11 +1126,15 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     this.pickingCircle = true
     map.getCanvas().style.cursor = 'crosshair'
+    this.circleDetach?.()
+    this.circleDetach = this.circleHooks ? attachCircleDrag(map, this.circleHooks) : null
     this.onCirclePick?.(true)
   }
 
   stopCirclePick() {
     this.pickingCircle = false
+    this.circleDetach?.()
+    this.circleDetach = null
     const map = this.map
     if (alive(map)) map.getCanvas().style.cursor = ''
     this.onCirclePick?.(false)
