@@ -12,9 +12,10 @@ import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
 import { onHydroProgress } from '../lib/hydro'
+import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { DRAPE_GROUPS, DRAPE_KEYS, LayerDrape, allOff } from '../lib/airSceneDrape'
 import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, activeSources, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
-import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, Section, WindArrow, INK } from './airScenePanels'
+import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, WindArrow, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
 const weatherUrl = (lat: number, lon: number): string =>
@@ -208,6 +209,10 @@ export default function AirScenePage() {
   const [draping, setDraping] = useState(false)
   const [drapeNote, setDrapeNote] = useState<string | null>(null)
   const drape = useRef<LayerDrape | null>(null)
+  const [command, setCommand] = useState('')
+  const [reply, setReply] = useState<string | null>(null)
+  const [legendOpen, setLegendOpen] = useState(false)
+  const [sourcesOpen, setSourcesOpen] = useState(false)
   const [windOn, setWindOn] = useState(false) // "Wind flow": the regional wind as moving streaks (loaded the first time it is switched on)
   const [hours, setHours] = useState<Hour[]>([])
   const [idx, setIdx] = useState(0)
@@ -216,7 +221,7 @@ export default function AirScenePage() {
   const [ground, setGround] = useState('sharp') // 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
   const [groundNote, setGroundNote] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<'layers' | null>(null) // on a narrow screen only one card shows at a time
+  const [sheet, setSheet] = useState<'layers' | 'slab' | null>(null) // on a narrow screen only one card shows at a time
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
   const [waterBusy, setWaterBusy] = useState(false)
   const [waterResult, setWaterResult] = useState<WaterTrace | null>(null)
@@ -428,6 +433,50 @@ export default function AirScenePage() {
     `${windOn ? ' Wind: Open-Meteo regional weather model, one value for the whole area, not adjusted for the hills; the streaks move about ' + TIME_SCALE + ' times faster than the real wind.' : ''}` +
     ` Layers: ${activeSources(layers).join('; ') || 'none on'}. This is published data drawn as a scene.`
 
+  const townList = useMemo(
+    () =>
+      (shared?.places.features ?? [])
+        .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town')
+        .map((f) => ({ name: String(f.properties.name), lng: (f.geometry.coordinates as LonLat)[0], lat: (f.geometry.coordinates as LonLat)[1], pop: Number(f.properties.pop) || 0 })),
+    [shared],
+  )
+
+  /** The command bar: typed words turned into the same changes the panels make (lib/airSceneCommands.ts; a fixed set of words, it never guesses). */
+  const runCommand = (text: string) => {
+    if (!text.trim()) return
+    const { actions, unknown } = parseCommand(text, { areas, years: YEARS, places: townList, no2Years })
+    const notes: string[] = []
+    for (const a of actions) {
+      if (a.type === 'area') {
+        setError(null)
+        setParams({ area: a.slug })
+      } else if (a.type === 'circle') {
+        setError(null)
+        setParams({ lat: String(a.lat), lon: String(a.lon), km: String(a.km) })
+      } else if (a.type === 'ground') {
+        if (a.mode === 'sharp' && !hasSharp) notes.push('There is no sharp picture for this area; showing Landsat 2025')
+        setGround(a.mode)
+      } else if (a.type === 'no2') {
+        if (a.year && !no2Years.includes(a.year)) notes.push(`No NO₂ picture for ${a.year}`)
+        else setNo2Year(a.year ?? '')
+      } else if (a.type === 'layer') setLayers((v) => ({ ...v, [a.key]: a.on }))
+      else if (a.type === 'layers_off') setLayers(allOff())
+      else if (a.type === 'stretch') setExag(a.value)
+      else if (a.type === 'wind') setWindOn(a.on)
+      else if (a.type === 'follow') setFollowOn(a.on)
+      else if (a.type === 'reset') engine.current?.resetView()
+    }
+    const done = describe(actions)
+    const missed = unknown.length ? `I did not understand: ${unknown.map((u) => `“${u}”`).join(', ')}. ${COMMAND_HELP}` : ''
+    setReply([done, ...notes, missed].filter(Boolean).join('. ') || COMMAND_HELP)
+    setCommand('')
+  }
+
+  const onCount = DRAPE_KEYS.filter((k) => layers[k]).length
+  const legendRows = DRAPE_KEYS.filter((k) => layers[k]).flatMap((k) => CONTEXT_LEGEND[k].filter((l) => !l.only3D).map((l) => ({ k, l })))
+  const glass = 'rounded-lg bg-white/70 p-1.5 shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)] backdrop-blur-lg'
+  const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+
   return (
     <div
       className="relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100"
@@ -436,7 +485,7 @@ export default function AirScenePage() {
       <div ref={box} className="absolute inset-0" />
 
       <div className="absolute left-3 right-3 top-3 z-20 flex gap-2 min-[900px]:hidden">
-        {(['layers'] as const).map((k) => (
+        {([['layers', 'Layers'], ['slab', `3D slab`]] as const).map(([k, label]) => (
           <button
             key={k}
             type="button"
@@ -445,24 +494,107 @@ export default function AirScenePage() {
             style={sheet === k ? { background: ACCENT, color: '#fff' } : { ...cardStyle }}
             onClick={() => setSheet(sheet === k ? null : k)}
           >
-            {`3D slab · ${data ? data.name : ''}`}
+            {label}
           </button>
         ))}
       </div>
 
-      <div className={`absolute z-10 left-3 top-3 max-h-[calc(100vh-1.5rem)] w-[min(19rem,calc(100vw-1.5rem))] overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-8rem)] ${sheet === 'layers' ? '' : 'max-[899px]:hidden'} ${card}`} style={cardStyle}>
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/command" className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
-            ← Back to platform
-          </Link>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Beta</span>
-        </div>
-        <div className="mt-3">
-          <Kicker>3D slab</Kicker>
-          <h1 className="text-xl font-semibold leading-tight">{data ? data.name : area?.name ?? ''}</h1>
-        </div>
+      {/* Map layers: the same card as on the overview map (groups, counts, defaults / all off). */}
+      <div className={`absolute left-3 top-3 z-10 max-h-[calc(100vh-4.5rem)] w-[min(18.5rem,calc(100vw-1.5rem))] overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-9rem)] ${sheet === 'layers' ? '' : 'max-[899px]:hidden'} ${glass}`}>
+        <details open className="rounded-lg border border-slate-200 bg-white text-xs text-slate-700">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-1.5">
+            <span className={subHead}>Map layers</span>
+            <span className="text-[11px] font-semibold tabular-nums text-slate-700">{onCount} of {DRAPE_KEYS.length} on</span>
+          </summary>
+          <div className="border-t border-slate-200">
+            <div className="flex items-center justify-end gap-3 px-2.5 py-1 text-[11px]">
+              <button type="button" className="focus-ring rounded px-1.5 py-1.5 font-medium text-accent-600 hover:underline" onClick={() => setLayers({ ...allOff(), ...START_LAYERS })}>Defaults</button>
+              <button type="button" className="focus-ring rounded px-1.5 py-1.5 font-medium text-accent-600 hover:underline" onClick={() => setLayers(allOff())}>All off</button>
+            </div>
+            {DRAPE_GROUPS.map((g) => {
+              const onKeys = g.keys.filter((k) => layers[k])
+              return (
+                <details key={g.label} className="group border-t border-slate-100">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50">
+                    <span className="text-[9px] text-slate-400 transition-transform group-open:rotate-90">▶</span>
+                    <span className="text-xs font-semibold text-slate-800">{g.label}</span>
+                    <span className="ml-auto flex items-center gap-0.5">
+                      {onKeys.map((k) => <span key={k} className="h-2 w-2 rounded-sm" style={{ background: CONTEXT_SWATCH[k] }} />)}
+                    </span>
+                    <span className="w-9 text-right text-[10px] tabular-nums text-slate-400">{onKeys.length}/{g.keys.length}</span>
+                  </summary>
+                  <div className="px-1.5 pb-1.5">
+                    {g.keys.map((k) => {
+                      const def = CONTEXT_LAYER_DEFS.find((d) => d.key === k)
+                      return (
+                        <label key={k} title={def?.note} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-[3px] hover:bg-slate-50">
+                          <input type="checkbox" className="h-3.5 w-3.5 shrink-0 accent-accent-500" checked={layers[k]} onChange={() => toggleLayer(k)} />
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300" style={{ background: CONTEXT_SWATCH[k] }} />
+                          <span className="min-w-0 flex-1 text-[12px] leading-tight text-slate-900">{def?.label ?? k}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </details>
+              )
+            })}
+          </div>
+        </details>
+        {draping && <p className="px-2 pb-1 pt-1.5 text-[11px] text-slate-600">Drawing the layers…</p>}
+        {drapeNote && <p className="px-2 pb-1 pt-1.5 text-[11px] text-red-700">{drapeNote}</p>}
+      </div>
 
-        <Section title="Area">
+      {/* The command bar, top centre */}
+      <form
+        className="absolute left-1/2 top-3 z-10 w-[min(26rem,calc(100vw-41rem))] min-w-[16rem] -translate-x-1/2 max-[899px]:hidden"
+        onSubmit={(e) => {
+          e.preventDefault()
+          runCommand(command)
+        }}
+      >
+        <input
+          aria-label="Type a command"
+          className="w-full rounded-full bg-white/95 px-4 py-2 text-sm text-slate-900 shadow-card outline-none ring-1 ring-ink-900/5 backdrop-blur placeholder:text-slate-400 focus:ring-2 focus:ring-accent-400"
+          placeholder="Type a command: show roads and rivers, wind on, circle 10 km around Dhanbad…"
+          value={command}
+          onChange={(e) => setCommand(e.target.value)}
+        />
+        {reply && (
+          <p className="mt-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5" role="status">
+            {reply}
+          </p>
+        )}
+      </form>
+
+      {/* Right column: what this slab is, then the tools */}
+      <div className={`absolute right-3 top-3 z-10 flex max-h-[calc(100vh-4.5rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-9rem)] ${sheet === 'slab' ? '' : 'max-[899px]:hidden'}`}>
+        <div className={`${card}`} style={cardStyle}>
+          <div className="flex items-center justify-between gap-2">
+            <Link to="/command" className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
+              ← Back to platform
+            </Link>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Beta</span>
+          </div>
+          <div className="mt-3">
+            <Kicker>3D slab</Kicker>
+            <h1 className="text-xl font-semibold leading-tight">{data ? data.name : area?.name ?? ''}</h1>
+            <p className="mt-1.5 text-[13px] leading-snug" style={{ color: MUTED }}>
+              A piece of Jharkhand cut out of the ground in 3D, from a satellite height model. Switch on the platform's data layers, trace where water flows downhill, or show the regional wind.
+            </p>
+          </div>
+          <dl className="mt-3 space-y-1.5 text-xs leading-snug">
+            <div>
+              <dt className={subHead}>Outline</dt>
+              <dd>{area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary, it may cross district edges.` : 'The district edge from the Vayu Gati map layer.'}</dd>
+            </div>
+            <div>
+              <dt className={subHead}>Ground shape</dt>
+              <dd>FABDEM, from radar flown 2011–2015: about 30 m grid, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.</dd>
+            </div>
+          </dl>
+          <div className="mt-3 border-t pt-3" style={{ borderColor: RULE }}>
+            <p className={subHead}>Area</p>
+            <div className="mt-1.5">
           <select
             aria-label="Area"
             className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
@@ -518,59 +650,13 @@ export default function AirScenePage() {
           ) : (
             <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. For a round piece of any size, use the circle tool on the main map.</p>
           )}
-        </Section>
-
-        <Section title="Data layers">
-          <div className="-mx-1">
-            {DRAPE_GROUPS.map((g) => {
-              const n = g.keys.filter((k) => layers[k]).length
-              return (
-                <details key={g.label} className="group" open={n > 0 ? true : undefined}>
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-1 py-1.5 hover:bg-slate-50">
-                    <span className="text-[9px] text-slate-400 transition-transform group-open:rotate-90">▶</span>
-                    <span className="flex-1 text-[13px] font-semibold">{g.label}</span>
-                    <span className="text-[10px] tabular-nums" style={{ color: MUTED }}>{n}/{g.keys.length}</span>
-                  </summary>
-                  <div className="pb-1 pl-4">
-                    {g.keys.map((k) => {
-                      const def = CONTEXT_LAYER_DEFS.find((d) => d.key === k)
-                      return (
-                        <label key={k} title={def?.note} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-[3px] hover:bg-slate-50">
-                          <input type="checkbox" className="h-3.5 w-3.5 shrink-0" style={{ accentColor: ACCENT }} checked={layers[k]} onChange={() => toggleLayer(k)} />
-                          <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300" style={{ background: CONTEXT_SWATCH[k] }} />
-                          <span className="min-w-0 flex-1 text-[12px] leading-tight">{def?.label ?? k}</span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                </details>
-              )
-            })}
-          </div>
-          {draping && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>Drawing the layers…</p>}
-          {drapeNote && <p className="mt-1.5 text-[11px] text-red-700">{drapeNote}</p>}
-          {DRAPE_KEYS.some((k) => layers[k] && CONTEXT_LEGEND[k].length > 0) && (
-            <div className="mt-2 border-t pt-2" style={{ borderColor: RULE }}>
-              <Kicker>Legend</Kicker>
-              <div className="mt-1 space-y-0.5">
-                {DRAPE_KEYS.filter((k) => layers[k]).flatMap((k) => CONTEXT_LEGEND[k].filter((l) => !l.only3D).map((l) => (
-                  <p key={`${k}-${l.label}`} className="flex items-center gap-2 text-[11px] leading-tight" style={{ color: MUTED }}>
-                    {l.shape === 'ramp' ? (
-                      <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: l.color }} />
-                    ) : l.shape === 'line' || l.shape === 'dash' ? (
-                      <span className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${l.shape === 'dash' ? 'dashed' : 'solid'} ${l.color}` }} />
-                    ) : (
-                      <span className={`inline-block h-2.5 w-2.5 shrink-0 ${l.shape === 'dot' || l.shape === 'ring' ? 'rounded-full' : 'rounded-sm'}`} style={l.shape === 'ring' ? { border: `1.5px solid ${l.color}` } : { background: l.color }} />
-                    )}
-                    <span>{l.label}</span>
-                  </p>
-                )))}
-              </div>
             </div>
-          )}
-        </Section>
+          </div>
+        </div>
 
-        <Section title="Ground picture">
+        <div className={`${card}`} style={cardStyle}>
+          <p className={subHead}>Ground picture</p>
+          <div className="mt-1.5">
           <select
             aria-label="Ground picture"
             className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
@@ -616,9 +702,10 @@ export default function AirScenePage() {
             Hills stretched ×{exag}
             <input aria-label="Vertical stretch of the terrain" className="block w-full" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
           </label>
-        </Section>
-
-        <Section title="Flow">
+          </div>
+          <div className="mt-3 border-t pt-3" style={{ borderColor: RULE }}>
+            <p className={subHead}>Flow</p>
+            <div className="mt-1.5">
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
           <PanelButton
             aria-pressed={followOn}
@@ -686,9 +773,11 @@ export default function AirScenePage() {
               </div>
             )}
           </div>
-        </Section>
-
-        <Section title="View">
+            </div>
+          </div>
+          <div className="mt-3 border-t pt-3" style={{ borderColor: RULE }}>
+            <p className={subHead}>View</p>
+            <div className="mt-1.5">
           <div className="grid grid-cols-4 gap-1">
             <PanelButton aria-label="Zoom in" title="Zoom in" className="text-base leading-none" onClick={() => engine.current?.zoomBy(0.65)}>+</PanelButton>
             <PanelButton aria-label="Zoom out" title="Zoom out" className="text-base leading-none" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
@@ -698,15 +787,52 @@ export default function AirScenePage() {
           <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
             Drag to move · scroll or pinch to zoom · right-drag, or Ctrl-drag, to turn and tilt · click the map, then arrow keys to move
           </p>
-        </Section>
-        <p className="mt-3 pt-3 text-[10px] leading-snug min-[900px]:hidden" style={{ borderTop: `1px solid ${RULE}`, color: MUTED }}>
-        {credits}
-        </p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <p className="pointer-events-none absolute bottom-2 left-[20.5rem] right-3 text-[10px] leading-snug text-slate-300 max-[899px]:hidden">
-        {credits}
-      </p>
+      {/* Legend: its own panel, closed until opened (bottom left, as on the overview map) */}
+      <div className="absolute bottom-14 left-3 z-20 flex flex-col-reverse items-start gap-2 max-[899px]:bottom-16">
+        <button
+          type="button"
+          aria-expanded={legendOpen}
+          className="focus-ring flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white"
+          onClick={() => setLegendOpen(!legendOpen)}
+        >
+          Legend
+          <span className={`text-[9px] text-slate-500 transition-transform ${legendOpen ? '' : 'rotate-180'}`}>▼</span>
+        </button>
+        {legendOpen && (
+          <div className="w-[min(18.5rem,calc(100vw-1.5rem))] rounded-lg bg-white/95 px-2.5 py-2 text-slate-700 shadow-xl">
+            <div className="max-h-[min(50svh,22rem)] space-y-[3px] overflow-y-auto">
+              {legendRows.length === 0 && <p className="text-[11px] text-slate-500">Switch a layer on to see what its symbols mean.</p>}
+              {legendRows.map(({ k, l }) => (
+                <p key={`${k}-${l.label}`} className="flex items-center gap-2 text-[11px] leading-tight">
+                  {l.shape === 'ramp' ? (
+                    <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: l.color }} />
+                  ) : l.shape === 'line' || l.shape === 'dash' ? (
+                    <span className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${l.shape === 'dash' ? 'dashed' : 'solid'} ${l.color}` }} />
+                  ) : (
+                    <span className={`inline-block h-2.5 w-2.5 shrink-0 ${l.shape === 'dot' || l.shape === 'ring' ? 'rounded-full' : 'rounded-sm'}`} style={l.shape === 'ring' ? { border: `1.5px solid ${l.color}` } : { background: l.color }} />
+                  )}
+                  <span>{l.label}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sources, along the bottom edge */}
+      <div
+        className="absolute inset-x-0 bottom-0 z-10 flex cursor-pointer items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm"
+        title="Click to show or hide all of it"
+        onClick={() => setSourcesOpen(!sourcesOpen)}
+      >
+        <span className="shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500">Sources</span>
+        <span className={`min-w-0 flex-1 ${sourcesOpen ? '' : 'line-clamp-2'}`}>{credits}</span>
+      </div>
 
       {hover && (
         <div className="pointer-events-none absolute z-20 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ ...cardStyle, left: hover.x + 14, top: hover.y + 14 }}>
