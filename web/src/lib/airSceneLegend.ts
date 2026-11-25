@@ -7,7 +7,7 @@
 import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SOURCES, activeSources, type CityContextLayerKey, type CityContextVisibility, type LegendSymbol } from './contextLayers'
 
 export interface LegendItem {
-  shape: LegendSymbol['shape'] | 'cube' | 'pin' | 'streak' | 'none'
+  shape: LegendSymbol['shape'] | 'cube' | 'pin' | 'puff' | 'none'
   color: string
   label: string
 }
@@ -64,7 +64,7 @@ export function slabLegend(i: LegendInput): LegendSection[] {
   }
   if (raised.length > 0) out.push({ title: 'Raised on the slab', items: raised })
 
-  if (i.windOn) out.push({ title: 'Wind flow', items: [{ shape: 'streak', color: '#527390', label: `Streak: the way the regional wind blows (shown about ${i.timeScale} times faster)` }] })
+  if (i.windOn) out.push({ title: 'Wind flow', items: [{ shape: 'puff', color: '#eef2f6', label: `Smoke: drifts the way the regional wind blows (shown about ${i.timeScale} times faster)` }] })
   if (i.traced) out.push({ title: 'Water trace', items: CONTEXT_LEGEND.waterflow.map((s) => ({ shape: s.shape, color: s.color, label: s.label })) })
   return out
 }

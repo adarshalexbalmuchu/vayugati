@@ -204,7 +204,7 @@ function LegendMark({ item: l }: { item: LegendItem }) {
   if (l.shape === 'none') return <span className={box} />
   if (l.shape === 'ramp') return <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: l.color }} />
   if (l.shape === 'line' || l.shape === 'dash') return <span className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${l.shape === 'dash' ? 'dashed' : 'solid'} ${l.color}` }} />
-  if (l.shape === 'streak') return <span className="inline-block w-4 shrink-0 -rotate-12" style={{ borderTop: `2px solid ${l.color}` }} />
+  if (l.shape === 'puff') return <span className="inline-block h-3 w-4 shrink-0 rounded-full" style={{ background: 'radial-gradient(closest-side, #cfd6de, rgba(207,214,222,0.15))' }} />
   if (l.shape === 'ring') return <span className={box}><span className="block h-2 w-2 rounded-full border-[1.5px] bg-white" style={{ borderColor: l.color }} /></span>
   if (l.shape === 'dot' || l.shape === 'pin') return <span className={box}><span className="block h-2 w-2 rounded-full" style={{ background: l.color }} /></span>
   if (l.shape === 'column' || l.shape === 'cube') return <span className={box}><span className="block h-2.5 w-2 rounded-[1px]" style={{ background: l.color }} /></span>
@@ -798,7 +798,7 @@ export default function AirScenePage() {
                   <b style={{ color: INK }}>{hourLabel(wind.time)}</b>
                   <span>{hourLabel(hours[hours.length - 1].time)}</span>
                 </p>
-                <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The streaks move about {TIME_SCALE} times faster than the real wind.</p>
+                <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about {TIME_SCALE} times faster than the real wind.</p>
               </div>
             )}
           </div>

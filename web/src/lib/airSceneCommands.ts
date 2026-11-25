@@ -125,7 +125,7 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
   }
   if (/\b(reset|re-centre|recentre|re-center|recenter|default view)\b/.test(c)) return [{ type: 'reset' }]
   if (/\b(all layers|every layer|clear layers|layers)\b/.test(c) && OFF.test(c)) return [{ type: 'layers_off' }]
-  if (/\b(wind|wind flow|streaks)\b/.test(c)) return [{ type: 'wind', on: !OFF.test(c) }]
+  if (/\b(wind|wind flow|streaks|smoke)\b/.test(c)) return [{ type: 'wind', on: !OFF.test(c) }]
   if (/\b(follow water|water flow|trace water|trace the water)\b/.test(c)) return [{ type: 'follow', on: !OFF.test(c) }]
 
   const stretch = c.match(/\b(?:stretch|exaggerat\w*|hills?|vertical)\D{0,12}(\d+(?:\.\d+)?)/)

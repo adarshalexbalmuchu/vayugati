@@ -3,7 +3,7 @@
  * height). It does not simulate pollution. See airScene.ts for the tested calculations.
  *
  * Heights: everything inside `world` is in true metres and is stretched together by world.scale.y (the vertical exaggeration).
- * Markers and wind streaks sit outside `world` and are placed at ground * exaggeration, so they stay the same size.
+ * Markers and the wind smoke sit outside `world` and are placed at ground * exaggeration, so they stay the same size.
  */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -81,9 +81,10 @@ export interface WaterDraw {
   overlay: HTMLCanvasElement | null
 }
 
-/** The streaks move about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
+/** The smoke drifts about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
 export const TIME_SCALE = 400
-const PARTICLES = 520
+/** puffs of smoke over an area that is fully drawn (more when part of the box lies outside the outline) */
+const PARTICLES = 2000
 
 const RAMP: [number, THREE.Color][] = [
   [0, new THREE.Color('#1f4a40')],
@@ -142,7 +143,10 @@ export class AirSceneEngine {
   private colourMat!: THREE.MeshStandardMaterial
   private imageMat!: THREE.MeshStandardMaterial
   private textures = new Map<string, THREE.Texture>()
-  private streaks!: THREE.LineSegments
+  private smoke!: THREE.Points
+  private smokeAge = new Float32Array(0)
+  private smokeLife = new Float32Array(0)
+  private smokeClock = 0
   private nP = PARTICLES
   private px = new Float32Array(0)
   private pz = new Float32Array(0)
@@ -244,7 +248,7 @@ export class AirSceneEngine {
     this.buildLines(grid)
     this.buildMarkers(grid)
     this.buildTowns(grid)
-    this.buildStreaks(grid)
+    this.buildSmoke(grid)
     this.setExaggeration(this.exag)
     this.resetView()
 
@@ -494,34 +498,75 @@ export class AirSceneEngine {
     }
   }
 
-  private buildStreaks(g: TerrainGrid): void {
-    // keep about the same number of streaks over the ground that is drawn, however much of the box is outside the outline
+  /** Where a puff starts: somewhere inside the drawn area, 15 to 275 m above the ground (most of them low). */
+  private seedPuff(i: number, g: TerrainGrid): void {
+    let x = 0
+    let z = 0
+    for (let tries = 0; tries < 60; tries++) {
+      x = (Math.random() - 0.5) * g.widthM
+      z = (Math.random() - 0.5) * g.depthM
+      if (this.insideXZ(x, z)) break
+    }
+    this.px[i] = x
+    this.pz[i] = z
+    this.ph[i] = 15 + Math.pow(Math.random(), 1.6) * 260
+    this.smokeAge[i] = 0
+    this.smokeLife[i] = 7 + Math.random() * 6 // seconds of scene time
+  }
+
+  /**
+   * The wind as smoke: soft grey puffs that appear, drift the way the wind blows (the 10 m wind near the ground, the 100 m wind higher up),
+   * swell and fade away, so the direction and the strength can be read from how the haze moves. Each puff is a point drawn by a small shader
+   * (a soft disc whose size and see-through-ness follow its age).
+   */
+  private buildSmoke(g: TerrainGrid): void {
     const share = this.mask ? Math.max(maskFraction(this.mask), 0.2) : 1
-    this.nP = Math.min(Math.round(PARTICLES / share), 3000)
+    this.nP = Math.min(Math.round(PARTICLES / share), 5000)
     this.px = new Float32Array(this.nP)
     this.pz = new Float32Array(this.nP)
     this.ph = new Float32Array(this.nP)
+    this.smokeAge = new Float32Array(this.nP)
+    this.smokeLife = new Float32Array(this.nP)
+    const size = new Float32Array(this.nP)
+    const base = Math.max(g.widthM, g.depthM) * 0.024
     for (let i = 0; i < this.nP; i++) {
-      let x = 0
-      let z = 0
-      for (let tries = 0; tries < 60; tries++) {
-        x = (Math.random() - 0.5) * g.widthM
-        z = (Math.random() - 0.5) * g.depthM
-        if (this.insideXZ(x, z)) break
-      }
-      this.px[i] = x
-      this.pz[i] = z
-      this.ph[i] = 15 + Math.pow(Math.random(), 1.6) * 260
+      this.seedPuff(i, g)
+      this.smokeAge[i] = Math.random() // start part-way through life, so they do not all fade in together
+      size[i] = base * (0.7 + Math.random() * 0.8)
     }
     const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.nP * 6), 3))
-    const col = new Float32Array(this.nP * 6)
-    for (let i = 0; i < this.nP; i++) col.set([0.32, 0.45, 0.56, 0, 0, 0], i * 6)
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
-    this.streaks.frustumCulled = false
-    this.streaks.renderOrder = 3
-    this.scene.add(this.streaks)
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.nP * 3), 3))
+    geo.setAttribute('aAge', new THREE.BufferAttribute(new Float32Array(this.nP), 1))
+    geo.setAttribute('aVis', new THREE.BufferAttribute(new Float32Array(this.nP), 1))
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uScale: { value: 800 }, uColor: { value: new THREE.Color('#eef2f6') }, uOpacity: { value: 0.19 } },
+      vertexShader: `
+        attribute float aAge; attribute float aVis; attribute float aSize;
+        uniform float uScale;
+        varying float vAlpha;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float grow = 0.55 + aAge * 1.6;
+          gl_PointSize = max(1.0, aSize * grow * uScale / -mv.z);
+          vAlpha = aVis * smoothstep(0.0, 0.18, aAge) * (1.0 - smoothstep(0.55, 1.0, aAge));
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uColor; uniform float uOpacity;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float soft = exp(-d * d * 3.2) * (1.0 - smoothstep(0.85, 1.0, d));
+          gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity);
+        }`,
+    })
+    this.smoke = new THREE.Points(geo, mat)
+    this.smoke.frustumCulled = false
+    this.smoke.renderOrder = 3
+    this.scene.add(this.smoke)
   }
 
   // ---------- public controls ----------
@@ -570,7 +615,7 @@ export class AirSceneEngine {
   setVisible(key: LayerKey, on: boolean): void {
     if (key === 'wind') {
       this.windOn = on
-      this.streaks.visible = on
+      this.smoke.visible = on
     } else if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
     else if (key === 'monitors') {
       this.monitorsOn = on
@@ -624,7 +669,7 @@ export class AirSceneEngine {
     if (this.disposed) return
     const dt = Math.min((now - this.last) / 1000, 0.05)
     this.last = now
-    if (this.windOn && this.hour) this.stepStreaks(this.reduced ? 0 : dt)
+    if (this.windOn && this.hour) this.stepSmoke(this.reduced ? 0 : dt)
     if (this.waterDash && !this.reduced) this.waterDash.offset.x -= dt * 0.9 // the dashes run downstream
     this.controls.update()
     this.keepInView()
@@ -656,37 +701,47 @@ export class AirSceneEngine {
     for (const m of this.monitors) if (m.label) m.label.visible = near && this.monitorsOn
   }
 
-  private stepStreaks(dt: number): void {
+  private stepSmoke(dt: number): void {
     const g = this.data.grid
     const h = this.hour
     if (!h) return
-    const p = this.streaks.geometry.getAttribute('position') as THREE.BufferAttribute
-    const a = p.array as Float32Array
+    const geo = this.smoke.geometry
+    const pos = (geo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array
+    const ageA = geo.getAttribute('aAge') as THREE.BufferAttribute
+    const visA = geo.getAttribute('aVis') as THREE.BufferAttribute
     const pt = { x: 0, z: 0 }
+    this.smokeClock += dt
+    const t = this.smokeClock
     for (let i = 0; i < this.nP; i++) {
+      if (dt > 0) {
+        this.smokeAge[i] += dt / this.smokeLife[i]
+        if (this.smokeAge[i] >= 1) this.seedPuff(i, g)
+      }
       pt.x = this.px[i]
       pt.z = this.pz[i]
       const v = windAtHeight(h, this.ph[i])
-      if (dt > 0) advance(pt, v, dt * TIME_SCALE, g.widthM, g.depthM)
-      this.px[i] = pt.x
-      this.pz[i] = pt.z
-      if (!this.insideXZ(pt.x, pt.z)) {
-        a.fill(0, i * 6, i * 6 + 6) // outside the outline: a zero-length streak, which draws nothing
-        continue
+      if (dt > 0) {
+        // a little swirl across the wind and a slow rise, so it moves like smoke and not like a conveyor belt
+        const speed = Math.hypot(v.x, v.z)
+        const sway = Math.sin(t * 0.7 + i * 1.7) * 0.28
+        const w = { x: v.x - v.z * sway, z: v.z + v.x * sway }
+        advance(pt, w, dt * TIME_SCALE, g.widthM, g.depthM)
+        this.ph[i] += dt * (4 + speed * 2)
+        this.px[i] = pt.x
+        this.pz[i] = pt.z
       }
-      const speed = Math.hypot(v.x, v.z)
-      const len = Math.min(Math.max(speed * 480, 250), 4000)
-      const ux = speed > 1e-6 ? v.x / speed : 0
-      const uz = speed > 1e-6 ? v.z / speed : 0
-      const y = (heightAt(g, pt.x, pt.z) + this.ph[i]) * this.exag
-      a[i * 6] = pt.x
-      a[i * 6 + 1] = y
-      a[i * 6 + 2] = pt.z
-      a[i * 6 + 3] = pt.x - ux * len
-      a[i * 6 + 4] = y
-      a[i * 6 + 5] = pt.z - uz * len
+      const inside = this.insideXZ(pt.x, pt.z)
+      visA.setX(i, inside ? 1 : 0)
+      ageA.setX(i, this.smokeAge[i])
+      pos[i * 3] = pt.x
+      pos[i * 3 + 1] = (heightAt(g, pt.x, pt.z) + this.ph[i]) * this.exag
+      pos[i * 3 + 2] = pt.z
     }
-    p.needsUpdate = true
+    ;(geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true
+    ageA.needsUpdate = true
+    visA.needsUpdate = true
+    // a point's size on screen: metres * (pixels per metre at distance 1)
+    ;(this.smoke.material as THREE.ShaderMaterial).uniforms.uScale.value = this.renderer.domElement.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360))
   }
 
   /**
