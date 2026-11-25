@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONTEXT_VISIBLE } from './contextLayers'
 import { allOff } from './airSceneDrape'
-import { slabLegend, type LegendInput } from './airSceneLegend'
+import { slabLegend, slabSources, type LegendInput } from './airSceneLegend'
 
 const base: LegendInput = {
   layers: allOff(),
@@ -51,5 +51,36 @@ describe('slab legend', () => {
     expect(g.map((x) => x.shape)).toEqual(['none', 'ramp'])
     expect(g[0].label).toBe('Satellite picture: Landsat 2020, about 90 m')
     expect(slabLegend({ ...base, ground: 'colours' })[0].items[0].label).toContain('Ground height')
+  })
+})
+
+describe('slab sources', () => {
+  const src = { layers: allOff(), ground: 'sharp', no2Year: null, windOn: false, traced: false }
+
+  it('names only the ground shape and the sharp picture when no layer is on', () => {
+    const s = slabSources(src)
+    expect(s).toHaveLength(2)
+    expect(s[0]).toContain('FABDEM')
+    expect(s[1]).toContain('Copernicus Sentinel')
+  })
+
+  it('names Landsat for a year picture, and nothing for the picture when the ground is coloured by height', () => {
+    expect(slabSources({ ...src, ground: '2020' }).some((x) => x.includes('Landsat'))).toBe(true)
+    expect(slabSources({ ...src, ground: 'colours' })).toHaveLength(1)
+  })
+
+  it('adds the sources of the layers that are on, each once, and nothing for layers that are off', () => {
+    const s = slabSources({ ...src, layers: { ...allOff(), majorrivers: true, basins: true, places: true } })
+    expect(s.filter((x) => x === 'India-WRIS')).toHaveLength(1)
+    expect(s).toContain('Census of India 2011')
+    expect(s.some((x) => x.includes('Global Energy Monitor'))).toBe(false)
+    expect(s.some((x) => x.includes('Open-Meteo'))).toBe(false)
+  })
+
+  it('adds the wind, NO2 and water trace sources only while they are shown', () => {
+    const s = slabSources({ ...src, windOn: true, no2Year: '2023', traced: true })
+    expect(s.some((x) => x.includes('Open-Meteo'))).toBe(true)
+    expect(s.some((x) => x.includes('Sentinel-5P') && x.includes('2023'))).toBe(true)
+    expect(s.some((x) => x.endsWith('water trace'))).toBe(true)
   })
 })

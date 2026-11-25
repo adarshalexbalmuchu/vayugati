@@ -13,10 +13,10 @@ import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/a
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
 import { onHydroProgress } from '../lib/hydro'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
-import { slabLegend, type LegendItem } from '../lib/airSceneLegend'
+import { slabLegend, slabSources, type LegendItem } from '../lib/airSceneLegend'
 import { loadLandcover } from '../components/map/context/pack'
 import { DRAPE_GROUPS, DRAPE_KEYS, LayerDrape, allOff } from '../lib/airSceneDrape'
-import { CONTEXT_LAYER_DEFS, CONTEXT_SWATCH, activeSources, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
+import { CONTEXT_LAYER_DEFS, CONTEXT_SWATCH, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
 import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, WindArrow, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
@@ -451,11 +451,7 @@ export default function AirScenePage() {
     setParams({ lat: String(c.lat), lon: String(c.lon), km: String(km) })
   }
 
-  const credits =
-    `Ground shape: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0), radar data from 2011–2015. Ground picture: USGS Landsat (public domain), via Google Earth Engine, with contrast and colour raised a little for display. Town names: Census of India 2011.` +
-    `${hasSharp ? ' Sharp ground picture: contains modified Copernicus Sentinel data (2024–25).' : ''}${no2On ? ` Satellite NO₂: contains modified Copernicus Sentinel-5P data (ESA), ${no2Year} mean, via Google Earth Engine.` : ''}` +
-    `${windOn ? ' Wind: Open-Meteo regional weather model, one value for the whole area, not adjusted for the hills; the streaks move about ' + TIME_SCALE + ' times faster than the real wind.' : ''}` +
-    ` Layers: ${activeSources(layers).join('; ') || 'none on'}. This is published data drawn as a scene.`
+  const credits = slabSources({ layers, ground: shownGround, no2Year: no2On ? no2Year : null, windOn, traced: waterResult != null }).join('; ')
 
   const townList = useMemo(
     () =>

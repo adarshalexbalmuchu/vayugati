@@ -4,7 +4,7 @@
  * the slab draws those layers with the map's own styles), then the raised markers, the wind streaks and the water trace when they are shown.
  * Pure (no React, no DOM) so it can be tested.
  */
-import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, type CityContextLayerKey, type CityContextVisibility, type LegendSymbol } from './contextLayers'
+import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SOURCES, activeSources, type CityContextLayerKey, type CityContextVisibility, type LegendSymbol } from './contextLayers'
 
 export interface LegendItem {
   shape: LegendSymbol['shape'] | 'cube' | 'pin' | 'streak' | 'none'
@@ -67,4 +67,28 @@ export function slabLegend(i: LegendInput): LegendSection[] {
   if (i.windOn) out.push({ title: 'Wind flow', items: [{ shape: 'streak', color: '#527390', label: `Streak: the way the regional wind blows (shown about ${i.timeScale} times faster)` }] })
   if (i.traced) out.push({ title: 'Water trace', items: CONTEXT_LEGEND.waterflow.map((s) => ({ shape: s.shape, color: s.color, label: s.label })) })
   return out
+}
+
+export interface SourcesInput {
+  layers: CityContextVisibility
+  /** 'sharp', a Landsat year such as '2020', or 'colours' */
+  ground: string
+  no2Year: string | null
+  windOn: boolean
+  traced: boolean
+}
+
+/**
+ * Who the data on this slab comes from: only what is drawn now. The ground shape is always there; the ground picture, the NO2 picture,
+ * the wind, the water trace and each map layer that is on add their own. Each source is named once.
+ */
+export function slabSources(i: SourcesInput): string[] {
+  const out: string[] = ['FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0): ground shape']
+  if (i.ground === 'sharp') out.push('Contains modified Copernicus Sentinel data (2024–25): ground picture')
+  else if (i.ground !== 'colours') out.push('USGS Landsat (public domain), via Google Earth Engine, contrast and colour raised a little for display: ground picture')
+  if (i.no2Year) out.push(`Contains modified Copernicus Sentinel-5P data (ESA), ${i.no2Year} mean, via Google Earth Engine: satellite NO₂`)
+  if (i.windOn) out.push('Open-Meteo regional weather model: wind')
+  if (i.traced) out.push(...CONTEXT_SOURCES.waterflow.map((s) => `${s}: water trace`))
+  out.push(...activeSources(i.layers))
+  return [...new Set(out)]
 }
