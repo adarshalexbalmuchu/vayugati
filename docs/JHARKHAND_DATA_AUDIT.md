@@ -30,7 +30,7 @@ Scope: the 34 map layers, the district profile panel and the header weather. "Ch
 | Canals | India-WRIS | Project canals only | Keep |
 | Streams, canals and lakes (mapped) | OpenStreetMap, 3 Nov 2026 | 1,951 river lines (520 named), 553 lake shapes (46 named); volunteer-mapped, incomplete, overlaps three other layers | **Decide: remove** (offered earlier) |
 | Surface water over time | JRC 1984-2021, 90 m | Satellite: small or shaded water missed; river lines drawn wider when zoomed out | Keep |
-| Months with water in 2021 | JRC seasonality, one year | One year only; headwaters (under about 30 m) missing; not groundwater | Keep |
+| Months with water in 2021 | JRC seasonality, one year | One year only; headwaters (under about 30 m) missing; not groundwater | **Removed 25 Nov 2026** (a one-year view of the same JRC data that "Surface water over time" already shows; the picture files and the `months` step of `open_rasters.py` were deleted) |
 | Water bodies by block | Census of Water Bodies 2018-19 | Counts stand; positions are rough (300 to 500 m from satellite water; 23% share coordinates) so no points; 45 records assigned to the nearest block | Keep |
 | Ground water by block | CGWB 2020 | Block status for a whole block; an assessment from 2020; newer ones may exist (not checked) | Decide: check for a newer CGWB assessment |
 | Major aquifers | CGWB | Generalised map, not well-level | Keep |

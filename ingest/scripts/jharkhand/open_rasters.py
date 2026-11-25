@@ -138,43 +138,6 @@ def water() -> dict:
     }
 
 
-def months() -> dict:
-    """Months with water in 2021 (JRC GSW seasonality, 30 m shown at about 90 m): 1 to 12 where water was seen, 0 elsewhere."""
-    src = fetch("gswm")
-    with rasterio.open(src) as r:
-        win = from_bounds(W, S, E, N, r.transform)
-        full = r.read(1, window=win.round_offsets().round_lengths())
-    h, w = full.shape[0] // 3, full.shape[1] // 3
-    # the highest month count of each 3 x 3 block, so thin rivers keep their value when 30 m becomes 90 m
-    m = full[: h * 3, : w * 3].reshape(h, 3, w, 3).max(axis=(1, 3))
-    del full
-    m = np.where(m > 12, 0, m)  # 255 = no data
-    m = to_web_mercator(m)
-    classes = [(1, 3, (207, 227, 245)), (4, 6, (143, 189, 230)), (7, 11, (63, 131, 201)), (12, 12, (11, 46, 115))]
-    def colour(a: np.ndarray) -> np.ndarray:
-        rgb = np.zeros((*a.shape, 3), dtype=np.uint8)
-        alpha = np.zeros(a.shape, dtype=np.uint8)
-        for lo_m, hi_m, c in classes:
-            sel = (a >= lo_m) & (a <= hi_m)
-            rgb[sel] = c
-            alpha[sel] = 235
-        return np.dstack([rgb, alpha])
-
-    png(colour(m), PACK / "water_months.png")
-    m_lo = pool(m)
-    png(colour(m_lo), PACK / "water_months_lo.png")
-    wet = m >= 1
-    print(f"water_months.png {w}x{h}; water seen in 2021 on {wet.mean() * 100:.1f}% of the area; "
-          f"all 12 months on {(m == 12).mean() * 100:.2f}%, 7 to 11 on {((m >= 7) & (m <= 11)).mean() * 100:.2f}%, "
-          f"4 to 6 on {((m >= 4) & (m <= 6)).mean() * 100:.2f}%, 1 to 3 on {((m >= 1) & (m <= 3)).mean() * 100:.2f}%")
-    return {
-        "image": "water_months.png", "size": [w, h], "image_lo": "water_months_lo.png", "size_lo": [m_lo.shape[1], m_lo.shape[0]],
-        "legend": [{"label": "1 to 3 months", "color": "#CFE3F5"}, {"label": "4 to 6 months", "color": "#8FBDE6"},
-                   {"label": "7 to 11 months", "color": "#3F83C9"}, {"label": "All 12 months", "color": "#0B2E73"}],
-        "source": "JRC Global Surface Water v1.4 seasonality, 2021 (European Commission JRC / Copernicus), 30 m, shown at about 90 m",
-    }
-
-
 def population() -> dict:
     src = fetch("pop")
     with rasterio.open(src) as r:
@@ -200,12 +163,10 @@ def population() -> dict:
 
 
 def main() -> None:
-    which = [a for a in sys.argv[1:] if a in ("water", "months", "population")] or ["water", "months", "population"]
+    which = [a for a in sys.argv[1:] if a in ("water", "population")] or ["water", "population"]
     meta = {"coordinates": [[W, N], [E, N], [E, S], [W, S]]}
     if "water" in which:
         meta["surface_water"] = water()
-    if "months" in which:
-        meta["water_months"] = months()
     if "population" in which:
         meta["population"] = population()
     old = PACK / "rasters.json"

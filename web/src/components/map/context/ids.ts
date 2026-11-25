@@ -84,7 +84,6 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   groundwater: ['ctx-groundwater-fill'],
   monitors: ['ctx-monitors'],
   surfacewater: ['ctx-surfacewater', 'ctx-surfacewater-lo'],
-  watermonths: ['ctx-watermonths', 'ctx-watermonths-lo'],
   waterbodies: ['ctx-waterbodies'],
   population: ['ctx-population'],
   services: ['ctx-fac-services'],

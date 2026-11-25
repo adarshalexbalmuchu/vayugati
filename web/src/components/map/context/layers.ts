@@ -383,17 +383,16 @@ export function removeAll(map: maplibregl.Map) {
 }
 
 // ---- layers added the first time they are switched on (so the start-up download stays small) -------------------------------------
-//   the PMGSY facilities, and the images made from open rasters (surface water and months with water)
+//   the PMGSY facilities, and the images made from open rasters (surface water and night lights)
 
-const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-watermonths', 'ctx-watermonths-lo', 'ctx-nightlights']
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-nightlights']
 const RASTER_SPLIT_ZOOM = 10.5
 const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A']] as const
-const RASTERS: { key: 'surfacewater' | 'watermonths' | 'nightlights'; id: string; meta: 'surface_water' | 'water_months' | 'night_lights'; resampling?: 'nearest' | 'linear' }[] = [
+const RASTERS: { key: 'surfacewater' | 'nightlights'; id: string; meta: 'surface_water' | 'night_lights'; resampling?: 'nearest' | 'linear' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
-  { key: 'watermonths', id: 'ctx-watermonths', meta: 'water_months' },
   { key: 'nightlights', id: 'ctx-nightlights', meta: 'night_lights', resampling: 'linear' }, // NASA Black Marble 2025, smooth when zoomed in
 ]
-interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; water_months?: { image: string; image_lo?: string }; night_lights?: { image: string; image_lo?: string; coordinates?: [[number, number], [number, number], [number, number], [number, number]] } }
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; night_lights?: { image: string; image_lo?: string; coordinates?: [[number, number], [number, number], [number, number], [number, number]] } }
 const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so

@@ -37,7 +37,7 @@ live, not for exact figures. Both built by `ingest/scripts/jharkhand/open_raster
 and `rasters.json`; both are ordinary layers (district rule, order and opacity, sources strip). They are also inputs for the sandbox
 (flood-prone land, people exposed).
 
-**Months with water in 2021** (JRC Global Surface Water v1.4 seasonality, 30 m shown at about 90 m): in how many months of 2021 each spot held
+**Months with water in 2021 (REMOVED 25 Nov 2026: one year only, and "Surface water over time" shows the same ground)** (JRC Global Surface Water v1.4 seasonality, 30 m shown at about 90 m): in how many months of 2021 each spot held
 water (1 to 3, 4 to 6, 7 to 11, all 12). Checked first (9 Nov 2026): the satellite record shows water within 90 m of 74% of the length of the
 India-WRIS major rivers (Koel, Subarnarekha, Barakar, Damodar and North Koel 84-87%; Amanat, Konar and Sanjai 44-47%), but not headwater streams
 narrower than about 30 m. **One year only** (JRC's seasonality is tied to a review year), so it shows which wide rivers, reservoirs and tanks held

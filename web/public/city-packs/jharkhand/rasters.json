@@ -44,37 +44,6 @@
   ],
   "source": "JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about 90 m"
  },
- "water_months": {
-  "image": "water_months.png",
-  "size": [
-   6196,
-   4504
-  ],
-  "image_lo": "water_months_lo.png",
-  "size_lo": [
-   1549,
-   1126
-  ],
-  "legend": [
-   {
-    "label": "1 to 3 months",
-    "color": "#CFE3F5"
-   },
-   {
-    "label": "4 to 6 months",
-    "color": "#8FBDE6"
-   },
-   {
-    "label": "7 to 11 months",
-    "color": "#3F83C9"
-   },
-   {
-    "label": "All 12 months",
-    "color": "#0B2E73"
-   }
-  ],
-  "source": "JRC Global Surface Water v1.4 seasonality, 2021 (European Commission JRC / Copernicus), 30 m, shown at about 90 m"
- },
  "night_lights": {
   "image": "night_lights_2025.png",
   "size": [

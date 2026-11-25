@@ -164,10 +164,10 @@ export interface RailItem {
 
 /** Shared between the desktop rail and the mobile bottom nav, so the two
  *  navigation surfaces can never silently drift out of sync with each other. */
-export function railItemsForRole(role: string | undefined, homePath: string): RailItem[] {
+export function railItemsForRole(role: string | undefined, homePath: string, mapFirst = false): RailItem[] {
   const isCommand = role === 'commander' || role === 'admin'
   const isField = role === 'field_officer' || role === 'admin'
-  return [
+  const all: RailItem[] = [
     { key: 'overview', label: 'Overview', icon: '⌂', to: homePath },
     {
       key: 'incidents',
@@ -197,6 +197,10 @@ export function railItemsForRole(role: string | undefined, homePath: string): Ra
       comingSoon: isCommand ? undefined : 'City Pack settings are a command-centre surface',
     },
   ]
+  // A map-first city (Jharkhand) has no ward readings, so the pages built on them (incidents, tasks, citizens, analytics) would be empty there,
+  // and "Map" is the Overview itself. Delhi keeps the full menu.
+  const hiddenWhenMapFirst = new Set(['incidents', 'map', 'tasks', 'citizens', 'analytics'])
+  return mapFirst ? all.filter((i) => !hiddenWhenMapFirst.has(i.key)) : all
 }
 
 /** Desktop-only nav panel — light, thin-border, Outlook/Fluent-style. Hidden
@@ -221,7 +225,8 @@ function IconRail({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const items = railItemsForRole(role, homePath)
+  const { map: city } = useCity()
+  const items = railItemsForRole(role, homePath, city.mapFirst === true)
 
   if (!open) return null
 
@@ -448,7 +453,8 @@ export default function AppShell({
         ? '/command'
         : '/citizen'
     : '/'
-  const railItems = railItemsForRole(profile?.role, homePath)
+  const { map: shellCity } = useCity()
+  const railItems = railItemsForRole(profile?.role, homePath, shellCity.mapFirst === true)
 
   // Field-officer offline queue (Phase 12) - wired once at the shell level,
   // next to useOnlineStatus/OfflineBanner below, per ui.tsx's own extension-

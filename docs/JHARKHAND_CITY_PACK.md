@@ -306,7 +306,7 @@ The free plan allows 100,000 requests a month per account; the main key ran out 
   does not re-request them. After changing a file in place, allow a day for old copies to expire (or give the file a new name).
 - Heavy layers load only when first switched on: PMGSY facilities (0.35 MB compressed), surface water image (1.8 MB), months-with-water image (0.8 MB), population image (0.3 MB),
   water bodies by block (30 KB counts file; the block outlines are already loaded).
-- The two satellite water pictures (surface water over time, months with water) have a coarser copy for zoomed-out views (`*_lo.png`,
+- The satellite water picture (surface water over time; the months-with-water picture was removed on 25 Nov 2026) have a coarser copy for zoomed-out views (`*_lo.png`,
   360 m, highest value per block): below zoom 10.5 the 90 m picture is thinner than a screen pixel and thin rivers drop out. Rivers are
   therefore drawn wider than they are when zoomed out. Built by `open_rasters.py` (`image_lo` in `rasters.json`).
 
