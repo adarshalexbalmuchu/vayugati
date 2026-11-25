@@ -11,6 +11,8 @@ import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '.
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
+import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
+import { onHydroProgress } from '../lib/hydro'
 import { card, cardStyle, DayCurve, Kicker, LegendRow, MUTED, PanelButton, RULE, Section, WindArrow, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
@@ -222,6 +224,11 @@ export default function AirScenePage() {
   const [reply, setReply] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'today' | 'layers' | null>(null) // on a narrow screen only one card shows at a time
   const [counts, setCounts] = useState<ReturnType<AirSceneEngine['counts']> | null>(null)
+  const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
+  const [waterBusy, setWaterBusy] = useState(false)
+  const [waterResult, setWaterResult] = useState<WaterTrace | null>(null)
+  const [waterError, setWaterError] = useState<string | null>(null)
+  const [hydroPct, setHydroPct] = useState<number | null>(null)
 
   const areaSlug = params.get('area') ?? 'dhanbad'
   const circ = parseCircle((k) => params.get(k))
@@ -307,6 +314,40 @@ export default function AirScenePage() {
   useEffect(() => {
     for (const t of TOGGLES) engine.current?.setVisible(t.key, onRef.current[t.key])
   }, [data])
+  useEffect(() => onHydroProgress((f) => setHydroPct(f < 1 ? Math.round(f * 100) : null)), [])
+  useEffect(() => {
+    setWaterResult(null) // a new area is a new engine: nothing of the old trace is drawn any more
+    setWaterError(null)
+  }, [data])
+  useEffect(() => {
+    const e = engine.current
+    if (!e) return
+    if (!followOn) {
+      e.setPicking(null)
+      return
+    }
+    e.setPicking(({ lng, lat }) => {
+      setWaterError(null)
+      setWaterBusy(true)
+      traceWater(lng, lat, e.metresPerPixel())
+        .then((r) => {
+          if ('error' in r) {
+            setWaterError(r.error)
+            return
+          }
+          e.setWater({ start: r.start, path: r.path, flat: r.flat, overlay: paintCatchment(r.catchment, e.box()) })
+          setWaterResult(r)
+        })
+        .catch(() => setWaterError('The water flow data could not be loaded.'))
+        .finally(() => setWaterBusy(false))
+    })
+    return () => e.setPicking(null)
+  }, [followOn, data])
+  const clearWater = () => {
+    engine.current?.setWater(null)
+    setWaterResult(null)
+    setWaterError(null)
+  }
   useEffect(() => engine.current?.setHour(hours[idx] ?? null), [hours, idx, data])
   useEffect(() => engine.current?.setExaggeration(exag), [exag, data])
   useEffect(() => {
@@ -630,6 +671,42 @@ export default function AirScenePage() {
             Hills stretched ×{exag}
             <input aria-label="Vertical stretch of the terrain" className="block w-full" style={{ accentColor: INK }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
           </label>
+        </Section>
+
+        <Section title="Follow water">
+          <PanelButton
+            aria-pressed={followOn}
+            className={`w-full ${followOn ? '!bg-[#0b3c7d] !text-white' : ''}`}
+            onClick={() => setFollowOn(!followOn)}
+          >
+            {followOn ? 'Click the ground to trace the water' : 'Follow water'}
+          </PanelButton>
+          {waterBusy && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{hydroPct != null ? `Loading the flow data (about 10 MB the first time): ${hydroPct}%` : 'Tracing the water…'}</p>}
+          {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
+          {!waterResult && !waterBusy && !waterError && (
+            <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
+              {followOn ? 'Click a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.' : 'Switch it on, then click the ground inside this area.'}
+            </p>
+          )}
+          {waterResult && (
+            <div className="mt-2 text-xs leading-snug">
+              <p className="font-semibold">{waterResult.nearRiver ? `On the ${waterResult.nearRiver}` : 'Not on a mapped river'}</p>
+              <p className="mt-1">
+                Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
+                <b>{waterResult.areaKm2 < 10 ? waterResult.areaKm2.toFixed(1) : Math.round(waterResult.areaKm2).toLocaleString('en-IN')} km²</b> reaches this point.
+              </p>
+              {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
+              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your click was moved onto the stream next to it.</p>}
+              <p className="mt-1.5" style={{ color: MUTED }}>
+                Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
+                {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}
+              </p>
+              <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
+            </div>
+          )}
+          <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>
+            A terrain-based estimate from a 90 m flow grid made from FABDEM. It does not know dams, canals, pumping or drains. River names: India-WRIS. It shows where water would run, not how much falls or whether it floods.
+          </p>
         </Section>
 
         <Section title="View">

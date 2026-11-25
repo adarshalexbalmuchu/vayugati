@@ -73,6 +73,14 @@ export interface Hover {
 
 export type LayerKey = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
 
+/** What "Follow water" draws: the start, the downstream path, stretches of very flat ground on it, and the catchment as a picture of the whole box (north at the top). */
+export interface WaterDraw {
+  start: LonLat
+  path: LonLat[]
+  flat: LonLat[][]
+  overlay: HTMLCanvasElement | null
+}
+
 /** The streaks move about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
 export const TIME_SCALE = 400
 const PARTICLES = 520
@@ -156,6 +164,12 @@ export class AirSceneEngine {
   private raf = 0
   private last = performance.now()
   private ray = new THREE.Raycaster()
+  /** "Follow water": what is drawn (inside the scaled world), its moving dashes, and the pin that marks the start (drawn outside the scaled world, like the markers) */
+  private waterGroup: THREE.Group | null = null
+  private waterDash: THREE.CanvasTexture | null = null
+  private waterPin: { mesh: THREE.Group; x: number; z: number; r: number } | null = null
+  private pickCb: ((p: { lng: number; lat: number }) => void) | null = null
+  private pressed: { x: number; y: number; t: number } | null = null
   private pointer = new THREE.Vector2()
   private reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   private ro: ResizeObserver
@@ -246,6 +260,8 @@ export class AirSceneEngine {
     const dom = this.renderer.domElement
     dom.addEventListener('pointermove', this.onPointerMove)
     dom.addEventListener('pointerleave', this.onPointerLeave)
+    dom.addEventListener('pointerdown', this.onPointerDown)
+    dom.addEventListener('pointerup', this.onPointerUp)
     this.raf = requestAnimationFrame(this.frame)
   }
 
@@ -607,6 +623,7 @@ export class AirSceneEngine {
     for (const m of this.monitors) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH + 420 * this.markerScale, m.z)
     for (const m of this.mines) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH, m.z)
     for (const t of this.towns) t.label.position.set(t.x, heightAt(g, t.x, t.z) * this.exag + 250, t.z)
+    if (this.waterPin) this.waterPin.mesh.position.set(this.waterPin.x, heightAt(g, this.waterPin.x, this.waterPin.z) * this.exag + this.waterPin.r, this.waterPin.z)
   }
 
   setVisible(key: LayerKey, on: boolean): void {
@@ -670,6 +687,7 @@ export class AirSceneEngine {
     const dt = Math.min((now - this.last) / 1000, 0.05)
     this.last = now
     if (this.windOn && this.hour) this.stepStreaks(this.reduced ? 0 : dt)
+    if (this.waterDash && !this.reduced) this.waterDash.offset.x -= dt * 0.9 // the dashes run downstream
     this.controls.update()
     this.keepInView()
     this.updateLabels()
@@ -733,6 +751,188 @@ export class AirSceneEngine {
     p.needsUpdate = true
   }
 
+  // ---------- follow water ----------
+
+  /** The scene's box in degrees (the page paints the catchment picture over it). */
+  box(): { west: number; east: number; south: number; north: number } {
+    const m = this.data.grid.meta
+    return { west: m.west, east: m.east, south: m.south, north: m.north }
+  }
+
+  /** Metres of ground a screen pixel covers at the point the camera looks at (to decide how far a click may be moved onto a stream). */
+  metresPerPixel(): number {
+    const d = this.camera.position.distanceTo(this.controls.target)
+    return (2 * d * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.container.clientHeight)
+  }
+
+  /** While a callback is set, a click (not a drag) on the ground reports where; the cursor becomes a cross. */
+  setPicking(cb: ((p: { lng: number; lat: number }) => void) | null): void {
+    this.pickCb = cb
+    this.renderer.domElement.style.cursor = cb ? 'crosshair' : ''
+  }
+
+  private onPointerDown = (e: PointerEvent): void => {
+    this.pressed = { x: e.clientX, y: e.clientY, t: performance.now() }
+  }
+
+  private onPointerUp = (e: PointerEvent): void => {
+    const d = this.pressed
+    this.pressed = null
+    if (!d || !this.pickCb || e.button !== 0) return
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 600) return
+    const r = this.renderer.domElement.getBoundingClientRect()
+    this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+    this.ray.setFromCamera(this.pointer, this.camera)
+    const hit = this.ray.intersectObject(this.terrainMesh, false)[0]
+    if (!hit) return
+    const local = this.world.worldToLocal(hit.point.clone())
+    const { lon, lat } = fromScene(this.data.grid.meta, local.x, local.z)
+    if (this.inside(lon, lat)) this.pickCb({ lng: lon, lat })
+  }
+
+  /** A flat ribbon that follows the ground along a line, for the path of the water. u runs along it in units of `dash`. */
+  private ribbon(pts: { x: number; z: number }[], hw: number, lift: number, dash: number): THREE.BufferGeometry | null {
+    if (pts.length < 2) return null
+    const g = this.data.grid
+    const pos: number[] = []
+    const uv: number[] = []
+    const idx: number[] = []
+    let along = 0
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)]
+      const b = pts[Math.min(pts.length - 1, i + 1)]
+      let tx = b.x - a.x
+      let tz = b.z - a.z
+      const len = Math.hypot(tx, tz) || 1
+      tx /= len
+      tz /= len
+      if (i > 0) along += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)
+      for (const side of [-1, 1]) {
+        const x = pts[i].x - tz * hw * side
+        const z = pts[i].z + tx * hw * side
+        pos.push(x, heightAt(g, x, z) + lift, z)
+        uv.push(along / dash, side < 0 ? 0 : 1)
+      }
+      if (i > 0) {
+        const k = (i - 1) * 2
+        idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+      }
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    geo.setIndex(idx)
+    return geo
+  }
+
+  /** Runs of consecutive points that lie inside the drawn area, in scene metres. */
+  private insideRuns(line: LonLat[]): { x: number; z: number }[][] {
+    const m = this.data.grid.meta
+    const runs: { x: number; z: number }[][] = []
+    let cur: { x: number; z: number }[] = []
+    for (const [lo, la] of line) {
+      if (this.inside(lo, la)) cur.push(toScene(m, lo, la))
+      else if (cur.length) {
+        runs.push(cur)
+        cur = []
+      }
+    }
+    if (cur.length) runs.push(cur)
+    return runs
+  }
+
+  /** Show the water from one point (or, with null, clear it). Everything is cut to the area, like every other layer. */
+  setWater(d: WaterDraw | null): void {
+    this.clearWater()
+    if (!d) return
+    const g = this.data.grid
+    const group = new THREE.Group()
+    const hw = Math.max(12, Math.max(g.widthM, g.depthM) / 500)
+    const dash = hw * 8
+
+    if (d.overlay) {
+      const tex = new THREE.CanvasTexture(d.overlay)
+      tex.flipY = false
+      tex.channel = 1 // the ground's second set of coordinates: 0 to 1 across the box, north first
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.needsUpdate = true
+      const cut = this.maskTex ? { alphaMap: this.maskTex } : {}
+      const wash = new THREE.Mesh(
+        this.terrainMesh.geometry,
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...cut }),
+      )
+      wash.renderOrder = 1
+      group.add(wash)
+    }
+
+    const dashCanvas = document.createElement('canvas')
+    dashCanvas.width = 32
+    dashCanvas.height = 4
+    const dc = dashCanvas.getContext('2d')
+    if (dc) {
+      dc.fillStyle = '#ffffff'
+      dc.fillRect(0, 0, 16, 4)
+    }
+    const dashTex = new THREE.CanvasTexture(dashCanvas)
+    dashTex.wrapS = THREE.RepeatWrapping
+    dashTex.colorSpace = THREE.SRGBColorSpace
+    this.waterDash = dashTex
+
+    const add = (geo: THREE.BufferGeometry | null, mat: THREE.Material, order: number) => {
+      if (!geo) return
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.renderOrder = order
+      group.add(mesh)
+    }
+    const flat = (order: number, colour: string, map?: THREE.Texture) =>
+      new THREE.MeshBasicMaterial({ color: colour, ...(map ? { map } : {}), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 - order, polygonOffsetUnits: -4 - order })
+    for (const run of this.insideRuns(d.path)) {
+      add(this.ribbon(run, hw * 1.5, hw * 0.3, dash), flat(1, '#0b3c7d'), 2)
+      add(this.ribbon(run, hw * 0.7, hw * 0.45, dash), flat(2, '#ffffff', dashTex), 3)
+    }
+    for (const line of d.flat) for (const run of this.insideRuns(line)) add(this.ribbon(run, hw * 0.55, hw * 0.6, dash), flat(3, '#f59e0b'), 4)
+
+    this.world.add(group)
+    this.waterGroup = group
+
+    // the start: a white ball with a dark ring, drawn outside the stretched world (so it stays round) and kept on the ground
+    const [lo, la] = d.start
+    if (this.inside(lo, la)) {
+      const { x, z } = toScene(g.meta, lo, la)
+      const r = hw * 2.6
+      const pin = new THREE.Group()
+      pin.add(new THREE.Mesh(new THREE.SphereGeometry(r * 1.3, 18, 12), new THREE.MeshBasicMaterial({ color: '#0b3c7d' })))
+      pin.add(new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })))
+      this.markersGroup.add(pin)
+      this.waterPin = { mesh: pin, x, z, r }
+      this.placeMarkers()
+    }
+  }
+
+  private clearWater(): void {
+    if (this.waterGroup) {
+      this.world.remove(this.waterGroup)
+      this.waterGroup.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (m.geometry && m.geometry !== this.terrainMesh?.geometry) m.geometry.dispose()
+        const mat = m.material as THREE.MeshBasicMaterial | undefined
+        mat?.map?.dispose()
+        mat?.dispose?.()
+      })
+      this.waterGroup = null
+    }
+    if (this.waterPin) {
+      this.markersGroup.remove(this.waterPin.mesh)
+      this.waterPin.mesh.traverse((o) => {
+        const m = o as THREE.Mesh
+        m.geometry?.dispose?.()
+        ;(m.material as THREE.Material | undefined)?.dispose?.()
+      })
+      this.waterPin = null
+    }
+    this.waterDash = null
+  }
+
   // ---------- hover ----------
 
   private onPointerMove = (e: PointerEvent): void => {
@@ -753,6 +953,9 @@ export class AirSceneEngine {
     const dom = this.renderer.domElement
     dom.removeEventListener('pointermove', this.onPointerMove)
     dom.removeEventListener('pointerleave', this.onPointerLeave)
+    dom.removeEventListener('pointerdown', this.onPointerDown)
+    dom.removeEventListener('pointerup', this.onPointerUp)
+    this.clearWater()
     this.controls.dispose()
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh

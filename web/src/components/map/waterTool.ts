@@ -47,10 +47,10 @@ export const WATER_SOURCE_IDS = [POINT, PATH, FLAT, CATCH]
 
 // ---- India-WRIS river names ------------------------------------------------------------------------------------------
 
-interface Seg { x0: number; y0: number; x1: number; y1: number; name: string }
+export interface Seg { x0: number; y0: number; x1: number; y1: number; name: string }
 const riverCache = new Map<string, Promise<Seg[]>>()
 
-function loadRivers(base: string): Promise<Seg[]> {
+export function loadRivers(base: string): Promise<Seg[]> {
   let p = riverCache.get(base)
   if (!p) {
     p = fetch(`${base}/majorrivers.geojson`).then(async (r) => {
