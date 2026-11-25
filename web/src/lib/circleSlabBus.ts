@@ -44,3 +44,25 @@ export function onCircleSlabReady(cb: (on: boolean) => void): () => void {
   window.addEventListener(READY, h)
   return () => window.removeEventListener(READY, h)
 }
+
+const OPEN = 'vg:open-slab'
+
+/** Ask the page to show the 3D slab at `href` (an /air-scene address) in this same tab. Plain links on the map use it so the slab opens without a new window. */
+export function openSlab(href: string): void {
+  window.dispatchEvent(new CustomEvent<string>(OPEN, { detail: href }))
+}
+
+export function onOpenSlab(cb: (href: string) => void): () => void {
+  const h = (e: Event) => cb((e as CustomEvent<string>).detail)
+  window.addEventListener(OPEN, h)
+  return () => window.removeEventListener(OPEN, h)
+}
+
+/** Make a link open the slab in this tab; a modified click (new tab, new window) is left to the browser. */
+export function linkToSlab(a: HTMLAnchorElement): void {
+  a.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    openSlab(a.getAttribute('href') ?? '/air-scene')
+  })
+}

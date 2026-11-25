@@ -1,3 +1,4 @@
+import { linkToSlab } from '../../../lib/circleSlabBus'
 import { districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
@@ -402,8 +403,7 @@ export class ViewControl implements maplibregl.IControl {
     // 3D slab of the open district ("Air today")
     {
       const slab = document.createElement('a')
-      slab.target = '_blank'
-      slab.rel = 'noopener'
+      linkToSlab(slab)
       slab.textContent = 'View as 3D slab'
       slab.title = 'The open district cut out of the ground in 3D, with today\'s wind and mixing height'
       slab.className = 'focus-ring block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50'

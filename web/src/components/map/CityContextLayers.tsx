@@ -19,6 +19,7 @@
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import * as maplibregl from '../../lib/maplibre'
 import { elevationAt } from '../../lib/elevation'
 import { clearWaterOverlay, followWater } from './waterTool'
@@ -31,7 +32,7 @@ import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPa
 import { ViewControl } from './context/ViewControl'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
-import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle } from '../../lib/circleSlabBus'
+import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
@@ -64,6 +65,9 @@ export default function CityContextLayers({
   /** A strip under the map and the side column for the sources, across the full width. Without it the strip sits on the map. */
   footer?: HTMLElement | null
 }) {
+  const navigate = useNavigate()
+  // links and the circle drag ask for the 3D slab through a window event; it opens in this same tab
+  useEffect(() => onOpenSlab((href) => navigate(href)), [navigate])
   const [local, setLocal] = useState<CityContextVisibility>(visibleProp)
   const visible = onVisibleChange ? visibleProp : local
   const change = (raw: Partial<CityContextVisibility>) => {
@@ -295,14 +299,10 @@ export default function CityContextLayers({
           return open ? (p) => districtAt(packData?.districts, p.lng, p.lat) === open : undefined
         })
       },
-      // a drag: the slab of that circle opens straight away, in a new tab so the map stays where it is
+      // a drag: the slab of that circle opens straight away, in this same tab (Back to platform returns to the map)
       onCircle: (lng, lat, km) => {
         ctrl.stopCirclePick()
-        const a = document.createElement('a')
-        a.href = `/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}`
-        a.target = '_blank'
-        a.rel = 'noopener'
-        a.click()
+        openSlab(`/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}`)
       },
     }
     const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
