@@ -30,6 +30,17 @@ export default defineConfig({
   plugins: [react(), leaveOutPreviewData],
   // MapLibre 6 starts its worker from a file next to the library (new URL(..., import.meta.url)); pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },
+  // The -r2 suffix renames every built file once. A browser that saved the home page under an old file name (a missing file used to be answered with
+  // the home page, cached for a year) would keep failing on that name; new names get a fresh fetch. Bump the suffix if that ever happens again.
+  build: {
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/[name]-[hash]-r2.js',
+        chunkFileNames: 'assets/[name]-[hash]-r2.js',
+        assetFileNames: 'assets/[name]-[hash]-r2[extname]',
+      },
+    },
+  },
   define: {
     __BUILD_SHA__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? gitShortSha()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
