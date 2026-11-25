@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  advance,
   circleRing,
   nearestPlace,
   parseCircle,
@@ -13,20 +12,13 @@ import {
   mercatorCanvasSize,
   maskAt,
   maskCentroid,
-  maskFraction,
   rasterMask,
   tilePlacement,
-  compassName,
   decodeTerrain,
   heightAt,
   imageUV,
-  hourLabel,
   insideBox,
-  nowIndex,
-  parseHourly,
   toScene,
-  windAtHeight,
-  windVector,
   type TerrainMeta,
 } from './airScene'
 
@@ -79,73 +71,6 @@ describe('terrain', () => {
   })
 })
 
-describe('wind', () => {
-  it('blows north wind towards the south and west wind towards the east', () => {
-    const n = windVector(5, 0)
-    expect(n.x).toBeCloseTo(0)
-    expect(n.z).toBeCloseTo(5)
-    const w = windVector(5, 270)
-    expect(w.x).toBeCloseTo(5)
-    expect(w.z).toBeCloseTo(0)
-  })
-
-  it('keeps the speed', () => {
-    const v = windVector(3.7, 123)
-    expect(Math.hypot(v.x, v.z)).toBeCloseTo(3.7)
-  })
-
-  it('uses the 10 m wind near the ground, the 100 m wind high up, and a blend between', () => {
-    const w = { speed10: 2, dir10: 0, speed100: 6, dir100: 0 }
-    expect(windAtHeight(w, 0).z).toBeCloseTo(2)
-    expect(windAtHeight(w, 300).z).toBeCloseTo(6)
-    expect(windAtHeight(w, 55).z).toBeCloseTo(4)
-  })
-
-  it('wraps a point that leaves the box to the other side', () => {
-    const p = { x: 990, z: 0 }
-    advance(p, { x: 10, z: 0 }, 2, 2000, 1000)
-    expect(p.x).toBeCloseTo(-990)
-  })
-
-  it('names compass points', () => {
-    expect(compassName(0)).toBe('N')
-    expect(compassName(337)).toBe('NNW')
-    expect(compassName(270)).toBe('W')
-    expect(compassName(-90)).toBe('W')
-    expect(compassName(359)).toBe('N')
-  })
-})
-
-describe('hourly weather', () => {
-  const raw = {
-    time: ['2026-11-24T05:00', '2026-11-24T06:00', '2026-11-24T07:00'],
-    wind_speed_10m: [1, 1.65, null],
-    wind_direction_10m: [10, 357, 5],
-    wind_speed_100m: [3, 3.2, 4],
-    wind_direction_100m: [20, 15, 10],
-    boundary_layer_height: [100, 115, 300],
-    temperature_2m: [14, 13, 14],
-  }
-
-  it('drops hours with missing wind and keeps the mixing height', () => {
-    const hrs = parseHourly(raw)
-    expect(hrs).toHaveLength(2)
-    expect(hrs[1].blh).toBe(115)
-  })
-
-  it('picks the hour at or before now', () => {
-    const hrs = parseHourly(raw)
-    expect(nowIndex(hrs, '2026-11-24T06:40')).toBe(1)
-    expect(nowIndex(hrs, '2026-11-24T04:10')).toBe(0)
-  })
-
-  it('writes a short readable hour', () => {
-    expect(hourLabel('2026-11-24T06:00')).toBe('Tue 6 am')
-    expect(hourLabel('2026-11-24T12:00')).toBe('Tue 12 pm')
-    expect(hourLabel('2026-11-24T00:00')).toBe('Tue 12 am')
-  })
-})
-
 describe('picture mapping', () => {
   const bbox: [number, number, number, number] = [86.05, 23.55, 86.6, 23.95]
 
@@ -184,7 +109,6 @@ describe('cutting to an outline', () => {
     expect(maskAt(m, box, 1, 5)).toBe(false)
     expect(maskAt(m, box, 5, 9)).toBe(false)
     expect(maskAt(m, box, 20, 5)).toBe(false)
-    expect(maskFraction(m)).toBeCloseTo(0.36, 1) // 6 x 6 out of 10 x 10
   })
 
   it('leaves a hole inside a ring empty, and fills a second separate ring', () => {
@@ -201,7 +125,6 @@ describe('cutting to an outline', () => {
     const m = rasterMask(tri, box, 200)
     expect(maskAt(m, box, 2, 2)).toBe(true)
     expect(maskAt(m, box, 8, 8)).toBe(false)
-    expect(maskFraction(m)).toBeCloseTo(0.5, 1)
   })
 
   it('finds the middle of the filled part', () => {

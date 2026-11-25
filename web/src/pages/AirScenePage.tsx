@@ -5,10 +5,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, decodeTerrain, nearestPlace, parseCircle, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
+import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, decodeTerrain, nearestPlace, parseCircle, type Ring, type TerrainMeta } from '../lib/airScene'
 import { AirSceneEngine, type EngineData, type Hover, type LayerKey, type LonLat, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
-import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
@@ -199,18 +198,12 @@ export default function AirScenePage() {
   const [areas, setAreas] = useState<AreaInfo[]>([])
   const [data, setData] = useState<EngineData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // the scene still takes a weather hour, but this page no longer loads any: it shows land, layers and water only
-  const [hours] = useState<Hour[]>([])
-  const [idx, setIdx] = useState(0)
-  const [playing, setPlaying] = useState(false)
   const [exag, setExag] = useState(5)
-  const [on, setOn] = useState<Record<LayerKey, boolean>>({ wind: false, lid: false, monitors: true, mines: true, lines: true, leases: true, places: true })
+  const [on, setOn] = useState<Record<LayerKey, boolean>>({ monitors: true, mines: true, lines: true, leases: true, places: true })
   const [hover, setHover] = useState<Hover | null>(null)
   const [ground, setGround] = useState('sharp') // 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
   const [groundNote, setGroundNote] = useState<string | null>(null)
-  const [command, setCommand] = useState('')
-  const [reply, setReply] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'today' | 'layers' | null>(null) // on a narrow screen only one card shows at a time
   const [counts, setCounts] = useState<ReturnType<AirSceneEngine['counts']> | null>(null)
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
@@ -316,7 +309,6 @@ export default function AirScenePage() {
     setWaterResult(null)
     setWaterError(null)
   }
-  useEffect(() => engine.current?.setHour(hours[idx] ?? null), [hours, idx, data])
   useEffect(() => engine.current?.setExaggeration(exag), [exag, data])
   useEffect(() => {
     const e = engine.current
@@ -336,12 +328,6 @@ export default function AirScenePage() {
     }
   }, [shownGround, no2On, no2Year, data])
 
-  useEffect(() => {
-    if (!playing || hours.length === 0) return
-    const t = setInterval(() => setIdx((i) => (i + 1) % hours.length), 700)
-    return () => clearInterval(t)
-  }, [playing, hours.length])
-
   const setLayer = (k: LayerKey, v: boolean) => {
     setOn((o) => ({ ...o, [k]: v }))
     engine.current?.setVisible(k, v)
@@ -354,51 +340,8 @@ export default function AirScenePage() {
     if (!c || !Number.isFinite(v)) return
     const km = Math.min(CIRCLE_MAX_KM, Math.max(CIRCLE_MIN_KM, Math.round(v * 10) / 10))
     if (km === c.km) return
-    setPlaying(false)
     setError(null)
     setParams({ lat: String(c.lat), lon: String(c.lon), km: String(km) })
-  }
-
-  const townList = useMemo(
-    () =>
-      (shared?.places.features ?? [])
-        .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town')
-        .map((f) => ({ name: String(f.properties.name), lng: (f.geometry.coordinates as LonLat)[0], lat: (f.geometry.coordinates as LonLat)[1], pop: Number(f.properties.pop) || 0 })),
-    [shared],
-  )
-
-  const runCommand = (text: string) => {
-    if (!text.trim()) return
-    const { actions, unknown } = parseCommand(text, { areas, years: YEARS, places: townList, no2Years })
-    const notes: string[] = []
-    for (const a of actions) {
-      if (a.type === 'area') {
-        setPlaying(false)
-        setError(null)
-        setParams({ area: a.slug })
-      } else if (a.type === 'circle') {
-        setPlaying(false)
-        setError(null)
-        setParams({ lat: a.lat.toFixed(3), lon: a.lon.toFixed(3), km: String(a.km) })
-      } else if (a.type === 'ground') {
-        setGround(a.mode)
-        if (a.mode === 'sharp' && !hasSharp) notes.push('There is no sharp picture for this area yet, so it shows Landsat')
-      }
-      else if (a.type === 'no2') {
-        setNo2Year(a.year ?? '')
-        if (a.year && ground === 'colours') {
-          setGround('sharp')
-          notes.push('NO₂ is drawn on a photograph, so the ground is back to the satellite picture')
-        }
-      } else if (a.type === 'layer') setLayer(a.key, a.on)
-      else if (a.type === 'stretch') setExag(a.value)
-      else if (a.type === 'play') setPlaying(a.on)
-      else engine.current?.resetView()
-    }
-    const done = describe(actions)
-    const missed = unknown.length ? `I did not understand: ${unknown.map((u) => `“${u}”`).join(', ')}. ${COMMAND_HELP}` : ''
-    setReply([done, ...notes, missed].filter(Boolean).join('. ') || COMMAND_HELP)
-    setCommand('')
   }
 
   const row = (key: LayerKey, label: string, swatch: Parameters<typeof LegendRow>[0]['swatch'], colour: string, extra?: Partial<Parameters<typeof LegendRow>[0]>) => (
@@ -447,8 +390,7 @@ export default function AirScenePage() {
             value={area?.slug ?? ''}
             onChange={(e) => {
               if (e.target.value === CIRCLE) return
-              setPlaying(false)
-              setError(null)
+                        setError(null)
               setParams({ area: e.target.value })
             }}
           >
@@ -614,28 +556,6 @@ export default function AirScenePage() {
         This is published data drawn as a scene.
         </p>
       </div>
-
-      <form
-        className="absolute z-10 left-1/2 top-3 w-[min(26rem,calc(100vw-23rem))] min-w-[16rem] -translate-x-1/2 max-[899px]:hidden"
-        onSubmit={(e) => {
-          e.preventDefault()
-          runCommand(command)
-        }}
-      >
-        <input
-          aria-label="Type a command"
-          className="w-full rounded-full px-4 py-2 text-sm shadow-card outline-none ring-1 ring-ink-900/5 placeholder:text-slate-400 focus:ring-2 focus:ring-accent-400"
-          style={{ background: '#fff', color: INK }}
-          placeholder="Type a command: show Ranchi, satellite 2000, circle 10 km around Dhanbad…"
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-        />
-        {reply && (
-          <p className="mt-1.5 rounded-lg px-3 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ background: '#fff', color: INK }} role="status">
-            {reply}
-          </p>
-        )}
-      </form>
 
       <p className="pointer-events-none absolute bottom-2 left-[20.5rem] right-3 text-[10px] leading-snug text-slate-300 max-[899px]:hidden">
         Ground shape: FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0), radar data from 2011–2015. Ground picture: USGS Landsat (public domain), via Google Earth Engine, with contrast and colour raised a little for display. Town names: Census of India 2011.{hasSharp ? ' Sharp ground picture: contains modified Copernicus Sentinel data (2024–25).' : ''}{no2On ? ` Satellite NO₂: contains modified Copernicus Sentinel-5P data (ESA), ${no2Year} mean, via Google Earth Engine.` : ''} Rivers, roads, mine areas, mines and monitors: Vayu Gati map layers, with sources on the main map.

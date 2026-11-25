@@ -9,7 +9,6 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import {
-  advance,
   densifyRing,
   fromScene,
   heightAt,
@@ -18,11 +17,8 @@ import {
   insideBox,
   maskAt,
   maskCentroid,
-  maskFraction,
   rasterMask,
   toScene,
-  windAtHeight,
-  type Hour,
   type Mask,
   type Ring,
   type TerrainGrid,
@@ -71,7 +67,7 @@ export interface Hover {
   y: number
 }
 
-export type LayerKey = 'wind' | 'lid' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
+export type LayerKey = 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
 
 /** What "Follow water" draws: the start, the downstream path, stretches of very flat ground on it, and the catchment as a picture of the whole box (north at the top). */
 export interface WaterDraw {
@@ -80,10 +76,6 @@ export interface WaterDraw {
   flat: LonLat[][]
   overlay: HTMLCanvasElement | null
 }
-
-/** The streaks move about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
-export const TIME_SCALE = 400
-const PARTICLES = 520
 
 const RAMP: [number, THREE.Color][] = [
   [0, new THREE.Color('#1f4a40')],
@@ -128,8 +120,6 @@ export class AirSceneEngine {
   private controls: OrbitControls
   private world = new THREE.Group()
   private markersGroup = new THREE.Group()
-  private airGroup = new THREE.Group()
-  private blh: number | null = null
   private labelsShown = true
   /** pins and cubes are drawn for a whole district; in a smaller area they shrink with it (1 at 60 km across and above) */
   private markerScale = 1
@@ -138,29 +128,19 @@ export class AirSceneEngine {
   private towns: { label: CSS2DObject; x: number; z: number }[] = []
   private townsGroup = new THREE.Group()
   private pickables: THREE.Object3D[] = []
-  private lid!: THREE.Mesh
-  private lidWire!: THREE.Mesh
-  private lidGround!: Float32Array
   private lines!: THREE.Group
   private leasesGroup!: THREE.Group
   private terrainMesh!: THREE.Mesh
   private colourMat!: THREE.MeshStandardMaterial
   private imageMat!: THREE.MeshStandardMaterial
   private textures = new Map<string, THREE.Texture>()
-  private streaks!: THREE.LineSegments
-  private nP = PARTICLES
-  private px = new Float32Array(0)
-  private pz = new Float32Array(0)
-  private ph = new Float32Array(0)
   private mask: Mask | null = null
   private maskTex: THREE.DataTexture | null = null
   private lo = 0
   private hi = 1
   /** the middle of the drawn area in scene metres (the camera looks here) */
   private mid = { x: 0, z: 0 }
-  private hour: Hour | null = null
   private exag = 5
-  private windOn = true
   private raf = 0
   private last = performance.now()
   private ray = new THREE.Raycaster()
@@ -230,7 +210,6 @@ export class AirSceneEngine {
 
     this.scene.add(this.world)
     this.scene.add(this.markersGroup)
-    this.scene.add(this.airGroup)
     if (data.polygons) {
       this.mask = rasterMask(data.polygons.flat(), grid.meta)
       const r = heightRange(grid, this.mask)
@@ -245,11 +224,9 @@ export class AirSceneEngine {
     }
     this.buildTerrain(grid)
     this.buildSlabWalls(grid)
-    this.buildLid(grid)
     this.buildLines(grid)
     this.buildMarkers(grid)
     this.buildTowns(grid)
-    this.buildStreaks(grid)
     this.setExaggeration(this.exag)
     this.resetView()
 
@@ -392,55 +369,10 @@ export class AirSceneEngine {
     this.world.add(note)
   }
 
-  private buildLid(g: TerrainGrid): void {
-    const step = 8
-    const cols = Math.ceil((g.meta.cols - 1) / step) + 1
-    const rows = Math.ceil((g.meta.rows - 1) / step) + 1
-    this.lidGround = new Float32Array(cols * rows)
-    const pos = new Float32Array(cols * rows * 3)
-    const uvMask = new Float32Array(cols * rows * 2)
-    for (let r = 0; r < rows; r++) {
-      for (let k = 0; k < cols; k++) {
-        const x = (k / (cols - 1) - 0.5) * g.widthM
-        const z = (r / (rows - 1) - 0.5) * g.depthM
-        this.lidGround[r * cols + k] = heightAt(g, x, z)
-        pos[(r * cols + k) * 3] = x
-        pos[(r * cols + k) * 3 + 2] = z
-        uvMask[(r * cols + k) * 2] = k / (cols - 1)
-        uvMask[(r * cols + k) * 2 + 1] = r / (rows - 1)
-      }
-    }
-    const idx: number[] = []
-    for (let r = 0; r < rows - 1; r++) {
-      for (let k = 0; k < cols - 1; k++) {
-        const a = r * cols + k
-        idx.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1)
-      }
-    }
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    geo.setAttribute('uv1', new THREE.BufferAttribute(uvMask, 2))
-    geo.setIndex(idx)
-    const cut = this.maskTex ? { alphaMap: this.maskTex, alphaTest: 0.5 } : {}
-    this.lid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#79aaff', transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false, ...cut }))
-    this.lidWire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#9ec3ff', wireframe: true, transparent: true, opacity: 0.035, depthWrite: false, ...cut }))
-    this.lid.visible = false
-    this.lidWire.visible = false
-    this.lid.renderOrder = 2
-    this.lidWire.renderOrder = 2
-    this.airGroup.add(this.lid, this.lidWire)
-  }
-
   /** Inside the box and, when there is an outline, inside it. Every mapped layer goes through this, so nothing shows outside the area. */
   private inside(lon: number, lat: number): boolean {
     const m = this.data.grid.meta
     return insideBox(m, lon, lat) && (!this.mask || maskAt(this.mask, m, lon, lat))
-  }
-
-  private insideXZ(x: number, z: number): boolean {
-    if (!this.mask) return true
-    const { lon, lat } = fromScene(this.data.grid.meta, x, z)
-    return maskAt(this.mask, this.data.grid.meta, lon, lat)
   }
 
   private lineSet(g: TerrainGrid, lines: LonLat[][], colour: string, opacity: number, offsetM: number, cutToArea = true): THREE.LineSegments {
@@ -538,55 +470,7 @@ export class AirSceneEngine {
     }
   }
 
-  private buildStreaks(g: TerrainGrid): void {
-    // keep about the same number of streaks over the ground that is drawn, however much of the box is outside the outline
-    const share = this.mask ? Math.max(maskFraction(this.mask), 0.2) : 1
-    this.nP = Math.min(Math.round(PARTICLES / share), 3000)
-    this.px = new Float32Array(this.nP)
-    this.pz = new Float32Array(this.nP)
-    this.ph = new Float32Array(this.nP)
-    for (let i = 0; i < this.nP; i++) {
-      let x = 0
-      let z = 0
-      for (let tries = 0; tries < 60; tries++) {
-        x = (Math.random() - 0.5) * g.widthM
-        z = (Math.random() - 0.5) * g.depthM
-        if (this.insideXZ(x, z)) break
-      }
-      this.px[i] = x
-      this.pz[i] = z
-      this.ph[i] = 15 + Math.pow(Math.random(), 1.6) * 260
-    }
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.nP * 6), 3))
-    const col = new Float32Array(this.nP * 6)
-    for (let i = 0; i < this.nP; i++) col.set([0.32, 0.45, 0.56, 0, 0, 0], i * 6)
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
-    this.streaks.frustumCulled = false
-    this.streaks.renderOrder = 3
-    this.scene.add(this.streaks)
-  }
-
   // ---------- public controls ----------
-
-  setHour(h: Hour | null): void {
-    this.hour = h
-    this.blh = h?.blh ?? null
-    this.lid.visible = this.lidOn && this.blh != null
-    this.lidWire.visible = this.lid.visible
-    this.updateLid()
-  }
-
-  /** The mixing layer is a height above the ground. The hills are stretched, the air above them is not: lid = stretched ground + true height. */
-  private updateLid(): void {
-    if (this.blh == null) return
-    const p = this.lid.geometry.getAttribute('position') as THREE.BufferAttribute
-    for (let i = 0; i < p.count; i++) p.setY(i, this.lidGround[i] * this.exag + this.blh)
-    p.needsUpdate = true
-  }
-
-  private lidOn = true
 
   /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). no2Year adds that year's satellite NO2 picture on top of a photo. */
   async setGround(mode: string, no2Year: string | null = null): Promise<void> {
@@ -615,7 +499,6 @@ export class AirSceneEngine {
     this.exag = v
     this.world.scale.y = v
     this.placeMarkers()
-    this.updateLid()
   }
 
   private placeMarkers(): void {
@@ -627,13 +510,7 @@ export class AirSceneEngine {
   }
 
   setVisible(key: LayerKey, on: boolean): void {
-    if (key === 'wind') {
-      this.windOn = on
-      this.streaks.visible = on
-    } else if (key === 'lid') {
-      this.lidOn = on
-      this.setHour(this.hour)
-    } else if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
+    if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
     else if (key === 'monitors') {
       this.monitorsOn = on
       this.monitors.forEach((m) => { m.mesh.visible = on; if (m.label) m.label.visible = on && this.labelsShown })
@@ -686,7 +563,6 @@ export class AirSceneEngine {
     if (this.disposed) return
     const dt = Math.min((now - this.last) / 1000, 0.05)
     this.last = now
-    if (this.windOn && this.hour) this.stepStreaks(this.reduced ? 0 : dt)
     if (this.waterDash && !this.reduced) this.waterDash.offset.x -= dt * 0.9 // the dashes run downstream
     this.controls.update()
     this.keepInView()
@@ -716,39 +592,6 @@ export class AirSceneEngine {
     if (near === this.labelsShown) return
     this.labelsShown = near
     for (const m of this.monitors) if (m.label) m.label.visible = near && this.monitorsOn
-  }
-
-  private stepStreaks(dt: number): void {
-    const g = this.data.grid
-    const h = this.hour
-    if (!h) return
-    const p = this.streaks.geometry.getAttribute('position') as THREE.BufferAttribute
-    const a = p.array as Float32Array
-    const pt = { x: 0, z: 0 }
-    for (let i = 0; i < this.nP; i++) {
-      pt.x = this.px[i]
-      pt.z = this.pz[i]
-      const v = windAtHeight(h, this.ph[i])
-      if (dt > 0) advance(pt, v, dt * TIME_SCALE, g.widthM, g.depthM)
-      this.px[i] = pt.x
-      this.pz[i] = pt.z
-      if (!this.insideXZ(pt.x, pt.z)) {
-        a.fill(0, i * 6, i * 6 + 6) // outside the outline: a zero-length streak, which draws nothing
-        continue
-      }
-      const speed = Math.hypot(v.x, v.z)
-      const len = Math.min(Math.max(speed * 480, 250), 4000)
-      const ux = speed > 1e-6 ? v.x / speed : 0
-      const uz = speed > 1e-6 ? v.z / speed : 0
-      const y = (heightAt(g, pt.x, pt.z) + this.ph[i]) * this.exag
-      a[i * 6] = pt.x
-      a[i * 6 + 1] = y
-      a[i * 6 + 2] = pt.z
-      a[i * 6 + 3] = pt.x - ux * len
-      a[i * 6 + 4] = y
-      a[i * 6 + 5] = pt.z - uz * len
-    }
-    p.needsUpdate = true
   }
 
   // ---------- follow water ----------
