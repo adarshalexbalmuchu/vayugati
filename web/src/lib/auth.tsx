@@ -69,10 +69,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  // False until the saved session has been read. Before this, "no session yet" looked the same as "signed out", so a page opened
+  // fresh in a new tab (like the 3D slab) was sent to the sign-in page, which then sent the user to their home page.
+  const [sessionRead, setSessionRead] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setSessionRead(true)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s)
+      setSessionRead(true)
+    })
     return () => sub.subscription.unsubscribe()
   }, [])
 
@@ -90,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const userId = session?.user.id ?? null
   useEffect(() => {
     let cancelled = false
+    if (!sessionRead) return
     if (!userId) {
       setProfile(null)
       setLoading(false)
@@ -106,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, sessionRead])
 
   const signOut = async () => {
     await supabase.auth.signOut()
