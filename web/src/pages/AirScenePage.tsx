@@ -13,8 +13,10 @@ import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/a
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
 import { onHydroProgress } from '../lib/hydro'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
+import { slabLegend, type LegendItem } from '../lib/airSceneLegend'
+import { loadLandcover } from '../components/map/context/pack'
 import { DRAPE_GROUPS, DRAPE_KEYS, LayerDrape, allOff } from '../lib/airSceneDrape'
-import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, activeSources, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
+import { CONTEXT_LAYER_DEFS, CONTEXT_SWATCH, activeSources, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
 import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, WindArrow, INK } from './airScenePanels'
 
 const PACK = '/city-packs/jharkhand/'
@@ -196,6 +198,19 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   }
 }
 
+/** The small drawing in front of a legend line. */
+function LegendMark({ item: l }: { item: LegendItem }) {
+  const box = 'inline-flex h-3 w-4 shrink-0 items-center justify-center'
+  if (l.shape === 'none') return <span className={box} />
+  if (l.shape === 'ramp') return <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: l.color }} />
+  if (l.shape === 'line' || l.shape === 'dash') return <span className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${l.shape === 'dash' ? 'dashed' : 'solid'} ${l.color}` }} />
+  if (l.shape === 'streak') return <span className="inline-block w-4 shrink-0 -rotate-12" style={{ borderTop: `2px solid ${l.color}` }} />
+  if (l.shape === 'ring') return <span className={box}><span className="block h-2 w-2 rounded-full border-[1.5px] bg-white" style={{ borderColor: l.color }} /></span>
+  if (l.shape === 'dot' || l.shape === 'pin') return <span className={box}><span className="block h-2 w-2 rounded-full" style={{ background: l.color }} /></span>
+  if (l.shape === 'column' || l.shape === 'cube') return <span className={box}><span className="block h-2.5 w-2 rounded-[1px]" style={{ background: l.color }} /></span>
+  return <span className={box}><span className="block h-2.5 w-3 rounded-[2px] opacity-85" style={{ background: l.color }} /></span>
+}
+
 export default function AirScenePage() {
   const box = useRef<HTMLDivElement>(null)
   const engine = useRef<AirSceneEngine | null>(null)
@@ -212,6 +227,7 @@ export default function AirScenePage() {
   const [command, setCommand] = useState('')
   const [reply, setReply] = useState<string | null>(null)
   const [legendOpen, setLegendOpen] = useState(false)
+  const [landcover, setLandcover] = useState<Awaited<ReturnType<typeof loadLandcover>>>(null)
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [windOn, setWindOn] = useState(false) // "Wind flow": the regional wind as moving streaks (loaded the first time it is switched on)
   const [hours, setHours] = useState<Hour[]>([])
@@ -348,6 +364,14 @@ export default function AirScenePage() {
     }
   }, [shownGround, no2On, no2Year, data])
 
+  useEffect(() => {
+    if (!layers.landcover || landcover) return
+    let live = true
+    loadLandcover('/city-packs/jharkhand').then((m) => live && setLandcover(m))
+    return () => {
+      live = false
+    }
+  }, [layers.landcover, landcover])
   const toggleLayer = (k: CityContextLayerKey) => setLayers((v) => ({ ...v, [k]: !v[k] }))
 
   // The platform's data layers: drawn top-down by a hidden copy of the map, then laid over the ground (lib/airSceneDrape.ts).
@@ -473,7 +497,16 @@ export default function AirScenePage() {
   }
 
   const onCount = DRAPE_KEYS.filter((k) => layers[k]).length
-  const legendRows = DRAPE_KEYS.filter((k) => layers[k]).flatMap((k) => CONTEXT_LEGEND[k].filter((l) => !l.only3D).map((l) => ({ k, l })))
+  const legend = slabLegend({
+    layers,
+    keys: DRAPE_KEYS,
+    landcover: landcover?.classes ?? null,
+    ground: shownGround,
+    no2Year: no2On ? no2Year : null,
+    windOn,
+    traced: waterResult != null,
+    timeScale: TIME_SCALE,
+  })
   const glass = 'rounded-lg bg-white/70 p-1.5 shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)] backdrop-blur-lg'
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
@@ -805,19 +838,19 @@ export default function AirScenePage() {
         </button>
         {legendOpen && (
           <div className="w-[min(18.5rem,calc(100vw-1.5rem))] rounded-lg bg-white/95 px-2.5 py-2 text-slate-700 shadow-xl">
-            <div className="max-h-[min(50svh,22rem)] space-y-[3px] overflow-y-auto">
-              {legendRows.length === 0 && <p className="text-[11px] text-slate-500">Switch a layer on to see what its symbols mean.</p>}
-              {legendRows.map(({ k, l }) => (
-                <p key={`${k}-${l.label}`} className="flex items-center gap-2 text-[11px] leading-tight">
-                  {l.shape === 'ramp' ? (
-                    <span className="inline-block h-2 w-4 shrink-0 rounded-sm" style={{ background: l.color }} />
-                  ) : l.shape === 'line' || l.shape === 'dash' ? (
-                    <span className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${l.shape === 'dash' ? 'dashed' : 'solid'} ${l.color}` }} />
-                  ) : (
-                    <span className={`inline-block h-2.5 w-2.5 shrink-0 ${l.shape === 'dot' || l.shape === 'ring' ? 'rounded-full' : 'rounded-sm'}`} style={l.shape === 'ring' ? { border: `1.5px solid ${l.color}` } : { background: l.color }} />
-                  )}
-                  <span>{l.label}</span>
-                </p>
+            <div className="max-h-[max(9rem,calc(100svh-30rem))] space-y-2 overflow-y-auto">
+              {legend.map((sec) => (
+                <div key={sec.title}>
+                  <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{sec.title}</p>
+                  <div className="space-y-[3px]">
+                    {sec.items.map((it) => (
+                      <p key={it.label} className="flex items-center gap-2 text-[11px] leading-tight">
+                        <LegendMark item={it} />
+                        <span>{it.label}</span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
