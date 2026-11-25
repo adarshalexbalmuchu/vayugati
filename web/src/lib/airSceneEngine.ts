@@ -9,6 +9,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import {
+  advance,
   densifyRing,
   fromScene,
   heightAt,
@@ -17,8 +18,11 @@ import {
   insideBox,
   maskAt,
   maskCentroid,
+  maskFraction,
   rasterMask,
   toScene,
+  windAtHeight,
+  type Hour,
   type Mask,
   type Ring,
   type TerrainGrid,
@@ -67,7 +71,7 @@ export interface Hover {
   y: number
 }
 
-export type LayerKey = 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
+export type LayerKey = 'wind' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
 
 /** What "Follow water" draws: the start, the downstream path, stretches of very flat ground on it, and the catchment as a picture of the whole box (north at the top). */
 export interface WaterDraw {
@@ -76,6 +80,10 @@ export interface WaterDraw {
   flat: LonLat[][]
   overlay: HTMLCanvasElement | null
 }
+
+/** The streaks move about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
+export const TIME_SCALE = 400
+const PARTICLES = 520
 
 const RAMP: [number, THREE.Color][] = [
   [0, new THREE.Color('#1f4a40')],
@@ -134,18 +142,27 @@ export class AirSceneEngine {
   private colourMat!: THREE.MeshStandardMaterial
   private imageMat!: THREE.MeshStandardMaterial
   private textures = new Map<string, THREE.Texture>()
+  private streaks!: THREE.LineSegments
+  private nP = PARTICLES
+  private px = new Float32Array(0)
+  private pz = new Float32Array(0)
+  private ph = new Float32Array(0)
   private mask: Mask | null = null
   private maskTex: THREE.DataTexture | null = null
   private lo = 0
   private hi = 1
   /** the middle of the drawn area in scene metres (the camera looks here) */
   private mid = { x: 0, z: 0 }
+  private hour: Hour | null = null
   private exag = 5
+  private windOn = true
   private raf = 0
   private last = performance.now()
   private ray = new THREE.Raycaster()
   /** "Follow water": what is drawn (inside the scaled world), its moving dashes, and the pin that marks the start (drawn outside the scaled world, like the markers) */
   private waterGroup: THREE.Group | null = null
+  /** the platform's data layers, drawn as one picture over the ground (see lib/airSceneDrape.ts) */
+  private drape: THREE.Mesh | null = null
   private waterDash: THREE.CanvasTexture | null = null
   private waterPin: { mesh: THREE.Group; x: number; z: number; r: number } | null = null
   private pickCb: ((p: { lng: number; lat: number }) => void) | null = null
@@ -227,6 +244,7 @@ export class AirSceneEngine {
     this.buildLines(grid)
     this.buildMarkers(grid)
     this.buildTowns(grid)
+    this.buildStreaks(grid)
     this.setExaggeration(this.exag)
     this.resetView()
 
@@ -375,6 +393,12 @@ export class AirSceneEngine {
     return insideBox(m, lon, lat) && (!this.mask || maskAt(this.mask, m, lon, lat))
   }
 
+  private insideXZ(x: number, z: number): boolean {
+    if (!this.mask) return true
+    const { lon, lat } = fromScene(this.data.grid.meta, x, z)
+    return maskAt(this.mask, this.data.grid.meta, lon, lat)
+  }
+
   private lineSet(g: TerrainGrid, lines: LonLat[][], colour: string, opacity: number, offsetM: number, cutToArea = true): THREE.LineSegments {
     const pts: number[] = []
     for (const line of lines) {
@@ -470,7 +494,41 @@ export class AirSceneEngine {
     }
   }
 
+  private buildStreaks(g: TerrainGrid): void {
+    // keep about the same number of streaks over the ground that is drawn, however much of the box is outside the outline
+    const share = this.mask ? Math.max(maskFraction(this.mask), 0.2) : 1
+    this.nP = Math.min(Math.round(PARTICLES / share), 3000)
+    this.px = new Float32Array(this.nP)
+    this.pz = new Float32Array(this.nP)
+    this.ph = new Float32Array(this.nP)
+    for (let i = 0; i < this.nP; i++) {
+      let x = 0
+      let z = 0
+      for (let tries = 0; tries < 60; tries++) {
+        x = (Math.random() - 0.5) * g.widthM
+        z = (Math.random() - 0.5) * g.depthM
+        if (this.insideXZ(x, z)) break
+      }
+      this.px[i] = x
+      this.pz[i] = z
+      this.ph[i] = 15 + Math.pow(Math.random(), 1.6) * 260
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.nP * 6), 3))
+    const col = new Float32Array(this.nP * 6)
+    for (let i = 0; i < this.nP; i++) col.set([0.32, 0.45, 0.56, 0, 0, 0], i * 6)
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
+    this.streaks.frustumCulled = false
+    this.streaks.renderOrder = 3
+    this.scene.add(this.streaks)
+  }
+
   // ---------- public controls ----------
+
+  setHour(h: Hour | null): void {
+    this.hour = h
+  }
 
   /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). no2Year adds that year's satellite NO2 picture on top of a photo. */
   async setGround(mode: string, no2Year: string | null = null): Promise<void> {
@@ -510,7 +568,10 @@ export class AirSceneEngine {
   }
 
   setVisible(key: LayerKey, on: boolean): void {
-    if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
+    if (key === 'wind') {
+      this.windOn = on
+      this.streaks.visible = on
+    } else if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
     else if (key === 'monitors') {
       this.monitorsOn = on
       this.monitors.forEach((m) => { m.mesh.visible = on; if (m.label) m.label.visible = on && this.labelsShown })
@@ -563,6 +624,7 @@ export class AirSceneEngine {
     if (this.disposed) return
     const dt = Math.min((now - this.last) / 1000, 0.05)
     this.last = now
+    if (this.windOn && this.hour) this.stepStreaks(this.reduced ? 0 : dt)
     if (this.waterDash && !this.reduced) this.waterDash.offset.x -= dt * 0.9 // the dashes run downstream
     this.controls.update()
     this.keepInView()
@@ -592,6 +654,65 @@ export class AirSceneEngine {
     if (near === this.labelsShown) return
     this.labelsShown = near
     for (const m of this.monitors) if (m.label) m.label.visible = near && this.monitorsOn
+  }
+
+  private stepStreaks(dt: number): void {
+    const g = this.data.grid
+    const h = this.hour
+    if (!h) return
+    const p = this.streaks.geometry.getAttribute('position') as THREE.BufferAttribute
+    const a = p.array as Float32Array
+    const pt = { x: 0, z: 0 }
+    for (let i = 0; i < this.nP; i++) {
+      pt.x = this.px[i]
+      pt.z = this.pz[i]
+      const v = windAtHeight(h, this.ph[i])
+      if (dt > 0) advance(pt, v, dt * TIME_SCALE, g.widthM, g.depthM)
+      this.px[i] = pt.x
+      this.pz[i] = pt.z
+      if (!this.insideXZ(pt.x, pt.z)) {
+        a.fill(0, i * 6, i * 6 + 6) // outside the outline: a zero-length streak, which draws nothing
+        continue
+      }
+      const speed = Math.hypot(v.x, v.z)
+      const len = Math.min(Math.max(speed * 480, 250), 4000)
+      const ux = speed > 1e-6 ? v.x / speed : 0
+      const uz = speed > 1e-6 ? v.z / speed : 0
+      const y = (heightAt(g, pt.x, pt.z) + this.ph[i]) * this.exag
+      a[i * 6] = pt.x
+      a[i * 6 + 1] = y
+      a[i * 6 + 2] = pt.z
+      a[i * 6 + 3] = pt.x - ux * len
+      a[i * 6 + 4] = y
+      a[i * 6 + 5] = pt.z - uz * len
+    }
+    p.needsUpdate = true
+  }
+
+  /**
+   * Lay one transparent picture over the ground: the platform's data layers, drawn top-down over the same Web Mercator box as the ground
+   * picture (so it uses the ground picture's own coordinates). null removes it. The area's outline cuts it like everything else.
+   */
+  setDrape(canvas: HTMLCanvasElement | null): void {
+    if (this.drape) {
+      this.world.remove(this.drape)
+      ;(this.drape.material as THREE.MeshBasicMaterial).map?.dispose()
+      ;(this.drape.material as THREE.Material).dispose()
+      this.drape = null
+    }
+    if (!canvas || this.disposed) return
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    tex.needsUpdate = true
+    const cut = this.maskTex ? { alphaMap: this.maskTex } : {}
+    const mesh = new THREE.Mesh(
+      this.terrainMesh.geometry,
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...cut }),
+    )
+    mesh.renderOrder = 0.5
+    this.drape = mesh
+    this.world.add(mesh)
   }
 
   // ---------- follow water ----------
@@ -799,6 +920,7 @@ export class AirSceneEngine {
     dom.removeEventListener('pointerdown', this.onPointerDown)
     dom.removeEventListener('pointerup', this.onPointerUp)
     this.clearWater()
+    this.setDrape(null)
     this.controls.dispose()
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh

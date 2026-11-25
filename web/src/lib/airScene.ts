@@ -93,6 +93,96 @@ export function heightAt(g: TerrainGrid, x: number, z: number): number {
   return a * (1 - tx) * (1 - ty) + b * tx * (1 - ty) + c * (1 - tx) * ty + d * tx * ty
 }
 
+/**
+ * Meteorological wind (speed, direction it blows FROM in degrees clockwise from north) to a scene vector in m/s:
+ * x east, z south. Wind from the north (0 degrees) blows towards the south, so z is positive.
+ */
+export function windVector(speed: number, fromDeg: number): { x: number; z: number } {
+  const r = (fromDeg * Math.PI) / 180
+  return { x: -speed * Math.sin(r), z: speed * Math.cos(r) }
+}
+
+export interface HourWind {
+  speed10: number
+  dir10: number
+  speed100: number
+  dir100: number
+}
+
+/** The model gives wind at 10 m and 100 m. Between them the vector is blended; above and below the nearer one is used. */
+export function windAtHeight(w: HourWind, aboveGroundM: number): { x: number; z: number } {
+  const a = windVector(w.speed10, w.dir10)
+  const b = windVector(w.speed100, w.dir100)
+  const t = Math.min(Math.max((aboveGroundM - 10) / 90, 0), 1)
+  return { x: a.x * (1 - t) + b.x * t, z: a.z * (1 - t) + b.z * t }
+}
+
+/** Advance a point by a wind vector for dt seconds; points leaving the box re-enter on the opposite side. */
+export function advance(p: { x: number; z: number }, v: { x: number; z: number }, dt: number, widthM: number, depthM: number): void {
+  p.x += v.x * dt
+  p.z += v.z * dt
+  const hw = widthM / 2
+  const hd = depthM / 2
+  if (p.x > hw) p.x -= widthM
+  else if (p.x < -hw) p.x += widthM
+  if (p.z > hd) p.z -= depthM
+  else if (p.z < -hd) p.z += depthM
+}
+
+const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+
+export function compassName(deg: number): string {
+  const i = Math.round((((deg % 360) + 360) % 360) / 22.5) % 16
+  return POINTS[i]
+}
+
+export interface Hour extends HourWind {
+  time: string // local time, "2026-11-24T06:00"
+  blh: number | null // boundary layer (mixing) height above ground, metres
+  temp: number | null
+}
+
+interface OpenMeteoHourly {
+  time: string[]
+  wind_speed_10m: (number | null)[]
+  wind_direction_10m: (number | null)[]
+  wind_speed_100m: (number | null)[]
+  wind_direction_100m: (number | null)[]
+  boundary_layer_height: (number | null)[]
+  temperature_2m: (number | null)[]
+}
+
+/** Turn an Open-Meteo "hourly" block into hours, dropping any hour whose wind is missing. */
+export function parseHourly(h: OpenMeteoHourly): Hour[] {
+  const out: Hour[] = []
+  for (let i = 0; i < h.time.length; i++) {
+    const s10 = h.wind_speed_10m[i]
+    const d10 = h.wind_direction_10m[i]
+    const s100 = h.wind_speed_100m[i]
+    const d100 = h.wind_direction_100m[i]
+    if (s10 == null || d10 == null || s100 == null || d100 == null) continue
+    out.push({ time: h.time[i], speed10: s10, dir10: d10, speed100: s100, dir100: d100, blh: h.boundary_layer_height[i] ?? null, temp: h.temperature_2m[i] ?? null })
+  }
+  return out
+}
+
+/** Index of the hour that starts at or just before "now" in India time; nowLocal is "2026-11-24T06:40". */
+export function nowIndex(hours: Hour[], nowLocal: string): number {
+  const key = nowLocal.slice(0, 13)
+  let best = 0
+  for (let i = 0; i < hours.length; i++) if (hours[i].time.slice(0, 13) <= key) best = i
+  return best
+}
+
+/** "Mon 6 am" style label from a local time string, without time-zone arithmetic. */
+export function hourLabel(time: string): string {
+  const d = new Date(`${time}:00Z`) // read the digits as if UTC, so the clock shows the local time as written
+  const day = d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })
+  const h = d.getUTCHours()
+  const ampm = h >= 12 ? 'pm' : 'am'
+  return `${day} ${h % 12 === 0 ? 12 : h % 12} ${ampm}`
+}
+
 // ---------- cutting the ground to a district's outline ----------
 
 export type Ring = [number, number][] // [lon, lat] points
@@ -158,6 +248,12 @@ export function maskAt(m: Mask, meta: TerrainMeta, lon: number, lat: number): bo
   const j = Math.floor(((meta.north - lat) / (meta.north - meta.south)) * m.h)
   if (i < 0 || j < 0 || i >= m.w || j >= m.h) return false
   return m.data[j * m.w + i] !== 0
+}
+
+export function maskFraction(m: Mask): number {
+  let n = 0
+  for (let i = 0; i < m.data.length; i++) if (m.data[i]) n++
+  return n / m.data.length
 }
 
 /** Lowest and highest ground inside the outline (the part of the box outside it is not drawn, so it should not set the colours). */

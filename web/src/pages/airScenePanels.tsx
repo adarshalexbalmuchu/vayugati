@@ -1,6 +1,6 @@
 /**
  * Small pieces of the "3D slab" panels: the platform's own white cards (slate text, one blue accent) around the slab.
- * Section headings and legend rows (a checkbox and a swatch).
+ * A big number with its sentence as the legend, rows with a checkbox and a swatch, and a day curve of the published mixing height.
  */
 import type { ReactNode } from 'react'
 
@@ -26,6 +26,59 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <Kicker>{title}</Kicker>
       <div className="mt-1.5">{children}</div>
     </section>
+  )
+}
+
+/** An arrow that points the way the wind blows. `from` is the compass bearing the wind comes from, in degrees. */
+export function WindArrow({ from, size = 34 }: { from: number; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-20 -20 40 40" role="img" aria-label={`Wind blowing from ${Math.round(from)} degrees`}>
+      <circle r="18" fill="none" stroke={RULE} strokeWidth="1.5" />
+      <text y="-9.5" textAnchor="middle" fontSize="6" fill={MUTED} fontWeight="600">N</text>
+      <g transform={`rotate(${from + 180})`}>
+        <line x1="0" y1="9" x2="0" y2="-9" stroke={ACCENT} strokeWidth="2" strokeLinecap="round" />
+        <polygon points="0,-13 -4.5,-6 4.5,-6" fill={ACCENT} />
+      </g>
+    </svg>
+  )
+}
+
+/** The mixing height over every hour loaded, with the shown hour marked (the model's own numbers, drawn as they are). */
+export function DayCurve({ values, index, onPick }: { values: (number | null)[]; index: number; onPick: (i: number) => void }) {
+  const w = 280
+  const h = 44
+  const nums = values.filter((v): v is number => v != null)
+  if (nums.length < 2) return null
+  const top = Math.max(...nums)
+  const x = (i: number) => (i / (values.length - 1)) * w
+  const y = (v: number) => h - 3 - (v / top) * (h - 8)
+  let d = ''
+  let pen = false
+  values.forEach((v, i) => {
+    if (v == null) {
+      pen = false
+      return
+    }
+    d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `
+    pen = true
+  })
+  const cur = values[index]
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="block w-full cursor-pointer"
+      role="img"
+      aria-label={`Mixing height over the loaded hours, highest ${Math.round(top)} metres`}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        onPick(Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))
+      }}
+    >
+      <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={ACCENT} opacity="0.12" stroke="none" />
+      <path d={d} fill="none" stroke={ACCENT} strokeWidth="1.6" />
+      <line x1={x(index)} x2={x(index)} y1="0" y2={h} stroke={MUTED} strokeWidth="1" opacity="0.5" />
+      {cur != null && <circle cx={x(index)} cy={y(cur)} r="3.4" fill={ACCENT} stroke="#fff" strokeWidth="1.2" />}
+    </svg>
   )
 }
 
