@@ -74,6 +74,7 @@ export default function App() {
             />
             {/* Development server only: the same page without the login, for checking it in a browser that cannot sign in. */}
             {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}
+            {import.meta.env.DEV && <Route path="/command-dev" element={<CommandView />} />}
             <Route path="/app" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route

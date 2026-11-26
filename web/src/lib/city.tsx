@@ -47,6 +47,8 @@ const CityContext = createContext<CityContextValue>({
   setCity: () => {},
 })
 
+const OFFLINE_DEV_PAGE = import.meta.env.DEV && typeof window !== 'undefined' && window.location.pathname.endsWith('-dev')
+
 export function CityProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth()
   const userId = session?.user.id ?? null
@@ -62,7 +64,9 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
   // to Delhi with no city filter, i.e. exactly the old behaviour.
   useEffect(() => {
     if (!userId) {
-      setCities([])
+      // Development server only, on a "-dev" page: the Jharkhand map without any sign-in or Supabase call (for a demo on a laptop when the
+      // hosted project is unavailable). Never in a production build: import.meta.env.DEV is false there.
+      setCities(OFFLINE_DEV_PAGE ? buildCityOptions([{ id: 2, city_code: 'dhanbad', name: 'Dhanbad', is_active: true, config: {} }] as never) : [])
       setLoadedFor(null)
       return
     }

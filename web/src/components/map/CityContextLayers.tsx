@@ -67,7 +67,8 @@ export default function CityContextLayers({
 }) {
   const navigate = useNavigate()
   // links and the circle drag ask for the 3D slab through a window event; it opens in this same tab
-  useEffect(() => onOpenSlab((href) => navigate(href)), [navigate])
+  // (on the development-only "-dev" pages the slab stays on its own no-login page)
+  useEffect(() => onOpenSlab((href) => navigate(import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? href.replace('/air-scene', '/air-scene-dev') : href)), [navigate])
   const [local, setLocal] = useState<CityContextVisibility>(visibleProp)
   const visible = onVisibleChange ? visibleProp : local
   const change = (raw: Partial<CityContextVisibility>) => {
