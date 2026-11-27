@@ -1315,6 +1315,8 @@ export class ViewControl implements maplibregl.IControl {
   showWater(r: WaterResult) {
     const panel = this.waterPanel
     if (!panel) return
+    // the answer is a card in the side column: bring it forward, even when the chat tab is open (it started the trace)
+    this.col?.showDetails()
     panel.replaceChildren()
     panel.classList.add('relative')
     panel.appendChild(this.waterClose())

@@ -30,4 +30,8 @@ describe('what an answer shows on the map', () => {
     expect(answerMarks([{ type: 'facts', district: 'Ranchi' }], 'Ranchi').districts).toEqual([])
     expect(answerMarks([{ type: 'facts', district: 'Dhanbad' }], 'Ranchi').districts).toHaveLength(1)
   })
+
+  it('marks nothing for an answer that shows something else, so old marks are taken away', () => {
+    expect(answerMarks([{ type: 'moved' }], null)).toEqual({ districts: [], places: [] })
+  })
 })

@@ -12,6 +12,8 @@ export type AnswerItem =
   | { type: 'open'; district: string }
   /** the answer goes to a town, village or other place */
   | { type: 'place'; name: string; lng: number; lat: number }
+  /** the answer shows something else of its own (a water trace, the whole-state summary): earlier marks no longer belong */
+  | { type: 'moved' }
 
 export interface Marks {
   districts: { name: string; rank: number | null }[]

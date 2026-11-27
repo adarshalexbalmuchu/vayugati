@@ -146,6 +146,7 @@ export default function MapAssistant({
         if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` }) }
       } else if (a.type === 'follow_water') {
         handlers.followWater(a.lng ?? null, a.lat ?? null)
+        seen.push({ type: 'moved' })
         cards.push({
           kind: 'done',
           text: a.lng != null
@@ -158,6 +159,7 @@ export default function MapAssistant({
         handlers.zoom(a.direction)
         cards.push({ kind: 'done', text: `Zoomed ${a.direction}` })
       } else if (a.type === 'overview') {
+        seen.push({ type: 'moved' })
         cards.push(profiles ? { kind: 'overview', rows: stateOverview(profiles) } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })
       } else if (a.type === 'unsupported') {
         cards.push({ kind: 'note', text: a.reason })
