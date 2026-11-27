@@ -36,7 +36,7 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
       clearShade(map)
       return
     }
-    showShade(map, districts, new Map(c.rows.map((r) => [r.district, r.value == null ? null : r.share])), chosen.ramp, chosen.none ? SHADE_ZERO : null)
+    return showShade(map, districts, new Map(c.rows.map((r) => [r.district, r.value == null ? null : r.share])), chosen.ramp, chosen.none ? SHADE_ZERO : null)
   }, [map, districts, selected, c, chosen])
   useEffect(() => () => clearShade(map), [map])
   // All 24 districts must be in view, clear of the layers card. Waits for the side column to finish opening.
