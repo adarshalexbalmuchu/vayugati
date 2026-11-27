@@ -9,6 +9,8 @@
 export interface DistrictProfile {
   area_km2: number | null
   area_note?: string | null
+  /** the area the forest report used, where it differs from area_km2 */
+  area_isfr_km2?: number | null
   population_2011: number | null
   forest_km2: number | null
   forest_pct: number | null
@@ -84,19 +86,32 @@ export function formatValue(f: FactField, v: number | null | undefined): string 
 export interface FactRow { field: FactField; label: string; value: string; source: string; note?: string }
 
 /** The rows for one district. Unknown district: null. */
+/** Hazaribagh and Kodarma: the forest report's area for the district differs from the area shown (the district website's). */
+export function areasDiffer(p: { area_note?: string | null; area_isfr_km2?: number | null; area_km2?: number | null }): boolean {
+  return Boolean(p.area_note) && p.area_isfr_km2 != null && p.area_isfr_km2 !== p.area_km2
+}
+
 export function factsFor(doc: ProfilesDoc, district: string, fields: FactField[]): FactRow[] | null {
   const p = doc.districts[district]
   if (!p) return null
+  const differ = areasDiffer(p)
+  const km = (v: number | null | undefined) => (v == null ? '' : v.toLocaleString('en-IN'))
   return fields.map((field) => {
     const d = FIELD_DEFS[field]
-    return {
-      field, label: d.label, value: d.text ? (d.text(p) ?? 'NA') : formatValue(field, d.get(p)), source: d.source,
-      note: field === 'area' ? p.area_note ?? undefined : undefined,
+    let source = d.source
+    let note: string | undefined
+    if (field === 'area') {
+      // the usual source for 22 districts; the other two say where their figure comes from
+      source = p.area_note ? 'District website (see the note)' : 'Survey of India area, in FSI India State of Forest Report 2023'
+      note = p.area_note ?? undefined
+    } else if ((field === 'forest_pct' || field === 'forest_km2') && differ) {
+      note = `The forest report measured this on its own area for the district, ${km(p.area_isfr_km2)} km², not the ${km(p.area_km2)} km² shown as the area here.`
     }
+    return { field, label: d.label, value: d.text ? (d.text(p) ?? 'NA') : formatValue(field, d.get(p)), source, note }
   })
 }
 
-export interface RankRow { district: string; value: number; text: string }
+export interface RankRow { district: string; value: number; text: string; areaDiffers?: boolean }
 
 /** All districts ranked by a field; districts without a value (NA) are left out. */
 export function rankDistricts(doc: ProfilesDoc, field: FactField, order: 'desc' | 'asc', limit: number): RankRow[] {
@@ -104,7 +119,7 @@ export function rankDistricts(doc: ProfilesDoc, field: FactField, order: 'desc' 
   const rows: RankRow[] = []
   for (const [district, p] of Object.entries(doc.districts)) {
     const v = d.get(p)
-    if (v != null && !Number.isNaN(v)) rows.push({ district, value: v, text: formatValue(field, v) })
+    if (v != null && !Number.isNaN(v)) rows.push({ district, value: v, text: formatValue(field, v), ...(field === 'forest_pct' && areasDiffer(p) ? { areaDiffers: true } : {}) })
   }
   rows.sort((a, b) => (order === 'desc' ? b.value - a.value : a.value - b.value) || a.district.localeCompare(b.district))
   return rows.slice(0, Math.max(1, Math.min(limit, 10)))

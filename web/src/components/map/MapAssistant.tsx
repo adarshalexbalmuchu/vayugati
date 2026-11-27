@@ -360,7 +360,7 @@ function ResultCard({ card, onMap }: { card: Card; onMap: Pick<AssistantHandlers
               onBlur={() => onMap.hoverDistrict(null)}
             >
               <span className="flex items-baseline justify-between gap-2">
-                <span className="text-slate-900">{i + 1}. {r.district}</span>
+                <span className="text-slate-900">{i + 1}. {r.district}{r.areaDiffers ? ' *' : ''}</span>
                 <span className="font-semibold tabular-nums text-slate-900">{r.text}</span>
               </span>
               <span className="mt-0.5 block h-1.5 rounded-full bg-slate-100"><span className="block h-1.5 rounded-full bg-accent-500" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} /></span>
@@ -375,6 +375,9 @@ function ResultCard({ card, onMap }: { card: Card; onMap: Pick<AssistantHandlers
       >
         Show these on the map
       </button>
+      {card.rows.some((r) => r.areaDiffers) && (
+        <p className="mt-1 text-[10px] leading-snug text-slate-500">* The forest report measured this share on its own area for the district, which differs from the area the district website gives.</p>
+      )}
       <p className="mt-1.5 text-[10px] leading-snug text-slate-400">{fieldSource(card.field)}</p>
     </div>
   )

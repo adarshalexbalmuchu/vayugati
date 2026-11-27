@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../public/city-packs/jharkhand/district_profiles.json?raw'
-import { factsFor, formatValue, rankDistricts, type ProfilesDoc } from './jhFacts'
+import { areasDiffer, factsFor, formatValue, rankDistricts, type ProfilesDoc } from './jhFacts'
 
 const doc = JSON.parse(raw) as ProfilesDoc
 
@@ -25,6 +25,22 @@ describe('Jharkhand assistant facts (read from the checked profiles)', () => {
   it('carries the area note where sources differ (Kodarma, Hazaribagh)', () => {
     expect(factsFor(doc, 'Kodarma', ['area'])![0].note).toMatch(/2,540/)
     expect(factsFor(doc, 'Ranchi', ['area'])![0].note).toBeUndefined()
+  })
+
+  it('says beside the forest figures when the report used another area, and names the right source for the area', () => {
+    expect(Object.entries(doc.districts).filter(([, p]) => areasDiffer(p)).map(([n]) => n).sort()).toEqual(['Hazaribagh', 'Kodarma'])
+    const [area, pct] = factsFor(doc, 'Hazaribagh', ['area', 'forest_pct'])!
+    expect(area.source).toContain('District website')
+    expect(pct.note).toContain('3,555')
+    const [rArea, rPct] = factsFor(doc, 'Ranchi', ['area', 'forest_pct'])!
+    expect(rArea.source).not.toContain('Kodarma')
+    expect(rPct.note).toBeUndefined()
+  })
+
+  it('marks those districts in a ranking of forest share', () => {
+    const rows = rankDistricts(doc, 'forest_pct', 'desc', 10)
+    expect(rows.some((r) => r.district === 'Hazaribagh' && r.areaDiffers)).toBe(true)
+    expect(rows.filter((r) => r.areaDiffers).every((r) => r.district === 'Hazaribagh' || r.district === 'Kodarma')).toBe(true)
   })
 
   it('ranks districts by the data, largest first', () => {
