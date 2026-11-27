@@ -30,6 +30,7 @@ import MapAssistant from './MapAssistant'
 import type { ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPack } from './context/pack'
 import { ViewControl } from './context/ViewControl'
+import { DistrictMarks, attachDistrictNameTip } from './context/districtMarks'
 import { alive, basinAt, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
 import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
@@ -83,6 +84,7 @@ export default function CityContextLayers({
   visibleRef.current = visible
   const pack = cityCode ? CONTEXT_PACKS[cityCode] : undefined
   const controlRef = useRef<ViewControl | null>(null)
+  const marksRef = useRef<DistrictMarks | null>(null)
   /** Order and opacity of the layers: the viewer's (kept by the control) once it exists, else the default. */
   const restack = (m: maplibregl.Map, v: CityContextVisibility) =>
     controlRef.current ? controlRef.current.applyStack(v) : applyLayerStack(m, defaultStack(), v)
@@ -253,7 +255,14 @@ export default function CityContextLayers({
     map.on('styledata', ensure)
     map.on('click', onClick)
     map.on('mousemove', onMove)
+    // which district is which: answers mark their districts, and the pointer shows the name under it
+    const marks = new DistrictMarks(map, () => data?.districts, pack.regionBounds, (name) => controlRef.current?.selectDistrict(name))
+    marksRef.current = marks
+    const detachTip = attachDistrictNameTip(map, () => data?.districts, () => controlRef.current?.selectedName != null || controlRef.current?.waterActive === true || controlRef.current?.circlePicking === true)
     return () => {
+      detachTip()
+      marks.clear()
+      marksRef.current = null
       cancelled = true
       map.off('style.load', ensure)
       map.off('styledata', ensure)
@@ -320,6 +329,7 @@ export default function CityContextLayers({
     map.on('pitch', syncCompass)
     map.on('rotate', syncCompass)
     controlRef.current = ctrl
+    ctrl.onSelect = (name) => { if (name) marksRef.current?.clear() }
     ctrl.waterClear = () => { if (alive(map)) clearWaterOverlay(map) }
     ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
     setChatSlot(ctrl.chatSlot)
@@ -410,6 +420,12 @@ export default function CityContextLayers({
           view3d: controlRef.current?.is3D === true,
         }),
         onResults: (has) => controlRef.current?.showResults(has),
+        markDistricts: (list) => {
+          // an open district covers the rest of the state: go back to the whole state before marking several
+          if (list?.length && controlRef.current?.selectedName) controlRef.current.selectDistrict(null)
+          marksRef.current?.show(list)
+        },
+        hoverDistrict: (name) => marksRef.current?.emphasise(name),
         followWater: (lng, lat) => controlRef.current?.startWater(lng, lat),
         styleLayers: (items, reset) => controlRef.current?.styleLayers(items, reset) ?? [],
         zoom: (direction) => (direction === 'in' ? map.zoomIn({ duration: 600 }) : map.zoomOut({ duration: 600 })),

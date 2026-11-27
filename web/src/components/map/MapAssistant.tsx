@@ -13,6 +13,10 @@ export interface AssistantHandlers {
   getState: () => MapStateForAssistant
   /** Tell the map whether answers are being shown in the side panel (it folds the layers away). */
   onResults: (has: boolean) => void
+  /** Shade and name the districts an answer is about (null removes the marks). */
+  markDistricts: (marks: { name: string; rank: number | null }[] | null) => void
+  /** Make one marked district stand out. */
+  hoverDistrict: (name: string | null) => void
   zoom: (direction: 'in' | 'out') => void
   /** Trace the water at a point (fly there first); with no point, the next click on the map is traced. */
   followWater: (lng: number | null, lat: number | null) => void
@@ -131,9 +135,11 @@ export default function MapAssistant({
       } else if (a.type === 'facts') {
         const rows = profiles ? factsFor(profiles, a.district, a.fields) : null
         cards.push(rows ? { kind: 'facts', district: a.district, rows } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })
+        if (rows && handlers.getState().district !== a.district) handlers.markDistricts([{ name: a.district, rank: null }])
       } else if (a.type === 'rank') {
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
+        if (rows.length && !a.open_top) handlers.markDistricts(rows.map((r, i) => ({ name: r.district, rank: i + 1 })))
         if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` }) }
       } else if (a.type === 'follow_water') {
         handlers.followWater(a.lng ?? null, a.lat ?? null)
@@ -211,7 +217,7 @@ export default function MapAssistant({
             ) : (
               <div className="space-y-2">
                 {m.text && <p className="text-slate-900">{m.text}</p>}
-                {m.cards?.map((c, j) => <ResultCard key={j} card={c} />)}
+                {m.cards?.map((c, j) => <ResultCard key={j} card={c} onMap={handlers} />)}
                 {m.moved && <p className="text-[11px] text-slate-400">Shown in the Details tab on the right.</p>}
               </div>
             )}
@@ -244,13 +250,13 @@ export default function MapAssistant({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[11px] text-slate-400">{results.length} {results.length === 1 ? 'answer' : 'answers'}, newest first</p>
-        <button type="button" onClick={() => setResults([])}
+        <button type="button" onClick={() => { setResults([]); handlers.markDistricts(null) }}
           className="focus-ring rounded-md border border-slate-300 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50">Clear</button>
       </div>
       {results.map((r, i) => (
         <div key={i} className="space-y-1.5">
           <p className="text-[11px] font-semibold text-slate-600">“{r.q}”</p>
-          {r.cards.map((c, j) => <ResultCard key={j} card={c} />)}
+          {r.cards.map((c, j) => <ResultCard key={j} card={c} onMap={handlers} />)}
         </div>
       ))}
     </div>
@@ -271,7 +277,7 @@ export default function MapAssistant({
   )
 }
 
-function ResultCard({ card }: { card: Card }) {
+function ResultCard({ card, onMap }: { card: Card; onMap: Pick<AssistantHandlers, 'goDistrict' | 'markDistricts' | 'hoverDistrict'> }) {
   if (card.kind === 'done') {
     return <p className="flex items-start gap-1.5 text-slate-600"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />{card.text}</p>
   }
@@ -321,17 +327,35 @@ function ResultCard({ card }: { card: Card }) {
       <p className="mb-1.5 text-slate-500">
         {FIELD_DEFS[card.field].label}, {card.order === 'desc' ? 'highest first' : 'lowest first'}
       </p>
-      <ol className="space-y-1.5">
+      <ol className="space-y-0.5">
         {card.rows.map((r, i) => (
           <li key={r.district}>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-slate-900">{i + 1}. {r.district}</span>
-              <span className="font-semibold tabular-nums text-slate-900">{r.text}</span>
-            </div>
-            <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-accent-500" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} /></div>
+            <button
+              type="button"
+              title={`Open ${r.district} district on the map`}
+              className="focus-ring block w-full rounded-md px-1 py-0.5 text-left hover:bg-accent-50"
+              onClick={() => onMap.goDistrict(r.district)}
+              onMouseEnter={() => onMap.hoverDistrict(r.district)}
+              onMouseLeave={() => onMap.hoverDistrict(null)}
+              onFocus={() => onMap.hoverDistrict(r.district)}
+              onBlur={() => onMap.hoverDistrict(null)}
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="text-slate-900">{i + 1}. {r.district}</span>
+                <span className="font-semibold tabular-nums text-slate-900">{r.text}</span>
+              </span>
+              <span className="mt-0.5 block h-1.5 rounded-full bg-slate-100"><span className="block h-1.5 rounded-full bg-accent-500" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} /></span>
+            </button>
           </li>
         ))}
       </ol>
+      <button
+        type="button"
+        className="focus-ring mt-1.5 rounded px-1 text-[11px] font-medium text-accent-600 hover:underline"
+        onClick={() => onMap.markDistricts(card.rows.map((r, i) => ({ name: r.district, rank: i + 1 })))}
+      >
+        Show these on the map
+      </button>
       <p className="mt-1.5 text-[10px] leading-snug text-slate-400">{fieldSource(card.field)}</p>
     </div>
   )

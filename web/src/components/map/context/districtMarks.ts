@@ -1,0 +1,173 @@
+/**
+ * Showing which district is which: for people who do not know Jharkhand's districts by sight.
+ *  - DistrictMarks: shade the districts an answer is about and put their name (and rank) on each; a click on a label opens that district.
+ *  - attachDistrictNameTip: on a computer, a small label follows the pointer over the state view with the name of the district under it.
+ */
+import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
+import * as maplibregl from '../../../lib/maplibre'
+import { alive, districtAt, ringArea } from './geo'
+
+export interface DistrictMark {
+  name: string
+  /** place in a ranked answer, or null when the answer is about this one district */
+  rank: number | null
+}
+
+function inRing(r: Position[], x: number, y: number): boolean {
+  let inside = false
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i]
+    const [xj, yj] = r[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** A point inside a district to hang its name on: the middle of its largest piece, moved inside it when the middle falls outside. */
+export function labelPoint(g: Geometry): [number, number] | null {
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+  const ring = polys.map((p) => p[0]).sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0]
+  if (!ring || ring.length < 3) return null
+  let a = 0
+  let cx = 0
+  let cy = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const f = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1]
+    a += f
+    cx += (ring[j][0] + ring[i][0]) * f
+    cy += (ring[j][1] + ring[i][1]) * f
+  }
+  if (a === 0) return [ring[0][0], ring[0][1]]
+  const x = cx / (3 * a)
+  const y = cy / (3 * a)
+  if (inRing(ring, x, y)) return [x, y]
+  // the middle is outside (a bent shape): take the middle of the widest stretch inside, on the same latitude
+  const xs: number[] = []
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    if (yi > y !== yj > y) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi)
+  }
+  xs.sort((p, q) => p - q)
+  let best: [number, number] | null = null
+  let width = -1
+  for (let i = 0; i + 1 < xs.length; i += 2) {
+    if (xs[i + 1] - xs[i] > width) {
+      width = xs[i + 1] - xs[i]
+      best = [(xs[i] + xs[i + 1]) / 2, y]
+    }
+  }
+  return best
+}
+
+const SRC = 'vg-district-marks'
+const FILL = 'vg-district-marks-fill'
+const LINE = 'vg-district-marks-line'
+
+export class DistrictMarks {
+  private markers = new Map<string, maplibregl.Marker>()
+  private features: Feature[] = []
+
+  constructor(
+    private map: maplibregl.Map,
+    private districts: () => FeatureCollection | undefined,
+    private regionBounds: [number, number, number, number],
+    private onPick: (name: string) => void,
+  ) {}
+
+  show(marks: DistrictMark[] | null): void {
+    this.clear()
+    const map = this.map
+    const all = this.districts()?.features ?? []
+    if (!marks?.length || !alive(map)) return
+    const found = marks.flatMap((m) => {
+      const f = all.find((d) => d.properties?.name === m.name)
+      const at = f ? labelPoint(f.geometry) : null
+      return f && at ? [{ m, f, at }] : []
+    })
+    if (!found.length) return
+    this.features = found.map(({ m, f }) => ({ type: 'Feature', properties: { name: m.name, hot: false }, geometry: f.geometry }))
+    map.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: this.features } })
+    map.addLayer({ id: FILL, type: 'fill', source: SRC, paint: { 'fill-color': '#0F6CBD', 'fill-opacity': ['case', ['get', 'hot'], 0.6, 0.32] } })
+    map.addLayer({ id: LINE, type: 'line', source: SRC, paint: { 'line-color': '#0A4A82', 'line-width': 2.4 } })
+    for (const { m, at } of found) {
+      const el = document.createElement('button')
+      el.type = 'button'
+      el.title = `Open ${m.name} district`
+      el.setAttribute('data-district-mark', m.name)
+      el.className = 'flex items-center gap-1 whitespace-nowrap rounded-full border border-white bg-accent-700 py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-white shadow-lg'
+      if (m.rank != null) {
+        const n = document.createElement('span')
+        n.className = 'flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold text-accent-700'
+        n.textContent = String(m.rank)
+        el.append(n)
+      } else el.classList.add('pl-2')
+      el.append(m.name)
+      el.addEventListener('click', (e) => {
+        e.stopPropagation()
+        this.onPick(m.name)
+      })
+      this.markers.set(m.name, new maplibregl.Marker({ element: el }).setLngLat(at).addTo(map))
+    }
+    // if a name would be off the screen or under the layers card, fit the whole state into the free part of the map
+    const box = map.getContainer()
+    const card = box.querySelector('details[data-layers]')?.closest('.maplibregl-ctrl')
+    const covered = card && box.clientWidth >= 768 ? card.getBoundingClientRect().right - box.getBoundingClientRect().left : 0
+    const hidden = found.some(({ at }) => {
+      const p = map.project(at)
+      return p.x < covered + 60 || p.x > box.clientWidth - 60 || p.y < 20 || p.y > box.clientHeight - 40
+    })
+    if (hidden) {
+      const [w, s, e, n] = this.regionBounds
+      map.fitBounds([[w, s], [e, n]], { padding: { left: Math.min(covered, box.clientWidth / 2) + 30, right: 30, top: 30, bottom: 50 }, duration: 900 })
+    }
+  }
+
+  /** Make one marked district stand out (while its row in the answer is pointed at). */
+  emphasise(name: string | null): void {
+    if (!alive(this.map)) return
+    const src = this.map.getSource(SRC) as maplibregl.GeoJSONSource | undefined
+    if (!src) return
+    this.features = this.features.map((f) => ({ ...f, properties: { ...f.properties, hot: f.properties?.name === name } }))
+    src.setData({ type: 'FeatureCollection', features: this.features })
+  }
+
+  clear(): void {
+    for (const m of this.markers.values()) m.remove()
+    this.markers.clear()
+    this.features = []
+    if (!alive(this.map)) return
+    for (const id of [LINE, FILL]) if (this.map.getLayer(id)) this.map.removeLayer(id)
+    if (this.map.getSource(SRC)) this.map.removeSource(SRC)
+  }
+}
+
+/** The district's name beside the pointer, on the state view of a computer. `blocked` says when to stay out of the way. */
+export function attachDistrictNameTip(map: maplibregl.Map, districts: () => FeatureCollection | undefined, blocked: () => boolean): () => void {
+  if (typeof window === 'undefined' || !window.matchMedia?.('(hover: hover)').matches) return () => {}
+  const tip = document.createElement('div')
+  tip.setAttribute('data-district-tip', '1')
+  tip.className = 'pointer-events-none absolute z-20 whitespace-nowrap rounded-md bg-slate-900/90 px-2 py-1 text-[11px] font-semibold text-white shadow-lg'
+  tip.style.display = 'none'
+  map.getContainer().appendChild(tip)
+  const hide = () => {
+    tip.style.display = 'none'
+  }
+  const move = (e: maplibregl.MapMouseEvent) => {
+    const name = blocked() || map.getZoom() > 9.5 ? null : districtAt(districts(), e.lngLat.lng, e.lngLat.lat)
+    if (!name) return hide()
+    tip.textContent = `${name} district`
+    tip.style.display = ''
+    tip.style.left = `${e.point.x + 14}px`
+    tip.style.top = `${e.point.y + 12}px`
+  }
+  map.on('mousemove', move)
+  map.on('mouseout', hide)
+  map.on('movestart', hide)
+  return () => {
+    map.off('mousemove', move)
+    map.off('mouseout', hide)
+    map.off('movestart', hide)
+    tip.remove()
+  }
+}

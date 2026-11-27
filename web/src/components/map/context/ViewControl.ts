@@ -125,6 +125,8 @@ export class ViewControl implements maplibregl.IControl {
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
   waterClear: (() => void) | null = null
+  /** Told when a district is opened or closed (the component that owns the map clears its district marks). */
+  onSelect: ((name: string | null) => void) | null = null
   /** Traces the water at a point (set by the component that owns the map; the optional number is the snap radius in cells). */
   waterTrace: ((lng: number, lat: number, radiusCells?: number) => void) | null = null
   /** The whole state in 3D (the 3D button), with or without a district open. */
@@ -1912,6 +1914,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     this.selected = f ? name : null
+    this.onSelect?.(this.selected)
     this.closeNear() // its readings were for the old scope
     this.closeSiting()
     this.timeBar?.syncScope()
