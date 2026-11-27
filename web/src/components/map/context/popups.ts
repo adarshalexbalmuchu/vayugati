@@ -4,10 +4,40 @@ import { mineralLabel } from '../../../lib/contextLayers'
 import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 
+/** Outline layers that list the mines or plants on them, and the layer whose card each opens. */
+export const OUTLINE_SITE_LAYER: Record<string, string> = {
+  'ctx-coaloutlines-fill': 'ctx-coalmines',
+  'ctx-coalboundaries-fill': 'ctx-coalmines',
+  'ctx-ironoutlines-fill': 'ctx-ironmines',
+  'ctx-coalplantoutlines-fill': 'ctx-coalplants',
+  'ctx-steelplantoutlines-fill': 'ctx-steelplants',
+  'ctx-cementplantoutlines-fill': 'ctx-cementplants',
+  'ctx-renewableoutlines-fill': 'ctx-renewables',
+}
+
+/** The mines or plants listed on an outline (the map hands a list over as text). */
+export function sitesOf(props: Record<string, unknown>): Record<string, unknown>[] {
+  const v = props.mines ?? props.plants
+  if (Array.isArray(v)) return v as Record<string, unknown>[]
+  if (typeof v !== 'string') return []
+  try {
+    const list: unknown = JSON.parse(v)
+    return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+  } catch {
+    return []
+  }
+}
+
 /** The popups of these layers get a "What is near this site?" button. */
 export const NEAR_SITE_LAYERS: Record<string, { key: string; label: string }> = {
   'ctx-coalmines': { key: 'coalmines', label: 'Coal mine' },
   'ctx-ironmines': { key: 'ironmines', label: 'Iron ore mine' },
+  'ctx-coaloutlines-fill': { key: 'coalmines', label: 'Coal mine' },
+  'ctx-ironoutlines-fill': { key: 'ironmines', label: 'Iron ore mine' },
+  'ctx-coalplantoutlines-fill': { key: 'coalplants', label: 'Coal power plant' },
+  'ctx-steelplantoutlines-fill': { key: 'steelplants', label: 'Steel plant' },
+  'ctx-cementplantoutlines-fill': { key: 'cementplants', label: 'Cement plant' },
+  'ctx-renewableoutlines-fill': { key: 'renewables', label: 'Solar or hydro plant' },
   'ctx-steelplants': { key: 'steelplants', label: 'Steel plant' },
   'ctx-cementplants': { key: 'cementplants', label: 'Cement plant' },
   'ctx-coalplants': { key: 'coalplants', label: 'Coal power plant' },
@@ -338,6 +368,17 @@ function cardNode(
 
 /** A map popup in the platform's design: type label, name in the serif face, a few rows, source in the footer. */
 export function popupNode(props: Record<string, unknown>, layerId: string, district: string | null, basin: string | null = null, variant: 'popup' | 'card' = 'popup'): HTMLElement {
+  // A mine or plant outline: with one site on or beside it, show that site's card; a mine outline with none gets the card of any traced outline.
+  const mineLayer = OUTLINE_SITE_LAYER[layerId]
+  const mines = mineLayer ? sitesOf(props) : []
+  let outline: Record<string, unknown> | null = null
+  if (mineLayer && mines.length === 1) {
+    outline = props
+    props = mines[0]
+    layerId = mineLayer
+  } else if (mineLayer && mines.length === 0 && layerId !== 'ctx-coalboundaries-fill') {
+    layerId = 'ctx-mining-fill'
+  }
   const el = document.createElement('div')
   el.className = 'min-w-[180px] max-w-[250px] py-2.5 pl-3 pr-3 text-xs text-slate-700'
   let eyebrow = ''
@@ -506,6 +547,17 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.capacity_factor != null && props.capacity_factor !== '') rows.push(['Capacity factor (GEM estimate)', `${Math.round(Number(props.capacity_factor) * 100)}%`])
     note = `${String(props.units ?? '')}${props.units ? '\n' : ''}CO\u2082 and capacity factor are Global Energy Monitor estimates from capacity and a standard heat rate, not measured output. Flue gas controls and stack emissions are not in this tracker.`
     source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
+  } else if (OUTLINE_SITE_LAYER[layerId] && mines.length > 1 && /coal(outlines|boundaries)|ironoutlines/.test(layerId)) {
+    const coal = layerId !== 'ctx-ironoutlines-fill'
+    eyebrow = coal ? 'Coal workings' : 'Iron ore workings'
+    title = `${mines.length} mines placed here`
+    for (const m of mines) {
+      const size = coal ? (m.capacity_mtpa ? `, ${Number(m.capacity_mtpa).toLocaleString('en-IN')} million tonnes a year` : '') : m.capacity_ttpa ? `, ${(Number(m.capacity_ttpa) / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes a year` : ''
+      rows.push([String(m.name ?? 'Mine'), `${m.status ?? ''}${size}`])
+    }
+    if (props.area_km2 != null) rows.push(['Mapped area', `${Number(props.area_km2).toLocaleString('en-IN', { maximumFractionDigits: 2 })} km\u00B2`])
+    note = 'Global Energy Monitor places these mines on or beside this outline. It does not say which part of the ground belongs to which mine. Figures are capacities, not output.'
+    source = 'Mines: Global Energy Monitor (CC BY 4.0). Outline: Maus et al. 2022 (CC BY-SA 4.0), OpenStreetMap contributors (ODbL) or Global Energy Monitor.'
   } else if (layerId === 'ctx-mining-fill') {
     eyebrow = 'Mine or quarry'
     title = String(props.name || (props.mineral && props.mineral !== 'unknown' ? `${mineralLabel(String(props.mineral))} workings` : 'Mine or quarry'))
@@ -606,6 +658,17 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     const polygonLayers = ['ctx-protected-fill', 'ctx-water-fill']
     if (polygonLayers.includes(layerId)) note = 'Outline as drawn by volunteers; approximate.'
     source = OSM_SOURCE
+  }
+  if (outline && outline.osm) {
+    const label = outline.osm_name ? `, labelled there \u201c${String(outline.osm_name)}\u201d` : ''
+    rows.push(['Outline shown', `${Number(outline.area_km2).toLocaleString('en-IN', { maximumFractionDigits: 2 })} km\u00B2 of ground mapped in OpenStreetMap${label}`])
+    note = `${note}\nThe tracker places this plant on or beside the outline; it does not say all of that ground is the plant.`
+    source = `${source} Outline: OpenStreetMap contributors (ODbL).`
+  } else if (outline) {
+    const traced = outline.area_km2 != null
+    rows.push(['Outline shown', traced ? `${Number(outline.area_km2).toLocaleString('en-IN', { maximumFractionDigits: 2 })} km\u00B2 of ground, from ${String(outline.seen_in)}` : 'Mine boundary from Global Energy Monitor'])
+    note = `${note}\nThe tracker places this mine on or beside the outline; it does not say the whole outline is this mine.`
+    source = traced ? `${source} Outline: ${String(outline.seen_in).includes('satellite') ? 'Maus et al. 2022 (CC BY-SA 4.0), OpenStreetMap contributors (ODbL)' : 'OpenStreetMap contributors (ODbL)'}.` : source
   }
   if (variant === 'card') return cardNode(el, { eyebrow, title, rows, note, source, layerId, props })
   const e = document.createElement('p')

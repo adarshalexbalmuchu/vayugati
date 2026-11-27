@@ -14,7 +14,7 @@ const el = (tag: string, cls: string, text?: string) => {
 }
 
 /** Order of the cards, top to bottom. */
-const ORDER = ['view', 'info', 'flow', 'near', 'siting', 'district', 'answers', 'order']
+const ORDER = ['view', 'info', 'compare', 'flow', 'near', 'siting', 'district', 'answers', 'order']
 export const COLUMN_WIDTH = 'min(340px, 32vw)'
 
 export class SideColumn {

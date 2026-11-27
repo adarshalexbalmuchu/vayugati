@@ -1,7 +1,7 @@
 /**
  * What a click or the pointer is "on". A dot a few pixels wide is hard to hit exactly, so a dot or a line close to the pointer counts too, and
  * a name label counts as its dot. Order: a 3D column under the pointer, the nearest dot within reach, a name under the pointer, a line within
- * reach, then whatever area is under the pointer (district shading last).
+ * reach, a mine, plant or brick yard outline under or close to the pointer, then whatever area is under it (district shading last).
  */
 import type * as maplibregl from 'maplibre-gl'
 import { COLUMN_LAYER_IDS } from './ids'
@@ -11,6 +11,8 @@ export const REACH_MOUSE = 12
 export const REACH_TOUCH = 20
 
 const DISTRICT_FILL = 'ctx-districts-fill'
+/** Outlines of single sites. Many are only a few pixels across (a brick yard is about a hectare), so like dots they can be clicked from close by. */
+const SITE_AREAS = new Set(['ctx-brickyards', 'ctx-coaloutlines-fill', 'ctx-ironoutlines-fill', 'ctx-coalplantoutlines-fill', 'ctx-steelplantoutlines-fill', 'ctx-cementplantoutlines-fill', 'ctx-renewableoutlines-fill'])
 
 /** Name labels, and the dot layer each one stands for (the label and the dot share their data). */
 export const LABEL_OF: Record<string, string> = {
@@ -85,6 +87,9 @@ export function pickFeature(
   if (direct && isLine(direct)) return as(direct)
   const line = map.queryRenderedFeatures(box(reach / 2), { layers }).filter(allow).find(isLine)
   if (line) return as(line)
+
+  const site = exact.find((f) => SITE_AREAS.has(f.layer.id)) ?? near.find((f) => SITE_AREAS.has(f.layer.id))
+  if (site) return as(site)
 
   // The district shading is drawn above the thematic areas, so it only wins when nothing else is under the pointer.
   const area = direct ?? exact[0]

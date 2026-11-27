@@ -176,7 +176,7 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
       title: s(p.name),
       lines: [`${p.kind === 'continuous' ? 'Continuous' : 'Manual'} station`, s(p.operator), `Position: tier ${s(p.tier)}`],
     })),
-    mines: points(sh.mines, (p) => ({ title: s(p.name), lines: [s(p.status), s(p.owner), `${s(p.mine_type)}, ${s(p.method)}`] })),
+    mines: points({ ...sh.mines, features: sh.mines.features.filter((f) => !f.properties?.has_outline) }, (p) => ({ title: s(p.name), lines: [s(p.status), s(p.owner), `${s(p.mine_type)}, ${s(p.method)}`] })),
     rivers: lines(sh.rivers),
     roads: lines(sh.roads),
     outline,

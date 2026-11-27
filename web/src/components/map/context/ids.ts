@@ -28,9 +28,15 @@ export const SRC = {
   renewables: 'ctx-renewables',
   steelplants: 'ctx-steelplants',
   ironmines: 'ctx-ironmines',
-  brickyards: 'ctx-brickyards',
+  brickyardoutlines: 'ctx-brickyardoutlines',
+  coalplantoutlines: 'ctx-coalplantoutlines',
+  steelplantoutlines: 'ctx-steelplantoutlines',
+  cementplantoutlines: 'ctx-cementplantoutlines',
+  renewableoutlines: 'ctx-renewableoutlines',
   coalmines: 'ctx-coalmines',
   coalboundaries: 'ctx-coalboundaries',
+  coaloutlines: 'ctx-coaloutlines',
+  ironoutlines: 'ctx-ironoutlines',
   coalplants: 'ctx-coalplants',
   airmonitors: 'ctx-airmonitors',
 } as const
@@ -44,7 +50,7 @@ export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
   'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
   'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
   'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
-  'ctx-cementplants': ['cementplants'], 'ctx-renewables': ['renewables'], 'ctx-steelplants': ['steelplants'], 'ctx-ironmines': ['ironmines'], 'ctx-brickyards': ['brickyards'], 'ctx-claypits': ['brickyards'], 'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'], 'ctx-airmonitors': ['airmonitors'],
+  'ctx-cementplants': ['cementplants'], 'ctx-renewables': ['renewables'], 'ctx-steelplants': ['steelplants'], 'ctx-ironmines': ['ironmines'], 'ctx-ironoutlines': ['ironmines'], 'ctx-coaloutlines': ['coalmines'], 'ctx-brickyardoutlines': ['brickyards'], 'ctx-coalplantoutlines': ['coalplants'], 'ctx-steelplantoutlines': ['steelplants'], 'ctx-cementplantoutlines': ['cementplants'], 'ctx-renewableoutlines': ['renewables'], 'ctx-claypits': ['brickyards'], 'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'], 'ctx-airmonitors': ['airmonitors'],
 }
 
 /** Layer ids per toggle. The state outline goes with the districts toggle. */
@@ -63,7 +69,7 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   dams: ['ctx-dams', 'ctx-dams-label'],
   canals: ['ctx-canals-line'],
   mining: ['ctx-mining-fill', 'ctx-mining-line'],
-  brickyards: ['ctx-brickyards', 'ctx-claypits-fill', 'ctx-claypits-line'],
+  brickyards: ['ctx-brickyards', 'ctx-brickyards-line', 'ctx-claypits-fill', 'ctx-claypits-line'],
   forestloss: ['ctx-forestloss'], // a GPU layer added on demand (addLazyLayers)
   waterchange: ['ctx-wc-bg', 'ctx-wc-districts', 'ctx-wc-img-state_r0c0', 'ctx-wc-img-state_r0c1', 'ctx-wc-img-state_r0c2', 'ctx-wc-img-state_r1c0', 'ctx-wc-img-state_r1c1', 'ctx-wc-img-state_r1c2', 'ctx-wc-img-state_r2c0', 'ctx-wc-img-state_r2c1', 'ctx-wc-img-state_r2c2', 'ctx-wc-dams', 'ctx-wc-dam-labels', 'ctx-wc-place-labels'], // added by the compare-two-years views (yearScene.ts)
   lightschange: ['ctx-lc-bg', 'ctx-lc-districts', 'ctx-lc-img-state_r0c0', 'ctx-lc-img-state_r0c1', 'ctx-lc-img-state_r0c2', 'ctx-lc-img-state_r1c0', 'ctx-lc-img-state_r1c1', 'ctx-lc-img-state_r1c2', 'ctx-lc-img-state_r2c0', 'ctx-lc-img-state_r2c1', 'ctx-lc-img-state_r2c2', 'ctx-lc-place-labels'],
@@ -72,12 +78,12 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   no2change: ['ctx-no-bg', 'ctx-no-districts', 'ctx-no-img-state_r0c0', 'ctx-no-img-state_r0c1', 'ctx-no-img-state_r0c2', 'ctx-no-img-state_r1c0', 'ctx-no-img-state_r1c1', 'ctx-no-img-state_r1c2', 'ctx-no-img-state_r2c0', 'ctx-no-img-state_r2c1', 'ctx-no-img-state_r2c2', 'ctx-no-place-labels'],
   rainchange: ['ctx-rn-bg', 'ctx-rn-districts', 'ctx-rn-img-state_r0c0', 'ctx-rn-img-state_r0c1', 'ctx-rn-img-state_r0c2', 'ctx-rn-img-state_r1c0', 'ctx-rn-img-state_r1c1', 'ctx-rn-img-state_r1c2', 'ctx-rn-img-state_r2c0', 'ctx-rn-img-state_r2c1', 'ctx-rn-img-state_r2c2', 'ctx-rn-place-labels'],
   floodextent: ['ctx-fl-img-state_r0c0', 'ctx-fl-img-state_r0c1', 'ctx-fl-img-state_r0c2', 'ctx-fl-img-state_r1c0', 'ctx-fl-img-state_r1c1', 'ctx-fl-img-state_r1c2', 'ctx-fl-img-state_r2c0', 'ctx-fl-img-state_r2c1', 'ctx-fl-img-state_r2c2'], // one picture in nine pieces (floodextent.json), added the first time it is switched on (addLazyLayers)
-  ironmines: ['ctx-ironmines', 'ctx-ironmines-label'],
-  steelplants: ['ctx-steelplants', 'ctx-steelplants-label'],
-  cementplants: ['ctx-cementplants', 'ctx-cementplants-label'],
-  renewables: ['ctx-renewables', 'ctx-renewables-label'],
-  coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line'],
-  coalplants: ['ctx-coalplants', 'ctx-coalplants-label'],
+  ironmines: ['ctx-ironoutlines-fill', 'ctx-ironoutlines-line', 'ctx-ironmines', 'ctx-ironmines-label'],
+  steelplants: ['ctx-steelplantoutlines-fill', 'ctx-steelplantoutlines-line', 'ctx-steelplants', 'ctx-steelplants-label'],
+  cementplants: ['ctx-cementplantoutlines-fill', 'ctx-cementplantoutlines-line', 'ctx-cementplants', 'ctx-cementplants-label'],
+  renewables: ['ctx-renewableoutlines-fill', 'ctx-renewableoutlines-line', 'ctx-renewables', 'ctx-renewables-label'],
+  coalmines: ['ctx-coalmines', 'ctx-coalmines-label', 'ctx-coalboundaries-fill', 'ctx-coalboundaries-line', 'ctx-coaloutlines-fill', 'ctx-coaloutlines-line'],
+  coalplants: ['ctx-coalplantoutlines-fill', 'ctx-coalplantoutlines-line', 'ctx-coalplants', 'ctx-coalplants-label'],
   airmonitors: ['ctx-airmonitors', 'ctx-airmonitors-label'],
   seismic: ['ctx-seismic-fill'],
   aquifers: ['ctx-aquifers-fill'],
@@ -111,7 +117,7 @@ export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DE
 
 /** Topmost first: a click shows the popup of the highest feature under it. */
 export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-airmonitors', 'ctx-coalplants', 'ctx-coalmines', 'ctx-cementplants', 'ctx-renewables', 'ctx-steelplants', 'ctx-ironmines', 'ctx-brickyards', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
-  'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalboundaries-fill', 'ctx-mining-fill', 'ctx-claypits-fill', 'ctx-railways-main',
+  'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalplantoutlines-fill', 'ctx-cementplantoutlines-fill', 'ctx-renewableoutlines-fill', 'ctx-steelplantoutlines-fill', 'ctx-coaloutlines-fill', 'ctx-ironoutlines-fill', 'ctx-coalboundaries-fill', 'ctx-mining-fill', 'ctx-claypits-fill', 'ctx-railways-main',
   'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-population', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-districts-fill']
 
 /** District shading is only clickable zoomed out, so it never competes with

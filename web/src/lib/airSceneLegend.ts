@@ -6,6 +6,9 @@
  */
 import { CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SOURCES, activeSources, type CityContextLayerKey, type CityContextVisibility, type LegendSymbol } from './contextLayers'
 
+/** Coal outlines are near black on the map; on the slab's dark satellite picture they would not show, so they are drawn bright there. */
+export const SLAB_COAL = '#ff8a3d'
+
 export interface LegendItem {
   shape: LegendSymbol['shape'] | 'cube' | 'pin' | 'puff' | 'none'
   color: string
@@ -52,12 +55,15 @@ export function slabLegend(i: LegendInput): LegendSection[] {
     const items: LegendItem[] =
       k === 'landcover'
         ? (i.landcover ?? []).map((c) => ({ shape: 'area' as const, color: c.color, label: c.label }))
-        : CONTEXT_LEGEND[k].filter((s) => !s.only3D).map((s) => ({ shape: s.shape, color: s.color, label: s.label }))
+        : CONTEXT_LEGEND[k]
+            // on the slab, coal outlines are drawn bright and mines without one are cubes (listed under "Raised on the slab"), not rings
+            .filter((s) => !s.only3D && !(k === 'coalmines' && s.shape === 'ring'))
+            .map((s) => ({ shape: s.shape, color: k === 'coalmines' ? SLAB_COAL : s.color, label: s.label }))
     if (items.length > 0) out.push({ title: label, items })
   }
 
   const raised: LegendItem[] = []
-  if (i.layers.coalmines) raised.push({ shape: 'cube', color: '#ff8a3d', label: 'Cube: a reported coal mine position' })
+  if (i.layers.coalmines) raised.push({ shape: 'cube', color: '#ff8a3d', label: 'Cube: a coal mine with no mapped outline' })
   if (i.layers.airmonitors) {
     raised.push({ shape: 'pin', color: '#3ee6c5', label: 'Pin: continuous air monitor' })
     raised.push({ shape: 'pin', color: '#ffd166', label: 'Pin: manual station' })

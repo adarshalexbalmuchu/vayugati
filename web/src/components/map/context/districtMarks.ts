@@ -164,7 +164,7 @@ export class DistrictMarks {
 }
 
 /** The district's name beside the pointer, on the state view of a computer. `blocked` says when to stay out of the way. */
-export function attachDistrictNameTip(map: maplibregl.Map, districts: () => FeatureCollection | undefined, blocked: () => boolean): () => void {
+export function attachDistrictNameTip(map: maplibregl.Map, districts: () => FeatureCollection | undefined, blocked: () => boolean, extra: (name: string) => string | null = () => null): () => void {
   if (typeof window === 'undefined' || !window.matchMedia?.('(hover: hover)').matches) return () => {}
   const tip = document.createElement('div')
   tip.setAttribute('data-district-tip', '1')
@@ -177,7 +177,8 @@ export function attachDistrictNameTip(map: maplibregl.Map, districts: () => Feat
   const move = (e: maplibregl.MapMouseEvent) => {
     const name = blocked() || map.getZoom() > 9.5 ? null : districtAt(districts(), e.lngLat.lng, e.lngLat.lat)
     if (!name) return hide()
-    tip.textContent = `${name} district`
+    const more = extra(name)
+    tip.textContent = more ? `${name} district · ${more}` : `${name} district`
     tip.style.display = ''
     tip.style.left = `${e.point.x + 14}px`
     tip.style.top = `${e.point.y + 12}px`

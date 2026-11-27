@@ -56,7 +56,8 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   if (map.getSource(SRC.state)) return
   for (const [k, id] of Object.entries(SRC)) {
     const needed = (NEEDED as readonly string[]).includes(k)
-    map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : `${base}/${FILES[k as keyof typeof FILES]}` })
+    // tolerance 0 for the site outlines: by default the map throws away shapes too small to see, which at state zoom is nearly every brick yard
+    map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : `${base}/${FILES[k as keyof typeof FILES]}`, ...(k.endsWith('outlines') ? { tolerance: 0 } : {}) })
   }
   const vis = (key: CityContextLayerKey) => (visible[key] ? 'visible' : 'none') as 'visible' | 'none'
   syncBasemap(map, visible)
@@ -76,6 +77,23 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'fill-color': '#212121', 'fill-opacity': 0.22 } })
   map.addLayer({ id: 'ctx-coalboundaries-line', type: 'line', source: SRC.coalboundaries, layout: { visibility: vis('coalmines') },
     paint: { 'line-color': '#212121', 'line-width': 1.2 } })
+  // Mines, plants and brick yards are drawn as their mapped ground outlines, thicker when zoomed out so that they can be seen.
+  const outlines: [string, string, string, CityContextLayerKey, maplibregl.ExpressionSpecification | string][] = [
+    [`${SRC.coaloutlines}-fill`, `${SRC.coaloutlines}-line`, SRC.coaloutlines, 'coalmines', '#3A3A3A'],
+    [`${SRC.ironoutlines}-fill`, `${SRC.ironoutlines}-line`, SRC.ironoutlines, 'ironmines', '#B5472B'],
+    [`${SRC.coalplantoutlines}-fill`, `${SRC.coalplantoutlines}-line`, SRC.coalplantoutlines, 'coalplants', '#B23A48'],
+    [`${SRC.steelplantoutlines}-fill`, `${SRC.steelplantoutlines}-line`, SRC.steelplantoutlines, 'steelplants', '#5C4B8A'],
+    [`${SRC.cementplantoutlines}-fill`, `${SRC.cementplantoutlines}-line`, SRC.cementplantoutlines, 'cementplants', ['match', ['get', 'type'], 'integrated', '#3F4650', '#8D96A3']],
+    [`${SRC.renewableoutlines}-fill`, `${SRC.renewableoutlines}-line`, SRC.renewableoutlines, 'renewables', ['match', ['get', 'kind'], 'hydro', '#2A7FB8', '#D99400']],
+    ['ctx-brickyards', 'ctx-brickyards-line', SRC.brickyardoutlines, 'brickyards', '#C2571A'],
+  ]
+  for (const [fill, line, src, key, color] of outlines) {
+    map.addLayer({ id: fill, type: 'fill', source: src, layout: { visibility: vis(key) }, paint: { 'fill-color': color, 'fill-opacity': 0.55 } })
+    // a plant or brick yard can be far smaller than a pixel when zoomed out: a thick edge keeps it visible, and thins to its real shape close up
+    const small = key !== 'coalmines' && key !== 'ironmines'
+    map.addLayer({ id: line, type: 'line', source: src, layout: { visibility: vis(key), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': color, 'line-width': small ? ['interpolate', ['linear'], ['zoom'], 6, 4, 9, 3.5, 12, 2, 14, 1.2] : ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 1.1] } })
+  }
   map.addLayer({ id: 'ctx-seismic-fill', type: 'fill', source: SRC.seismic, layout: { visibility: vis('seismic') },
     paint: { 'fill-color': ['match', ['get', 'zone'], 'II', '#FFE9A8', 'III', '#F9C46B', 'IV', '#F08A4B', 'V', '#D9534F', '#DDDDDD'], 'fill-opacity': 0.5 } })
   map.addLayer({ id: 'ctx-aquifers-fill', type: 'fill', source: SRC.aquifers, layout: { visibility: vis('aquifers') },
@@ -167,30 +185,20 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-landmarks', type: 'circle', source: SRC.landmarks, layout: { visibility: vis('landmarks') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 8, 4], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1],
       'circle-color': ['match', ['get', 'kind'], 'peak', '#6D4C41', 'waterfall', '#0288D1', '#455A64'] } })
-  map.addLayer({ id: 'ctx-cementplants', type: 'circle', source: SRC.cementplants, layout: { visibility: vis('cementplants') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'cement_mt'], 1], 0, 4.5, 3, 7, 7, 10],
-      'circle-color': ['match', ['get', 'type'], 'integrated', '#3F4650', '#8D96A3'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
-  map.addLayer({ id: 'ctx-renewables', type: 'circle', source: SRC.renewables, layout: { visibility: vis('renewables') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'mw'], 5], 0, 3.5, 20, 6, 100, 9],
-      'circle-color': ['match', ['get', 'kind'], 'hydro', '#2A7FB8', '#F2B01E'], 'circle-opacity': ['match', ['get', 'status'], 'Operating', 1, 0.5],
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
-  map.addLayer({ id: 'ctx-steelplants', type: 'circle', source: SRC.steelplants, layout: { visibility: vis('steelplants') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['/', ['get', 'crude_steel_ttpa'], 1000], 0.5], 0, 5, 5, 8, 12, 11.5],
-      'circle-color': ['match', ['get', 'status'], 'Operating', '#5C4B8A', '#A99BD0'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.4 } })
-  map.addLayer({ id: 'ctx-ironmines', type: 'circle', source: SRC.ironmines, layout: { visibility: vis('ironmines') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['/', ['get', 'capacity_ttpa'], 1000], 1], 0, 4, 5, 6.5, 12, 9.5],
-      'circle-color': ['match', ['get', 'status'], 'Operating', '#B5472B', 'Proposed', '#F9A825', '#8E8E8E'],
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
-  map.addLayer({ id: 'ctx-brickyards', type: 'circle', source: SRC.brickyards, layout: { visibility: vis('brickyards') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.8, 8, 3, 12, 5.5], 'circle-color': '#C2571A',
-      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
-  map.addLayer({ id: 'ctx-coalmines', type: 'circle', source: SRC.coalmines, layout: { visibility: vis('coalmines') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'capacity_mtpa'], 0.5], 0, 3.5, 5, 6, 25, 10],
-      'circle-color': ['match', ['get', 'status'], 'Operating', '#212121', 'Proposed', '#F9A825', 'Closed', '#C62828', '#8E8E8E'],
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
-  map.addLayer({ id: 'ctx-coalplants', type: 'circle', source: SRC.coalplants, layout: { visibility: vis('coalplants') },
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'total_mw'], 100], 0, 5, 500, 7.5, 2000, 11],
-      'circle-color': '#B23A48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
+  // Only mines and plants with no mapped outline get a marker: a small hollow ring (not to be taken for a town, a white circle), all one size.
+  const rings: [string, string, CityContextLayerKey, maplibregl.ExpressionSpecification | string][] = [
+    ['ctx-ironmines', SRC.ironmines, 'ironmines', ['match', ['get', 'status'], 'Operating', '#B5472B', 'Proposed', '#F9A825', '#8E8E8E']],
+    ['ctx-coalmines', SRC.coalmines, 'coalmines', ['match', ['get', 'status'], 'Operating', '#212121', 'Proposed', '#F9A825', 'Closed', '#C62828', '#8E8E8E']],
+    ['ctx-steelplants', SRC.steelplants, 'steelplants', ['match', ['get', 'status'], 'Operating', '#5C4B8A', '#A99BD0']],
+    ['ctx-cementplants', SRC.cementplants, 'cementplants', ['match', ['get', 'type'], 'integrated', '#3F4650', '#8D96A3']],
+    ['ctx-renewables', SRC.renewables, 'renewables', ['match', ['get', 'kind'], 'hydro', '#2A7FB8', '#D99400']],
+    ['ctx-coalplants', SRC.coalplants, 'coalplants', '#B23A48'],
+  ]
+  for (const [id, src, key, color] of rings) {
+    map.addLayer({ id, type: 'circle', source: src, filter: ['!=', ['get', 'has_outline'], true], layout: { visibility: vis(key) },
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.2, 11, 5], 'circle-color': '#FFFFFF', 'circle-opacity': 0,
+        'circle-stroke-width': 1.6, 'circle-stroke-color': color } })
+  }
   map.addLayer({ id: 'ctx-monitors', type: 'circle', source: SRC.monitors, layout: { visibility: vis('monitors') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 7, 2.5, 12, 5],
       'circle-color': ['match', ['get', 'kind'], 'groundwater_level', '#00796B', 'water_quality', '#C2185B', 'rainfall', '#0277BD', '#283593'],

@@ -52,6 +52,13 @@ export const FILES = {
   mining: 'mining.geojson', // added on demand (addLazyLayers), not with the rest
   coalmines: 'coalmines.geojson',
   coalboundaries: 'coalboundaries.geojson',
+  coaloutlines: 'coaloutlines.geojson', // coal and iron outlines with their mines (ingest/scripts/jharkhand/mine_outlines.py)
+  ironoutlines: 'ironoutlines.geojson',
+  coalplantoutlines: 'coalplantoutlines.geojson', // plant and brick yard outlines (ingest/scripts/jharkhand/plant_outlines.py)
+  steelplantoutlines: 'steelplantoutlines.geojson',
+  cementplantoutlines: 'cementplantoutlines.geojson',
+  renewableoutlines: 'renewableoutlines.geojson',
+  brickyardoutlines: 'brickyardoutlines.geojson',
   coalplants: 'coalplants.geojson',
   airmonitors: 'airmonitors.geojson',
 } as const

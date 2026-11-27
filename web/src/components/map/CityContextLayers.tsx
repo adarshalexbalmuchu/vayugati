@@ -18,7 +18,10 @@
  */
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import type { FeatureCollection } from 'geojson'
+import { CompareDistricts } from './CompareDistricts'
 import { useNavigate } from 'react-router-dom'
 import * as maplibregl from '../../lib/maplibre'
 import { elevationAt } from '../../lib/elevation'
@@ -38,7 +41,7 @@ import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
 import { basemapProvider, maptilerKey } from '../../lib/basemaps'
-import { NEAR_SITE_LAYERS, addNearButton, attachStationCheck, attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
+import { NEAR_SITE_LAYERS, addNearButton, attachStationCheck, attachVillageDetails, attachWaterBodyBlock, popupNode, sitesOf } from './context/popups'
 import { REACH_MOUSE, REACH_TOUCH, pickFeature, townDrawn } from './context/pickFeature'
 import { siteCenter } from '../../lib/nearSite'
 import { loadProfiles } from './context/profiles'
@@ -95,6 +98,13 @@ export default function CityContextLayers({
   const [chatOpen, setChatOpen] = useState(false)
   const [chatSlot, setChatSlot] = useState<HTMLElement | null>(null)
   const [resultsSlot, setResultsSlot] = useState<HTMLElement | null>(null)
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [compareSlot, setCompareSlot] = useState<HTMLElement | null>(null)
+  const [openDistrict, setOpenDistrict] = useState<string | null>(null)
+  const [districtShapes, setDistrictShapes] = useState<FeatureCollection | null>(null)
+  /** while comparing, the pointer's district label adds the figure */
+  const tipValuesRef = useRef<((district: string) => string | null) | null>(null)
+  const setTipValues = useCallback((f: ((district: string) => string | null) | null) => { tipValuesRef.current = f }, [])
 
   useEffect(() => {
     if (!alive(map) || !pack) return
@@ -209,7 +219,9 @@ export default function CityContextLayers({
       const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[picked.id] ?? picked.id]
       const at = siteKind && f.geometry ? siteCenter(f.geometry) : null
       if (siteKind && at) {
-        const name = typeof f.properties?.name === 'string' && f.properties.name ? f.properties.name : null
+        const only = sitesOf(f.properties ?? {})
+        const own = only.length === 1 ? only[0].name : f.properties?.name
+        const name = typeof own === 'string' && own ? own : null
         addNearButton(node, () => {
           popup.remove()
           controlRef.current?.hideInfo()
@@ -267,7 +279,7 @@ export default function CityContextLayers({
     // which district is which: answers mark their districts, and the pointer shows the name under it
     const marks = new DistrictMarks(map, () => data?.districts, pack.regionBounds, (name) => controlRef.current?.selectDistrict(name))
     marksRef.current = marks
-    const detachTip = attachDistrictNameTip(map, () => data?.districts, () => controlRef.current?.selectedName != null || controlRef.current?.waterActive === true || controlRef.current?.circlePicking === true)
+    const detachTip = attachDistrictNameTip(map, () => data?.districts, () => controlRef.current?.selectedName != null || controlRef.current?.waterActive === true || controlRef.current?.circlePicking === true, (name) => tipValuesRef.current?.(name) ?? null)
     return () => {
       detachTip()
       marks.clear()
@@ -338,7 +350,9 @@ export default function CityContextLayers({
     map.on('pitch', syncCompass)
     map.on('rotate', syncCompass)
     controlRef.current = ctrl
-    ctrl.onSelect = (name) => { if (name) marksRef.current?.clear() }
+    ctrl.onSelect = (name) => { if (name) marksRef.current?.clear(); setOpenDistrict(name) }
+    ctrl.onCompare = () => setCompareOpen((was) => !was)
+    setCompareSlot(ctrl.compareSlot)
     ctrl.waterClear = () => { if (alive(map)) clearWaterOverlay(map) }
     ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
     setChatSlot(ctrl.chatSlot)
@@ -348,12 +362,14 @@ export default function CityContextLayers({
       .then((d) => {
         packData = d
         ctrl.setPackData(d)
+        setDistrictShapes(d.districts)
       })
       .catch(() => {})
     return () => {
       controlRef.current = null
       setChatSlot(null)
       setResultsSlot(null)
+      setCompareSlot(null)
       try {
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
@@ -388,6 +404,11 @@ export default function CityContextLayers({
     controlRef.current?.setVisible(visible)
   }, [map, pack, visible])
 
+  // "Compare districts": opening it clears the assistant's marks, so the map shows one thing at a time
+  useEffect(() => {
+    if (compareOpen) marksRef.current?.clear()
+    controlRef.current?.showCompare(compareOpen)
+  }, [compareOpen, compareSlot, sidePanel])
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   // The map follows its container when the side column opens or closes.
   useEffect(() => {
@@ -406,6 +427,12 @@ export default function CityContextLayers({
   }, [pack, showViewControl])
   if (!alive(map) || !pack || !showViewControl) return null
   return (
+    <>
+    {compareOpen && compareSlot && factsDoc && createPortal(
+      <CompareDistricts map={map} doc={factsDoc} districts={districtShapes} selected={openDistrict}
+        onPick={(name) => controlRef.current?.selectDistrict(name)} onClose={() => setCompareOpen(false)} onValues={setTipValues} stateBounds={pack.regionBounds} />,
+      compareSlot,
+    )}
     <MapAssistant
       container={map.getContainer()}
       slot={chatSlot}
@@ -430,6 +457,7 @@ export default function CityContextLayers({
         }),
         onResults: (has) => controlRef.current?.showResults(has),
         markDistricts: (list, places) => {
+          if (list?.length || places?.length) setCompareOpen(false)
           // an open district covers the rest of the state: go back to the whole state before marking several
           if (list?.length && controlRef.current?.selectedName) controlRef.current.selectDistrict(null)
           marksRef.current?.show(list, places)
@@ -440,5 +468,6 @@ export default function CityContextLayers({
         zoom: (direction) => (direction === 'in' ? map.zoomIn({ duration: 600 }) : map.zoomOut({ duration: 600 })),
       }}
     />
+    </>
   )
 }

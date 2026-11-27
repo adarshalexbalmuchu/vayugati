@@ -80,7 +80,9 @@ describe('sources strip', () => {
 
   it('lists the sources of the layers that are on, each once', () => {
     expect(activeSources({ majorrivers: true, basins: true, protected: true })).toEqual(['India-WRIS'])
-    expect(activeSources({ coalmines: true, coalplants: true, landcover: true })).toEqual(['© ESA WorldCover 2021 (CC BY 4.0)', 'Global Energy Monitor (CC BY 4.0)'])
+    expect(activeSources({ airmonitors: false, coalplants: true, steelplants: true, landcover: true })).toEqual(['© ESA WorldCover 2021 (CC BY 4.0)', 'Global Energy Monitor (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'])
+    // mines and plants are drawn as mapped outlines, so the outline sources are credited with them
+    expect(activeSources({ coalmines: true })).toEqual(['Global Energy Monitor (CC BY 4.0)', 'Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)'])
     expect(activeSources({})).toEqual([])
   })
 })

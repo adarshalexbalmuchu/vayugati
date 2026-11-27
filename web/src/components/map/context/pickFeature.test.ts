@@ -69,6 +69,12 @@ describe('pickFeature', () => {
     expect(townDrawn(17_560, 9.5)).toBe(true)
   })
 
+  it('picks a tiny site outline from close by, ahead of the broad area around it', () => {
+    const map = fakeMap([area, { layer: 'ctx-brickyards', x: 100, y: 100, r: 2, type: 'Polygon', name: 'yard' }])
+    const p = pickFeature(map, { x: 108, y: 100 }, [...LAYERS, 'ctx-brickyards'], REACH_MOUSE)
+    expect(p?.feature.properties.name).toBe('yard')
+  })
+
   it('gives nothing on empty ground', () => {
     expect(pick(fakeMap([]), 10, 10)).toBeNull()
   })

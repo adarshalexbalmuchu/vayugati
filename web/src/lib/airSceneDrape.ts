@@ -16,6 +16,7 @@ import { addLazyLayers } from '../components/map/context/layers'
 import { LAYERS, MASK_DISTRICT, MASK_STATE } from '../components/map/context/ids'
 import { loadLandcover, loadPack } from '../components/map/context/pack'
 import { mercatorCanvasSize } from './airScene'
+import { SLAB_COAL } from './airSceneLegend'
 
 type Box = [number, number, number, number] // west, south, east, north
 
@@ -38,6 +39,7 @@ export function allOff(): CityContextVisibility {
 }
 
 const BLANK = { version: 8 as const, sources: {}, layers: [] }
+
 
 export class LayerDrape {
   private map: maplibregl.Map | null = null
@@ -79,6 +81,10 @@ export class LayerDrape {
       addAll(map, data, allOff(), landcover, this.base)
       // the covers that hide everything outside Jharkhand (and outside an open district) on the map page are not wanted here
       for (const id of [MASK_DISTRICT, MASK_STATE]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
+      for (const id of ['ctx-coaloutlines-fill', 'ctx-coalboundaries-fill']) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-color', SLAB_COAL)
+      for (const id of ['ctx-coaloutlines-line', 'ctx-coalboundaries-line']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', SLAB_COAL)
+      // the slab raises a cube for each mine with no outline, so the map's ring for it is not drawn as well
+      if (map.getLayer('ctx-coalmines')) map.setPaintProperty('ctx-coalmines', 'circle-stroke-opacity', 0)
       return true
     })()
     return this.ready

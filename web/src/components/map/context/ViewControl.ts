@@ -170,6 +170,9 @@ export class ViewControl implements maplibregl.IControl {
   private resultsWrap: HTMLDetailsElement | null = null
   /** Where the assistant's answers (rankings, facts, overview) render, in the left card under the layers. */
   resultsSlot: HTMLDivElement | null = null
+  /** "Compare districts": the card's holder (React draws into it) and what the button does. */
+  compareSlot: HTMLDivElement | null = null
+  onCompare: (() => void) | null = null
 
   /** Record a source's loading state and update the note next to the layers it feeds. */
   setSourceState(sourceId: string, state: 'loading' | 'ok' | 'failed') {
@@ -391,6 +394,18 @@ export class ViewControl implements maplibregl.IControl {
     this.buildStackPanel(map)
     setOpen(typeof window === 'undefined' || window.innerWidth >= 640)
 
+    const cmp = document.createElement('button')
+    cmp.type = 'button'
+    cmp.textContent = 'Compare districts'
+    cmp.title = 'One figure for all 24 districts, ranked and shaded on the map'
+    cmp.setAttribute('data-compare-button', '1')
+    cmp.className = 'focus-ring w-full rounded-lg border border-accent-500 bg-accent-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-600'
+    cmp.addEventListener('click', () => this.onCompare?.())
+    body.appendChild(cmp)
+    const holder = document.createElement('div')
+    holder.style.display = 'none'
+    this.compareSlot = holder
+
     // Plan monitors: shown only while Dhanbad is open (the register of monitors covers the Dhanbad-Jharia belt).
     const sb = document.createElement('button')
     sb.type = 'button'
@@ -484,7 +499,7 @@ export class ViewControl implements maplibregl.IControl {
     water.setAttribute('data-vg-water', '1')
     water.className = 'absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 max-sm:left-2 max-sm:right-2 max-sm:top-[6.5rem] max-sm:translate-x-0 max-sm:items-stretch'
     const wpanel = document.createElement('div')
-    wpanel.className = 'max-h-[45svh] w-[min(300px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
+    wpanel.className = 'max-h-[45svh] max-sm:max-h-[34svh] w-[min(300px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md backdrop-blur-sm'
     wpanel.style.display = 'none'
     wpanel.setAttribute('role', 'status')
     wpanel.setAttribute('aria-live', 'polite')
@@ -493,6 +508,11 @@ export class ViewControl implements maplibregl.IControl {
     this.dockable('flow', wpanel, water)
     this.waterPanel = wpanel
     this.waterWrap = water
+    // on a phone the district sheet below would meet the water answer: it takes less height while the answer is showing
+    new MutationObserver(() => {
+      const both = wpanel.style.display !== 'none' && window.innerWidth < 768
+      if (this.dock) this.dock.style.maxHeight = both ? '30svh' : ''
+    }).observe(wpanel, { attributes: true, attributeFilter: ['style'] })
     loadElevationRanges(this.pack.base).then((d) => {
       this.elevRanges = d
       this.syncElevation()
@@ -625,7 +645,7 @@ export class ViewControl implements maplibregl.IControl {
         const n = c.querySelector<HTMLElement>(q)
         if (n) n.style.bottom = `${h}px`
       }
-      toolbar.style.bottom = `${h + 8}px`
+      toolbar.style.bottom = `${h + (window.innerWidth < 768 ? 112 : 8)}px` // on a phone it sits above the Ask the map button
     })
     this.barObserver.observe(bar)
     this.renderSources(this.wanted())
@@ -655,6 +675,25 @@ export class ViewControl implements maplibregl.IControl {
     map.resize()
     const [w, s, e, n] = this.pack.regionBounds
     map.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0, pitch: 0, bearing: 0, maxZoom: 8 })
+  }
+
+  /** Show or hide the "Compare districts" card: in the side column on a wide screen, as a sheet over the map's lower part on a phone. */
+  showCompare(show: boolean) {
+    const slot = this.compareSlot
+    const map = this.map
+    if (!slot || !alive(map)) return
+    slot.style.display = show ? '' : 'none'
+    if (this.useCol()) {
+      slot.className = ''
+      this.col?.put('compare', slot)
+      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.col?.showDetails() }
+      return
+    }
+    slot.className = 'absolute inset-x-2 bottom-[calc(var(--src-bar-h,0px)+0.5rem)] z-30 max-h-[55%] overflow-y-auto rounded-xl shadow-card-lg'
+    // on a phone the layers list and this sheet together would hide the whole map
+    if (this.layersDetails) this.layersDetails.open = !show
+    this.col?.drop('compare', slot)
+    if (slot.parentElement !== map.getContainer()) map.getContainer().appendChild(slot)
   }
 
   /** Show the answers section (and fold the layers away), or hide it (and reopen the layers). */
@@ -868,7 +907,7 @@ export class ViewControl implements maplibregl.IControl {
         const n = c.querySelector<HTMLElement>(q)
         if (n) n.style.bottom = ''
       }
-      if (this.toolbar) this.toolbar.style.bottom = typeof window !== 'undefined' && window.innerWidth < 768 ? '3.5rem' : '0.75rem'
+      if (this.toolbar) this.toolbar.style.bottom = typeof window !== 'undefined' && window.innerWidth < 768 ? '7rem' : '0.75rem'
     } else if (bar.parentElement !== c) {
       c.appendChild(bar)
       bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'

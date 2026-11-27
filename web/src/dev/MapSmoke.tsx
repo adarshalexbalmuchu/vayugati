@@ -2,12 +2,14 @@
  * Development only: the Jharkhand map on its own page (no login), with handles on `window` for scripts/map-smoke.mjs.
  * Not imported by the app and not part of the production build.
  */
+import { BrowserRouter } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as maplibregl from '../lib/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '../index.css'
 import CityContextLayers from '../components/map/CityContextLayers'
+import { LAYERS } from '../components/map/context/ids'
 import { CONTEXT_LAYER_DEFS, DEFAULT_CONTEXT_VISIBLE, type CityContextVisibility } from '../lib/contextLayers'
 import { prepareStyle, resolveStyleUrl } from '../lib/basemaps'
 
@@ -35,6 +37,7 @@ function Smoke() {
     m.on('load', () => setMap(m))
     w.__map = m
     w.__keys = CONTEXT_LAYER_DEFS.map((d) => d.key)
+    w.__layerIds = LAYERS
     w.__setVis = (p: Partial<CityContextVisibility>) => setVis((v) => ({ ...v, ...p }))
   }, [el])
   return (
@@ -51,4 +54,5 @@ function Smoke() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Smoke />)
+// the map layers use the router (a circle drag opens the slab page), so the test page needs one too
+createRoot(document.getElementById('root')!).render(<BrowserRouter><Smoke /></BrowserRouter>)
