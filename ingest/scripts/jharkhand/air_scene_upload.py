@@ -1,5 +1,7 @@
 """Put the "Air today" data files into Supabase storage (a public bucket called air-scene), so the page can load them from anywhere.
 
+No longer used by the website: it now reads these files from the public repository vayugati-slab-data (see web/src/lib/airSceneData.ts).
+
     ingest/.venv/bin/python ingest/scripts/jharkhand/air_scene_upload.py [--dry]
 
 Uses SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from ingest/.env (the key is only sent to the project's own storage API and is never printed).
