@@ -1317,6 +1317,11 @@ export class ViewControl implements maplibregl.IControl {
     if (!panel) return
     // the answer is a card in the side column: bring it forward, even when the chat tab is open (it started the trace)
     this.col?.showDetails()
+    // it can sit below earlier answers: scroll the column (only the column) to it once it is filled
+    requestAnimationFrame(() => {
+      const box = panel.closest<HTMLElement>('[data-side-details]')
+      if (box) box.scrollTop += panel.getBoundingClientRect().top - box.getBoundingClientRect().top - 10
+    })
     panel.replaceChildren()
     panel.classList.add('relative')
     panel.appendChild(this.waterClose())
