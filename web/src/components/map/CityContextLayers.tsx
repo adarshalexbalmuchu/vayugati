@@ -39,6 +39,7 @@ import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './con
 import { applyOnDemand } from './context/terrain'
 import { basemapProvider, maptilerKey } from '../../lib/basemaps'
 import { NEAR_SITE_LAYERS, addNearButton, attachStationCheck, attachVillageDetails, attachWaterBodyBlock, popupNode } from './context/popups'
+import { REACH_MOUSE, REACH_TOUCH, pickFeature, townDrawn } from './context/pickFeature'
 import { siteCenter } from '../../lib/nearSite'
 import { loadProfiles } from './context/profiles'
 export { CONTEXT_PACKS, hasContextPack } from './context/pack'
@@ -128,6 +129,19 @@ export default function CityContextLayers({
     }
     const clickable = () =>
       CLICKABLE.filter((id) => map.getLayer(id) && (id !== 'ctx-districts-fill' || map.getZoom() < DISTRICT_CLICK_MAX_ZOOM))
+    /** The thing a click at this screen point means: dots and lines need not be hit exactly (see context/pickFeature.ts). */
+    const reach = window.matchMedia('(pointer: coarse)').matches ? REACH_TOUCH : REACH_MOUSE
+    const pick = (at: { x: number; y: number }) => {
+      const open = controlRef.current?.selectedName
+      const zoom = map.getZoom()
+      return pickFeature(map, at, clickable(), reach, (f) => {
+        if (f.layer.id === 'ctx-places-town' && !townDrawn(f.properties?.pop, zoom)) return false
+        // with a district open, a dot just outside it is hidden under the cover and must not be picked
+        if (!open || f.geometry.type !== 'Point') return true
+        const [lng, lat] = f.geometry.coordinates as [number, number]
+        return districtAt(data?.districts, lng, lat) === open
+      })
+    }
     const showElevation = (e: maplibregl.MapMouseEvent, extra?: HTMLElement) => {
       const el = extra ?? document.createElement('div')
       if (!extra) el.className = 'min-w-[150px] py-2 pl-3 pr-8 text-xs text-slate-700'
@@ -176,27 +190,23 @@ export default function CityContextLayers({
       const inDistrict = controlRef.current?.selectedName != null
       // With a district open, the rest of the state is covered: a click there does nothing.
       if (inDistrict && districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat) !== controlRef.current?.selectedName) return
-      const layers = clickable()
-      const hits = layers.length ? map.queryRenderedFeatures(e.point, { layers }) : []
       const in3D = controlRef.current?.is3D === true
-      // queryRenderedFeatures returns topmost first. The district shading is drawn above the thematic areas and lines
-      // (blocks, ground water, aquifers, protected areas, rivers), so it would swallow their clicks: it only wins when
-      // nothing else is under the pointer.
-      const f = hits.find((h) => h.layer.id !== 'ctx-districts-fill') ?? hits[0]
-      if (!f || (inDistrict && f.layer.id === 'ctx-districts-fill')) {
+      const picked = pick(e.point)
+      const f = picked?.feature
+      if (!picked || !f || (inDistrict && picked.id === 'ctx-districts-fill')) {
         // On bare ground in 3D, or with the elevation colours on, a click gives the height there.
         if (in3D || visibleRef.current.elevation) showElevation(e)
         return
       }
-      if (f.layer.id === 'ctx-districts-fill' && controlRef.current) {
+      if (picked.id === 'ctx-districts-fill' && controlRef.current) {
         controlRef.current.selectDistrict(String(f.properties?.name))
         return
       }
-      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[f.layer.id] ?? f.layer.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
-      if (f.layer.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
-      if (f.layer.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
-      if (f.layer.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
-      const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[f.layer.id] ?? f.layer.id]
+      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[picked.id] ?? picked.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
+      if (picked.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
+      if (picked.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
+      if (picked.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
+      const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[picked.id] ?? picked.id]
       const at = siteKind && f.geometry ? siteCenter(f.geometry) : null
       if (siteKind && at) {
         const name = typeof f.properties?.name === 'string' && f.properties.name ? f.properties.name : null
@@ -215,8 +225,7 @@ export default function CityContextLayers({
     let hovering = false
     const onMove = (e: maplibregl.MapMouseEvent) => {
       if (controlRef.current?.waterActive) return
-      const layers = clickable()
-      const hit = layers.length > 0 && map.queryRenderedFeatures(e.point, { layers }).length > 0
+      const hit = pick(e.point) != null
       // Only touch the cursor when hovering our features, so other layers' cursors are left alone.
       if (hit) map.getCanvas().style.cursor = 'pointer'
       else if (map.getCanvas().style.cursor === 'pointer' && hovering) map.getCanvas().style.cursor = ''
