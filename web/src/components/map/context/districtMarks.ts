@@ -7,6 +7,12 @@ import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import * as maplibregl from '../../../lib/maplibre'
 import { alive, districtAt, ringArea } from './geo'
 
+export interface PlaceMark {
+  name: string
+  lng: number
+  lat: number
+}
+
 export interface DistrictMark {
   name: string
   /** place in a ranked answer, or null when the answer is about this one district */
@@ -75,11 +81,26 @@ export class DistrictMarks {
     private onPick: (name: string) => void,
   ) {}
 
-  show(marks: DistrictMark[] | null): void {
+  show(marks: DistrictMark[] | null, places: PlaceMark[] = []): void {
     this.clear()
     const map = this.map
     const all = this.districts()?.features ?? []
-    if (!marks?.length || !alive(map)) return
+    if (!alive(map)) return
+    // a place the answer went to: its name and the district it is in
+    for (const p of places) {
+      const inside = districtAt(this.districts(), p.lng, p.lat)
+      const el = document.createElement('div')
+      el.setAttribute('data-place-mark', p.name)
+      el.className = 'flex flex-col items-center'
+      const text = document.createElement('span')
+      text.className = 'whitespace-nowrap rounded-full border border-white bg-accent-700 px-2 py-0.5 text-[11px] font-semibold text-white shadow-lg'
+      text.textContent = inside ? `${p.name} · ${inside} district` : p.name
+      const dot = document.createElement('span')
+      dot.className = 'mt-0.5 h-3 w-3 rounded-full border-2 border-white bg-accent-700 shadow'
+      el.append(text, dot)
+      this.markers.set(`place:${p.name}`, new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 6] }).setLngLat([p.lng, p.lat]).addTo(map))
+    }
+    if (!marks?.length) return
     const found = marks.flatMap((m) => {
       const f = all.find((d) => d.properties?.name === m.name)
       const at = f ? labelPoint(f.geometry) : null

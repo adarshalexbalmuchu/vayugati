@@ -420,10 +420,10 @@ export default function CityContextLayers({
           view3d: controlRef.current?.is3D === true,
         }),
         onResults: (has) => controlRef.current?.showResults(has),
-        markDistricts: (list) => {
+        markDistricts: (list, places) => {
           // an open district covers the rest of the state: go back to the whole state before marking several
           if (list?.length && controlRef.current?.selectedName) controlRef.current.selectDistrict(null)
-          marksRef.current?.show(list)
+          marksRef.current?.show(list, places)
         },
         hoverDistrict: (name) => marksRef.current?.emphasise(name),
         followWater: (lng, lat) => controlRef.current?.startWater(lng, lat),

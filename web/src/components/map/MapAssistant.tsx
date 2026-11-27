@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, X } from 'lucide-react'
+import { answerMarks, type AnswerItem } from '../../lib/answerMarks'
 import { askAssistant, type AssistantAction, type AssistantTurn, type MapStateForAssistant } from '../../lib/jhAssistant'
 import { factsFor, fieldSource, FIELD_DEFS, rankDistricts, stateOverview, type FactRow, type FactField, type OverviewRow, type ProfilesDoc, type RankRow } from '../../lib/jhFacts'
 
@@ -13,8 +14,8 @@ export interface AssistantHandlers {
   getState: () => MapStateForAssistant
   /** Tell the map whether answers are being shown in the side panel (it folds the layers away). */
   onResults: (has: boolean) => void
-  /** Shade and name the districts an answer is about (null removes the marks). */
-  markDistricts: (marks: { name: string; rank: number | null }[] | null) => void
+  /** Shade and name the districts, and label the places, an answer is about (null removes the marks). */
+  markDistricts: (marks: { name: string; rank: number | null }[] | null, places?: { name: string; lng: number; lat: number }[]) => void
   /** Make one marked district stand out. */
   hoverDistrict: (name: string | null) => void
   zoom: (direction: 'in' | 'out') => void
@@ -118,11 +119,13 @@ export default function MapAssistant({
   /** Carry out the actions in order and describe each result with data from the checked profiles. */
   async function execute(actions: AssistantAction[]): Promise<Card[]> {
     const cards: Card[] = []
+    const seen: AnswerItem[] = []
+    const wasOpen = handlers.getState().district
     for (const a of actions) {
       if (a.type === 'go_to') {
         if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: 'Showing the whole of Jharkhand' }) }
-        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); cards.push({ kind: 'done', text: `Showing ${a.name} district` }) }
-        else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); cards.push({ kind: 'done', text: `Flying to ${a.name}` }) }
+        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); seen.push({ type: 'open', district: a.name }); cards.push({ kind: 'done', text: `Showing ${a.name} district` }) }
+        else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); seen.push({ type: 'place', name: a.name, lng: a.lng, lat: a.lat }); cards.push({ kind: 'done', text: `Flying to ${a.name}` }) }
       } else if (a.type === 'set_layers') {
         const patch: Record<string, boolean> = {}
         if (a.only) for (const l of layers) patch[l.key] = false
@@ -135,11 +138,11 @@ export default function MapAssistant({
       } else if (a.type === 'facts') {
         const rows = profiles ? factsFor(profiles, a.district, a.fields) : null
         cards.push(rows ? { kind: 'facts', district: a.district, rows } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })
-        if (rows && handlers.getState().district !== a.district) handlers.markDistricts([{ name: a.district, rank: null }])
+        if (rows) seen.push({ type: 'facts', district: a.district })
       } else if (a.type === 'rank') {
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
-        if (rows.length && !a.open_top) handlers.markDistricts(rows.map((r, i) => ({ name: r.district, rank: i + 1 })))
+        if (rows.length) seen.push({ type: 'rank', districts: rows.map((r) => r.district), opened: a.open_top === true })
         if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` }) }
       } else if (a.type === 'follow_water') {
         handlers.followWater(a.lng ?? null, a.lat ?? null)
@@ -159,6 +162,11 @@ export default function MapAssistant({
       } else if (a.type === 'unsupported') {
         cards.push({ kind: 'note', text: a.reason })
       }
+    }
+    // one mark-up for the whole answer; an answer that names nowhere leaves the last marks as they are
+    if (seen.length) {
+      const marks = answerMarks(seen, wasOpen)
+      handlers.markDistricts(marks.districts.length ? marks.districts : null, marks.places)
     }
     return cards
   }
@@ -305,7 +313,16 @@ function ResultCard({ card, onMap }: { card: Card; onMap: Pick<AssistantHandlers
   if (card.kind === 'facts') {
     return (
       <div className="rounded-lg border border-slate-200 bg-white">
-        <p className="border-b border-slate-200 px-2.5 py-1.5 text-sm font-bold leading-none text-slate-900">{card.district}</p>
+        <button
+          type="button"
+          title={`Open ${card.district} district on the map`}
+          className="focus-ring block w-full border-b border-slate-200 px-2.5 py-1.5 text-left text-sm font-bold leading-none text-slate-900 hover:bg-accent-50"
+          onClick={() => onMap.goDistrict(card.district)}
+          onMouseEnter={() => onMap.hoverDistrict(card.district)}
+          onMouseLeave={() => onMap.hoverDistrict(null)}
+        >
+          {card.district}
+        </button>
         <dl className="divide-y divide-slate-100">
           {card.rows.map((r) => (
             <div key={r.field} className="px-2.5 py-1.5">
