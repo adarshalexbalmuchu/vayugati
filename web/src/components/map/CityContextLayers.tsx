@@ -152,7 +152,7 @@ export default function CityContextLayers({
         return districtAt(data?.districts, lng, lat) === open
       })
     }
-    const showElevation = (e: maplibregl.MapMouseEvent, extra?: HTMLElement) => {
+    const showElevation = (at: maplibregl.LngLat, extra?: HTMLElement) => {
       const el = extra ?? document.createElement('div')
       if (!extra) el.className = 'min-w-[150px] py-2 pl-3 pr-8 text-xs text-slate-700'
       const row = document.createElement('div')
@@ -171,8 +171,8 @@ export default function CityContextLayers({
         src.textContent = basemapProvider() === 'maptiler' && maptilerKey() ? 'MapTiler terrain, about 30 m grid; includes tree tops' : 'AWS Terrain Tiles (SRTM and others), about 30 m grid; includes tree tops'
         el.appendChild(src)
       }
-      showInfo(e.lngLat, el)
-      elevationAt(e.lngLat.lng, e.lngLat.lat).then((h) => {
+      showInfo(at, el)
+      elevationAt(at.lng, at.lat).then((h) => {
         val.textContent = h == null ? 'Not available' : `${h.toLocaleString('en-IN')} m`
       })
     }
@@ -205,14 +205,16 @@ export default function CityContextLayers({
       const f = picked?.feature
       if (!picked || !f || (inDistrict && picked.id === 'ctx-districts-fill')) {
         // On bare ground in 3D, or with the elevation colours on, a click gives the height there.
-        if (in3D || visibleRef.current.elevation) showElevation(e)
+        if (in3D || visibleRef.current.elevation) showElevation(e.lngLat)
         return
       }
       if (picked.id === 'ctx-districts-fill' && controlRef.current) {
         controlRef.current.selectDistrict(String(f.properties?.name))
         return
       }
-      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[picked.id] ?? picked.id, districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat), basinAt(data?.basins, e.lngLat.lng, e.lngLat.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
+      // a dot can be picked from a little way off, so facts about "where it is" come from the dot, not from where the click landed
+      const spot = f.geometry.type === 'Point' ? maplibregl.LngLat.convert(f.geometry.coordinates as [number, number]) : e.lngLat
+      const node = popupNode(f.properties ?? {}, COLUMN_POPUP[picked.id] ?? picked.id, districtAt(data?.districts, spot.lng, spot.lat), basinAt(data?.basins, spot.lng, spot.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
       if (picked.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
       if (picked.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
       if (picked.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
@@ -231,8 +233,8 @@ export default function CityContextLayers({
           })
         })
       }
-      if (in3D) showElevation(e, node)
-      else showInfo(e.lngLat, node)
+      if (in3D) showElevation(spot, node)
+      else showInfo(spot, node)
     }
     let hovering = false
     const onMove = (e: maplibregl.MapMouseEvent) => {

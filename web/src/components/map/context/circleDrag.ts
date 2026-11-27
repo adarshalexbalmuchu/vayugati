@@ -35,6 +35,10 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
   const host = map.getContainer()
   const wasPanning = map.dragPan.isEnabled()
   if (wasPanning) map.dragPan.disable()
+  // with the map's own panning off, a finger drag would otherwise scroll the page and cancel ours
+  const touched = [el, map.getCanvas()]
+  const touchWas = touched.map((n) => n.style.touchAction)
+  for (const n of touched) n.style.touchAction = 'none'
   let start: { x: number; y: number; lng: number; lat: number; id: number } | null = null
   let dragged = false
   let label: HTMLDivElement | null = null
@@ -134,6 +138,7 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
     el.removeEventListener('pointerup', up)
     el.removeEventListener('pointercancel', cancel)
     clear()
+    touched.forEach((n, i) => { n.style.touchAction = touchWas[i] })
     if (wasPanning) map.dragPan.enable()
   }
 }

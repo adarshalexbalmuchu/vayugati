@@ -141,6 +141,21 @@ def test_reply_without_digits_is_kept():
     assert r.reply == "Showing Ranchi's profile."
 
 
+def test_reply_naming_a_district_nobody_asked_about_is_replaced():
+    # seen on the live site: Jhumri Tilaiya is in Kodarma, not Hazaribagh
+    a = ja.GoToAction(type="go_to", kind="place", name="Jhumri Tilaiya", lng=85.53, lat=24.43)
+    r = ja.validate(ja.AssistantResponse(reply="Flying to Jhumri Tilaiya, a town in Hazaribagh district.", actions=[ja.GoToAction(type="go_to", kind="place", name="Jhumri Tilaiya")]), LAYERS)
+    assert "Hazaribagh" not in r.reply
+    assert ja._names_other_district("a town near Koderma", [a])
+
+
+def test_reply_may_name_the_districts_it_is_about():
+    facts = [ja.FactsAction(type="facts", district="Ranchi", fields=["area"]), ja.FactsAction(type="facts", district="Dhanbad", fields=["area"])]
+    assert not ja._names_other_district("Setting up the profiles of Ranchi and Dhanbad.", facts)
+    assert not ja._names_other_district("Tracing the water from Bokaro.", [ja.FollowWaterAction(type="follow_water", place="Bokaro", lng=86.1, lat=23.6)])
+    assert not ja._names_other_district("Going to Bokaro Steel City.", [ja.GoToAction(type="go_to", kind="place", name="Bokaro Steel City", lng=86.1, lat=23.6)])
+
+
 def test_overlong_reply_is_replaced():
     r = ja.validate(resp("a" * 400, ja.FactsAction(type="facts", district="Ranchi", fields=["area"])), LAYERS)
     assert r.reply == "Showing facts for Ranchi from the checked data."

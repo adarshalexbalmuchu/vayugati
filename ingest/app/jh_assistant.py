@@ -213,6 +213,12 @@ def places() -> list[dict]:
     return _places_cache
 
 
+DISTRICT_ALIASES = {"east singhbhum": "Purbi Singhbhum", "west singhbhum": "Pashchimi Singhbhum", "singhbhum east": "Purbi Singhbhum",
+                    "singhbhum west": "Pashchimi Singhbhum", "seraikela": "Saraikela-Kharsawan", "saraikela": "Saraikela-Kharsawan",
+                    "seraikela kharsawan": "Saraikela-Kharsawan", "koderma": "Kodarma", "hazaribag": "Hazaribagh", "sahebganj": "Sahibganj",
+                    "pakaur": "Pakur"}
+
+
 def resolve_district(name: str | None) -> str | None:
     if not name:
         return None
@@ -221,11 +227,7 @@ def resolve_district(name: str | None) -> str | None:
     exact = [d for d in names if _norm(d) == n]
     if exact:
         return exact[0]
-    aliases = {"east singhbhum": "Purbi Singhbhum", "west singhbhum": "Pashchimi Singhbhum", "singhbhum east": "Purbi Singhbhum",
-               "singhbhum west": "Pashchimi Singhbhum", "seraikela": "Saraikela-Kharsawan", "saraikela": "Saraikela-Kharsawan",
-               "seraikela kharsawan": "Saraikela-Kharsawan", "koderma": "Kodarma", "hazaribag": "Hazaribagh", "sahebganj": "Sahibganj",
-               "pakaur": "Pakur"}
-    a = aliases.get(n)
+    a = DISTRICT_ALIASES.get(n)
     return a if a in names else None
 
 
@@ -428,6 +430,25 @@ def _ambiguous_reason(name: str, districts: list[str]) -> str:
 _NEUTRAL_REPLY = "Here is what I found."
 
 
+def _names_other_district(reply: str, actions: list) -> bool:
+    """The model's sentence names a district that no action is about. It is then stating something from memory (it once put Jhumri Tilaiya
+    in Hazaribagh; it is in Kodarma), so the sentence is not used."""
+    asked: set[str] = set()
+    places: list[str] = []
+    for a in actions:
+        if isinstance(a, FactsAction):
+            asked.add(a.district)
+        elif isinstance(a, GoToAction) and a.name:
+            (asked.add(a.name) if a.kind == "district" else places.append(a.name))
+        elif isinstance(a, FollowWaterAction) and a.place:
+            places.append(a.place)
+    text = _norm(reply)
+    for place in places:  # a place may share a district's name ("Bokaro Steel City")
+        text = text.replace(_norm(place), " ")
+    names = {_norm(d): d for d in district_names()} | DISTRICT_ALIASES
+    return any(re.search(rf"\b{re.escape(n)}\b", text) and d not in asked for n, d in names.items())
+
+
 def _default_reply(actions: list) -> str:
     """A digit-free sentence built from the actions themselves, used when the model's own wording is unusable."""
     for a in actions:
@@ -555,6 +576,9 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
             if has_digit(reply):
                 log.info("assistant reply contained digits; replaced")
             reply = _default_reply(out)
+        elif _names_other_district(reply, out):
+            log.info("assistant reply named a district no action is about; replaced")
+            reply = _default_reply(out)
     return AssistantResponse(reply=reply, actions=out[:MAX_ACTIONS])
 
 
@@ -615,7 +639,7 @@ reply with a go_to or an empty actions list, not unsupported.
 Rules, all of them important:
 1. NEVER write a number, count, area, population or percentage in "reply". The app reads every figure from \
 checked data and shows it with its source. Your reply is one short plain sentence about what you are doing, \
-with no digits at all.
+with no digits at all. Do not say which district, block or basin a place is in: the app shows that from checked data.
 2. There are no air-quality readings on this map (only two government stations exist in the state, and no AQI \
 is shown). If asked about air quality, pollution levels or forecasts, use unsupported and say the map holds \
 geographic data, not readings. You may still offer to show likely sources of pollution as layers (coal mines, \
