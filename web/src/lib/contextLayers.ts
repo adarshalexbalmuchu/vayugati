@@ -52,7 +52,7 @@ export const mineralLabel = (key: string): string => MINERAL_CLASSES.find((m) =>
 export const CONTEXT_LAYER_DEFS = [
   { key: 'districts', label: 'State and district outlines', on: true,
     note: 'Jharkhand and its 24 districts. Outlines combine three open datasets (Datameet / Census 2011, OpenStreetMap, geoBoundaries), chosen per district to match official areas and 42 towns of known district (0.9% mean difference, 4.1% at most). Not Survey of India’s own file. Click a district, or pick one: it is shown alone, with its profile, and every layer you switch on then shows inside that district only. \u201cWhole state\u201d goes back.' },
-  { key: 'landcover', label: 'Land cover (ESA WorldCover 2021)', on: true,
+  { key: 'landcover', label: 'Land cover (ESA WorldCover 2021)', on: false,
     note: 'Satellite-mapped land cover at 10 m by the European Space Agency (2021), shown at about 150 m: tree cover, cropland, built-up, bare ground and mines, water.' },
   { key: 'nightlights', label: 'Night lights (NASA Black Marble 2025)', on: false,
     note: 'Lights seen from space at night over 2025, from NASA\u2019s VIIRS satellite (Black Marble annual composite, about 460 m, moon and viewing angle corrected, linear colours from 0 to 60 nW/(cm2 sr), no cut-off of ours). It shows light, not industry or pollution: towns, mines, flares, fires and lit roads all glow.' },
@@ -61,11 +61,11 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Height above sea level as colours: green low, then yellow and brown, pale high. For the whole state or, with a district open, stretched across that district\u2019s own range so its hills and valleys show; the legend gives the numbers. Surface height from AWS Terrain Tiles (SRTM and others, about 30 m, includes tree tops); the range comes from FABDEM. Click the map for the height at a point.' },
   { key: 'relief', label: 'Shaded relief and contours', on: false,
     note: 'Hill shading from AWS Terrain Tiles (SRTM and other open data, about 30 m grid, a surface model that includes tree tops), with contour lines every 10 to 100 m (from zoom 9) when MapTiler is available.' },
-  { key: 'protected', label: 'Protected areas', on: true,
+  { key: 'protected', label: 'Protected areas', on: false,
     note: 'The 11 wildlife sanctuaries and the national park of Jharkhand, from the India-WRIS list (Central Water Commission, Ministry of Jal Shakti), with notification year and notified area. Outlines are approximate and can differ from the notified area; click one to compare.' },
   { key: 'majorrivers', label: 'Major rivers (India-WRIS)', on: true,
     note: 'The main rivers India-WRIS (Central Water Commission, Ministry of Jal Shakti) maps in Jharkhand, with the basin each belongs to. Smaller streams are in the OpenStreetMap layer below.' },
-  { key: 'basins', label: 'River basins and sub-basins', on: true,
+  { key: 'basins', label: 'River basins and sub-basins', on: false,
     note: 'Basins and sub-basins of the Central Water Commission, from India-WRIS: the river system each area drains into.' },
   { key: 'water', label: 'Named streams and lakes (OpenStreetMap)', on: false,
     note: 'Rivers, streams, canals and lakes that have a name in OpenStreetMap (3 Nov 2026); unnamed ones are left out. Volunteer-mapped, so incomplete: see Major rivers and Surface water over time for fuller coverage.' },
@@ -146,7 +146,7 @@ export const CONTEXT_LAYER_DEFS = [
 export type CityContextLayerKey = (typeof CONTEXT_LAYER_DEFS)[number]['key']
 export type CityContextVisibility = Record<CityContextLayerKey, boolean>
 
-/** Default visibility (the Command overview uses it as is). */
+/** Default visibility (the Command overview uses it as is): kept to outlines, rivers and towns, so the map opens clean (owner, 27 Nov 2026). */
 export const DEFAULT_CONTEXT_VISIBLE = Object.fromEntries(
   CONTEXT_LAYER_DEFS.map((d) => [d.key, d.on]),
 ) as CityContextVisibility
