@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
+import { PUBLIC_CITY, PUBLIC_CITY_ROWS, PUBLIC_DASHBOARD } from './publicDashboard'
 import {
   buildCityOptions,
   CITY_REGISTRY,
@@ -48,6 +49,7 @@ const CityContext = createContext<CityContextValue>({
 })
 
 const OFFLINE_DEV_PAGE = import.meta.env.DEV && typeof window !== 'undefined' && window.location.pathname.endsWith('-dev')
+const OPEN_VIEW = PUBLIC_DASHBOARD || OFFLINE_DEV_PAGE
 
 export function CityProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth()
@@ -57,6 +59,7 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
 
   const [cities, setCities] = useState<CityOption[]>([])
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [offline, setOffline] = useState(false)
   const [storedCity, setStoredCity] = useState<string | null>(() => readStoredCityCode())
 
   // city_config is readable by any authenticated user (RLS), so read it once
@@ -64,9 +67,9 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
   // to Delhi with no city filter, i.e. exactly the old behaviour.
   useEffect(() => {
     if (!userId) {
-      // Development server only, on a "-dev" page: the Jharkhand map without any sign-in or Supabase call (for a demo on a laptop when the
-      // hosted project is unavailable). Never in a production build: import.meta.env.DEV is false there.
-      setCities(OFFLINE_DEV_PAGE ? buildCityOptions([{ id: 2, city_code: 'dhanbad', name: 'Dhanbad', is_active: true, config: {} }] as never) : [])
+      // A visitor (public dashboard), or the development-only "-dev" pages: the Jharkhand map, with no Supabase call at all.
+      setCities(OPEN_VIEW ? buildCityOptions(PUBLIC_CITY_ROWS as never) : [])
+      setOffline(false)
       setLoadedFor(null)
       return
     }
@@ -76,7 +79,10 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) setCities(buildCityOptions(rows))
       })
       .catch(() => {
-        if (!cancelled) setCities([])
+        // the list cannot be read (for example the database is unavailable): show the public map instead of an empty one
+        if (cancelled) return
+        setCities(OPEN_VIEW ? buildCityOptions(PUBLIC_CITY_ROWS as never) : [])
+        setOffline(OPEN_VIEW)
       })
       .finally(() => {
         if (!cancelled) setLoadedFor(userId)
@@ -93,12 +99,16 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
     [cities, profile?.wardCityId],
   )
 
-  const cityCode = resolveActiveCityCode({
-    urlCity,
-    storedCity,
-    profileCityCode,
-    available: cities.map((c) => c.cityCode),
-  })
+  // a visitor, or a signed-in user while the city list cannot be read, sees the public city
+  const cityCode =
+    OPEN_VIEW && (!userId || offline)
+      ? PUBLIC_CITY
+      : resolveActiveCityCode({
+          urlCity,
+          storedCity,
+          profileCityCode,
+          available: cities.map((c) => c.cityCode),
+        })
   const active = cities.find((c) => c.cityCode === cityCode) ?? null
 
   // A valid ?city= is an explicit choice: remember it, so in-app navigation

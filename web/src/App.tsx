@@ -22,6 +22,7 @@ const OpsView = lazy(() => import('./pages/OpsView'))
 const SensorsView = lazy(() => import('./pages/SensorsView'))
 const TasksView = lazy(() => import('./pages/TasksView'))
 const IncidentRemediationPage = lazy(() => import('./pages/IncidentRemediationPage'))
+import { PUBLIC_DASHBOARD } from './lib/publicDashboard'
 const SiteHome = lazy(() => import('./site/SiteHome'))
 const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
@@ -29,13 +30,17 @@ const ContactPage = lazy(() => import('./site/ContactPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
 
-// "/app" -> the logged-in user's home view, or /login
+// the dashboard pages that are open to everyone while PUBLIC_DASHBOARD is on (lib/publicDashboard.ts)
+const dashboard = (page: React.ReactNode) => (PUBLIC_DASHBOARD ? page : <RequireRole allow={['commander', 'admin']}>{page}</RequireRole>)
+
+// "/app" -> the logged-in user's home view, or the public map / sign-in
 function Home() {
   const { session, profile, loading } = useAuth()
   if (loading) {
     return <div className="flex h-screen items-center justify-center text-gray-500">Loading…</div>
   }
-  if (!session || !profile) return <Navigate to="/login" replace />
+  // public dashboard: a visitor goes straight to the map; staff still sign in at /login
+  if (!session || !profile) return <Navigate to={PUBLIC_DASHBOARD ? '/command' : '/login'} replace />
   return <Navigate to={roleHome(profile.role)} replace />
 }
 
@@ -64,14 +69,7 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
             </Route>
             {/* "3D slab": the 3D scene is part of the platform, so it is behind the same login as the map. */}
-            <Route
-              path="/air-scene"
-              element={
-                <RequireRole allow={['commander', 'admin']}>
-                  <AirScenePage />
-                </RequireRole>
-              }
-            />
+            <Route path="/air-scene" element={dashboard(<AirScenePage />)} />
             {/* Development server only: the same page without the login, for checking it in a browser that cannot sign in. */}
             {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}
             {import.meta.env.DEV && <Route path="/command-dev" element={<CommandView />} />}
@@ -93,14 +91,7 @@ export default function App() {
                 </RequireRole>
               }
             />
-            <Route
-              path="/command"
-              element={
-                <RequireRole allow={['commander', 'admin']}>
-                  <CommandView />
-                </RequireRole>
-              }
-            />
+            <Route path="/command" element={dashboard(<CommandView />)} />
             {/* Phase 3: the incident queue is added alongside the existing
                 /command dashboard, not in place of it. */}
             <Route

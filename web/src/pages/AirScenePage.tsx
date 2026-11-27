@@ -267,7 +267,7 @@ export default function AirScenePage() {
         setShared(sh)
         setAreas([{ name: 'Dhanbad–Jharia belt (detailed box)', slug: BELT }, ...list.map((d) => ({ name: d.name, slug: d.slug }))])
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load the scene data'))
+      .catch(() => setError('The 3D ground files are not available right now. The map itself still works: use “Back to platform”.'))
   }, [])
 
   useEffect(() => {
@@ -279,7 +279,7 @@ export default function AirScenePage() {
         if (live) setData(d)
       })
       .catch((e: unknown) => {
-        if (live) setError(e instanceof Error ? e.message : 'Could not load the terrain')
+        if (live) setError(`The ground for this area could not be loaded right now.${e instanceof Error ? ` (${e.message})` : ''}`)
       })
     return () => {
       live = false

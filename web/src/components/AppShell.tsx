@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Droplets, Thermometer } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { roleHome, useAuth } from '../lib/auth'
+import { PUBLIC_DASHBOARD } from '../lib/publicDashboard'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
@@ -200,7 +201,9 @@ export function railItemsForRole(role: string | undefined, homePath: string, map
   // A map-first city (Jharkhand) has no ward readings, so the pages built on them (incidents, tasks, citizens, analytics) would be empty there,
   // and "Map" is the Overview itself. Delhi keeps the full menu.
   const hiddenWhenMapFirst = new Set(['incidents', 'map', 'tasks', 'citizens', 'analytics'])
-  return mapFirst ? all.filter((i) => !hiddenWhenMapFirst.has(i.key)) : all
+  const shown = mapFirst ? all.filter((i) => !hiddenWhenMapFirst.has(i.key)) : all
+  // a visitor with no account has only the map
+  return PUBLIC_DASHBOARD && !role ? shown.filter((i) => i.key === 'overview') : shown
 }
 
 /** Desktop-only nav panel — light, thin-border, Outlook/Fluent-style. Hidden
@@ -367,39 +370,45 @@ function TopBar({
         <div className="ml-auto flex items-center gap-1.5">
           <CitySwitcher />
           <HeaderWeather />
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="focus-ring flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 transition hover:bg-white/40"
-            >
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-100 text-[11px] font-bold text-accent-700"
-                aria-hidden
-              >
-                {(profile ? ROLE_LABEL[profile.role] : '?').charAt(0)}
-              </span>
-              <span className="hidden text-xs font-medium sm:inline">
-                {profile ? ROLE_LABEL[profile.role] ?? profile.role : ''}
-              </span>
+          {!profile && PUBLIC_DASHBOARD ? (
+            <button type="button" onClick={() => navigate('/login')} className="focus-ring rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white/40">
+              Staff sign in
             </button>
-            {menuOpen && (
-              <div className="z-dropdown absolute right-0 top-full mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-card-lg">
-                {profile && (
-                  <div className="border-b border-slate-100 px-2.5 py-2">
-                    <p className="font-semibold text-slate-800">{ROLE_LABEL[profile.role] ?? profile.role}</p>
-                    {profile.wardName && <p className="text-xs text-slate-400">{profile.wardName}</p>}
-                  </div>
-                )}
-                <button
-                  onClick={signOut}
-                  className="mt-1 w-full rounded-lg px-2.5 py-1.5 text-left text-slate-700 transition hover:bg-slate-50"
+          ) : (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                className="focus-ring flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 transition hover:bg-white/40"
+              >
+                <span
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-100 text-[11px] font-bold text-accent-700"
+                  aria-hidden
                 >
-                  Sign out
-                </button>
-              </div>
-            )}
-          </div>
+                  {(profile ? ROLE_LABEL[profile.role] : '?').charAt(0)}
+                </span>
+                <span className="hidden text-xs font-medium sm:inline">
+                  {profile ? ROLE_LABEL[profile.role] ?? profile.role : ''}
+                </span>
+              </button>
+              {menuOpen && (
+                <div className="z-dropdown absolute right-0 top-full mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-card-lg">
+                  {profile && (
+                    <div className="border-b border-slate-100 px-2.5 py-2">
+                      <p className="font-semibold text-slate-800">{ROLE_LABEL[profile.role] ?? profile.role}</p>
+                      {profile.wardName && <p className="text-xs text-slate-400">{profile.wardName}</p>}
+                    </div>
+                  )}
+                  <button
+                    onClick={signOut}
+                    className="mt-1 w-full rounded-lg px-2.5 py-1.5 text-left text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Nav toggle — moved here (Sept 2026), after the account button, at
               the user's request. Still opens the same left-edge nav panel
@@ -452,7 +461,9 @@ export default function AppShell({
       : profile.role === 'commander' || profile.role === 'admin'
         ? '/command'
         : '/citizen'
-    : '/'
+    : PUBLIC_DASHBOARD
+      ? '/command'
+      : '/'
   const { map: shellCity } = useCity()
   const railItems = railItemsForRole(profile?.role, homePath, shellCity.mapFirst === true)
 
