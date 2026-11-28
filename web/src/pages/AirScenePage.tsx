@@ -242,10 +242,17 @@ export default function AirScenePage() {
   // The aerial picture to begin with. 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025.
   const [ground, setGround] = useState(params.get('no2') ? 'sharp' : 'aerial')
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
-  // NO2 is drawn on a satellite photograph, so asking for it leaves the aerial picture
+  // NO2 is drawn on a satellite photograph, so asking for it leaves the aerial picture, and turning it off comes back to it
+  const leftForNo2 = useRef(false)
   useEffect(() => {
-    if (no2Year) setGround((g) => (g === 'aerial' ? 'sharp' : g))
-  }, [no2Year])
+    if (no2Year && ground === 'aerial') {
+      leftForNo2.current = true
+      setGround('sharp')
+    } else if (!no2Year && leftForNo2.current) {
+      leftForNo2.current = false
+      setGround('aerial')
+    }
+  }, [no2Year]) // eslint-disable-line react-hooks/exhaustive-deps -- only when NO2 is asked for or put away
   const [groundNote, setGroundNote] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'layers' | 'slab' | null>(null) // on a narrow screen only one card shows at a time
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
@@ -773,7 +780,10 @@ export default function AirScenePage() {
             className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
             style={{ border: `1px solid ${RULE}`, color: INK }}
             value={shownGround}
-            onChange={(e) => setGround(e.target.value)}
+            onChange={(e) => {
+              leftForNo2.current = false // a picture chosen by hand stays
+              setGround(e.target.value)
+            }}
           >
             <option value="aerial">Aerial picture</option>
             {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
