@@ -32,3 +32,11 @@ The state-wide Landsat and NO2 pictures are part of the site's own map data (`we
 - GitHub Pages: the published site may be up to 1 GB (the files are about 464 MB) with a soft limit of about 100 GB of traffic a month. One district view downloads about 5-15 MB; a big circle (30 km) about 13 MB of tiles. The repository is public, so anyone can download the files.
 - Licences: ground heights are FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0: non-commercial, share alike, credit shown on the page); pictures are Copernicus Sentinel-2 / Sentinel-5P data (free, credit shown) and USGS Landsat (public domain), read through Earth Engine's non-commercial tier. If the platform ever becomes commercial, the terrain and the Earth Engine use need a fresh look.
 - Mine check (25 Nov 2026): the pictures agree with the mapped pit outlines; about three operating coal-mine points in the layer sit 0.7-5 km from any visible pit (Tetulmari, Brahmadiha, Religara). The points are shown as published and described on the page as reported positions, not pit shapes.
+
+## Aerial picture (Esri), since 28 Nov 2026
+
+The slab's opening ground picture is Esri World Imagery, fetched by the browser straight from `services.arcgisonline.com` (no file of ours). Credit is shown under the slab. No key is used yet: Esri's terms for this have **not** been confirmed; the owner chose to publish with the credit and to add an ArcGIS Location Platform key after the evaluation. If Esri refuses or blocks it, choose a satellite picture instead (or set the page's opening ground back to `'sharp'` in `AirScenePage.tsx`). Phones get a smaller whole-area picture and hold fewer sharp squares.
+
+## Buildings and trees (trial, not published)
+
+`ingest/scripts/jharkhand/slab_objects.py <District>` writes `web/public/air-scene/objects/` (Dhanbad: 17 MB). The tick box appears only where `objects/index.json` is found at the data address; the files have not been uploaded to the data repository, so the live site does not show it.

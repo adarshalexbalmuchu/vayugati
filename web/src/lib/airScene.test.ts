@@ -19,6 +19,7 @@ import {
   compassName,
   decodeTerrain,
   heightAt,
+  surfaceAt,
   imageUV,
   hourLabel,
   insideBox,
@@ -56,6 +57,15 @@ describe('box geometry', () => {
 })
 
 describe('terrain', () => {
+  it('gives the height of the two flat triangles each cell is drawn as', () => {
+    // one cell with only its south-east corner raised: the north-west triangle stays flat, the smooth value does not
+    const g = { meta: { cols: 2, rows: 2 } as never, h: Float32Array.from([0, 0, 0, 40]), widthM: 100, depthM: 100 }
+    expect(surfaceAt(g, 0, 0)).toBeCloseTo(0)
+    expect(heightAt(g, 0, 0)).toBeCloseTo(10)
+    expect(surfaceAt(g, 25, 25)).toBeCloseTo(20)
+    expect(surfaceAt(g, 50, 50)).toBeCloseTo(40)
+  })
+
   // row 0 is the north row: [100, 200, 300] north, [200, 300, 400] south
   const buf = new Int16Array([1000, 2000, 3000, 2000, 3000, 4000]).buffer
   const g = decodeTerrain(buf, meta)

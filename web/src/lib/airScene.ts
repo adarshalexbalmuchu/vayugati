@@ -94,6 +94,25 @@ export function heightAt(g: TerrainGrid, x: number, z: number): number {
 }
 
 /**
+ * Height of the ground as it is DRAWN: each grid cell is two flat triangles (split from its south-west to its north-east corner), which on
+ * hills differs from heightAt's smooth value by a metre or more. Things only metres high have to stand on this one.
+ */
+export function surfaceAt(g: TerrainGrid, x: number, z: number): number {
+  const { cols, rows } = g.meta
+  const fx = Math.min(Math.max(x / g.widthM + 0.5, 0), 1) * (cols - 1)
+  const fy = Math.min(Math.max(z / g.depthM + 0.5, 0), 1) * (rows - 1)
+  const x0 = Math.min(Math.floor(fx), cols - 2)
+  const y0 = Math.min(Math.floor(fy), rows - 2)
+  const tx = fx - x0
+  const ty = fy - y0
+  const a = g.h[y0 * cols + x0]
+  const b = g.h[y0 * cols + x0 + 1]
+  const c = g.h[(y0 + 1) * cols + x0]
+  const d = g.h[(y0 + 1) * cols + x0 + 1]
+  return tx + ty <= 1 ? a + (b - a) * tx + (c - a) * ty : d + (c - d) * (1 - tx) + (b - d) * (1 - ty)
+}
+
+/**
  * Meteorological wind (speed, direction it blows FROM in degrees clockwise from north) to a scene vector in m/s:
  * x east, z south. Wind from the north (0 degrees) blows towards the south, so z is positive.
  */

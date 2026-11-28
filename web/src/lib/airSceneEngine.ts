@@ -27,6 +27,9 @@ import {
   type Ring,
   type TerrainGrid,
 } from './airScene'
+import { loadAerial, wholeAreaSide } from './airSceneAerial'
+import { SquareObjects, type SquareIndex } from './airSceneSquares'
+import { SharpGround } from './airSceneDetail'
 
 export type LonLat = [number, number]
 
@@ -64,6 +67,9 @@ export interface EngineData {
   name: string
 }
 
+/** Where a district's buildings and trees are: its list of squares, and the folder they are in. */
+export interface ObjectSquares { index: SquareIndex; base: string }
+
 export interface Hover {
   title: string
   lines: string[]
@@ -83,6 +89,8 @@ export interface WaterDraw {
 
 /** The smoke drifts about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
 export const TIME_SCALE = 400
+/** areas wider than this get no shadows while buildings and trees are shown */
+const SHADOWS_UP_TO_M = 8000
 /** puffs of smoke over an area that is fully drawn (more when part of the box lies outside the outline) */
 const PARTICLES = 2000
 
@@ -159,6 +167,24 @@ export class AirSceneEngine {
   private mid = { x: 0, z: 0 }
   private hour: Hour | null = null
   private exag = 5
+  private sun!: THREE.DirectionalLight
+  private sky!: THREE.HemisphereLight
+  /** the sharp aerial picture, once loaded: the ground wears it, and so do the roofs */
+  private aerial: { canvas: HTMLCanvasElement; texture: THREE.Texture } | null = null
+  /** buildings and trees: outside `world`, so the vertical stretch moves their ground but never stretches the things themselves */
+  private objects: SquareObjects | null = null
+  /**
+   * With buildings and trees on screen a frame is costly, so one is drawn only when something has changed: the camera, an animation, or a
+   * call that changes the scene (which asks for a short run of frames). What is drawn is the same whether the view moves or not.
+   */
+  private drawUntil = 0
+  /** finer ground pictures where the view has been (see airSceneDetail.ts) */
+  private sharp: SharpGround | null = null
+  private groundMode = ''
+  private lastEye = new THREE.Vector3()
+  private lastTurn = new THREE.Quaternion()
+  /** monitor pins are drawn smaller where there are buildings, so they do not tower over the houses */
+  private pinScale = 1
   private windOn = true
   private raf = 0
   private last = performance.now()
@@ -213,8 +239,10 @@ export class AirSceneEngine {
     this.controls.listenToKeyEvents(this.renderer.domElement)
 
     // Light from the north-west, about 30 degrees above the horizon: the usual way a relief map is lit, so ridges read as ridges.
-    this.scene.add(new THREE.HemisphereLight('#bcd0ff', '#1b2433', 0.5))
+    this.sky = new THREE.HemisphereLight('#bcd0ff', '#1b2433', 0.5)
+    this.scene.add(this.sky)
     const sun = new THREE.DirectionalLight('#fff1da', 2.6)
+    this.sun = sun
     const reach = Math.max(grid.widthM, grid.depthM)
     sun.position.set(-0.55 * reach, 0.42 * reach, -0.55 * reach)
     sun.castShadow = true
@@ -572,11 +600,31 @@ export class AirSceneEngine {
   // ---------- public controls ----------
 
   setHour(h: Hour | null): void {
+    this.touch()
     this.hour = h
   }
 
   /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). no2Year adds that year's satellite NO2 picture on top of a photo. */
   async setGround(mode: string, no2Year: string | null = null): Promise<void> {
+    this.touch(1500)
+    const wasClose = this.close
+    this.groundMode = mode
+    if (mode === 'aerial' && !this.sharp && !this.disposed) {
+      this.sharp = new SharpGround(this.world, this.data.grid, (x, z) => this.insideXZ(x, z), this.renderer.capabilities.getMaxAnisotropy(), () => this.touch())
+    }
+    this.sharp?.setVisible(mode === 'aerial')
+    if (wasClose !== this.close || this.objects == null) this.setNavigation()
+    // the aerial picture is already bright; the satellite pictures are dark and are lifted
+    this.imageMat.color.setScalar(mode === 'aerial' ? 1.45 : 1.55)
+    if (mode === 'aerial') {
+      const a = await this.loadAerialPicture()
+      if (this.disposed || !a) return
+      this.imageMat.map = a.texture
+      this.imageMat.needsUpdate = true
+      this.terrainMesh.material = this.imageMat
+      this.touch()
+      return
+    }
     if (mode === 'colours') {
       this.terrainMesh.material = this.colourMat
       return
@@ -596,23 +644,149 @@ export class AirSceneEngine {
     this.imageMat.map = tex
     this.imageMat.needsUpdate = true
     this.terrainMesh.material = this.imageMat
+    this.touch()
   }
 
   setExaggeration(v: number): void {
+    this.touch()
+    // with buildings on screen the view is close to the ground, so it has to move up and down with the ground
+    if (this.close && v !== this.exag) {
+      const t = this.controls.target
+      const shift = heightAt(this.data.grid, t.x, t.z) * (v - this.exag)
+      t.y += shift
+      this.camera.position.y += shift
+    }
     this.exag = v
     this.world.scale.y = v
     this.placeMarkers()
+    this.placeObjects()
   }
+
+  // ---------- buildings and trees ----------
+
+  private async loadAerialPicture(): Promise<{ canvas: HTMLCanvasElement; texture: THREE.Texture } | null> {
+    if (this.aerial) return this.aerial
+    const canvas = await loadAerial(this.data.imagery.bbox, wholeAreaSide(this.renderer.capabilities.maxTextureSize))
+    if (this.disposed) return null
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    this.textures.set('aerial', texture)
+    this.aerial = { canvas, texture }
+    return this.aerial
+  }
+
+  /** Show (or take away) buildings and trees. They load in squares around the point looked at, once the view is close. */
+  setObjects(o: ObjectSquares | null): void {
+    const had = this.objects != null
+    this.clearObjects()
+    if (this.disposed) return
+    if (o) {
+      this.objects = new SquareObjects(this.scene, this.data.grid, o.index, o.base, (lon, lat) => this.inside(lon, lat), () => {
+        this.renderer.shadowMap.needsUpdate = true
+        this.touch()
+      })
+    }
+    if (had !== (o != null)) this.dressScene(o != null)
+    this.placeObjects()
+    this.touch()
+  }
+
+  /** Camera and light: close among houses, or over the whole relief. */
+  private dressScene(close: boolean): void {
+    const g = this.data.grid
+    const reach = Math.max(g.widthM, g.depthM)
+    // over a large area a shadow map is far too coarse to hold a house or a tree, so none are drawn there
+    const shadows = !close || reach <= SHADOWS_UP_TO_M
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, close ? 1.25 : 2))
+    this.resize()
+    // among houses, softer and brighter light than the relief map's: here it is walls and crowns that are seen
+    this.sky.color.set(close ? '#dbe7ff' : '#bcd0ff')
+    this.sky.groundColor.set(close ? '#8a7f6d' : '#1b2433')
+    this.sky.intensity = close ? 1.8 : 0.5
+    this.sun.intensity = close ? 2.4 : 2.6
+    // from the south-west, high, as the afternoon sun is here: the walls one looks at are lit (the relief map's north-west light is not real)
+    if (close) this.sun.position.set(-0.45 * reach, 0.62 * reach, 0.55 * reach)
+    else this.sun.position.set(-0.55 * reach, 0.42 * reach, -0.55 * reach)
+    this.sun.castShadow = shadows
+    this.sun.shadow.normalBias = close ? 1.2 : 40
+    this.sun.shadow.bias = close ? -0.0002 : -0.0004
+    this.sun.shadow.radius = close ? 3 : 1
+    this.sun.shadow.mapSize.set(close ? 2048 : 4096, close ? 2048 : 4096)
+    this.sun.shadow.map?.dispose()
+    this.sun.shadow.map = null
+    // nothing that casts a shadow moves, so among houses the shadows are drawn once, not every frame
+    this.renderer.shadowMap.autoUpdate = !close
+    this.renderer.shadowMap.needsUpdate = true
+    this.setNavigation()
+    // a small circle is shown from the start with its houses; over a district the view stays where the person has taken it
+    if (reach <= SHADOWS_UP_TO_M) this.resetView()
+  }
+
+  setObjectsVisible(kind: 'buildings' | 'trees', on: boolean): void {
+    this.objects?.setVisible(kind, on)
+    this.renderer.shadowMap.needsUpdate = true
+    this.touch()
+  }
+
+  private placeObjects(): void {
+    this.objects?.place(this.exag)
+    this.renderer.shadowMap.needsUpdate = true
+  }
+
+  private clearObjects(): void {
+    this.objects?.dispose()
+    this.objects = null
+  }
+
+  /** Whether the view is meant to come right down to the ground: with buildings, or with the aerial picture. */
+  private get close(): boolean {
+    return this.objects != null || this.groundMode === 'aerial'
+  }
+
+  private setNavigation(): void {
+    const close = this.close
+    const reach = Math.max(this.data.grid.widthM, this.data.grid.depthM)
+    this.controls.minDistance = close ? 200 : 2500 // closer than this the aerial picture (about 0.5 m at its finest) only smears
+    this.controls.screenSpacePanning = !close // close to the ground, dragging slides along it, never up into the air
+    this.controls.zoomSpeed = close ? 1.5 : 0.8 // a long way from the whole area down to a street
+    this.camera.far = close ? Math.max(400000, 8 * reach) : 400000
+    if (!close) {
+      this.camera.near = 300
+      this.pinScale = 1
+      this.placeMarkers()
+    }
+    this.camera.updateProjectionMatrix()
+    if (!this.objects) {
+      // The aerial picture carries its own shade and is dark under the relief map's light: brighter fill, and no cast shadows, which are
+      // far too coarse to be looked at closely. The sun stays where it is, so slopes still read.
+      const aerial = this.groundMode === 'aerial'
+      this.sky.intensity = aerial ? 1.4 : 0.5
+      this.sun.castShadow = !aerial
+      this.renderer.shadowMap.needsUpdate = true
+    }
+    this.touch()
+  }
+
+  /** Ask for frames for a moment: something in the scene has changed. */
+  private touch(ms = 600): void {
+    this.drawUntil = Math.max(this.drawUntil, performance.now() + ms)
+  }
+
 
   private placeMarkers(): void {
     const g = this.data.grid
-    for (const m of this.monitors) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH + 420 * this.markerScale, m.z)
+    for (const m of this.monitors) {
+      m.mesh.scale.setScalar(this.pinScale)
+      m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + (m.halfH + 420 * this.markerScale) * this.pinScale, m.z)
+    }
     for (const m of this.mines) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH, m.z)
     for (const t of this.towns) t.label.position.set(t.x, heightAt(g, t.x, t.z) * this.exag + 250, t.z)
     if (this.waterPin) this.waterPin.mesh.position.set(this.waterPin.x, heightAt(g, this.waterPin.x, this.waterPin.z) * this.exag + this.waterPin.r, this.waterPin.z)
   }
 
   setVisible(key: LayerKey, on: boolean): void {
+    this.touch()
     if (key === 'wind') {
       this.windOn = on
       this.smoke.visible = on
@@ -634,6 +808,7 @@ export class AirSceneEngine {
 
   /** Move the camera towards or away from what it looks at (the on-screen + and - buttons). factor < 1 comes closer. */
   zoomBy(factor: number): void {
+    this.touch()
     const offset = this.camera.position.clone().sub(this.controls.target)
     const len = Math.min(Math.max(offset.length() * factor, this.controls.minDistance), this.controls.maxDistance)
     this.camera.position.copy(this.controls.target).add(offset.setLength(len))
@@ -642,6 +817,7 @@ export class AirSceneEngine {
 
   /** Look straight down (easiest for moving around), keeping the same point and distance. */
   topView(): void {
+    this.touch()
     const dist = this.camera.position.distanceTo(this.controls.target)
     this.camera.position.set(this.controls.target.x, this.controls.target.y + dist, this.controls.target.z + 1)
     this.controls.update()
@@ -649,6 +825,14 @@ export class AirSceneEngine {
 
   resetView(): void {
     const g = this.data.grid
+    this.touch()
+    if (this.objects) {
+      const floor = heightAt(g, this.mid.x, this.mid.z) * this.exag
+      this.controls.target.set(this.mid.x, floor, this.mid.z)
+      this.camera.position.set(this.mid.x - 0.15 * g.widthM, floor + 0.72 * g.widthM, this.mid.z + 1.15 * g.depthM)
+      this.controls.update()
+      return
+    }
     this.camera.position.set(this.mid.x - 0.25 * g.widthM, 0.72 * g.widthM, this.mid.z + 1.38 * g.depthM)
     this.controls.target.set(this.mid.x, 1200, this.mid.z + 0.02 * g.depthM)
     this.controls.update()
@@ -657,6 +841,7 @@ export class AirSceneEngine {
   // ---------- frame loop ----------
 
   private resize(): void {
+    this.touch()
     const w = this.container.clientWidth || 1
     const h = this.container.clientHeight || 1
     this.renderer.setSize(w, h)
@@ -674,17 +859,50 @@ export class AirSceneEngine {
     this.controls.update()
     this.keepInView()
     this.updateLabels()
+    this.raf = requestAnimationFrame(this.frame)
+    if (this.close) {
+      const moved = this.camera.position.distanceToSquared(this.lastEye) > 1e-4 || this.camera.quaternion.angleTo(this.lastTurn) > 1e-4
+      if (moved) {
+        this.lastEye.copy(this.camera.position)
+        this.lastTurn.copy(this.camera.quaternion)
+        this.touch(300)
+      }
+      const animating = (this.windOn && this.hour != null) || this.waterDash != null
+      if (!animating && now > this.drawUntil) return
+      const t = this.controls.target
+      const distance = this.camera.position.distanceTo(t)
+      this.fitToDistance(distance)
+      this.objects?.update(t.x, t.z, distance, this.camera.position)
+      if (this.groundMode === 'aerial') this.sharp?.update(t.x, t.z, distance)
+    }
     this.renderer.render(this.scene, this.camera)
     this.labels.render(this.scene, this.camera)
-    this.raf = requestAnimationFrame(this.frame)
   }
 
   private monitorsOn = true
+
+  /** Close up (buildings or the aerial picture) the view runs from the whole area down to one street: pins and the nearest drawn distance follow. */
+  private fitToDistance(distance: number): void {
+    // full size from the opening view of the area; smaller as the camera comes down
+    const full = this.objects ? 20000 : Math.min(20000, 1.4 * Math.max(this.data.grid.widthM, this.data.grid.depthM))
+    const pin = Math.min(1, Math.max(0.13, distance / full))
+    if (Math.abs(pin - this.pinScale) > 0.04 * this.pinScale) {
+      this.pinScale = pin
+      this.placeMarkers()
+    }
+    // a near limit of a few metres seen from many kilometres makes far surfaces fight each other
+    const near = Math.min(300, Math.max(4, distance / 200))
+    if (Math.abs(near - this.camera.near) > 0.2 * this.camera.near) {
+      this.camera.near = near
+      this.camera.updateProjectionMatrix()
+    }
+  }
 
   /** Stop the map being moved away until the slab is out of sight: the point looked at stays inside the box. */
   private keepInView(): void {
     const g = this.data.grid
     const t = this.controls.target
+    if (this.close) this.pinTargetToGround()
     const x = Math.min(Math.max(t.x, -g.widthM / 2), g.widthM / 2)
     const z = Math.min(Math.max(t.z, -g.depthM / 2), g.depthM / 2)
     if (x === t.x && z === t.z) return
@@ -692,6 +910,22 @@ export class AirSceneEngine {
     this.camera.position.z += z - t.z
     t.x = x
     t.z = z
+  }
+
+  /**
+   * Zooming and turning happen around the point looked at. Close up, that point must be on the ground, or zooming heads into the air. It is
+   * slid along the line of sight to where it meets the ground, so the picture itself does not jump.
+   */
+  private pinTargetToGround(): void {
+    const t = this.controls.target
+    const eye = this.camera.position
+    const down = t.y - eye.y
+    if (down > -1) return // looking level or upwards: leave it
+    const floor = heightAt(this.data.grid, t.x, t.z) * this.exag
+    if (Math.abs(floor - t.y) < 0.5) return
+    const along = (floor - eye.y) / down
+    if (along <= 0.05 || along > 20) return
+    t.sub(eye).multiplyScalar(along).add(eye)
   }
 
   private updateLabels(): void {
@@ -749,6 +983,7 @@ export class AirSceneEngine {
    * picture (so it uses the ground picture's own coordinates). null removes it. The area's outline cuts it like everything else.
    */
   setDrape(canvas: HTMLCanvasElement | null): void {
+    this.touch()
     if (this.drape) {
       this.world.remove(this.drape)
       ;(this.drape.material as THREE.MeshBasicMaterial).map?.dispose()
@@ -786,6 +1021,7 @@ export class AirSceneEngine {
 
   /** While a callback is set, a click (not a drag) on the ground reports where; the cursor becomes a cross. */
   setPicking(cb: ((p: { lng: number; lat: number }) => void) | null): void {
+    this.touch()
     this.pickCb = cb
     this.renderer.domElement.style.cursor = cb ? 'crosshair' : ''
   }
@@ -862,6 +1098,7 @@ export class AirSceneEngine {
 
   /** Show the water from one point (or, with null, clear it). Everything is cut to the area, like every other layer. */
   setWater(d: WaterDraw | null): void {
+    this.touch()
     this.clearWater()
     if (!d) return
     const g = this.data.grid
@@ -975,7 +1212,10 @@ export class AirSceneEngine {
     dom.removeEventListener('pointerdown', this.onPointerDown)
     dom.removeEventListener('pointerup', this.onPointerUp)
     this.clearWater()
+    this.sharp?.dispose()
+    this.sharp = null
     this.setDrape(null)
+    this.clearObjects()
     this.controls.dispose()
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh

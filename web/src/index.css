@@ -151,3 +151,14 @@
 .maplibregl-map[data-panels-hidden] :is(.maplibregl-ctrl-top-left, [data-legend], [data-time-bar], [data-year-bar], [data-stack], [data-vg-dock], [data-vg-toolbar], [data-vg-water]) {
   display: none !important;
 }
+
+/* 3D slab with buildings and trees: no frosted glass over the moving 3D view (re-blurring it every frame made it stutter). */
+.slab-solid *,
+.slab-solid *::before,
+.slab-solid *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.slab-solid .backdrop-blur-lg {
+  background-color: rgb(255 255 255 / 0.96);
+}

@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
-import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type PointFeature } from '../lib/airSceneEngine'
+import { AERIAL_CREDIT } from '../lib/airSceneAerial'
+import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
@@ -87,6 +88,10 @@ interface AreaInfo {
 
 const BELT = 'belt'
 const CIRCLE = 'circle'
+/** A district whose buildings and trees have been prepared (objects/index.json). */
+interface ObjectArea { name: string; squares: string; bbox: [number, number, number, number] }
+/** circles up to this radius show buildings and trees without being asked, all at once */
+const OBJECTS_AUTO_KM = 2
 
 async function loadShared(): Promise<Shared> {
   const [mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp, sharpLight] = await Promise.all([
@@ -234,8 +239,13 @@ export default function AirScenePage() {
   const [idx, setIdx] = useState(0)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [hover, setHover] = useState<Hover | null>(null)
-  const [ground, setGround] = useState('sharp') // 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025
+  // The aerial picture to begin with. 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025.
+  const [ground, setGround] = useState(params.get('no2') ? 'sharp' : 'aerial')
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
+  // NO2 is drawn on a satellite photograph, so asking for it leaves the aerial picture
+  useEffect(() => {
+    if (no2Year) setGround((g) => (g === 'aerial' ? 'sharp' : g))
+  }, [no2Year])
   const [groundNote, setGroundNote] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'layers' | 'slab' | null>(null) // on a narrow screen only one card shows at a time
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
@@ -257,7 +267,7 @@ export default function AirScenePage() {
   const hasSharp = data?.imagery.sharp ?? false
   const shownGround = ground === 'sharp' && !hasSharp ? '2025' : ground
   const no2Years = shared?.no2.years.map((y) => y.key) ?? []
-  const no2On = no2Year !== '' && no2Years.includes(no2Year) && shownGround !== 'colours' // NO2 is drawn on a photograph, not on the height colours
+  const no2On = no2Year !== '' && no2Years.includes(no2Year) && shownGround !== 'colours' && shownGround !== 'aerial' // NO2 is drawn on the satellite photograph only
   const no2Note = shared?.no2.years.find((y) => y.key === no2Year)?.note
 
   useEffect(() => {
@@ -300,6 +310,54 @@ export default function AirScenePage() {
       engine.current = null
     }
   }, [data])
+
+  // Buildings and trees (trial): only where a district's squares have been prepared (ingest/scripts/jharkhand/slab_objects.py).
+  // A small circle shows them from the start; a district or a large circle when asked, so the usual relief view stays as it is.
+  const [available, setAvailable] = useState<ObjectSquares | null>(null)
+  const [wantObjects, setWantObjects] = useState(false)
+  const [showBuildings, setShowBuildings] = useState(true)
+  const [showTrees, setShowTrees] = useState(true)
+  const objects = wantObjects ? available : null
+  const slug = area?.slug
+  useEffect(() => {
+    setAvailable(null)
+    setWantObjects(false)
+    if (!slug) return
+    let live = true
+    getJson<ObjectArea[]>(`${SCENE}objects/index.json`)
+      .then(async (list) => {
+        const hit = list.find((e) => (cLat == null || cLon == null ? e.name === slug : cLon >= e.bbox[0] && cLon <= e.bbox[2] && cLat >= e.bbox[1] && cLat <= e.bbox[3]))
+        if (!hit) return
+        const index = await getJson<ObjectSquares['index']>(`${SCENE}objects/${hit.squares}`)
+        if (!live) return
+        setAvailable({ index, base: `${SCENE}objects/${hit.squares.replace(/index\.json$/, '')}` })
+        setWantObjects(cKm != null && cKm <= OBJECTS_AUTO_KM)
+      })
+      .catch(() => {}) // no prepared data: the slab is as before
+    return () => { live = false }
+  }, [slug, cLat, cLon, cKm])
+  // with them on: true proportions (houses on hills stretched five times would mislead) and the aerial picture (the 10 m satellite picture
+  // is only a blur beside houses); with them off again, what was there before
+  const before = useRef<{ exag: number; ground: string } | null>(null)
+  const on = objects != null
+  useEffect(() => {
+    if (on) {
+      before.current = { exag, ground }
+      setExag(1)
+      setGround('aerial')
+    } else if (before.current) {
+      setExag(before.current.exag)
+      setGround(before.current.ground)
+      before.current = null
+    }
+  }, [on]) // eslint-disable-line react-hooks/exhaustive-deps -- only when they are turned on or off
+  useEffect(() => {
+    engine.current?.setObjects(objects)
+  }, [objects, data])
+  useEffect(() => {
+    engine.current?.setObjectsVisible('buildings', showBuildings)
+    engine.current?.setObjectsVisible('trees', showTrees)
+  }, [showBuildings, showTrees, objects, data])
 
   // The slab's own 3D markers follow the matching map layers: mine cubes, monitor pins and town names. Everything else comes from the drape.
   useEffect(() => {
@@ -451,7 +509,7 @@ export default function AirScenePage() {
     setParams({ lat: String(c.lat), lon: String(c.lon), km: String(km) })
   }
 
-  const credits = slabSources({ layers, ground: shownGround, no2Year: no2On ? no2Year : null, windOn, traced: waterResult != null }).join('; ')
+  const credits = [...slabSources({ layers, ground: shownGround, no2Year: no2On ? no2Year : null, windOn, traced: waterResult != null }), ...(objects ? [...objects.index.sources, `${AERIAL_CREDIT}: roof colours`] : [])].join('; ')
 
   const townList = useMemo(
     () =>
@@ -503,12 +561,20 @@ export default function AirScenePage() {
     traced: waterResult != null,
     timeScale: TIME_SCALE,
   })
+  if (objects) {
+    legend.push({ title: 'Buildings and trees (estimates)', items: [
+      { shape: 'area', color: '#f1ead9', label: 'Building: plain block from its outline and estimated height' },
+      { shape: 'area', color: '#8d867b', label: 'Building with no height known (drawn flat)' },
+      { shape: 'dot', color: '#2f6b2f', label: 'Tree canopy, 3 m or taller' },
+    ] })
+  }
   const glass = 'rounded-lg bg-white/70 p-1.5 shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)] backdrop-blur-lg'
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
   return (
     <div
-      className="relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100"
+      // with buildings and trees on screen the frosted panels are made solid: blurring what is behind them on every frame costs too much
+      className={`relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100 ${objects ? 'slab-solid' : ''}`}
       style={{ background: 'radial-gradient(ellipse at 50% 40%, #1a3a57 0%, #0e2236 40%, #070e18 100%)' }}
     >
       <div ref={box} className="absolute inset-0" />
@@ -611,6 +677,22 @@ export default function AirScenePage() {
               A piece of Jharkhand cut out of the ground in 3D, from a satellite height model. Switch on the platform's data layers, trace where water flows downhill, or show the regional wind.
             </p>
           </div>
+          {available && (
+            // near the top, where it is seen without scrolling the panel
+            <div className="mt-3 rounded-lg p-2.5" style={{ border: `1px solid ${ACCENT}` }}>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={wantObjects} onChange={(e) => setWantObjects(e.target.checked)} style={{ accentColor: ACCENT }} /> Show buildings and trees (trial)</label>
+              {!(cKm != null && cKm <= OBJECTS_AUTO_KM) && <p className="ml-6 text-[11px]" style={{ color: MUTED }}>Zoom in close to see them.</p>}
+              {objects && (
+                <>
+                  <div className="ml-6 mt-1.5 flex gap-4 text-xs">
+                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showBuildings} onChange={(e) => setShowBuildings(e.target.checked)} style={{ accentColor: ACCENT }} /> Buildings</label>
+                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showTrees} onChange={(e) => setShowTrees(e.target.checked)} style={{ accentColor: ACCENT }} /> Tree canopy</label>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>Computer estimates from satellite pictures, not surveyed. Buildings are plain blocks from each outline and estimated height; roof colour is read from the aerial picture. Trees are plain broadleaf shapes where there is canopy; in thick canopy one wider shape stands for four.</p>
+                </>
+              )}
+            </div>
+          )}
           <dl className="mt-3 space-y-1.5 text-xs leading-snug">
             <div>
               <dt className={subHead}>Outline</dt>
@@ -693,6 +775,7 @@ export default function AirScenePage() {
             value={shownGround}
             onChange={(e) => setGround(e.target.value)}
           >
+            <option value="aerial">Aerial picture</option>
             {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
             {YEARS.slice().reverse().map((y) => (
               <option key={y} value={y}>Satellite, {y}{hasSharp && y === '2025' ? ' (Landsat)' : ''}</option>
