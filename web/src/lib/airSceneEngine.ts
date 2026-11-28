@@ -27,7 +27,7 @@ import {
   type Ring,
   type TerrainGrid,
 } from './airScene'
-import { loadAerial, wholeAreaSide } from './airSceneAerial'
+import { loadAerial, screenSharpness, wholeAreaSide } from './airSceneAerial'
 import { SquareObjects, type SquareIndex } from './airSceneSquares'
 import { SharpGround } from './airSceneDetail'
 
@@ -205,7 +205,7 @@ export class AirSceneEngine {
   constructor(private container: HTMLElement, private data: EngineData, private onHover: (h: Hover | null) => void) {
     const { grid } = data
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(screenSharpness(2))
     this.renderer.setClearColor(0x000000, 0) // the page draws the sky behind it
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -698,7 +698,7 @@ export class AirSceneEngine {
     const reach = Math.max(g.widthM, g.depthM)
     // over a large area a shadow map is far too coarse to hold a house or a tree, so none are drawn there
     const shadows = !close || reach <= SHADOWS_UP_TO_M
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, close ? 1.25 : 2))
+    this.renderer.setPixelRatio(screenSharpness(close ? 1.25 : 2))
     this.resize()
     // among houses, softer and brighter light than the relief map's: here it is walls and crowns that are seen
     this.sky.color.set(close ? '#dbe7ff' : '#bcd0ff')

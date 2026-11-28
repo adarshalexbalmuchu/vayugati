@@ -20,6 +20,7 @@ import {
   decodeTerrain,
   heightAt,
   surfaceAt,
+  thinGrid,
   imageUV,
   hourLabel,
   insideBox,
@@ -57,6 +58,15 @@ describe('box geometry', () => {
 })
 
 describe('terrain', () => {
+  it('thins a large ground to fewer of its own points over the same box, and leaves a small one alone', () => {
+    const g = { meta: { cols: 9, rows: 5, cellM: 10 } as never, h: Float32Array.from({ length: 45 }, (_, i) => i), widthM: 80, depthM: 40 }
+    expect(thinGrid(g, 100)).toBe(g)
+    const t = thinGrid(g, 15)
+    expect([t.meta.cols, t.meta.rows, t.meta.cellM]).toEqual([5, 3, 20])
+    expect([...t.h]).toEqual([0, 2, 4, 6, 8, 18, 20, 22, 24, 26, 36, 38, 40, 42, 44])
+    expect([t.widthM, t.depthM]).toEqual([80, 40])
+  })
+
   it('gives the height of the two flat triangles each cell is drawn as', () => {
     // one cell with only its south-east corner raised: the north-west triangle stays flat, the smooth value does not
     const g = { meta: { cols: 2, rows: 2 } as never, h: Float32Array.from([0, 0, 0, 40]), widthM: 100, depthM: 100 }

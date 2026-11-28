@@ -13,6 +13,11 @@ export function isPhone(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600
 }
 
+/** most ground points drawn on a phone (about half a million triangles) */
+export const PHONE_GROUND_POINTS = 300_000
+/** how many screen pixels are drawn for each one the page counts: a phone's very fine screen is not worth drawing in full */
+export const screenSharpness = (most: number) => Math.min(window.devicePixelRatio || 1, isPhone() ? Math.min(most, 1.5) : most)
+
 /** the widest the whole area's aerial picture is made: smaller on a phone */
 export const wholeAreaSide = (maxTexture: number) => Math.min(isPhone() ? 2048 : 4096, maxTexture)
 

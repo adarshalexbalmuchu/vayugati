@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three'
 import { fromScene, toScene, type TerrainGrid } from './airScene'
-import { loadAerial } from './airSceneAerial'
+import { isPhone, loadAerial } from './airSceneAerial'
 import { ObjectKit, ObjectsLayer, type SlabObjects } from './airSceneObjects'
 
 export interface SquareIndex {
@@ -27,6 +27,8 @@ export const WITHIN_M = 4500
 const KEEP = 24
 const KEEP_M = 2500
 const AT_ONCE = 2
+/** on a phone: fewer squares of houses and trees, and smaller roof pictures */
+const PHONE = { load: 600, keep: 12, roofSide: 512 }
 /** an area no wider than this (a circle of up to 2 km radius) is small enough to load all of it, however far the camera is */
 const WHOLE_UP_TO_M = 5000
 
@@ -134,6 +136,7 @@ export class SquareObjects {
   private failed = new Map<string, number>()
   private listed: Set<string>
   private kit = new ObjectKit()
+  private phone = isPhone()
   private show = { buildings: true, trees: true }
   private exag = 1
   private disposed = false
@@ -165,7 +168,7 @@ export class SquareObjects {
   update(x: number, z: number, distance: number, camera: THREE.Vector3): void {
     if (this.disposed) return
     if (this.whole) this.fetch(0, 0, Math.hypot(this.grid.widthM, this.grid.depthM) / 2, camera)
-    else if (distance < WITHIN_M) this.fetch(x, z, LOAD_M, camera)
+    else if (distance < WITHIN_M) this.fetch(x, z, this.phone ? PHONE.load : LOAD_M, camera)
     for (const h of this.held.values()) h.layer?.update(camera)
   }
 
@@ -205,7 +208,7 @@ export class SquareObjects {
       if (!this.whole) this.trim(camera)
       this.onChange()
       // roof and tree colours follow when this square's piece of the aerial picture is in
-      void loadAerial(box, 1024)
+      void loadAerial(box, this.phone ? PHONE.roofSide : 1024)
         .then((canvas) => {
           if (this.disposed || this.held.get(key)?.layer !== layer) return
           layer.dress(canvas)
@@ -226,7 +229,7 @@ export class SquareObjects {
       .filter(([, h]) => h.layer)
       .map(([key, h]) => ({ key, h, far: Math.hypot(h.x - camera.x, h.z - camera.z) }))
       .sort((a, b) => b.far - a.far)
-    let over = drawn.length - KEEP
+    let over = drawn.length - (this.phone ? PHONE.keep : KEEP)
     for (const d of drawn) {
       if (over <= 0 || d.far < KEEP_M) break
       d.h.layer!.dispose()

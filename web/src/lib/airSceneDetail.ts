@@ -17,8 +17,8 @@ export const LEVELS = [
   { zoom: 14, within: 5600, keep: 16 },
   { zoom: 16, within: 1400, keep: 24 },
 ]
-/** finer tiles making up one square, across and down */
-const SPLIT = 4
+/** finer tiles making up one square, across and down: [on a computer, on a phone] and how many zooms finer they are */
+const SPLIT = { full: { across: 4, finer: 2 }, phone: { across: 2, finer: 1 } }
 /** above the ground it lies on, to be drawn over it */
 const LIFT_M = 0.15
 const AT_ONCE = 2
@@ -144,15 +144,16 @@ export class SharpGround {
         return
       }
       const canvas = document.createElement('canvas')
-      canvas.width = 256 * SPLIT
-      canvas.height = 256 * SPLIT
+      const { across, finer } = this.phone ? SPLIT.phone : SPLIT.full
+      canvas.width = 256 * across
+      canvas.height = 256 * across
       const ctx = canvas.getContext('2d')
       if (!ctx) return
       const jobs: Promise<boolean>[] = []
-      for (let i = 0; i < SPLIT; i++) {
-        for (let j = 0; j < SPLIT; j++) {
+      for (let i = 0; i < across; i++) {
+        for (let j = 0; j < across; j++) {
           // a tile that does not arrive is left clear, so the coarser picture under it shows
-          jobs.push(loadTile(zoom + 2, cx * SPLIT + i, cy * SPLIT + j).then((img) => {
+          jobs.push(loadTile(zoom + finer, cx * across + i, cy * across + j).then((img) => {
             if (img) ctx.drawImage(img, i * 256, j * 256, 256, 256)
             return img != null
           }))

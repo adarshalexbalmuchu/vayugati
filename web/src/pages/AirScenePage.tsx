@@ -5,8 +5,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
-import { AERIAL_CREDIT } from '../lib/airSceneAerial'
+import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
+import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
 import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
@@ -155,7 +155,8 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
         }),
       ]).then(([meta, bin]) => ({ meta, bin }))
   const { meta, bin } = loaded
-  const grid = decodeTerrain(bin, meta)
+  const full = decodeTerrain(bin, meta)
+  const grid = isPhone() ? thinGrid(full, PHONE_GROUND_POINTS) : full
   const ring = c ? circleRing(c.lat, c.lon, c.km) : null
   const polygons = ring ? [[ring]] : area.slug === BELT ? null : polygonsOf(sh, area.name)
   const outline = ring ? [ring] : lines({ features: sh.districts.features.filter((f) => f.properties.name === (area.slug === BELT ? 'Dhanbad' : area.name)) })
@@ -581,7 +582,7 @@ export default function AirScenePage() {
   return (
     <div
       // with buildings and trees on screen the frosted panels are made solid: blurring what is behind them on every frame costs too much
-      className={`relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100 ${objects ? 'slab-solid' : ''}`}
+      className={`relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100 ${objects || isPhone() ? 'slab-solid' : ''}`}
       style={{ background: 'radial-gradient(ellipse at 50% 40%, #1a3a57 0%, #0e2236 40%, #070e18 100%)' }}
     >
       <div ref={box} className="absolute inset-0" />

@@ -49,6 +49,25 @@ export function decodeTerrain(buf: ArrayBuffer, meta: TerrainMeta): TerrainGrid 
   return { meta, h, widthM, depthM }
 }
 
+/**
+ * The same ground with fewer points, at most about maxPoints of them: every point kept is one of the originals (nothing is averaged, so pits
+ * keep their depth where a point falls in them), and the box is unchanged. Used on phones, which cannot draw millions of triangles briskly.
+ */
+export function thinGrid(g: TerrainGrid, maxPoints: number): TerrainGrid {
+  const { cols, rows } = g.meta
+  if (cols * rows <= maxPoints) return g
+  const step = Math.ceil(Math.sqrt((cols * rows) / maxPoints))
+  const nc = Math.round((cols - 1) / step) + 1
+  const nr = Math.round((rows - 1) / step) + 1
+  const h = new Float32Array(nc * nr)
+  for (let r = 0; r < nr; r++) {
+    const from = Math.round((r * (rows - 1)) / (nr - 1)) * cols
+    for (let c = 0; c < nc; c++) h[r * nc + c] = g.h[from + Math.round((c * (cols - 1)) / (nc - 1))]
+  }
+  const cellM = g.meta.cellM == null ? undefined : Math.round((g.meta.cellM * (cols - 1)) / (nc - 1))
+  return { ...g, meta: { ...g.meta, cols: nc, rows: nr, cellM }, h }
+}
+
 /** lon/lat to scene x, z (metres from the box centre; z grows southwards). */
 export function toScene(meta: TerrainMeta, lon: number, lat: number): { x: number; z: number } {
   const { widthM, depthM } = boxSizeM(meta)
