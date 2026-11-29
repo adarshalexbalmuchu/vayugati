@@ -28,18 +28,18 @@ describe('which desktop layout', () => {
     expect(newLayout()).toBe(true)
   })
 
-  it('shows the phone layout only on a phone screen, and only when asked while it is on trial', () => {
+  it('is the phone layout on a phone screen unless the older one is asked for; a tablet keeps the floating cards', () => {
     at(390)
-    expect(layoutMode()).toBe('floating')
-    const stored = at(390, '?layout=phone')
     expect(layoutMode()).toBe('phone')
+    const stored = at(390, '?layout=old')
+    expect(layoutMode()).toBe('floating')
     at(390, '', stored)
+    expect(layoutMode()).toBe('floating')
+    at(390, '?layout=phone', stored)
     expect(layoutMode()).toBe('phone')
-    at(390, '?layout=old', stored)
+    at(820)
     expect(layoutMode()).toBe('floating')
-    at(820, '?layout=phone') // a tablet keeps today's layout
-    expect(layoutMode()).toBe('floating')
-    at(1440, '?layout=phone')
+    at(1440)
     expect(layoutMode()).toBe('desktop')
   })
 })

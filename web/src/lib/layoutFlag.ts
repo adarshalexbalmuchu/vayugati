@@ -1,7 +1,7 @@
 /**
- * The three-part desktop layout (area and layers on the left, tools in the header, figures on the right) of the Jharkhand map: the usual one
- * on a wide screen. ?layout=old brings back the floating cards (?layout=new returns), remembered for the browser tab. Screens narrower than
- * NEW_LAYOUT_MIN_WIDTH, phones among them, keep the floating cards.
+ * Which layout the Jharkhand map takes: three parts on a wide screen (area and layers left, tools in the header, figures right), one
+ * pull-up panel on a phone, and the floating cards on screens in between. ?layout=old brings back the floating cards (?layout=new, or
+ * ?layout=phone, returns), remembered for the browser tab.
  */
 const KEY = 'vg-layout'
 export const NEW_LAYOUT_MIN_WIDTH = 1180
@@ -16,7 +16,7 @@ export function isPhoneScreen(): boolean {
   return window.innerWidth < 768 || (touch && short < 600)
 }
 
-/** The layout for this screen, chosen once when the map page opens. The phone layout is on trial: ?layout=phone shows it. */
+/** The layout for this screen, chosen once when the map page opens. */
 export function layoutMode(): LayoutMode {
   if (typeof window === 'undefined') return 'floating'
   let asked = new URLSearchParams(window.location.search).get('layout')
@@ -24,7 +24,7 @@ export function layoutMode(): LayoutMode {
     if (asked === 'new' || asked === 'old' || asked === 'phone') sessionStorage.setItem(KEY, asked)
     asked = asked ?? sessionStorage.getItem(KEY)
   } catch { /* storage blocked: the address alone decides */ }
-  if (isPhoneScreen()) return asked === 'phone' ? 'phone' : 'floating'
+  if (isPhoneScreen()) return asked === 'old' ? 'floating' : 'phone'
   return window.innerWidth >= NEW_LAYOUT_MIN_WIDTH && asked !== 'old' ? 'desktop' : 'floating'
 }
 
