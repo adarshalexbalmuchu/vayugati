@@ -435,14 +435,14 @@ export default function SiteHome() {
         <div className="grid items-start gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <H2>
-              A working platform on <Em>live Delhi data</Em>
+              A public map, <Em>open today</Em>
             </H2>
             <Lead className="mt-5">
-              Vayu Gati is a small, independent team. Our platform is validated on live data from Delhi&rsquo;s 44
-              official monitors.
+              Vayu Gati is a small, independent team. Our map brings published data on Jharkhand&rsquo;s air, water, land
+              and people into one place.
             </Lead>
             <p className="mt-6 text-lg font-medium leading-snug">
-              Building it taught us one lesson above all: software cannot help a town that has no data.
+              Building our software taught us one lesson above all: software cannot help a town that has no data.
             </p>
             <Link to="/platform" className={`${TEXT_LINK} mt-6`}>
               See the platform <ArrowRight className="h-4 w-4" aria-hidden />

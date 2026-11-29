@@ -1,3 +1,4 @@
+import { DELHI_ON } from '../lib/delhi'
 import { ArrowUp } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -97,7 +98,7 @@ export function SiteFooter({ nav, signedIn }: { nav: { to: string; label: string
                   to="/app"
                   className="inline-block text-3xl font-medium tracking-[-0.01em] text-cream/60 transition hover:translate-x-1 hover:text-sky-300"
                 >
-                  {signedIn ? 'Open app' : 'Sign in'}
+                  {!DELHI_ON ? 'Open the map' : signedIn ? 'Open app' : 'Sign in'}
                 </Link>
               </li>
             </ul>

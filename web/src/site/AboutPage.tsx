@@ -21,13 +21,13 @@ export default function AboutPage() {
               Software cannot help a town <Em>that has no data</Em>
             </H2>
             <Lead className="mt-5">
-              We built and validated a working platform on live data from Delhi’s 44 official monitors. It estimates
-              air quality for every ward, forecasts six pollutants and routes alerts to ward officers. Building it
-              taught us one lesson above all: where there is no monitor, there is nothing for software to work with.
+              We have built a public map of Jharkhand&rsquo;s air, water, land and people from published data. Building our
+              software taught us one lesson above all: where there is no monitor, there is nothing for software to work
+              with.
             </Lead>
           </div>
           <div className="grid gap-10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            <Stat value="44" label="official Delhi monitors the platform runs on" />
+            <Stat value="2" label="places in Jharkhand with an official daily air-quality index, September–October 2026" />
             <Stat value="18%" label="of NO₂ monitor-days lost to stuck analysers across the Indo-Gangetic plain" />
             <Stat value="12%" label="of India’s 4,041 statutory towns have any air-quality monitor" />
           </div>

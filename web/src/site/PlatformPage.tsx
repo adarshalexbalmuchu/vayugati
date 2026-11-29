@@ -1,38 +1,32 @@
 import { Link } from 'react-router-dom'
-import { useAuth } from '../lib/auth'
 import { CAPABILITIES } from './content'
-import { DelhiWardMap } from './maps'
 import { BTN_PRIMARY, Band, Em, H2, Lead, PageHero } from './ui'
 
 export default function PlatformPage() {
-  const { session } = useAuth()
   return (
     <>
       <PageHero
         title={
           <>
-            From air-quality information <Em>to local action</Em>
+            Jharkhand, on <Em>one public map</Em>
           </>
         }
-        lead="A working platform, validated on live data from Delhi's 44 official monitors."
+        lead="Published data on the state's air, water, land and people, gathered in one place and open to anyone."
       >
-        <Link to="/app" className={BTN_PRIMARY}>
-          {session ? 'Open the platform' : 'Sign in to open the platform'}
+        <Link to="/command" className={BTN_PRIMARY}>
+          Open the map
         </Link>
       </PageHero>
 
       <Band tone="white">
-        <div className="grid items-center gap-14 lg:grid-cols-2">
-          <div>
-            <H2>
-              The ward is the <Em>unit of action</Em>
-            </H2>
-            <Lead className="mt-5">
-              Officers answer for wards, so the platform estimates air quality for every ward, including wards with no
-              monitor, and routes alerts and tasks to the officer who can act.
-            </Lead>
-          </div>
-          <DelhiWardMap />
+        <div className="max-w-3xl">
+          <H2>
+            Start with a <Em>district</Em>
+          </H2>
+          <Lead className="mt-5">
+            Choose any of the 24 districts: the map shows what lies inside it, and a page beside the map gives the
+            district&rsquo;s figures as charts, with their sources.
+          </Lead>
         </div>
       </Band>
 

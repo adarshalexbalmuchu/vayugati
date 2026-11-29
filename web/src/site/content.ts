@@ -1,26 +1,26 @@
 export const CAPABILITIES = [
   {
-    title: 'Ward-level estimates',
-    body: 'Air quality for every ward, including wards with no monitor, with honest uncertainty ranges tested against monitors held out of training. Daily PM2.5 R² of 0.82 within Delhi.',
+    title: 'One map of the state',
+    body: 'Air, water, land, forest, mining and people on one map of Jharkhand, open to anyone.',
   },
   {
-    title: 'Forecasts you can trust',
-    body: 'Six pollutants forecast, with a machine-learning model served only where it beats simple rules in weekly back-tests.',
+    title: 'A page for every district',
+    body: 'Published figures shown as charts, with each source named and the table free to download.',
   },
   {
-    title: 'Faulty sensors flagged',
-    body: 'Stuck analysers accounted for 18% of NO₂ monitor-days across the Indo-Gangetic plain. Every reading is checked before anyone acts on it.',
+    title: 'Change you can see',
+    body: 'Satellite pictures from different years, set side by side over the same ground.',
   },
   {
-    title: 'Alerts and tasks for officers',
-    body: 'Alerts and tasks are routed to ward officers, so information turns into action on the ground.',
+    title: 'The land in 3D',
+    body: 'A district, or a circle you draw, with its hills and water standing up.',
   },
 ]
 
 export const LEVERS = [
   { title: 'Calibrated measurement', body: 'Six pollutants measured at neighbourhood scale, checked against reference stations.' },
   { title: 'Quality assurance', body: 'Every sensor checked, ours and the government’s.' },
-  { title: 'Ward-level evidence', body: 'Where and when the air is worst, with honest uncertainty.' },
+  { title: 'Local evidence', body: 'Where and when the air is worst, with honest uncertainty.' },
   { title: 'A route to action', body: 'Decisions agreed with officials in advance, and the air measured before and after.' },
 ]
 
@@ -97,7 +97,7 @@ export const SITUATIONS = [
   {
     range: 'Within 2 km of a monitor',
     share: 'about 4% of Indians',
-    body: 'One station describes one point, and its data can fail for months unnoticed. What is needed is routine quality control and a way to extend each reading across a ward or town.',
+    body: 'One station describes one point, and its data can fail for months unnoticed. What is needed is routine quality control and a way to extend each reading across a neighbourhood or town.',
   },
   {
     range: '2 to 50 km from a monitor',
@@ -107,7 +107,7 @@ export const SITUATIONS = [
   {
     range: 'More than 50 km from a monitor',
     share: 'about 47% of Indians, some 655 million people',
-    body: 'There is no nearby ground measurement. Satellite and model estimates give a first picture but are not enough on their own: in our tests they explained about half the day-to-day variation in PM2.5 (R² 0.51), against 82% where local monitors anchored them.',
+    body: 'There is no nearby ground measurement. Satellite and model estimates give a first picture but are not enough on their own.',
   },
 ]
 
@@ -137,7 +137,7 @@ export const FOUNDER = {
   bio: [
     'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can fail for months without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
     'His interest began at IIM Ranchi, where, while doing his bachelor’s, he and his friends set out to make a documentary on the lives of people in Jharia and Dhanbad. All his research in those years kept returning to the same subject: the lives of people in Jharkhand, their land and their rights, seen through sociology, psychology and the Constitution.',
-    'Vayu Gati is his chance to turn that work into something that changes outcomes: a platform that turns air quality data into ward-level maps, forecasts and alerts, alongside solar-powered monitors for places with little reliable data, starting with a proposed pilot in Dhanbad and Jharia, Jharkhand. It brings together software development, spatial data and the validation of air quality calculations.',
+    'Vayu Gati is his chance to turn that work into something that changes outcomes: a public map of Jharkhand’s air, water and land, alongside solar-powered monitors for places with little reliable data, starting with a proposed pilot in Dhanbad and Jharia, Jharkhand. It brings together software development, spatial data and the validation of air quality calculations.',
   ],
   principles: [
     'Accurate public information',

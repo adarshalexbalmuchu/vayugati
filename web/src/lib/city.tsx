@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
+import { DELHI_ON } from './delhi'
 import { PUBLIC_CITY, PUBLIC_CITY_ROWS, PUBLIC_DASHBOARD } from './publicDashboard'
 import {
   buildCityOptions,
@@ -57,7 +58,8 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const urlCity = normalizeCityCode(searchParams.get('city'))
 
-  const [cities, setCities] = useState<CityOption[]>([])
+  // With Delhi switched off there is only the Jharkhand map, so start on it: an empty list would show the Delhi defaults for a moment.
+  const [cities, setCities] = useState<CityOption[]>(() => (!DELHI_ON && OPEN_VIEW ? buildCityOptions(PUBLIC_CITY_ROWS as never) : []))
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
   const [storedCity, setStoredCity] = useState<string | null>(() => readStoredCityCode())

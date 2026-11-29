@@ -4,7 +4,6 @@ import { POSE_COUNT, PersonSymbols } from './people'
 import { useInView } from './ui'
 
 const PM25: [string, number][] = [
-  ['Delhi', 88.4],
   ['Bihar', 60.1],
   ['Haryana', 58.7],
   ['Uttar Pradesh', 56.2],
@@ -19,7 +18,7 @@ const PM25: [string, number][] = [
   ['Karnataka', 21.4],
   ['Kerala', 18.5],
 ]
-const MAX = 95
+const MAX = 65
 const WHO = 5
 const INDIA = 40
 const pct = (v: number) => `${(v / MAX) * 100}%`
@@ -31,7 +30,7 @@ export function Pm25Chart() {
     <div
       ref={ref}
       role="img"
-      aria-label="Annual average PM2.5 in 2023 by state, in micrograms per cubic metre. Delhi 88.4, Bihar 60.1, Haryana 58.7, Uttar Pradesh 56.2, Chhattisgarh 51.5, Punjab 49.6, West Bengal 46.9, Jharkhand 42.1, Rajasthan 38.3, Madhya Pradesh 36.8, Odisha 36.4, Maharashtra 33.9, Karnataka 21.4, Kerala 18.5. The WHO guideline is 5 and India's standard is 40."
+      aria-label="Annual average PM2.5 in 2023 in selected states, in micrograms per cubic metre. Bihar 60.1, Haryana 58.7, Uttar Pradesh 56.2, Chhattisgarh 51.5, Punjab 49.6, West Bengal 46.9, Jharkhand 42.1, Rajasthan 38.3, Madhya Pradesh 36.8, Odisha 36.4, Maharashtra 33.9, Karnataka 21.4, Kerala 18.5. The WHO guideline is 5 and India's standard is 40."
     >
       <div className={`${cols} mb-2 text-[11px] leading-tight text-slate-500`}>
         <span />
@@ -78,7 +77,7 @@ export function Pm25Chart() {
         })}
       </ul>
       <p className="mt-4 text-xs text-slate-500">
-        Annual average PM2.5, 2023, population-weighted over whole states (villages and towns included). Source: EPIC,
+        Annual average PM2.5, 2023, in selected states, population-weighted over whole states (villages and towns included). Source: EPIC,
         Air Quality Life Index.
       </p>
     </div>
@@ -235,7 +234,7 @@ const SITUATIONS = [
     name: 'Within reach',
     range: 'within 2 km of a monitor',
     constraint: 'One station, one point; data can fail unnoticed',
-    need: 'Quality control, and readings extended across the ward or town',
+    need: 'Quality control, and readings extended across the neighbourhood or town',
   },
   {
     pct: 49,
@@ -248,7 +247,7 @@ const SITUATIONS = [
     pct: 47,
     name: 'Beyond the network',
     range: 'more than 50 km away',
-    constraint: 'No nearby measurement; estimates explain only about half',
+    constraint: 'No nearby measurement; estimates alone are not enough',
     need: 'Local sensors first; satellite and models as a backstop',
     note: '655 million people',
   },
@@ -476,8 +475,7 @@ export function DistanceCards() {
         <div data-bracket-text className="mt-4 text-center">
           <p className="text-2xl font-semibold text-accent-700 sm:text-3xl">Vayu Gati in every case</p>
           <p className="mx-auto mt-2 max-w-2xl leading-relaxed text-slate-600">
-            Calibrated sensors, automatic quality checks, ward-level estimates and forecasts, and alerts and tasks for
-            local officials.
+            Calibrated sensors, automatic quality checks, and public maps that say what is measured, what is estimated and what is missing.
           </p>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LogoWordmark } from '../components/AppShell'
 import { GlassFilterDefs, GlassSurface } from '../components/GlassSurface'
 import { useAuth } from '../lib/auth'
+import { DELHI_ON } from '../lib/delhi'
 import { ScrollTrigger, gsap, useGsap } from './motion'
 import { SiteFooter } from './SiteFooter'
 
@@ -139,7 +140,7 @@ export default function SiteLayout() {
                 to="/app"
                 className="col-start-3 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
               >
-                {session ? 'Open app' : 'Sign in'}
+                {!DELHI_ON ? 'Open the map' : session ? 'Open app' : 'Sign in'}
               </Link>
             </div>
             <nav

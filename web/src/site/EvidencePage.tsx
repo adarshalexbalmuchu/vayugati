@@ -65,31 +65,23 @@ export default function EvidencePage() {
           </Lead>
         </div>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2">
-          <div className="rounded-xl border border-ink-900/10 bg-white p-7" data-reveal>
-            <p className="text-sm font-medium text-slate-500">Delhi</p>
-            <div className="mt-2 font-display text-7xl leading-none">26%</div>
-            <p className="mt-3 text-sm text-slate-600">of residents live within 2 km of a monitor</p>
-          </div>
-          <div className="rounded-xl bg-ink-900 p-7 text-cream" data-reveal>
-            <p className="text-sm font-medium text-cream/70">Jharkhand, twice the population</p>
-            <div className="mt-2 font-display text-7xl leading-none">&lt;1%</div>
-            <p className="mt-3 text-sm text-cream/75">of residents live within 2 km of a real-time monitor</p>
-          </div>
+        <div className="mt-12 rounded-xl bg-ink-900 p-7 text-cream" data-reveal>
+          <p className="text-sm font-medium text-cream/70">Jharkhand</p>
+          <div className="mt-2 font-display text-7xl leading-none">&lt;1%</div>
+          <p className="mt-3 text-sm text-cream/75">of residents live within 2 km of a real-time monitor</p>
         </div>
 
         <div className="mt-10">
           <DataTable
-            head={['', 'Delhi', 'Jharkhand']}
+            head={['', 'Jharkhand']}
             rows={[
-              ['Population, 2023', '1.9 crore', '3.9 crore'],
-              ['Manual stations (samples collected by hand), November 2024', '7', '10, in 7 places'],
+              ['Population, 2023', '3.9 crore'],
+              ['Manual stations (samples collected by hand), November 2024', '10, in 7 places'],
               [
                 'Continuous stations in the daily air-quality index, 27 October 2026',
-                '59 listed; 55 reported',
                 'At least 4 listed, all in Dhanbad district; 1 reported',
               ],
-              ['Capital city in the daily index', 'Yes', 'No'],
+              ['Capital city in the daily index', 'No'],
             ]}
             source="Sources: population, EPIC; manual stations, CPCB station list; continuous stations and capital city, CPCB daily bulletins; residents within 2 km, CSE."
           />
