@@ -250,7 +250,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 }
 
 /** Sources of the district profile (shown while a district is open). */
-export const DISTRICT_PROFILE_SOURCES = ['Census of India 2011', 'FSI India State of Forest Report 2023', 'FABDEM (Univ. of Bristol)', 'ERA5 (Copernicus C3S)', 'ESA WorldCover 2021', 'CGWB 2025', 'Global Energy Monitor']
+export const DISTRICT_PROFILE_SOURCES = ['Census of India 2011', 'FSI India State of Forest Report 2023', 'FABDEM (Univ. of Bristol)', 'ESA WorldCover 2021', 'CGWB 2025', 'Global Energy Monitor']
 
 /** The sources of the layers that are on, each once, in layer order. */
 export function activeSources(v: Partial<CityContextVisibility>): string[] {

@@ -18,18 +18,9 @@ export interface DistrictProfile {
   monitors_continuous_in_feed: number | null
   monitors_manual_namp: number | null
   monitors_planned_jspcb: number | null
-  groundwater?: { stage_pct: number | null; net_ham: number | null; draft_ham: number | null; blocks: Record<string, number> } | null
+  groundwater?: { stage_pct: number | null; net_ham: number | null; draft_ham: number | null; blocks: Record<string, number>; year?: number } | null
   mining_area_km2: number | null
   landcover_pct?: Record<string, number> | null
-  climate?: {
-    rain_annual_mm: number
-    rain_monsoon_pct: number | null
-    rain_monthly_mm: number[]
-    wind_mean_ms: Record<string, number | null>
-    wind_from: Record<string, string | null>
-    rose_all_pct: number[]
-    rose_winter_pct: number[]
-  } | null
 }
 export interface ProfilesDoc {
   sources: Record<string, string>

@@ -1,0 +1,351 @@
+/**
+ * New desktop layout: everything about the open district as one page to scroll, in sections. Each section reads the same way: a title,
+ * a chart, a few large figures with small labels, then its source. Sections fold, download on their own (CSV), and the row under the
+ * name jumps to them. Type and thin rules carry the order: no icons or tinted boxes (the owner found them generic).
+ * Figures are shown as published; the data is lib/areaFigures.ts and lib/geography.ts.
+ */
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
+import { districtCharts, downloadDistrictCsv, type Chart, type ChartPart, type Topic } from '../../lib/areaFigures'
+import { quotesFor, type Geography } from '../../lib/geography'
+import { compareDistricts } from '../../lib/compare'
+import { FIELD_DEFS, type FactField, type ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
+import { loadProfiles, type ProfilesDoc } from './context/profiles'
+
+const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
+const int = (v: number) => v.toLocaleString('en-IN')
+/** one colour for the charts that have no published colours of their own (the platform's blue), a darker one for the peak */
+const BAR = '#71AFE5'
+const PEAK = '#0A4A82'
+
+// ---- the pieces every section is made of ------------------------------------------------------------------------------------
+
+interface Meta { id: string; title: string; jump: string }
+const META = {
+  people: { id: 'people', title: 'People and land', jump: 'People' },
+  air: { id: 'air', title: 'Air and power', jump: 'Air' },
+  water: { id: 'water', title: 'Water', jump: 'Water' },
+  land: { id: 'land', title: 'Land and forest', jump: 'Land' },
+  words: { id: 'words', title: 'District websites', jump: 'Words' },
+} satisfies Record<string, Meta>
+
+function Section({ meta, onDownload, children }: { meta: Meta; onDownload?: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section data-section={meta.id} aria-label={meta.title} className="scroll-mt-24 border-b border-slate-200 px-4 py-4">
+      <div className="flex items-baseline gap-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="focus-ring flex min-w-0 flex-1 items-baseline gap-2 text-left">
+          <h2 className="truncate text-[15px] font-bold text-slate-900">{meta.title}</h2>
+          <span aria-hidden className="ml-auto text-base leading-none text-slate-400">{open ? '−' : '+'}</span>
+        </button>
+        {onDownload && (
+          <button type="button" onClick={onDownload} aria-label={`Download the ${meta.title} figures`} title="Download these figures (CSV)"
+            className="focus-ring shrink-0 text-[11px] font-semibold text-accent-600 hover:underline">CSV</button>
+        )}
+      </div>
+      {open && <div className="mt-3 space-y-4 text-xs text-slate-700">{children}</div>}
+    </section>
+  )
+}
+
+const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{children}</h3>
+const From = ({ children }: { children: ReactNode }) => <p className="mt-1.5 text-[10px] leading-snug text-slate-500">{children}</p>
+
+/** Large figures, small labels under them. A published zero is a fact but not a headline: it is drawn quietly. */
+function Figures({ items }: { items: { value: string; label: string }[] }) {
+  return (
+    <dl className="grid grid-cols-3 gap-x-3 gap-y-3">
+      {items.map((f) => (
+        <div key={f.label} className="flex min-w-0 flex-col-reverse justify-end">
+          <dt className="mt-0.5 text-[11px] leading-snug text-slate-500">{f.label}</dt>
+          <dd className={`text-[19px] font-bold leading-tight tabular-nums ${f.value === '0' || f.value === 'NA' ? 'text-slate-400' : 'text-slate-900'}`}>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Toggle<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex gap-0.5 rounded-md bg-slate-100 p-0.5">
+      {options.map(([v, label]) => (
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}
+          className={`focus-ring rounded px-3 py-1 text-[11px] font-semibold ${v === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// ---- charts -----------------------------------------------------------------------------------------------------------------
+
+const Swatch = ({ colour }: { colour: string }) => <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-900/10" style={{ background: colour }} />
+
+function Key({ parts, bars }: { parts: ChartPart[]; bars?: boolean }) {
+  const total = parts.reduce((a, p) => a + p.value, 0)
+  return (
+    <ul className="space-y-1">
+      {parts.map((p) => (
+        <li key={p.label}>
+          <div className="flex items-center gap-1.5">
+            <Swatch colour={p.color} />
+            <span className="min-w-0 flex-1 truncate">{p.label}</span>
+            <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
+          </div>
+          {bars && <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full" style={{ width: `${total ? (p.value / total) * 100 : 0}%`, background: p.color }} /></div>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** One bar split into its parts, as wide as each part. */
+function Split({ chart, counts }: { chart: Chart; counts?: boolean }) {
+  const parts = chart.parts.filter((p) => p.value > 0)
+  return (
+    <div role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`} className="flex h-5 gap-px overflow-hidden rounded-md bg-slate-100">
+      {parts.map((p) => (
+        <span key={p.label} title={`${p.label}: ${p.shown}`} className="flex items-center justify-center text-[10px] font-bold text-slate-900" style={{ flexGrow: p.value, flexBasis: 0, background: p.color }}>
+          {counts && <span className="rounded bg-white/80 px-1 leading-4">{p.value}</span>}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Donut({ chart }: { chart: Chart }) {
+  const total = chart.parts.reduce((a, p) => a + p.value, 0)
+  const R = 38
+  const round = 2 * Math.PI * R
+  const top = chart.parts[0]
+  const arcs = chart.parts.map((p, i) => ({ ...p, len: total ? (p.value / total) * round : 0, at: total ? (chart.parts.slice(0, i).reduce((a, x) => a + x.value, 0) / total) * round : 0 }))
+  return (
+    <div className="relative mx-auto h-40 w-40">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`}>
+        {arcs.filter((a) => a.len > 0).map((a) => (
+          <circle key={a.label} cx={50} cy={50} r={R} fill="none" stroke={a.color} strokeWidth={16} strokeDasharray={`${a.len} ${round - a.len}`} strokeDashoffset={-a.at}>
+            <title>{`${a.label}: ${a.shown}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-lg font-bold leading-none tabular-nums text-slate-900">{top.shown}</span>
+        <span className="mt-0.5 max-w-[5.5rem] text-[10px] leading-tight text-slate-500">{top.label}</span>
+      </div>
+    </div>
+  )
+}
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+
+/** One published figure for all 24 districts, largest first, with this district picked out. The same figures as "Compare". */
+function Standing({ doc, field, name, title }: { doc: ProfilesDoc; field: FactField; name: string; title: string }) {
+  const c = compareDistricts(doc as unknown as FactsDoc, field, 'desc')
+  const rows = c.rows.filter((r) => r.value != null)
+  const here = rows.find((r) => r.district === name)
+  if (!here) return null
+  return (
+    <div data-standing={field}>
+      <div className="flex items-baseline justify-between gap-2">
+        <Sub>{title}</Sub>
+        <p className="text-[11px] text-slate-600">{here.value === 0 ? 'none here' : `${ordinal(here.place!)} of ${rows.length}`}</p>
+      </div>
+      <div role="img" aria-label={`${c.label}, all districts, largest first. ${name}: ${here.text}`} className="flex h-14 items-end gap-px border-b border-slate-300">
+        {rows.map((r) => (
+          <span key={r.district} title={`${r.district}: ${r.text}`} className="min-w-0 flex-1" style={{ height: r.value ? `${Math.max(4, r.share * 100)}%` : '2px', background: r.district === name ? PEAK : '#CBD5E1' }} />
+        ))}
+      </div>
+      <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-slate-500">
+        <span>{rows[0].district === name ? '' : `${rows[0].district}, ${rows[0].text}`}</span>
+        <span className="font-semibold text-slate-900">{name}: {here.text}</span>
+      </div>
+      {here.areaDiffers && <From>The forest report measured this share on its own area for the district.</From>}
+    </div>
+  )
+}
+
+interface Town { name: string; pop: number; district: string }
+let townsOnce: Promise<Town[]> | null = null
+function loadTowns(base: string): Promise<Town[]> {
+  townsOnce ??= fetch(`${base}/places.geojson`)
+    .then((r) => r.json() as Promise<{ features: { properties: { kind: string; name: string; pop?: number; district: string } }[] }>)
+    .then((d) => d.features.flatMap((f) => (f.properties.kind !== 'village' && f.properties.pop ? [{ name: f.properties.name, pop: f.properties.pop, district: f.properties.district }] : [])))
+  townsOnce.catch(() => { townsOnce = null })
+  return townsOnce
+}
+
+/** The district's largest towns, each with its own Census count. */
+function Towns({ base, district }: { base: string; district: string }) {
+  const [all, setAll] = useState<Town[]>([])
+  useEffect(() => {
+    let live = true
+    loadTowns(base).then((t) => { if (live) setAll(t) }).catch(() => {})
+    return () => { live = false }
+  }, [base])
+  const towns = all.filter((t) => t.district === district).sort((a, b) => b.pop - a.pop).slice(0, 6)
+  if (towns.length < 2) return null
+  return (
+    <div data-towns>
+      <Sub>Largest towns, 2011</Sub>
+      <ul className="space-y-1.5">
+        {towns.map((t) => (
+          <li key={t.name} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2">
+            <span className="truncate" title={t.name}>{t.name}</span>
+            <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(t.pop / towns[0].pop) * 100}%`, background: BAR }} /></span>
+            <span className="text-right font-semibold tabular-nums text-slate-900">{int(t.pop)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// ---- the sheet --------------------------------------------------------------------------------------------------------------
+
+export default function DistrictSheet({ g, name, base, onClose }: { g: Geography | null; name: string; base: string; onClose: () => void }) {
+  const [doc, setDoc] = useState<ProfilesDoc | null>(null)
+  const [land, setLand] = useState<'pie' | 'bar'>('pie')
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let live = true
+    void loadProfiles(base).then((d) => { if (live) setDoc(d) })
+    return () => { live = false }
+  }, [base])
+  // the link of the section being read is underlined
+  const [at, setAt] = useState('people')
+  useEffect(() => {
+    const box = root.current?.closest('[data-side-details]')
+    if (!box) return
+    const read = () => {
+      const edge = (root.current?.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + 24
+      const passed = [...(root.current?.querySelectorAll<HTMLElement>('[data-section]') ?? [])].filter((n) => n.getBoundingClientRect().top <= edge)
+      const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4
+      const now = atEnd ? [...(root.current?.querySelectorAll<HTMLElement>('[data-section]') ?? [])].pop() : passed.pop()
+      setAt(now?.dataset.section ?? 'people')
+    }
+    box.addEventListener('scroll', read, { passive: true })
+    return () => box.removeEventListener('scroll', read)
+  }, [name])
+  // another district starts at the top
+  useEffect(() => { root.current?.closest('[data-side-details]')?.scrollTo(0, 0) }, [name])
+
+  const p = doc?.districts[name]
+  const d = g?.districts.find((x) => x.name === name)
+  const charts = doc ? Object.fromEntries(districtCharts(name, doc).map((c) => [c.key, c])) as Partial<Record<Chart['key'], Chart>> : {}
+  const get = (topics: Topic[]) => () => { if (doc) void downloadDistrictCsv(name, doc, topics) }
+  const coal = p?.coal_plants ?? []
+  const rivers = g && d ? g.rivers.filter((r) => d.rivers.includes(r.slug)) : []
+  const dams = g && d ? g.dams.filter((x) => d.dams.includes(x.slug)) : []
+  const quotes = g && d ? quotesFor(g, d.quotes) : []
+  const shown: Meta[] = [META.people, META.air, META.water, META.land, ...(quotes.length > 0 ? [META.words] : [])]
+  const jump = (id: string) => root.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+
+  return (
+    <div ref={root} data-district-sheet className="-mx-2.5 -mt-2.5 -mb-2.5 bg-white">
+      <header className="sticky -top-2.5 z-10 border-b border-slate-300 bg-white px-4 pt-3">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold leading-tight text-slate-900">{name}</h1>
+            {p?.area_km2 != null && <p className="text-xs tabular-nums text-slate-500">District · {int(p.area_km2)} km²</p>}
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close the district and go back to the whole state" title="Close (back to the whole state)"
+            className="focus-ring text-xl leading-none text-slate-500 hover:text-slate-900">×</button>
+        </div>
+        <nav aria-label="Jump to a section" className="mt-2 flex justify-between">
+          {shown.map((m) => (
+            <button key={m.id} type="button" onClick={() => jump(m.id)} data-jump={m.id} aria-current={m.id === at ? 'true' : undefined}
+              className={`focus-ring border-b-2 pb-2 text-xs font-semibold ${m.id === at ? 'border-accent-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
+              {m.jump}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {!p && <p className="px-4 py-3 text-xs text-slate-500">{doc ? 'No figures for this district.' : 'Loading…'}</p>}
+
+      {p && (
+        <>
+          <Section meta={META.people} onDownload={get(['District', 'Forest', 'Land cover'])}>
+            <Figures items={[
+              { value: p.population_2011 == null ? 'NA' : int(p.population_2011), label: 'people (2011)' },
+              { value: p.forest_pct == null ? 'NA' : `${p.forest_pct}%`, label: 'forest' },
+              { value: p.landcover_pct?.['Built-up'] == null ? 'NA' : `${nf.format(p.landcover_pct['Built-up'])}%`, label: 'built-up (estimate)' },
+            ]} />
+            <Towns base={base} district={name} />
+            {doc && <Standing doc={doc} field="population" name={name} title="People by district" />}
+            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
+          </Section>
+
+          <Section meta={META.air} onDownload={get(['Air and power'])}>
+            <Figures items={[
+              { value: p.monitors_continuous_in_feed == null ? 'NA' : String(p.monitors_continuous_in_feed), label: 'monitors in the CPCB live feed' },
+              { value: p.monitors_manual_namp == null ? 'NA' : String(p.monitors_manual_namp), label: 'manual air monitors' },
+              { value: String(coal.length), label: 'coal power plants' },
+            ]} />
+            {coal.length > 0 && (
+              <Rows>{coal.map((x) => (
+                <li key={x.name} className="flex items-start justify-between gap-3 px-2.5 py-1.5">
+                  <span className="min-w-0 text-slate-600">{x.name}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-slate-900">{x.mw ? `${int(Math.round(x.mw))} MW` : 'NA'}</span>
+                </li>
+              ))}</Rows>
+            )}
+            {!!p.monitors_planned_jspcb && <p>{p.monitors_planned_jspcb === 1 ? '1 more live monitor' : `${p.monitors_planned_jspcb} more live monitors`} planned (JSPCB tender, Dec 2025)</p>}
+            {doc && <Standing doc={doc} field="monitors_continuous" name={name} title="CPCB live feed monitors by district" />}
+            {doc && <Standing doc={doc} field="monitors_manual" name={name} title="Manual monitors by district" />}
+            <From>{FIELD_DEFS.monitors_continuous.source} · {FIELD_DEFS.monitors_manual.source} · Global Energy Monitor (coal plants)</From>
+          </Section>
+        </>
+      )}
+
+      {g && d && (
+        <Section meta={META.water} onDownload={get(['Water', 'Ground water'])}>
+          <div>
+            <Sub>Rivers</Sub>
+            {rivers.length > 0
+              ? <p className="flex flex-wrap gap-x-4 gap-y-1">{rivers.map((r) => <Go key={r.slug} to={{ kind: 'river', slug: r.slug }} className="focus-ring text-[13px] font-semibold text-accent-600 underline decoration-accent-200 underline-offset-2 hover:decoration-accent-500">{r.label}</Go>)}</p>
+              : <p>No major river is mapped through this district.</p>}
+            <From>India-WRIS</From>
+          </div>
+          {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <div><Sub>Large dams</Sub><p>None in the National Register of Large Dams. Smaller dams are not in it.</p></div>}
+          <div>
+            <Sub>Ground water by block</Sub>
+            {charts.groundwater && <div className="mb-3 space-y-2"><Split chart={charts.groundwater} counts /><Key parts={charts.groundwater.parts} /></div>}
+            <GroundWater blocks={d.ground_water} />
+          </div>
+          <div>
+            <Sub>Projects with canals</Sub>
+            {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={c.project} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+            <From>India-WRIS. A mapped canal does not mean water is flowing in it.</From>
+          </div>
+        </Section>
+      )}
+
+      {p && (
+        <Section meta={META.land} onDownload={get(['Land cover', 'Forest'])}>
+          {charts.landcover && (
+            <div data-chart="landcover">
+              <div className="mb-2 flex items-center justify-between gap-2"><Sub>Land cover · estimate</Sub><Toggle value={land} options={[['pie', 'Pie'], ['bar', 'Bar']]} onChange={setLand} /></div>
+              {land === 'pie' && <Donut chart={charts.landcover} />}
+              <div className={land === 'pie' ? 'mt-2' : ''}><Key parts={charts.landcover.parts} bars={land === 'bar'} /></div>
+              <From>ESA WorldCover 2021</From>
+            </div>
+          )}
+          {charts.forest && (
+            <div data-chart="forest">
+              <Sub>{charts.forest.title} by density</Sub>
+              <Split chart={charts.forest} />
+              <div className="mt-2"><Key parts={charts.forest.parts} /></div>
+            </div>
+          )}
+          {doc && <Standing doc={doc} field="forest_pct" name={name} title="Forest cover by district" />}
+          <From>{FIELD_DEFS.forest_pct.source}</From>
+          {d && <DistrictProtected d={d} />}
+        </Section>
+      )}
+
+      {quotes.length > 0 && <Section meta={META.words}><Quotes quotes={quotes} /></Section>}
+    </div>
+  )
+}

@@ -20,15 +20,6 @@ export interface DistrictProfile {
   monitors_manual_namp: number | null
   monitors_planned_jspcb: number | null
   landcover_pct?: Record<string, number> | null
-  climate?: {
-    rain_annual_mm: number
-    rain_monsoon_pct: number | null
-    rain_monthly_mm: number[]
-    wind_mean_ms: Record<string, number | null>
-    wind_from: Record<string, string | null>
-    rose_all_pct: number[]
-    rose_winter_pct: number[]
-  } | null
   groundwater?: { stage_pct: number | null; net_ham: number | null; draft_ham: number | null; blocks: Record<string, number> } | null
 }
 
@@ -40,7 +31,6 @@ export interface ProfilesDoc {
 export type FactField =
   | 'area' | 'population' | 'forest_pct' | 'forest_km2' | 'builtup_pct'
   | 'monitors_continuous' | 'monitors_manual' | 'monitors_planned'
-  | 'annual_rainfall' | 'monsoon_rain_pct' | 'winter_wind_speed' | 'winter_wind_from' | 'monsoon_wind_from'
   | 'groundwater_stage'
 
 interface FieldDef {
@@ -57,7 +47,6 @@ const ISFR = 'Forest Survey of India, ISFR 2023'
 const ESA = 'Estimate by Vayu Gati: share of ESA WorldCover 2021 pixels (satellite, 10 m), not an official figure'
 
 const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS'
-const ERA5 = 'Estimate by Vayu Gati from ERA5 reanalysis (ECMWF / Copernicus), 2015-2024, about a 30 km grid: the area\'s climate, not a town\'s, and not an official figure'
 
 export const FIELD_DEFS: Record<FactField, FieldDef> = {
   area: { label: 'Area', unit: ' km²', get: (p) => p.area_km2, source: 'Survey of India area in ISFR 2023 (Kodarma, Hazaribagh: district website)' },
@@ -68,12 +57,7 @@ export const FIELD_DEFS: Record<FactField, FieldDef> = {
   monitors_continuous: { label: 'Continuous air monitors in the CPCB feed', unit: '', get: (p) => p.monitors_continuous_in_feed, source: 'CPCB real-time feed, 5 Nov 2026' },
   monitors_manual: { label: 'Manual air monitors', unit: '', get: (p) => p.monitors_manual_namp, source: 'CPCB NAMP station list, 19 Nov 2024' },
   monitors_planned: { label: 'Continuous monitors planned', unit: '', get: (p) => p.monitors_planned_jspcb, source: 'JSPCB tender, 6 Dec 2025' },
-  winter_wind_from: { label: 'Winter wind mostly from (Dec-Feb, estimate)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.winter, source: ERA5 },
-  monsoon_wind_from: { label: 'Monsoon wind mostly from (Jun-Sep, estimate)', unit: '', get: () => null, text: (p) => p.climate?.wind_from?.monsoon, source: ERA5 },
-  annual_rainfall: { label: 'Average yearly rainfall (estimate)', unit: ' mm', get: (p) => p.climate?.rain_annual_mm, source: ERA5 },
-  monsoon_rain_pct: { label: 'Share of rain in the monsoon (Jun-Sep, estimate)', unit: '%', get: (p) => p.climate?.rain_monsoon_pct, decimals: 1, source: ERA5 },
   groundwater_stage: { label: 'Ground water drawn each year (share of what is replenished)', unit: '%', get: (p) => p.groundwater?.stage_pct, decimals: 1, source: CGWB },
-  winter_wind_speed: { label: 'Average winter wind speed (Dec-Feb, estimate)', unit: ' m/s', get: (p) => p.climate?.wind_mean_ms?.winter, decimals: 1, source: ERA5 },
 }
 
 export function formatValue(f: FactField, v: number | null | undefined): string {

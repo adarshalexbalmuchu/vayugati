@@ -1,7 +1,12 @@
 import type { ProfilesDoc } from './profiles'
 import { NA, nf, nf1 } from './profiles'
+import { districtSlug } from '../../../lib/airScene'
+import { learnButton } from '../../../lib/learnBus'
 
 export type ProfileTab = 'overview' | 'nature' | 'sources'
+
+/** The new desktop layout: the place the page draws the district's sheet into (components/map/DistrictSheet.tsx, React). */
+export interface ProfileSlots { name: string; sheet: HTMLElement }
 
 export interface ProfileOptions {
   /** The district to show. */
@@ -12,15 +17,22 @@ export interface ProfileOptions {
   setTab: (tab: ProfileTab) => void
   /** The × button: close the district and go back to the whole state. */
   onBack: () => void
+  /** The new desktop layout: the district is one page to scroll, drawn by the sheet. */
+  docked?: boolean
 }
 
 /** Fill `box` with the profile of a district: key figures, nature, and where each figure comes from (NA where no
  *  verified figure exists). */
-export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void {
+export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): ProfileSlots | null {
   box.replaceChildren()
   const name = opts.name
   box.replaceChildren()
-  if (!name) return
+  if (!name) return null
+  if (opts.docked) {
+    const sheet = document.createElement('div')
+    box.appendChild(sheet)
+    return { name, sheet }
+  }
   const doc = opts.doc
   const p = doc?.districts[name]
   const el = (tag: string, cls: string, text?: string) => {
@@ -42,9 +54,12 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   back.addEventListener('click', () => opts.onBack())
   top.append(tt, back)
   box.appendChild(top)
+  const learn = learnButton({ kind: 'district', slug: districtSlug(name) }, `Learn more about ${name}`)
+  learn.classList.add('mb-2')
+  box.appendChild(learn)
   if (!p) {
     box.appendChild(el('p', 'text-slate-500', doc ? 'No profile for this district.' : 'Loading…'))
-    return
+    return null
   }
   const num = (v: number | null | undefined, unit = '') => (v == null ? NA : `${nf.format(v)}${unit}`)
 
@@ -126,83 +141,6 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   } else fsec.appendChild(el('p', 'text-slate-300', NA))
   panes.nature.appendChild(fsec)
 
-  // Rain and wind (ERA5)
-  const c = p.climate
-  const csec = el('div', '')
-  csec.appendChild(label('Rain and wind: estimates from ERA5, 2015–2024'))
-  if (c) {
-    const stats = el('div', 'grid grid-cols-2 gap-1')
-    const stat = (k: string, v: string) => {
-      const t = el('div', 'rounded-md bg-slate-50 px-2 py-1')
-      t.append(el('p', 'text-[10px] text-slate-500', k), el('p', 'text-[15px] font-bold leading-tight text-slate-900', v))
-      stats.appendChild(t)
-    }
-    stat('Rain per year (estimate)', `${nf.format(c.rain_annual_mm)} mm`)
-    stat('Falls in the monsoon (estimate)', c.rain_monsoon_pct == null ? NA : `${nf1.format(c.rain_monsoon_pct)}%`)
-    csec.appendChild(stats)
-    // monthly rain bars
-    const months = 'JFMAMJJASOND'
-    const maxm = Math.max(...c.rain_monthly_mm, 1)
-    const bars = el('div', 'mt-1.5 flex h-10 items-end gap-1')
-    c.rain_monthly_mm.forEach((v, i) => {
-      const col = el('div', 'flex h-full flex-1 flex-col items-center justify-end')
-      const bar = el('div', 'w-full rounded-sm bg-sky-400')
-      bar.style.height = `${Math.max(2, (v / maxm) * 100)}%`
-      bar.title = `${months[i]}: ${nf.format(Math.round(v))} mm`
-      col.append(bar, el('span', 'mt-0.5 text-[9px] text-slate-400', months[i]))
-      bars.appendChild(col)
-    })
-    csec.appendChild(bars)
-    csec.appendChild(el('p', 'text-[10px] text-slate-400', 'Average rain by month'))
-    // wind rose (winter), 8 sectors, bar length = share of hours
-    const rose = c.rose_winter_pct
-    const mx = Math.max(...rose, 1)
-    const NS = 'http://www.w3.org/2000/svg'
-    const svg = document.createElementNS(NS, 'svg')
-    svg.setAttribute('viewBox', '-60 -60 120 120')
-    svg.setAttribute('class', 'h-20 w-20 shrink-0')
-    const ring = document.createElementNS(NS, 'circle')
-    ring.setAttribute('r', '46')
-    ring.setAttribute('fill', 'none')
-    ring.setAttribute('stroke', '#E2E8F0')
-    svg.appendChild(ring)
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
-    rose.forEach((v, i) => {
-      const a0 = ((i * 45 - 18) * Math.PI) / 180
-      const a1 = ((i * 45 + 18) * Math.PI) / 180
-      const r = 6 + (v / mx) * 40
-      const pt = (a: number, rr: number) => `${(rr * Math.sin(a)).toFixed(1)},${(-rr * Math.cos(a)).toFixed(1)}`
-      const path = document.createElementNS(NS, 'path')
-      path.setAttribute('d', `M0,0 L${pt(a0, r)} L${pt(a1, r)} Z`)
-      path.setAttribute('fill', '#0F6CBD')
-      path.setAttribute('fill-opacity', '0.85')
-      const t = document.createElementNS(NS, 'title')
-      t.textContent = `Wind from ${dirs[i]}: ${v}% of winter hours`
-      path.appendChild(t)
-      svg.appendChild(path)
-      const lab = document.createElementNS(NS, 'text')
-      const la = (i * 45 * Math.PI) / 180
-      lab.setAttribute('x', (54 * Math.sin(la)).toFixed(1))
-      lab.setAttribute('y', (-54 * Math.cos(la) + 2.5).toFixed(1))
-      lab.setAttribute('text-anchor', 'middle')
-      lab.setAttribute('font-size', '7')
-      lab.setAttribute('fill', '#64748B')
-      lab.textContent = dirs[i]
-      svg.appendChild(lab)
-    })
-    const roseBox = el('div', 'mt-1.5 flex items-center gap-2 rounded-md bg-slate-50 p-1.5')
-    roseBox.appendChild(svg as unknown as HTMLElement)
-    const rt = el('div', 'min-w-0 text-slate-600')
-    rt.append(
-      el('p', 'font-semibold text-slate-900', `Winter wind mostly from the ${c.wind_from.winter ?? '—'} (estimate)`),
-      el('p', 'text-[11px]', `Average ${c.wind_mean_ms.winter == null ? NA : nf1.format(c.wind_mean_ms.winter)} m/s, December to February. Bars: how often the wind blows from each direction.`),
-    )
-    roseBox.appendChild(rt)
-    csec.appendChild(roseBox)
-    csec.appendChild(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'Estimates calculated by Vayu Gati from ERA5, a weather-model reanalysis on a grid of about 30 km: the climate of the area, not a measurement in one town and not an official figure.'))
-  } else csec.appendChild(el('p', 'text-slate-300', NA))
-  panes.nature.appendChild(csec)
-
   // Ground water (CGWB 2025)
   const gw = p.groundwater
   const gsec = el('div', '')
@@ -248,7 +186,7 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   const ul = el('ul', 'space-y-2 text-[11px] leading-snug text-slate-500')
   for (const [k, lab] of [['area_km2', 'Area'], ['population_2011', 'Population'], ['forest', 'Forest'], ['elevation', 'Elevation'],
     ['landcover', 'Land cover'], ['coal_plants', 'Coal power plants'],
-    ['monitors', 'Monitors'], ['climate', 'Rain and wind'], ['groundwater', 'Ground water'], ['outline', 'Outline']] as const) {
+    ['monitors', 'Monitors'], ['groundwater', 'Ground water'], ['outline', 'Outline']] as const) {
     if (src[k]) {
       const li = el('li', '')
       li.append(el('span', 'font-semibold text-slate-600', `${lab}: `), document.createTextNode(src[k]))
@@ -263,4 +201,5 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): void
   ul.appendChild(el('li', '', 'NA: no verified government figure found.'))
   det.appendChild(ul)
   panes.sources.appendChild(det)
+  return null
 }

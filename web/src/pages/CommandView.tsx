@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
+import { newLayout } from '../lib/layoutFlag'
 import { Card, ErrorState, Skeleton } from '../components/ui'
 import PriorityAlertsPanel from '../components/overview/PriorityAlertsPanel'
 import HotspotsRiskTable from '../components/overview/HotspotsRiskTable'
@@ -37,7 +38,7 @@ import { useCity } from '../lib/city'
  * is set once when <AppShell> is rendered, not re-derived per branch.
  */
 export default function CommandView() {
-  const { cityId } = useCity()
+  const { cityId, map: shellMap } = useCity()
   const [pollutant, setPollutant] = useState<MapPollutant>('aqi')
   // No longer user-changeable (the 12h/24h/36h/48h picker was removed — dead
   // UI while the forecast pipeline isn't producing results) but still a real
@@ -47,6 +48,8 @@ export default function CommandView() {
   const [selectedWardId, setSelectedWardId] = useState<number | null>(null)
   const { healthLoaded, readingConfirmedFresh, forecastConfirmedFresh } = useIngestHealth()
   const riskTableRef = useRef<HTMLDivElement | null>(null)
+  const [wide] = useState(newLayout)
+  const docked = wide && shellMap.mapFirst === true // only the Jharkhand map has this layout
   const [flaggedPulse, setFlaggedPulse] = useState(false)
 
   // Scrolls the ranked ward table into view and briefly rings it — used by
@@ -233,9 +236,18 @@ export default function CommandView() {
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
         <div className="flex flex-1 items-center justify-end gap-2">
-          {/* The circle button picks a point on the map and opens the round area around it as a 3D slab ("3D slab"). */}
-          <CircleSlabButton />
-          {refreshButton}
+          {/* The new desktop layout puts the map's tools here; the circle tool is then in the left panel. Otherwise: the circle button,
+              which picks a point on the map and opens the round area around it as a 3D slab ("3D slab"). */}
+          {docked ? (
+            // on the right beside the other header buttons, on a white strip so they read over the header's painting
+            <div className="flex flex-1 justify-end">
+              <div data-vg-header-tools className="flex items-center gap-1.5 rounded-lg bg-white/95 p-0.5 shadow-sm empty:hidden [&_a]:px-2.5 [&_button]:px-2.5" />
+            </div>
+          ) : (
+            <CircleSlabButton />
+          )}
+          {/* Refresh re-fetches the air-quality figures, which the new layout's map does not show */}
+          {!docked && refreshButton}
         </div>
       }
     >

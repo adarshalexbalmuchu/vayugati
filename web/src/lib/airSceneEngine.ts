@@ -416,6 +416,7 @@ export class AirSceneEngine {
     this.world.add(floors)
     const note = this.makeLabel('Sides and floor are only a drawing, not real rock')
     note.position.set(this.mid.x, floor + 50, southZ + 250) // centred under the slab, just past its southern edge
+    note.element.classList.add('slab-note') // inside the platform it is shown in a corner instead (pages/AirScenePage.tsx)
     this.world.add(note)
   }
 
@@ -835,6 +836,11 @@ export class AirSceneEngine {
     }
     this.camera.position.set(this.mid.x - 0.25 * g.widthM, 0.72 * g.widthM, this.mid.z + 1.38 * g.depthM)
     this.controls.target.set(this.mid.x, 1200, this.mid.z + 0.02 * g.depthM)
+    // Inside the platform the view is squarer than a whole window: stand further back, so the sides of a wide area stay in it.
+    if (this.container.dataset.fit === 'narrow') {
+      const back = Math.max(1, 1.45 / (this.container.clientWidth / Math.max(1, this.container.clientHeight)))
+      this.camera.position.sub(this.controls.target).multiplyScalar(back).add(this.controls.target)
+    }
     this.controls.update()
   }
 

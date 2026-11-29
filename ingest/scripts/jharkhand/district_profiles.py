@@ -79,8 +79,7 @@ def main() -> None:
 
     lc_path = OUT / "landcover_districts.json"
     landcover = json.load(open(lc_path))["districts"] if lc_path.exists() else {}
-    clim_path = OUT / "district_climate.json"
-    climate = json.load(open(clim_path)) if clim_path.exists() else {"districts": {}, "source": None}
+    # rain and wind from district_climate.json are not published: see doubtful.py
     # Ground water (CGWB Dynamic Ground Water Resources 2020, via India-WRIS): the district record is matched to ours by
     # outline overlap (the two sources spell district names differently), the block counts come from the block layer.
     gw_dist = []
@@ -131,7 +130,6 @@ def main() -> None:
             "mining_area_km2": None,
             "landcover_pct": landcover.get(name),
             "groundwater": groundwater(g, name),
-            "climate": {k: v for k, v in climate["districts"].get(name, {}).items() if k not in ("lat", "lng")} or None,
         }
         print(f"{name:22s} area {f['area_km2_soi']:>5}  pop {census[name]:>8}  median {med:>4} m, highest {hi:>4} m  "
               f"plants {len(in_plants)}")
@@ -151,7 +149,6 @@ def main() -> None:
                         "JSPCB tender JSPCB/CAAQMS/2025-26 of 6.12.2025 (planned)",
             "mining_area_km2": "No official district-wise figure found",
             "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
-            "climate": climate["source"],
             "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency); shares computed by Vayu Gati at "
                          "about 180 m over the district outline",
             "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file",

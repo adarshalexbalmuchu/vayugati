@@ -7,6 +7,7 @@ import { GlassSurface } from '../GlassSurface'
 import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
 import { useCity } from '../../lib/city'
 import CityContextLayers from '../map/CityContextLayers'
+import { newLayout } from '../../lib/layoutFlag'
 import { DEFAULT_CONTEXT_VISIBLE } from '../../lib/contextLayers'
 import { fetchAllWardBoundaries, type LatestReadingReconciliation, type WardSummary } from '../../lib/data'
 import { formatWardName } from '../../lib/format'
@@ -140,6 +141,8 @@ export default function OverviewChoroplethMap({
   const [sideSlot, setSideSlot] = useState<HTMLElement | null>(null)
   /** The strip under the map and the side column, where the sources are listed across the full width (Jharkhand). */
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
+  const [leftSlot, setLeftSlot] = useState<HTMLElement | null>(null)
+  const [docked] = useState(newLayout)
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const mapReadyRef = useRef(false)
@@ -565,6 +568,7 @@ export default function OverviewChoroplethMap({
     // panel does). Other cities: just the map.
     <div className="flex h-full w-full flex-col">
     <div className="flex min-h-0 flex-1">
+    {showViewControl && docked && <aside ref={setLeftSlot} aria-label="Area and layers" className="h-full w-0 shrink-0 overflow-hidden border-r border-slate-200 bg-white" />}
     <div className="relative h-full min-w-0 flex-1">
       <div ref={containerRef} className="h-full w-full" />
       <CityContextLayers
@@ -574,6 +578,7 @@ export default function OverviewChoroplethMap({
         showViewControl={showViewControl}
         sidePanel={sideSlot}
         footer={footerSlot}
+        leftPanel={leftSlot}
       />
 
       {/* Hovered ward name badge */}

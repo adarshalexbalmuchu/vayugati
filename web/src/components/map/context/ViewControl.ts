@@ -1,4 +1,4 @@
-import { linkToSlab } from '../../../lib/circleSlabBus'
+import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
 import { districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
@@ -15,7 +15,9 @@ import { loadLandsat, picOptions, showPic } from './landsat'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
 import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
-import { renderProfilePanel } from './profilePanel'
+import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
+import { sourcesMenu } from './sourcesMenu'
+import { downloadDistrictCsv } from '../../../lib/areaFigures'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
@@ -56,6 +58,9 @@ function saveStack(s: LayerStack): void {
  *  detections. Plain DOM so it can live inside MapLibre's control corners. */
 interface YearView { topic: YearTopic; data: YearData; bar: YearBar; compare: SatCompare; right: string }
 
+/** The left panel of the new desktop layout. */
+const LEFT_WIDTH = '272px'
+
 export class ViewControl implements maplibregl.IControl {
   private el: HTMLDivElement | null = null
   private map: maplibregl.Map | null = null
@@ -85,8 +90,27 @@ export class ViewControl implements maplibregl.IControl {
   /** The "Close panels" button at the top right of the map, and whether the panels are closed (the map is then clean). */
   private panelsBtn: HTMLButtonElement | null = null
   private panelsHidden = false
+  /** The new desktop layout: the left panel the controls moved into, and everything that must go when the map does. */
+  private left: HTMLElement | null = null
+  private moved: HTMLElement[] = []
+  private downloadBtn: HTMLButtonElement | null = null
+  private btn2D: HTMLButtonElement | null = null
+  private storySlot: HTMLDivElement | null = null
+  /** New layout: each side panel's own tab, and whether it is closed. */
+  private shut = { left: false, right: false }
+  private tabs: Partial<Record<'left' | 'right', HTMLButtonElement>> = {}
+  private closeSources: (() => void) | null = null
+  /** whether the right column has anything to show */
+  private hasRight = false
+  /** New layout: the 3D model is shown in the map's place; the layers it can draw (the others are greyed). */
+  private btnModel: HTMLButtonElement | null = null
+  private modelKeys: ReadonlySet<string> | null = null
+  onModel: ((on: boolean) => void) | null = null
+  /** New layout: told where the district panel wants its water and descriptions (null: no district panel). */
+  onProfileSlots: ((slots: ProfileSlots | null) => void) | null = null
+  private stopCircleState: (() => void) | null = null
   private toolbar: HTMLDivElement | null = null
-  private tab: 'overview' | 'nature' | 'sources' = 'overview'
+  private tab: ProfileTab = 'overview'
   private lcLegend: HTMLDivElement | null = null
   private lcMeta: LandcoverMeta | null = null
   private profiles: ProfilesDoc | null = null
@@ -183,6 +207,11 @@ export class ViewControl implements maplibregl.IControl {
   private updateNote(key: CityContextLayerKey) {
     const note = this.layerNotes[key]
     if (!note) return
+    if (this.modelKeys && !this.modelKeys.has(key)) {
+      note.textContent = 'not in 3D'
+      note.className = 'shrink-0 text-[10px] text-slate-400'
+      return
+    }
     const ids = Object.entries(SRC_KEYS).filter(([, ks]) => ks.includes(key)).map(([id]) => id)
     const states = ids.map((id) => this.srcState.get(id))
     const on = this.wanted()[key]
@@ -213,13 +242,13 @@ export class ViewControl implements maplibregl.IControl {
     this.timeBar?.syncMines()
     this.compare?.setMines(v.mining)
     const nOn = Object.values(v).filter(Boolean).length
-    if (this.layerCount) this.layerCount.textContent = `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
+    if (this.layerCount) this.layerCount.textContent = this.left ? `${nOn} on` : `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
     // Each group's header shows what is on inside it (colour chips and a count), so a closed group still tells you.
     for (const g of this.groupUi) {
       const on = g.keys.filter((k) => v[k])
       // always shown (0/8 for a group with nothing on), so the number of layers in a closed group is visible
-      g.count.textContent = `${on.length}/${g.keys.length}`
+      g.count.textContent = this.left ? (on.length ? String(on.length) : '') : `${on.length}/${g.keys.length}`
       g.count.classList.toggle('text-slate-500', on.length > 0)
       g.count.classList.toggle('text-slate-400', on.length === 0)
       g.dots.replaceChildren(...on.slice(0, 6).map((k) => {
@@ -683,10 +712,14 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!slot || !alive(map)) return
     slot.style.display = show ? '' : 'none'
+    if (show && this.left) this.hideInfo()
     if (this.useCol()) {
       slot.className = ''
       this.col?.put('compare', slot)
-      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.col?.showDetails() }
+      if (show) this.col?.front('compare')
+      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.setShut('right', false); this.col?.showDetails() }
+      // it can land below the district card: bring it into view once React has drawn it
+      if (show && this.left) window.setTimeout(() => slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 150)
       return
     }
     slot.className = 'absolute inset-x-2 bottom-[calc(var(--src-bar-h,0px)+0.5rem)] z-30 max-h-[55%] overflow-y-auto rounded-xl shadow-card-lg'
@@ -700,9 +733,10 @@ export class ViewControl implements maplibregl.IControl {
   showResults(show: boolean) {
     if (!this.resultsWrap) return
     this.resultsWrap.style.display = show ? '' : 'none'
+    if (show && this.left) this.hideInfo()
     if (this.useCol()) {
       // In the column the answers are a card of their own; the layers stay as they are.
-      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.resultsWrap.open = true; this.col?.showDetails() }
+      if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.setShut('right', false); this.resultsWrap.open = true; this.col?.front('answers'); this.col?.showDetails() }
       return
     }
     if (show) {
@@ -714,6 +748,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Open or close the chat in the dock. */
   setChatOpen(open: boolean) {
     this.chatOpen = open
+    if (open) this.setShut('right', false)
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
     this.col?.setChatOpen(open)
     this.syncDock()
@@ -777,7 +812,20 @@ export class ViewControl implements maplibregl.IControl {
     close.addEventListener('click', () => this.hideInfo())
     card.style.display = ''
     if (this.panelsHidden) this.setPanelsHidden(false) // a click on the map brings its answer; the panels come back
+    this.setShut('right', false)
     this.dockable('info', card, map.getContainer())
+    if (this.left) {
+      // new layout: one thing at a time; a district's page waits behind it
+      if (this.selected) {
+        const back = document.createElement('button')
+        back.type = 'button'
+        back.className = 'focus-ring block w-full border-b border-slate-200 px-3 py-2 text-left text-xs font-semibold text-accent-600 hover:bg-slate-50'
+        back.textContent = `\u2039 Back to ${this.selected}`
+        back.addEventListener('click', () => this.hideInfo())
+        card.prepend(back)
+      }
+    }
+    this.col?.front('info')
     this.col?.showDetails()
     this.infoMarker?.remove()
     const ring = document.createElement('div')
@@ -799,9 +847,11 @@ export class ViewControl implements maplibregl.IControl {
     this.panelsHidden = on
     map.getContainer().toggleAttribute('data-panels-hidden', on)
     this.col?.setHidden(on)
+    if (this.left) this.left.style.width = on || this.shut.left ? '0px' : LEFT_WIDTH
+    this.paintTabs()
     const b = this.panelsBtn
     if (b) {
-      b.textContent = on ? 'Show panels' : 'Close panels'
+      b.textContent = on ? (this.left ? 'Show' : 'Show panels') : this.left ? 'Hide' : 'Close panels'
       b.setAttribute('aria-pressed', String(on))
     }
   }
@@ -817,6 +867,225 @@ export class ViewControl implements maplibregl.IControl {
     b.addEventListener('click', () => this.setPanelsHidden(!this.panelsHidden))
     map.getContainer().appendChild(b)
     this.panelsBtn = b
+  }
+
+  /** The new desktop layout: the area choice and the layers go into a panel left of the map and the tools into the page header; the
+   *  right column opens only when there is something to read. The controls themselves are the same ones, moved. Returns the place for a river or dam's
+   *  story (right column), or null if there is nothing to do. */
+  useDockedLayout(left: HTMLElement, header: HTMLElement): { story: HTMLElement } | null {
+    const map = this.map
+    if (!alive(map) || this.left || !this.el) return null
+    this.left = left
+    document.documentElement.dataset.vgLayout = 'new'
+    const make = (tag: string, cls: string, text?: string) => {
+      const n = document.createElement(tag)
+      n.className = cls
+      if (text != null) n.textContent = text
+      return n
+    }
+    const button = (cls: string, text: string, title: string) => {
+      const b = make('button', cls, text) as HTMLButtonElement
+      b.type = 'button'
+      b.title = title
+      return b
+    }
+    const heading = (text: string) => make('p', 'text-[11px] font-bold uppercase tracking-widest text-slate-500', text)
+    const tool = 'focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50'
+    const wide = 'focus-ring w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50'
+    const cmp = this.el.querySelector<HTMLButtonElement>('[data-compare-button]')
+
+    const inner = make('div', 'flex h-full min-h-0 flex-col text-xs text-slate-700')
+    inner.style.width = LEFT_WIDTH
+    const area = make('div', 'shrink-0 space-y-2 border-b border-slate-200 p-3')
+    const layers = make('div', 'min-h-0 flex-1 space-y-2 overflow-y-auto p-3')
+    area.appendChild(heading('Area'))
+    if (this.select) {
+      this.select.className = 'h-9 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
+      area.appendChild(this.select)
+    }
+    const circle = button(wide, '', 'Click a point on the map for the facts around it, or drag a circle for a 3D model of it')
+    const hint = make('p', 'text-[11px] leading-snug text-slate-500', 'Click: facts at that point. Drag: 3D of the circle.')
+    const paintCircle = (on: boolean) => {
+      circle.className = on ? `${wide} border-accent-500 ring-2 ring-accent-500/30` : wide
+      circle.setAttribute('aria-pressed', String(on))
+      circle.textContent = on ? 'Click or drag on the map' : 'Circle'
+      hint.style.display = on ? '' : 'none'
+    }
+    paintCircle(false)
+    circle.addEventListener('click', () => (this.pickingCircle ? this.stopCirclePick() : this.startCirclePick()))
+    this.stopCircleState = onCircleSlabState(paintCircle)
+    area.append(circle, hint)
+    if (this.sitingBtn) {
+      const show = this.sitingBtn.style.display
+      this.sitingBtn.className = wide
+      this.sitingBtn.textContent = 'Plan monitors'
+      this.sitingBtn.style.display = show
+      area.appendChild(this.sitingBtn)
+    }
+
+    const lh = make('div', 'flex items-center justify-between gap-2')
+    const right = make('div', 'flex items-center gap-2')
+    if (this.layerCount) right.appendChild(this.layerCount)
+    if (this.stackBtn) right.appendChild(this.stackBtn)
+    lh.append(heading('Layers'), right)
+    layers.appendChild(lh)
+    if (this.layersDetails) {
+      this.layersDetails.open = true
+      layers.appendChild(this.layersDetails)
+      // water flow is a tool, not a layer: not offered here (the 3D view has its own "Follow water")
+      const flow = this.layerInputs.waterflow?.parentElement
+      if (flow) flow.style.display = 'none'
+      const summary = this.layersDetails.querySelector<HTMLElement>('summary')
+      if (summary) summary.style.display = 'none' // the heading above says it
+    }
+    inner.append(area, layers)
+    left.replaceChildren(inner)
+    left.style.width = LEFT_WIDTH
+
+    // header: how the map is seen | what can be done | take the figures away
+    const group = (...nodes: HTMLElement[]) => {
+      const g = make('div', 'flex items-center gap-1.5')
+      g.append(...nodes)
+      return g
+    }
+    const view = make('div', 'inline-flex gap-0.5 rounded-md bg-slate-100 p-0.5')
+    view.setAttribute('role', 'group')
+    view.setAttribute('aria-label', 'Map view')
+    const flat = button('', '2D', 'The map seen from above')
+    flat.addEventListener('click', () => { this.onModel?.(false); if (this.on3D) this.toggleState3D() })
+    const tilted = button('', 'Tilt', 'Tilt the map over the terrain')
+    tilted.addEventListener('click', () => { this.onModel?.(false); if (!this.on3D) this.toggleState3D() })
+    const model = button('', '3D', 'The district or circle cut out of the ground in 3D, with map layers and water flow')
+    model.addEventListener('click', () => this.onModel?.(true))
+    view.append(flat, tilted, model)
+    this.btnModel = model
+    this.btn2D = flat
+    this.btn3D = tilted
+    const tools: HTMLElement[] = []
+    if (cmp) {
+      cmp.className = tool
+      cmp.textContent = 'Compare'
+      cmp.title = 'Compare the 24 districts'
+      tools.push(cmp)
+    }
+    const get = button(tool, 'Export', 'Download the open district’s figures (CSV), each with its source')
+    get.addEventListener('click', () => { if (this.selected && this.profiles) downloadDistrictCsv(this.selected, this.profiles) })
+    get.style.display = this.selected ? '' : 'none'
+    this.downloadBtn = get
+    const sources = button(tool, 'Sources', 'Where everything on screen comes from')
+    this.closeSources = sourcesMenu(sources, {
+      base: this.pack.base,
+      profiles: () => this.profiles,
+      district: () => this.selected,
+      // the 3D view carries its own credits; otherwise they are the strip's
+      onScreen: () => {
+        const slab = document.querySelector('[data-slab="embedded"] [data-slab-credits]')?.textContent
+        return (slab ? slab.split('; ') : (this.sourceList?.textContent ?? '').split(' · ')).filter(Boolean)
+      },
+    })
+    const end: HTMLElement[] = []
+    if (this.panelsBtn) {
+      this.panelsBtn.className = 'focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+      this.panelsBtn.textContent = 'Hide'
+      this.panelsBtn.title = 'Hide the side panels to see only the map'
+      end.push(this.panelsBtn)
+    }
+    const divider = () => make('span', 'h-5 w-px shrink-0 bg-slate-200')
+    const row = [view, divider(), group(...tools), group(get, sources), divider(), group(...end)]
+    header.replaceChildren(...row)
+    // a tab on each panel's inner edge; it stays on the map's edge when the panel is closed (above the 3D view too)
+    const stage = map.getContainer().parentElement
+    const tab = (side: 'left' | 'right') => {
+      const b = button(`focus-ring absolute top-24 z-[45] flex h-14 w-5 items-center justify-center border border-slate-300 bg-white text-base leading-none text-slate-600 shadow-md hover:bg-slate-50 ${side === 'left' ? 'left-0 rounded-r-md border-l-0' : 'right-0 rounded-l-md border-r-0'}`, '', '')
+      b.setAttribute('data-panel-tab', side)
+      b.addEventListener('click', () => this.setShut(side, !this.shut[side]))
+      stage?.appendChild(b)
+      this.tabs[side] = b
+      return b
+    }
+    this.moved = [inner, ...row, tab('left'), tab('right')]
+    this.paintTabs()
+    this.el.style.display = 'none' // what was the floating card is now empty
+    const barName = this.panel3D?.querySelector('p')
+    if (barName) barName.textContent = 'Tilt' // "3D" now names the cut-out view
+
+    this.storySlot = document.createElement('div')
+    this.col?.setWidth('360px')
+    this.col?.setSingle()
+    if (this.col) {
+      this.col.onContent = (has) => { this.hasRight = has; this.paintTabs() }
+    }
+    // the credits on one line; a click shows them all
+    const credits = this.sourceList
+    if (credits) {
+      credits.classList.add('line-clamp-1')
+      credits.parentElement?.addEventListener('click', () => credits.classList.toggle('line-clamp-1'))
+      if (credits.parentElement) credits.parentElement.title = 'Click to show or hide all the sources'
+    }
+    this.setVisible(this.wanted())
+    this.sync3DButton()
+    this.renderProfile()
+    // the map is now narrower: frame the whole state again once the panels are in
+    window.setTimeout(() => {
+      if (!alive(this.map) || this.selected || this.stateMode) return
+      this.map.resize()
+      const [w, s, e, n] = this.pack.regionBounds
+      this.map.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0, maxZoom: 8 })
+    }, 350)
+    return { story: this.storySlot }
+  }
+
+  /** New layout: close or open one side panel; the map takes the room. */
+  setShut(side: 'left' | 'right', shut: boolean): void {
+    if (!this.left || this.shut[side] === shut) return
+    this.shut[side] = shut
+    if (side === 'left') this.left.style.width = shut || this.panelsHidden ? '0px' : LEFT_WIDTH
+    else this.col?.setShut(shut)
+    this.paintTabs()
+  }
+
+  private paintTabs(): void {
+    for (const side of ['left', 'right'] as const) {
+      const b = this.tabs[side]
+      if (!b) continue
+      const shut = this.shut[side]
+      // no tab for a panel with nothing in it, or while everything is hidden
+      b.style.display = this.panelsHidden || (side === 'right' && !this.hasRight) ? 'none' : ''
+      b.textContent = (side === 'left') === shut ? '\u203A' : '\u2039'
+      b.title = `${shut ? 'Open' : 'Close'} the ${side} panel`
+      b.setAttribute('aria-label', b.title)
+      b.setAttribute('aria-expanded', String(!shut))
+    }
+  }
+
+  /** New layout: say whether the 3D model is on screen, and which layers it can draw: the other switches are greyed while it is. */
+  setModel(drawable: ReadonlySet<string> | null): void {
+    this.modelKeys = drawable
+    // the 3D view carries its own sources: the map's strip would only stack a second one under it
+    if (this.sourceBar) this.sourceBar.style.display = drawable ? 'none' : ''
+    for (const [key, input] of Object.entries(this.layerInputs)) {
+      const off = drawable != null && !drawable.has(key)
+      input.disabled = off
+      if (input.parentElement) input.parentElement.style.opacity = off ? '0.5' : ''
+      this.updateNote(key as CityContextLayerKey)
+    }
+    this.sync3DButton()
+  }
+
+  /** New layout: a river or dam's story takes the right column on its own; false gives the column back. */
+  showStory(show: boolean): void {
+    const slot = this.storySlot
+    if (!slot || !this.col) return
+    if (show) {
+      if (this.panelsHidden) this.setPanelsHidden(false)
+      this.setShut('right', false)
+      slot.style.display = ''
+      this.col.put('story', slot)
+      this.col.front('story')
+      this.col.showDetails()
+    } else {
+      this.col.drop('story', slot)
+    }
   }
 
   /** Whether clicks are shown as cards in the column (true on a wide screen with a column), so the caller can build the card version of the content. */
@@ -1165,6 +1434,7 @@ export class ViewControl implements maplibregl.IControl {
   startCirclePick() {
     const map = this.map
     if (!alive(map)) return
+    if (this.modelKeys) this.onModel?.(false) // the circle is drawn on the map
     this.pickingCircle = true
     map.getCanvas().style.cursor = 'crosshair'
     this.circleDetach?.()
@@ -1186,6 +1456,7 @@ export class ViewControl implements maplibregl.IControl {
   showNear(site: NearSite, scopeFor: () => ((p: LngLat) => boolean) | undefined) {
     this.near = { site, radiusKm: 5, scopeFor, seq: 0 }
     this.dockTab = 'site'
+    if (this.left) { this.hideInfo(); this.col?.front('near') }
     void this.refreshNear()
   }
 
@@ -1241,6 +1512,7 @@ export class ViewControl implements maplibregl.IControl {
       this.slabLink.style.display = this.selected ? '' : 'none'
       if (this.selected) this.slabLink.href = `/air-scene?area=${districtSlug(this.selected)}`
     }
+    if (this.downloadBtn) this.downloadBtn.style.display = this.selected ? '' : 'none'
   }
 
   private inOpenDistrict(): (p: { lng: number; lat: number }) => boolean {
@@ -1773,6 +2045,15 @@ export class ViewControl implements maplibregl.IControl {
     window.removeEventListener('resize', this.onWinResize)
     this.panelsBtn?.remove()
     this.panelsBtn = null
+    this.stopCircleState?.()
+    if (this.left) delete document.documentElement.dataset.vgLayout
+    this.closeSources?.()
+    for (const n of this.moved) n.remove()
+    this.moved = []
+    this.tabs = {}
+    this.shut = { left: false, right: false }
+    if (this.left) this.left.style.width = '0px'
+    this.left = null
     this.hideInfo()
     this.col?.destroy()
     this.col = null
@@ -1959,7 +2240,9 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!alive(map)) return
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
+    if ((f ? name : null) !== this.selected) this.hideInfo() // what was clicked may be outside it
     this.selected = f ? name : null
+    if (this.selected) this.setShut('right', false) // its figures are there
     this.onSelect?.(this.selected)
     this.closeNear() // its readings were for the old scope
     this.closeSiting()
@@ -1976,28 +2259,42 @@ export class ViewControl implements maplibregl.IControl {
     this.renderSources(this.wanted())
     this.syncElevation()
     this.syncDock()
-    if (f) {
-      // A district opens flat, with every layer as it is for the whole state, unless the 3D button is on.
-      if (this.stateMode) {
+    if (this.selected && this.left) this.col?.front('district')
+    const move = () => {
+      if (f) {
+        // A district opens flat, with every layer as it is for the whole state, unless the 3D button is on.
+        if (this.stateMode) {
+          if (!this.on3D) this.enter3D()
+          else this.districtLook(true)
+          this.goToBounds(bboxOf(f.geometry))
+        } else {
+          if (this.on3D) this.leave3D()
+          this.fitDistrictFlat(bboxOf(f.geometry))
+        }
+      } else if (this.stateMode) {
+        // The 3D button is on: the whole state stays tilted.
         if (!this.on3D) this.enter3D()
-        else this.districtLook(true)
-        this.goToBounds(bboxOf(f.geometry))
+        else this.districtLook(false)
+        if (fly) this.goToState()
       } else {
         if (this.on3D) this.leave3D()
-        this.fitDistrictFlat(bboxOf(f.geometry))
-      }
-    } else if (this.stateMode) {
-      // The 3D button is on: the whole state stays tilted.
-      if (!this.on3D) this.enter3D()
-      else this.districtLook(false)
-      if (fly) this.goToState()
-    } else {
-      if (this.on3D) this.leave3D()
-      if (fly) {
-        const [w, s, e, n] = this.pack.regionBounds
-        map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+        if (fly) {
+          const [w, s, e, n] = this.pack.regionBounds
+          map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+        }
       }
     }
+    if (!this.left) {
+      move()
+      return
+    }
+    // new layout: the side columns open or close with the choice; frame it once the map has its new width
+    const chosen = this.selected
+    window.setTimeout(() => {
+      if (!alive(this.map) || this.selected !== chosen) return
+      this.map.resize()
+      move()
+    }, 260)
   }
 
   /** The selected district's facts, each with its source; NA where no
@@ -2005,17 +2302,21 @@ export class ViewControl implements maplibregl.IControl {
   private renderProfile() {
     const box = this.profileBox
     if (!box) return
+    if (this.left) box.dataset.sheet = '1'
     if (!this.selected) {
       box.replaceChildren()
+      this.onProfileSlots?.(null)
       return
     }
-    renderProfilePanel(box, {
+    const slots = renderProfilePanel(box, {
       name: this.selected,
       doc: this.profiles,
       getTab: () => this.tab,
       setTab: (k) => { this.tab = k },
       onBack: () => this.selectDistrict(null),
+      docked: this.left != null,
     })
+    this.onProfileSlots?.(slots)
   }
 
   /** Fly to a district in 3D, fitted into the area the panels leave free, and
@@ -2026,7 +2327,9 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     const c = map.getContainer()
     const wide = c.clientWidth >= 768
-    const padding = wide
+    const padding = this.left
+      ? { top: 40, bottom: 110, left: 40, right: 40 } // the panels are beside the map, not on it
+      : wide
       ? { top: 40, bottom: 110, left: 360, right: 360 } // left: layers card; right: docked profile panel + map buttons
       : { top: 60, bottom: Math.round(c.clientHeight * 0.55) + 20, left: 30, right: 30 } // bottom sheet
     const opts = { padding, pitch: 62, bearing: -25, maxZoom: 11.5 }
@@ -2097,7 +2400,9 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (!alive(map)) return
     const wide = map.getContainer().clientWidth >= 768
-    const padding = wide
+    const padding = this.left
+      ? { top: 40, bottom: 60, left: 40, right: 40 }
+      : wide
       ? { top: 40, bottom: 60, left: 360, right: 360 }
       : { top: 60, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 20, left: 20, right: 20 }
     map.fitBounds([[w, s], [e, n]], { padding, pitch: 0, bearing: 0, duration: 1200, maxZoom: 11 })
@@ -2107,7 +2412,16 @@ export class ViewControl implements maplibregl.IControl {
     const b = this.btn3D
     if (!b) return
     const on = this.on3D
-    b.className = `focus-ring h-7 shrink-0 rounded-md border px-2 text-[11px] font-bold transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`
+    if (this.left) {
+      const model = this.modelKeys != null
+      for (const [btn, active] of [[this.btn2D, !on && !model], [b, on && !model], [this.btnModel, model]] as const) {
+        if (!btn) continue
+        btn.className = `focus-ring h-7 shrink-0 rounded px-3 text-xs font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`
+        btn.setAttribute('aria-pressed', String(active))
+      }
+      return
+    }
+    b.className = `focus-ring h-7 px-2 shrink-0 rounded-md border text-[11px] font-bold transition ${on ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`
     b.title = on ? 'Back to the flat map' : 'Tilt the whole state over terrain (3D)'
     b.setAttribute('aria-pressed', String(on))
   }

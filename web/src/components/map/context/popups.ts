@@ -3,6 +3,8 @@
 import { mineralLabel } from '../../../lib/contextLayers'
 import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
+import { subjectFor } from '../../../lib/geography'
+import { learnButton } from '../../../lib/learnBus'
 
 /** Outline layers that list the mines or plants on them, and the layer whose card each opens. */
 export const OUTLINE_SITE_LAYER: Record<string, string> = {
@@ -236,9 +238,12 @@ export function attachVillageDetails(node: HTMLElement, base: string) {
       ['Fallow (current)', 'fallow_current_ha'], ['Fallow (other)', 'fallow_other_ha'], ['Culturable waste', 'culturable_waste_ha'],
       ['Non-agricultural use', 'non_agricultural_ha'], ['Barren, uncultivable', 'barren_ha']]
     const used = land.filter(([, f]) => Number(v(f)) > 0)
-    box.appendChild(head('Land use, hectares (Census 2011)'))
-    if (used.length) for (const [k, f] of used) box.appendChild(line(k, n(v(f)) ?? ''))
-    else box.appendChild(line('Recorded', 'none'))
+    // no section at all when we have no land figures for the village (left out where they did not add up)
+    if (land.some(([, f]) => v(f) != null)) {
+      box.appendChild(head('Land use, hectares (Census 2011)'))
+      if (used.length) for (const [k, f] of used) box.appendChild(line(k, n(v(f)) ?? ''))
+      else box.appendChild(line('Recorded', 'none'))
+    }
     const mask = Number(v('water_sources_mask'))
     box.appendChild(head('Drinking water sources in the village'))
     if (mask < 0) box.appendChild(line('Recorded', 'no'))
@@ -297,6 +302,13 @@ export function attachWaterBodyBlock(node: HTMLElement, base: string) {
 }
 
 export const OSM_SOURCE = 'OpenStreetMap, mapped by volunteers (3 Nov 2026). May be incomplete or out of date.'
+
+/** The "Learn more" button, where there is more to read about what was picked. */
+function learnFor(layerId: string, props: Record<string, unknown>): HTMLButtonElement | null {
+  const district = typeof props.district === 'string' ? props.district : null
+  const subject = subjectFor(layerId, props.name, district)
+  return subject ? learnButton(subject, subject.kind === 'district' ? `Learn more about ${district}` : 'Learn more') : null
+}
 
 /** The same content as a card for the right-hand column, in the look of the district profile: a bold title with the close button beside it, short rows as tiles, longer ones as a list,
  *  the note as a soft callout, and the source in a small footer. The close button is marked `data-info-close`; the owner wires it. */
@@ -359,6 +371,8 @@ function cardNode(
     slot.dataset.stationCheck = String(c.props.openaq_id)
     body.appendChild(slot)
   }
+  const learn = learnFor(c.layerId, c.props)
+  if (learn) body.appendChild(learn)
   if (c.note) body.appendChild(mk('p', 'whitespace-pre-line rounded-md border-l-2 border-accent-500/60 bg-slate-50 px-2.5 py-2 text-[11px] leading-snug text-slate-600', c.note))
   const foot = mk('div', 'border-t border-slate-200/80 px-4 py-2.5')
   foot.append(mk('p', 'text-[9px] font-bold uppercase tracking-widest text-slate-400', 'Source'), mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500', c.source))
@@ -422,10 +436,8 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     title = String(props.name || eyebrow)
     const pop = fmt(props.pop)
     if (pop) rows.push(['Population (2011)', pop])
-    if (!isVillage && props.pop2001) rows.push(['Population (2001)', fmt(props.pop2001) ?? ''])
     if (fmt(props.hh)) rows.push(['Households (2011)', fmt(props.hh) ?? ''])
     if (fmt(props.km2, 2)) rows.push(['Area (Census 2011)', `${fmt(props.km2, 2)} km²`])
-    if (!isVillage && fmt(props.density)) rows.push(['Density', `${fmt(props.density)} per km²`])
     if (!isVillage && fmt(props.sex_ratio)) rows.push(['Sex ratio', `${fmt(props.sex_ratio)} females per 1,000 males`])
     if (isVillage && props.block) rows.push(['Block', String(props.block)])
     if (district) rows.push(['District', district])
@@ -678,6 +690,11 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   t.className = 'mt-0.5 pr-5 text-sm font-semibold leading-snug text-slate-900'
   t.textContent = title
   el.append(e, t)
+  const learn = learnFor(layerId, props)
+  if (learn) {
+    learn.classList.add('mt-1.5')
+    el.appendChild(learn)
+  }
   if (rows.length) {
     const dl = document.createElement('dl')
     dl.className = 'mt-1.5 space-y-0.5'

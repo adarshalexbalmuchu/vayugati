@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../public/city-packs/jharkhand/district_profiles.json?raw'
-import { areasDiffer, factsFor, formatValue, rankDistricts, type ProfilesDoc } from './jhFacts'
+import { areasDiffer, factsFor, FIELD_DEFS, formatValue, rankDistricts, type ProfilesDoc } from './jhFacts'
 
 const doc = JSON.parse(raw) as ProfilesDoc
 
@@ -79,22 +79,7 @@ describe('state overview', () => {
 
 describe('exposure and climate fields', () => {
 
-  it('formats rainfall and wind', () => {
-    const rows = factsFor(doc, 'Ranchi', ['annual_rainfall', 'monsoon_rain_pct', 'winter_wind_speed'])!
-    expect(rows[0].value).toMatch(/^1,\d{3} mm$/)
-    expect(rows[1].value).toMatch(/^[78]\d\.\d%$/) // most Jharkhand rain falls in the monsoon
-    expect(rows[2].value).toMatch(/ m\/s$/)
-    expect(rows.every((r) => r.source.length > 10)).toBe(true)
-  })
-
-})
-
-describe('wind direction (text field)', () => {
-  it('shows the prevailing winter wind as a compass direction', () => {
-    const rows = factsFor(doc, 'Ranchi', ['winter_wind_from'])!
-    expect(rows[0].value).toMatch(/^(N|NE|E|SE|S|SW|W|NW)$/)
-  })
-  it('text fields are not rankable (no numeric value)', () => {
-    expect(rankDistricts(doc, 'winter_wind_from', 'desc', 5)).toHaveLength(0)
+  it('offers no rain or wind fields: those averages did not hold up against district figures', () => {
+    expect(Object.keys(FIELD_DEFS).filter((k) => /rain|wind/.test(k))).toEqual([])
   })
 })

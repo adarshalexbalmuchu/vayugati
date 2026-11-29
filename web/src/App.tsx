@@ -29,6 +29,7 @@ const AboutPage = lazy(() => import('./site/AboutPage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
+const GeographyPage = lazy(() => import('./pages/GeographyPage'))
 
 // the dashboard pages that are open to everyone while PUBLIC_DASHBOARD is on (lib/publicDashboard.ts)
 const dashboard = (page: React.ReactNode) => (PUBLIC_DASHBOARD ? page : <RequireRole allow={['commander', 'admin']}>{page}</RequireRole>)
@@ -69,6 +70,8 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
             </Route>
             {/* "3D slab": the 3D scene is part of the platform, so it is behind the same login as the map. */}
+            <Route path="/geography" element={<GeographyPage />} />
+            <Route path="/geography/:kind/:slug" element={<GeographyPage />} />
             <Route path="/air-scene" element={dashboard(<AirScenePage />)} />
             {/* Development server only: the same page without the login, for checking it in a browser that cannot sign in. */}
             {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}

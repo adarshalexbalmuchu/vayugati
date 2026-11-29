@@ -1002,6 +1002,22 @@ def wris_census() -> None:
             "pop": p.get("total_population_of_village"),
             "hh": p.get("total___households"), "km2": round(ha / 100, 2) if ha is not None else None,
             "block": (p.get("cd_block_name") or "").strip()}})
+    # left out: figures that contradict themselves (see doubtful.py)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import doubtful
+    land_columns = {"net_sown_ha": "net_area_sown__in_hectares_", "forest_ha": "forest_area__in_hectares_",
+                    "fallow_other_ha": "fallows_land_other_than_current", "fallow_current_ha": "current_fallows_area__in_hectar",
+                    "culturable_waste_ha": "culturable_waste_land_area__in_", "non_agricultural_ha": "area_under_non_agricultural_use",
+                    "barren_ha": "barren___un_cultivable_land_are"}
+    parts = {str(f["properties"]["village_code"]): [f["properties"].get(land_columns[k]) for k in doubtful.LAND_PARTS] for f in load("village_details")}
+    bad_land = {str(x["properties"]["code"]) for x in places if x["properties"]["kind"] == "village"
+                and doubtful.land_exceeds_area(x["properties"]["km2"], parts.get(str(x["properties"]["code"]), []))}
+    places, _ = doubtful.clean_places(places, None)
+    for x in places:
+        if str(x["properties"].get("code")) in bad_land:
+            x["properties"]["km2"] = None
+    n_towns = sum(1 for x in places if x["properties"]["kind"] != "village")
     _save("state_places_census.geojson", _fc(places))
     print(f"census places: {n_towns} towns, {len(places) - n_towns} villages")
 
@@ -1077,6 +1093,7 @@ def wris_census() -> None:
            "water_sources": ["Tap water (treated)", "Tap water (untreated)", "Covered well", "Uncovered well", "Hand pump",
                              "Tube well or borehole", "Spring", "River or canal", "Tank, pond or lake"],
            "source": "Census of India 2011 village directory, via India-WRIS", "villages": rows}
+    doubtful.clean_details(doc, bad_land)
     with open(OUT / "village_details.json", "w") as fh:
         json.dump(doc, fh, separators=(",", ":"), ensure_ascii=False)
     print("village details:", len(rows))

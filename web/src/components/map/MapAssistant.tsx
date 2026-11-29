@@ -59,8 +59,7 @@ const SUGGESTIONS = [
   'Which district has the most forest?',
   'Tell me about Ranchi',
   'Likely pollution sources around Bokaro',
-  'Which district gets the most rain?',
-  'Winter wind direction in Ranchi',
+  'Where is ground water most over-used?',
   'Take me to Jhumri Tilaiya',
   'Where does the water from Bokaro go?',
 ]

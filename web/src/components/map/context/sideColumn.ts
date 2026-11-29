@@ -14,7 +14,9 @@ const el = (tag: string, cls: string, text?: string) => {
 }
 
 /** Order of the cards, top to bottom. */
-const ORDER = ['view', 'info', 'compare', 'flow', 'near', 'siting', 'district', 'answers', 'order']
+const ORDER = ['view', 'flow', 'story', 'info', 'compare', 'near', 'siting', 'district', 'answers', 'order']
+/** In the new layout these are controls of what is on the map: they stay above whatever page is showing. */
+const CONTROLS = new Set(['view', 'flow'])
 export const COLUMN_WIDTH = 'min(340px, 32vw)'
 
 export class SideColumn {
@@ -28,6 +30,14 @@ export class SideColumn {
   private hadDetails = false
   private hidden = false
   private queued = false
+  private width = COLUMN_WIDTH
+  /** New layout: one page at a time (the newest), so nothing opens out of sight below a long one. */
+  private single = false
+  private seq = 0
+  private shownAt = new Map<string, number>()
+  private front_: string | null = null
+  /** Closed with its own tab (the new layout); unlike `hidden` it leaves the rest of the screen as it is. */
+  private shut = false
   private mo: MutationObserver
   private onEnd: () => void
 
@@ -88,6 +98,32 @@ export class SideColumn {
     this.sync()
   }
 
+  /** Told when the column gains or loses something to show (its tab is only there when it has). */
+  onContent: ((has: boolean) => void) | null = null
+
+  setShut(on: boolean): void {
+    this.shut = on
+    this.sync()
+  }
+
+  setWidth(width: string): void {
+    this.width = width
+    this.sync()
+  }
+
+  setSingle(): void {
+    this.single = true
+    this.details.classList.remove('space-y-2.5')
+    this.details.classList.add('flex', 'flex-col', 'gap-2.5', '[&>*]:shrink-0')
+    this.sync()
+  }
+
+  /** Bring a page to the front again (it has new content). */
+  front(id: string): void {
+    this.shownAt.set(id, ++this.seq)
+    this.sync()
+  }
+
   setChatOpen(open: boolean): void {
     if (open && !this.chatOpen) this.tab = 'ask'
     this.chatOpen = open
@@ -131,9 +167,21 @@ export class SideColumn {
         continue
       }
       const show = child.style.display !== 'none'
+      if (!show) this.shownAt.delete(id)
+      else if (!this.shownAt.has(id)) this.shownAt.set(id, ++this.seq)
+      if (show) any = true
+    }
+    for (const id of this.shownAt.keys()) if (!this.wrappers.has(id)) this.shownAt.delete(id)
+    const pages = [...this.shownAt].filter(([id]) => !CONTROLS.has(id)).sort((a, b) => b[1] - a[1])
+    const front = this.single ? (pages[0]?.[0] ?? null) : null
+    for (const [id, w] of this.wrappers) {
+      const show = this.shownAt.has(id) && (!this.single || CONTROLS.has(id) || id === front)
       const want = show ? '' : 'none'
       if (w.style.display !== want) w.style.display = want
-      if (show) any = true
+    }
+    if (front !== this.front_) {
+      this.front_ = front
+      this.details.scrollTop = 0
     }
     if (any && !this.hadDetails) this.tab = 'details'
     this.hadDetails = any
@@ -149,7 +197,8 @@ export class SideColumn {
       b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${on ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`
       b.setAttribute('aria-pressed', String(on))
     }
-    const width = !this.hidden && (any || this.chatOpen) ? COLUMN_WIDTH : '0px'
+    const width = !this.hidden && !this.shut && (any || this.chatOpen) ? this.width : '0px'
     if (this.aside.style.width !== width) this.aside.style.width = width
+    this.onContent?.(any || this.chatOpen)
   }
 }

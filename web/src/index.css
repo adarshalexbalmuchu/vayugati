@@ -152,6 +152,11 @@
   display: none !important;
 }
 
+/* "Learn more" is open: the button that would bring the panels back over it is put away too (its own Close does that). */
+.maplibregl-map[data-learning] [data-panels-btn] {
+  display: none !important;
+}
+
 /* 3D slab with buildings and trees: no frosted glass over the moving 3D view (re-blurring it every frame made it stutter). */
 .slab-solid *,
 .slab-solid *::before,
@@ -162,3 +167,33 @@
 .slab-solid .backdrop-blur-lg {
   background-color: rgb(255 255 255 / 0.96);
 }
+
+/* The new desktop layout (lib/layoutFlag.ts). Set on <html> while it is up. */
+/* a shorter header gives the map and the panels more height; the menu rail starts under it */
+html[data-vg-layout] [data-header-bar] { height: 3rem; }
+html[data-vg-layout] [data-header-bar] > button:first-child img { height: 2.25rem; width: 3.75rem; }
+html[data-vg-layout] [data-rail] { top: 3rem; }
+html[data-vg-layout] nav[data-rail] { height: calc(100dvh - 3rem) !important; } /* its height is set inline */
+/* the side panels are read, not glanced at: larger and darker small print */
+html[data-vg-layout] :is(aside[aria-label="Area and layers"], aside[aria-label="Details and Ask the map"]) {
+  .text-\[9px\], .text-\[10px\] { font-size: 11px; }
+  .text-\[11px\] { font-size: 12px; }
+  .text-\[12px\], .text-xs { font-size: 13px; }
+  .text-slate-400 { color: #64748b; }
+  .text-slate-500 { color: #475569; }
+}
+/* one solid blue on screen is Ask the map: the compare card's chosen figure is outlined instead */
+html[data-vg-layout] [aria-label="Compare districts"] [role="group"] button[aria-pressed="true"] { background: #EFF6FC; color: #0C5A9E; }
+@media (max-width: 1439px) {
+  div:has([data-vg-header-tools]) > [data-tagline] { display: none; }
+}
+
+/* the 3D view inside the platform shows its note about the sides in a corner, not under the model */
+[data-slab="embedded"] .slab-note { display: none !important; }
+
+/* the district's sheet draws its own cards: the column gives it no card of its own */
+[data-docked="1"][data-sheet="1"] { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+[data-side-section="district"] { margin-top: 0 !important; } /* its pinned name sits flush at the top */
+
+/* in the right column of the new layout a long name takes a second line; it is not cut off */
+html[data-vg-layout] [data-side-details] .truncate { white-space: normal; overflow: visible; text-overflow: clip; }

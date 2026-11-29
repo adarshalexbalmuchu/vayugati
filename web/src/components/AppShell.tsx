@@ -238,9 +238,10 @@ function IconRail({
       {/* Backdrop — click outside the panel to close. Positioned below the
           header (top-16, matching the header's own h-16) rather than
           full-screen, so the header stays usable. */}
-      <div className="fixed inset-0 top-16 z-rail hidden bg-slate-900/10 sm:block" onClick={onClose} aria-hidden />
+      <div data-rail className="fixed inset-0 top-16 z-rail hidden bg-slate-900/10 sm:block" onClick={onClose} aria-hidden />
       <nav
         aria-label="Primary"
+        data-rail
         className="fixed right-0 top-16 z-rail hidden w-16 flex-col items-center gap-1 border-l border-t border-slate-200 bg-white py-3 shadow-card-lg sm:flex"
         style={{ height: 'calc(100dvh - 4rem)' }}
       >
@@ -330,6 +331,7 @@ function TopBar({
     // rail (top-16, calc(100dvh - 4rem)) and the Map toolbar assume it.
     <div className="z-header flex-shrink-0 border-b border-slate-200/70">
       <div
+        data-header-bar
         className="relative flex h-16 items-center gap-3 bg-cover bg-no-repeat px-3 sm:px-4"
         style={{
           backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.5) 16rem, rgba(255,255,255,0) 26rem, rgba(255,255,255,0) calc(100% - 20rem), rgba(255,255,255,0.7) 100%), url(${headerArt})`,
@@ -358,7 +360,7 @@ function TopBar({
             (a phone-width header has no room for logo + tagline + a page's
             own controls all at once) — the logo alone still identifies the
             product at that width. */}
-        <div className="hidden flex-shrink-0 flex-col justify-center leading-tight sm:flex">
+        <div data-tagline className="hidden flex-shrink-0 flex-col justify-center leading-tight sm:flex">
           <span className="text-[11px] font-semibold text-slate-600">From information to Action</span>
           <span className="text-[11px] font-semibold text-slate-500">जानकारी से कार्रवाई तक</span>
         </div>

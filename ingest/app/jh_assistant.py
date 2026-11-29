@@ -55,16 +55,15 @@ def _find_pack_dir() -> Path:
 PACK_DIR = _find_pack_dir()
 
 # Published figures (Census, ISFR (FSI), CGWB, CPCB/JSPCB station lists) and the few estimates we calculate because they build a premise
-# (built-up share from ESA WorldCover, the ERA5 climate fields); the estimates are labelled "estimate" wherever they are shown. Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
+# (built-up share from ESA WorldCover); the estimate is labelled "estimate" wherever it is shown. Rain and wind by district are NOT here:
+# our averages from a weather model did not hold up against district figures (29 Nov 2026). Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
 # they are incomplete or too short to compare districts, and would mislead.
 FIELDS = (
     "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
-    "annual_rainfall", "monsoon_rain_pct", "winter_wind_speed", "winter_wind_from", "monsoon_wind_from",
     "groundwater_stage",
 )
 FieldName = Literal[
     "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
-    "annual_rainfall", "monsoon_rain_pct", "winter_wind_speed", "winter_wind_from", "monsoon_wind_from",
     "groundwater_stage",
 ]
 class SetLayersAction(BaseModel):
@@ -609,10 +608,9 @@ Turn the user's message (and the short conversation so far) into up to {MAX_ACTI
 (kind "place", the name as people write it, e.g. "Jhumri Tilaiya"). Many place names are shared by several villages: when the user names a \
 district with the place ("Jharia near Dhanbad", "Barhi in Hazaribagh"), always set in_district to that district. Coalfields (Jharia, Bokaro, \
 Karanpura, Ramgarh, Giridih, Auranga, Daltonganj) are places you can go to by name.
-- facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. annual_rainfall, monsoon_rain_pct, \
-winter_wind_speed, winter_wind_from and monsoon_wind_from (a compass direction the wind blows FROM) are ESTIMATES \
-that Vayu Gati calculates from ERA5 area climate (not a town's weather), and builtup_pct is an estimate from satellite land cover: \
-say "estimate" when you quote them; they are not official figures. Heights, tree cover, cropland and water shares are not offered. Rank only on numeric fields; the wind-direction fields are for facts.
+- facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. builtup_pct is an estimate from satellite land cover: \
+say "estimate" when you quote it; it is not an official figure. Rainfall and wind figures by district, heights, tree cover, cropland \
+and water shares are not offered: say so if asked. Rank only on numeric fields.
 - rank: rank all districts by one field (desc/asc, limit up to 10). open_top defaults to FALSE: a plain question \
 ("which district has the most forest?") only ranks and must not move the map. Set open_top=true only when the \
 user explicitly asks to see or go to the winner ("show it", "take me there", "open it").

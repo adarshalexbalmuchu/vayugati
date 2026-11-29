@@ -30,6 +30,15 @@ import { CONTEXT_LAYER_DEFS, normalizeBaseImages } from '../../lib/contextLayers
 import type { CityContextLayerKey, CityContextVisibility } from '../../lib/contextLayers'
 import { useState } from 'react'
 import MapAssistant from './MapAssistant'
+import LearnPanel from '../geography/LearnPanel'
+import SlabStage from './SlabStage'
+import { DRAPE_KEYS } from '../../lib/airSceneDrape'
+import { GeoNav } from '../geography/content'
+import DistrictSheet from './DistrictSheet'
+import type { ProfileSlots } from './context/profilePanel'
+import { loadGeography, subjectFor, type Geography } from '../../lib/geography'
+import { districtSlug } from '../../lib/airScene'
+import { onOpenLearn, type LearnSubject } from '../../lib/learnBus'
 import type { ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPack } from './context/pack'
 import { ViewControl } from './context/ViewControl'
@@ -55,6 +64,7 @@ export default function CityContextLayers({
   showViewControl = false,
   sidePanel = null,
   footer = null,
+  leftPanel = null,
 }: {
   map: maplibregl.Map | null
   cityCode: string | null
@@ -69,11 +79,18 @@ export default function CityContextLayers({
   sidePanel?: HTMLElement | null
   /** A strip under the map and the side column for the sources, across the full width. Without it the strip sits on the map. */
   footer?: HTMLElement | null
+  /** The new desktop layout: a panel left of the map for the area and the layers; the tools then go to the page header. */
+  leftPanel?: HTMLElement | null
 }) {
   const navigate = useNavigate()
   // links and the circle drag ask for the 3D slab through a window event; it opens in this same tab
   // (on the development-only "-dev" pages the slab stays on its own no-login page)
-  useEffect(() => onOpenSlab((href) => navigate(import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? href.replace('/air-scene', '/air-scene-dev') : href)), [navigate])
+  // (the new layout opens it in the map's place instead)
+  const openModelRef = useRef<(query: string) => void>(() => {})
+  useEffect(() => onOpenSlab((href) => {
+    if (columnRef.current) openModelRef.current(href.split('?')[1] ?? '')
+    else navigate(import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? href.replace('/air-scene', '/air-scene-dev') : href)
+  }), [navigate])
   const [local, setLocal] = useState<CityContextVisibility>(visibleProp)
   const visible = onVisibleChange ? visibleProp : local
   const change = (raw: Partial<CityContextVisibility>) => {
@@ -101,6 +118,51 @@ export default function CityContextLayers({
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareSlot, setCompareSlot] = useState<HTMLElement | null>(null)
   const [openDistrict, setOpenDistrict] = useState<string | null>(null)
+  // "Learn more": the subjects opened one from another; the last is on screen. Empty: the map as usual.
+  const [learnTrail, setLearnTrail] = useState<LearnSubject[]>([])
+  const learning = learnTrail[learnTrail.length - 1] ?? null
+  const learnRef = useRef<((subject: LearnSubject) => void) | null>(null)
+  const circleClick = useRef(0)
+  const popupRef = useRef<maplibregl.Popup | null>(null)
+  // the new desktop layout: the place for a story, the district panel's places, and the geography they are filled from
+  const [column, setColumn] = useState<{ story: HTMLElement } | null>(null)
+  const columnRef = useRef(column)
+  columnRef.current = column
+  const [profileSlots, setProfileSlots] = useState<ProfileSlots | null>(null)
+  // new layout: the 3D model in the map's place. `query` is set for a circle; otherwise it is the open district's model.
+  const [model, setModel] = useState<{ query: string | null } | null>(null)
+  const [geography, setGeography] = useState<Geography | null>(null)
+  const shapesRef = useRef<FeatureCollection | null>(null)
+  const beforeLearn = useRef<{ center: maplibregl.LngLat; zoom: number; pitch: number; bearing: number; district: string | null } | null>(null)
+  const showLearn = useCallback((subject: LearnSubject) => {
+    // new layout: a district has one panel, the district's own: open that instead of a second story about it
+    if (columnRef.current && subject.kind === 'district') {
+      const name = shapesRef.current?.features.map((f) => String(f.properties?.name)).find((n) => districtSlug(n) === subject.slug)
+      if (name) {
+        beforeLearn.current = null
+        setLearnTrail([])
+        controlRef.current?.selectDistrict(name)
+        return
+      }
+    }
+    setModel(null) // a story is told on the map
+    setLearnTrail((t) => {
+      const last = t[t.length - 1]
+      return last?.kind === subject.kind && last.slug === subject.slug ? t : [...t, subject]
+    })
+  }, [])
+  const closeLearn = useCallback(() => setLearnTrail([]), [])
+  const closeModel = useCallback(() => setModel(null), [])
+  /** "area=…" opens that district's model; anything else (a circle) is shown as it is. */
+  const showModel = useCallback((query: string) => {
+    const area = new URLSearchParams(query).get('area')
+    const name = area ? shapesRef.current?.features.map((f) => String(f.properties?.name)).find((n) => districtSlug(n) === area) : undefined
+    setLearnTrail([])
+    if (name) controlRef.current?.selectDistrict(name)
+    setModel({ query: name || !query ? null : query })
+  }, [])
+  openModelRef.current = showModel
+  useEffect(() => onOpenLearn(showLearn), [showLearn])
   const [districtShapes, setDistrictShapes] = useState<FeatureCollection | null>(null)
   /** while comparing, the pointer's district label adds the figure */
   const tipValuesRef = useRef<((district: string) => string | null) | null>(null)
@@ -129,6 +191,7 @@ export default function CityContextLayers({
       }
     }
     const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px', className: 'ctx-popup', focusAfterOpen: false })
+    popupRef.current = popup
     /** What a click shows: a card in the side column on a wide screen (with a ring on the map), a popup on a phone. */
     const showInfo = (lngLat: maplibregl.LngLat, content: HTMLElement) => {
       if (controlRef.current?.showInfo(lngLat, content)) {
@@ -192,6 +255,7 @@ export default function CityContextLayers({
     }
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
+      if (Date.now() - circleClick.current < 400) return // the circle tool has just answered this click
       // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
       if (controlRef.current?.waterActive) {
         traceWater(e.lngLat.lng, e.lngLat.lat)
@@ -200,6 +264,14 @@ export default function CityContextLayers({
       const inDistrict = controlRef.current?.selectedName != null
       // With a district open, the rest of the state is covered: a click there does nothing.
       if (inDistrict && districtAt(data?.districts, e.lngLat.lng, e.lngLat.lat) !== controlRef.current?.selectedName) return
+      // With "Learn more" open, a tap on a dam, river or district shows its story; nothing else answers.
+      if (learnRef.current) {
+        const dot = map.getLayer('learn-dams') ? map.queryRenderedFeatures(e.point, { layers: ['learn-dams'] })[0] : undefined
+        const hit = pick(e.point)
+        const next = dot ? { kind: 'dam' as const, slug: String(dot.properties?.slug) } : hit ? subjectFor(hit.id, hit.feature.properties?.name, hit.feature.properties?.district) : null
+        if (next) { popup.remove(); learnRef.current(next) }
+        return
+      }
       const in3D = controlRef.current?.is3D === true
       const picked = pick(e.point)
       const f = picked?.feature
@@ -325,6 +397,7 @@ export default function CityContextLayers({
       inState: (x, y) => polygonAt(packData?.state, x, y) != null,
       // a plain click: the card for that point, with the radius box
       onPoint: (lng, lat) => {
+        if (columnRef.current) circleClick.current = Date.now()
         ctrl.stopCirclePick()
         ctrl.hideInfo()
         ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng, lat }, () => {
@@ -352,8 +425,26 @@ export default function CityContextLayers({
     map.on('pitch', syncCompass)
     map.on('rotate', syncCompass)
     controlRef.current = ctrl
-    ctrl.onSelect = (name) => { if (name) marksRef.current?.clear(); setOpenDistrict(name) }
-    ctrl.onCompare = () => setCompareOpen((was) => !was)
+    ctrl.onSelect = (name) => {
+      if (name) marksRef.current?.clear()
+      setOpenDistrict(name)
+      // new layout: picking a district puts a river or dam's story away
+      if (name && columnRef.current && beforeLearn.current) { beforeLearn.current = null; setLearnTrail([]) }
+      if (name) setModel((m) => (m ? { query: null } : m))
+      // new layout: the district's page has its own standing charts, so the all-districts comparison is put away
+      if (name && columnRef.current) setCompareOpen(false)
+    }
+    ctrl.onModel = (on) => {
+      if (!on) { setModel(null); return }
+      setLearnTrail([])
+      setCompareOpen(false)
+      setModel((m) => m ?? { query: null })
+    }
+    ctrl.onCompare = () => {
+      setModel(null) // districts are compared on the map
+      if (columnRef.current) setLearnTrail([])
+      setCompareOpen((was) => !was)
+    }
     setCompareSlot(ctrl.compareSlot)
     ctrl.waterClear = () => { if (alive(map)) clearWaterOverlay(map) }
     ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
@@ -365,6 +456,7 @@ export default function CityContextLayers({
         packData = d
         ctrl.setPackData(d)
         setDistrictShapes(d.districts)
+        shapesRef.current = d.districts
       })
       .catch(() => {})
     return () => {
@@ -372,6 +464,9 @@ export default function CityContextLayers({
       setChatSlot(null)
       setResultsSlot(null)
       setCompareSlot(null)
+      setColumn(null)
+      setProfileSlots(null)
+      setModel(null)
       try {
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
@@ -406,12 +501,58 @@ export default function CityContextLayers({
     controlRef.current?.setVisible(visible)
   }, [map, pack, visible])
 
+  // While the story is open the other panels are put away; closing brings them, and the view, back.
+  useEffect(() => {
+    const control = controlRef.current
+    learnRef.current = learning ? showLearn : null
+    if (!alive(map) || !control) return
+    // new layout: the story goes in the right column and the other panels stay
+    const inColumn = columnRef.current != null
+    if (inColumn) control.showStory(learning != null)
+    else map.getContainer().toggleAttribute('data-learning', learning != null)
+    if (learning) popupRef.current?.remove()
+    if (learning && !beforeLearn.current) {
+      beforeLearn.current = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), district: control.selectedName }
+      control.hideInfo()
+      if (!inColumn) control.setPanelsHidden(true)
+    }
+    if (learning) {
+      // an open district hides the rest of the state: leave it, unless it is what is being read about
+      const open = control.selectedName
+      if (open && !(learning.kind === 'district' && learning.slug === districtSlug(open))) control.selectDistrict(null, false)
+    } else if (beforeLearn.current) {
+      const was = beforeLearn.current
+      beforeLearn.current = null
+      if (!inColumn) control.setPanelsHidden(false)
+      if (was.district && control.selectedName !== was.district) control.selectDistrict(was.district)
+      // once the panels are back: the map changing width part-way through would stop the move and leave it off-centre
+      else window.setTimeout(() => { if (alive(map)) map.easeTo({ center: was.center, zoom: was.zoom, pitch: was.pitch, bearing: was.bearing, duration: 900 }) }, 300)
+    }
+  }, [map, learning, showLearn])
+
   // "Compare districts": opening it clears the assistant's marks, so the map shows one thing at a time
   useEffect(() => {
     if (compareOpen) marksRef.current?.clear()
     controlRef.current?.showCompare(compareOpen)
   }, [compareOpen, compareSlot, sidePanel])
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
+  const modelOn = model != null
+  useEffect(() => { controlRef.current?.setModel(modelOn ? new Set(DRAPE_KEYS) : null) }, [modelOn])
+  // after the side column is set: the new layout moves the controls out of the map
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('[data-vg-header-tools]')
+    const control = controlRef.current
+    if (!leftPanel || !sidePanel || !header || !control) return
+    control.onProfileSlots = setProfileSlots
+    const made = control.useDockedLayout(leftPanel, header)
+    if (made) setColumn(made)
+  }, [map, pack, leftPanel, sidePanel])
+  useEffect(() => {
+    if (!column || !pack) return
+    let live = true
+    loadGeography(pack.base).then((g) => { if (live) setGeography(g) }).catch((err) => console.warn('[CityContextLayers] geography', err))
+    return () => { live = false }
+  }, [column, pack])
   // The map follows its container when the side column opens or closes.
   useEffect(() => {
     if (!alive(map) || typeof ResizeObserver === 'undefined') return
@@ -430,6 +571,21 @@ export default function CityContextLayers({
   if (!alive(map) || !pack || !showViewControl) return null
   return (
     <>
+    {learning && createPortal(
+      <LearnPanel map={map} base={pack.base} subject={learning} canGoBack={learnTrail.length > 1 || (column != null && beforeLearn.current?.district != null)} onNavigate={showLearn}
+        onBack={() => setLearnTrail((t) => t.slice(0, -1))} onClose={closeLearn} inColumn={column != null} />,
+      column ? column.story : map.getContainer(),
+    )}
+    {column && model && map.getContainer().parentElement && createPortal(
+      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} />,
+      map.getContainer().parentElement!,
+    )}
+    {profileSlots && createPortal(
+      <GeoNav.Provider value={showLearn}>
+        <DistrictSheet g={geography} name={profileSlots.name} base={pack.base} onClose={() => controlRef.current?.selectDistrict(null)} />
+      </GeoNav.Provider>,
+      profileSlots.sheet,
+    )}
     {compareOpen && compareSlot && factsDoc && createPortal(
       <CompareDistricts map={map} doc={factsDoc} districts={districtShapes} selected={openDistrict}
         onPick={(name) => controlRef.current?.selectDistrict(name)} onClose={() => setCompareOpen(false)} onValues={setTipValues} stateBounds={pack.regionBounds} />,

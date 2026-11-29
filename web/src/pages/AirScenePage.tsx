@@ -217,16 +217,36 @@ function LegendMark({ item: l }: { item: LegendItem }) {
   return <span className={box}><span className="block h-2.5 w-3 rounded-[2px] opacity-85" style={{ background: l.color }} /></span>
 }
 
-export default function AirScenePage() {
+/** The same view inside the platform (the new desktop layout): the page around it chooses the area and the layers. */
+export interface SlabEmbed {
+  /** "area=…" or "lat=…&lon=…&km=…", as the page's own address would have it */
+  query: string
+  onQuery: (query: string) => void
+  /** back to the map */
+  onBack: () => void
+  /** the platform's layer switches: the ones this view can draw are drawn */
+  layers: CityContextVisibility
+}
+
+export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const box = useRef<HTMLDivElement>(null)
   const engine = useRef<AirSceneEngine | null>(null)
-  const [params, setParams] = useSearchParams()
+  const [urlParams, setUrlParams] = useSearchParams()
+  const query = embed?.query
+  const params = useMemo(() => (query != null ? new URLSearchParams(query) : urlParams), [query, urlParams])
+  const setParams = (next: Record<string, string>) => (embed ? embed.onQuery(new URLSearchParams(next).toString()) : setUrlParams(next))
+  const [more, setMore] = useState(false) // inside the platform: the rest of the 3D settings
   const [shared, setShared] = useState<Shared | null>(null)
   const [areas, setAreas] = useState<AreaInfo[]>([])
   const [data, setData] = useState<EngineData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [exag, setExag] = useState(5)
-  const [layers, setLayers] = useState<CityContextVisibility>({ ...allOff(), ...START_LAYERS })
+  const [ownLayers, setLayers] = useState<CityContextVisibility>({ ...allOff(), ...START_LAYERS })
+  const platformLayers = embed?.layers
+  const layers = useMemo(
+    () => (platformLayers ? { ...allOff(), ...Object.fromEntries(DRAPE_KEYS.filter((k) => platformLayers[k]).map((k) => [k, true])) } : ownLayers),
+    [platformLayers, ownLayers],
+  )
   const [draping, setDraping] = useState(false)
   const [drapeNote, setDrapeNote] = useState<string | null>(null)
   const drape = useRef<LayerDrape | null>(null)
@@ -279,13 +299,13 @@ export default function AirScenePage() {
   const no2Note = shared?.no2.years.find((y) => y.key === no2Year)?.note
 
   useEffect(() => {
-    document.title = '3D slab'
+    if (!embed) document.title = '3D slab'
     Promise.all([loadShared(), getJson<AreaInfo[]>(`${SCENE}districts/index.json`)])
       .then(([sh, list]) => {
         setShared(sh)
         setAreas([{ name: 'Dhanbad–Jharia belt (detailed box)', slug: BELT }, ...list.map((d) => ({ name: d.name, slug: d.slug }))])
       })
-      .catch(() => setError('The 3D ground files are not available right now. The map itself still works: use “Back to platform”.'))
+      .catch(() => setError('The 3D ground files are not available right now. The map itself still works.'))
   }, [])
 
   useEffect(() => {
@@ -579,14 +599,240 @@ export default function AirScenePage() {
   const glass = 'rounded-lg bg-white/70 p-1.5 shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)] backdrop-blur-lg'
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
+  const waterBlock = (
+    <>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
+          <PanelButton
+            aria-pressed={followOn}
+            className={`w-full ${followOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
+            onClick={() => setFollowOn(!followOn)}
+          >
+            {followOn ? 'Click the ground to trace the water' : 'Follow water'}
+          </PanelButton>
+          {waterBusy && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{hydroPct != null ? `Loading the flow data (about 10 MB the first time): ${hydroPct}%` : 'Tracing the water…'}</p>}
+          {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
+          {!waterResult && !waterBusy && !waterError && (
+            <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
+              {followOn ? 'Click a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.' : 'Switch it on, then click the ground inside this area.'}
+            </p>
+          )}
+          {waterResult && (
+            <div className="mt-2 text-xs leading-snug">
+              <p className="font-semibold">{waterResult.nearRiver ? `On the ${waterResult.nearRiver}` : 'Not on a mapped river'}</p>
+              {waterResult.areaKm2 < 0.1 ? (
+                <p className="mt-1">Almost nothing drains into this point: it is on a ridge or high ground. The line shows where water falling here would run. Click lower down, or next to a stream, to see an area.</p>
+              ) : (
+                <p className="mt-1">
+                  Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
+                  <b>{waterResult.areaKm2 < 1 ? waterResult.areaKm2.toFixed(2) : waterResult.areaKm2 < 10 ? waterResult.areaKm2.toFixed(1) : Math.round(waterResult.areaKm2).toLocaleString('en-IN')} km²</b> reaches this point.
+                </p>
+              )}
+              {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
+              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your click was moved onto the stream next to it.</p>}
+              <p className="mt-1.5" style={{ color: MUTED }}>
+                Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
+                {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}
+              </p>
+              <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
+            </div>
+          )}
+          <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>
+            A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.
+          </p>
+    </>
+  )
+  const windBlock = (
+    <>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Wind</p>
+            <PanelButton
+              aria-pressed={windOn}
+              className={`w-full ${windOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
+              onClick={() => setWindOn(!windOn)}
+            >
+              {windOn ? 'Wind flow on' : 'Show wind flow'}
+            </PanelButton>
+            {windOn && !wind && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{weatherError ? `Weather could not be loaded (${weatherError}).` : 'Loading the weather…'}</p>}
+            {windOn && wind && (
+              <div className="mt-2">
+                <div className="flex items-center gap-3 text-xs leading-snug">
+                  <WindArrow from={wind.dir10} size={30} />
+                  <div>
+                    <p><b className="tabular-nums">{wind.speed10.toFixed(1)} m/s</b> from {compassName(wind.dir10)} <span style={{ color: MUTED }}>near the ground</span></p>
+                    <p><b className="tabular-nums">{wind.speed100.toFixed(1)} m/s</b> from {compassName(wind.dir100)} <span style={{ color: MUTED }}>at 100 m</span></p>
+                  </div>
+                </div>
+                <input aria-label="Hour" className="mt-2 block w-full" style={{ accentColor: ACCENT }} type="range" min={0} max={hours.length - 1} value={idx} onChange={(e) => setIdx(Number(e.target.value))} />
+                <p className="flex justify-between text-[11px] tabular-nums" style={{ color: MUTED }}>
+                  <span>{hourLabel(hours[0].time)}</span>
+                  <b style={{ color: INK }}>{hourLabel(wind.time)}</b>
+                  <span>{hourLabel(hours[hours.length - 1].time)}</span>
+                </p>
+                <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about {TIME_SCALE} times faster than the real wind.</p>
+              </div>
+            )}
+    </>
+  )
+  const no2Block = (
+    <>
+          <label className="mt-2 block text-xs" style={{ color: MUTED }}>
+            Satellite NO₂ on the ground
+            <select
+              aria-label="Satellite NO2"
+              className="mt-1 block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm disabled:opacity-50"
+              style={{ border: `1px solid ${RULE}`, color: INK }}
+              value={no2Year}
+              disabled={shownGround === 'colours'}
+              onChange={(e) => setNo2Year(e.target.value)}
+            >
+              <option value="">Off</option>
+              {no2Years.slice().reverse().map((y) => (
+                <option key={y} value={y}>Yearly mean, {y}</option>
+              ))}
+            </select>
+          </label>
+          {shownGround === 'colours' && <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Choose a satellite picture to draw NO₂ on it.</p>}
+          {no2On && (
+            <div className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
+              <div className="h-2.5 w-full rounded-sm" style={{ background: 'linear-gradient(to right, black, blue, purple, cyan, green, yellow, red)', border: `1px solid ${RULE}` }} />
+              <p className="flex justify-between tabular-nums"><span>0</span><span>100</span><span>200 µmol/m²</span></p>
+              <p className="mt-1">
+                <b style={{ color: INK }}>NO₂ in the whole column of air</b>, a mean over the clear days of {no2Year}, seen from the Sentinel-5P satellite. Its pixels are about 5 km across, so nothing smaller than that can be told apart.
+                It is not air at street level and not PM2.5. The colours are drawn over the photograph, so they look a little lighter than the scale; black adds nothing. {no2Note ?? ''}
+              </p>
+            </div>
+          )}
+    </>
+  )
+  const radiusBlock = (
+    <>
+          {area?.circle ? (
+            <div className="mt-2 text-xs" style={{ color: MUTED }}>
+              <label className="flex items-center gap-2">
+                Radius
+                <input
+                  key={`n-${area.circle.km}`}
+                  aria-label="Circle radius in km"
+                  type="number"
+                  min={CIRCLE_MIN_KM}
+                  max={CIRCLE_MAX_KM}
+                  step={0.5}
+                  defaultValue={area.circle.km}
+                  className="focus-ring w-20 rounded-lg bg-white px-2 py-1 text-sm"
+                  style={{ border: `1px solid ${RULE}`, color: INK }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  onBlur={(e) => setRadius(Number(e.currentTarget.value))}
+                />
+                km
+              </label>
+              <input
+                key={`r-${area.circle.km}`}
+                aria-label="Circle radius slider"
+                className="mt-1 block w-full"
+                style={{ accentColor: ACCENT }}
+                type="range"
+                min={CIRCLE_MIN_KM}
+                max={CIRCLE_MAX_KM}
+                step={0.5}
+                defaultValue={area.circle.km}
+                onPointerUp={(e) => setRadius(Number(e.currentTarget.value))}
+                onKeyUp={(e) => setRadius(Number(e.currentTarget.value))}
+              />
+              <span className="mt-1 block text-[11px]">Any size from {CIRCLE_MIN_KM} to {CIRCLE_MAX_KM} km: type it or move the slider.</span>
+            </div>
+          ) : (
+            embed ? null : <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. For a round piece of any size, use the circle tool on the main map.</p>
+          )}
+    </>
+  )
+  const objectsBlock = (
+    <>
+          {available && (
+            // near the top, where it is seen without scrolling the panel
+            <div className="mt-3 rounded-lg p-2.5" style={{ border: `1px solid ${ACCENT}` }}>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={wantObjects} onChange={(e) => setWantObjects(e.target.checked)} style={{ accentColor: ACCENT }} /> Show buildings and trees (trial)</label>
+              {!(cKm != null && cKm <= OBJECTS_AUTO_KM) && <p className="ml-6 text-[11px]" style={{ color: MUTED }}>Zoom in close to see them.</p>}
+              {objects && (
+                <>
+                  <div className="ml-6 mt-1.5 flex gap-4 text-xs">
+                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showBuildings} onChange={(e) => setShowBuildings(e.target.checked)} style={{ accentColor: ACCENT }} /> Buildings</label>
+                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showTrees} onChange={(e) => setShowTrees(e.target.checked)} style={{ accentColor: ACCENT }} /> Tree canopy</label>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>Computer estimates from satellite pictures, not surveyed. Buildings are plain blocks from each outline and estimated height; roof colour is read from the aerial picture. Trees are plain broadleaf shapes where there is canopy; in thick canopy one wider shape stands for four.</p>
+                </>
+              )}
+            </div>
+          )}
+    </>
+  )
+  const barButton = 'focus-ring h-8 shrink-0 whitespace-nowrap rounded-md border px-2 text-xs font-semibold'
+  const barToggle = (on: boolean) => `${barButton} ${on ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`
+  const panel = 'pointer-events-auto w-72 rounded-lg bg-white/95 p-2.5 text-slate-800 shadow-card ring-1 ring-ink-900/5'
+  /** Inside the platform: one bar over the view instead of the page's own panels. */
+  const bar = (
+    <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-4.5rem)] flex-col items-start gap-2">
+      <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
+        <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={shownGround}
+          onChange={(e) => { leftForNo2.current = false; setGround(e.target.value) }}>
+          <option value="aerial">Aerial picture</option>
+          {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
+          {YEARS.slice().reverse().map((y) => <option key={y} value={y}>Satellite, {y}{hasSharp && y === '2025' ? ' (Landsat)' : ''}</option>)}
+          <option value="colours">Colours by height</option>
+        </select>
+        <label className="flex shrink-0 items-center gap-1 px-1 font-semibold">
+          <span className="w-14 tabular-nums">Hills ×{exag}</span>
+          <input aria-label="Vertical stretch of the terrain" className="w-14" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
+        </label>
+        <button type="button" aria-pressed={followOn} className={barToggle(followOn)} title="Follow water: then click the ground to see where it runs" onClick={() => setFollowOn(!followOn)}>Water</button>
+        <button type="button" aria-pressed={windOn} className={barToggle(windOn)} onClick={() => setWindOn(!windOn)}>Wind</button>
+        <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>
+        <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => setMore(!more)}>More</button>
+      </div>
+      <div className="flex max-w-full items-center gap-2">
+        <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
+        {area?.circle && data && <p className="pointer-events-auto truncate rounded-md bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-card">{data.name}</p>}
+      </div>
+      {(draping || drapeNote) && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-slate-700 shadow-card">{drapeNote ?? 'Drawing the layers…'}</p>}
+      {groundNote && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-amber-700 shadow-card">{groundNote}</p>}
+      {/* the legend opens over this corner: the cards wait while it is up */}
+      <div className={`flex min-h-0 flex-col items-start gap-2 overflow-y-auto ${legendOpen ? 'hidden' : ''}`}>
+        {more && (
+          <div className={panel}>
+            <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
+              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : 'The district edge from the Vayu Gati map layer.'}
+              {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
+            </p>
+            {radiusBlock}
+            {objectsBlock}
+            {no2Block}
+            <div className="mt-2 grid grid-cols-3 gap-1">
+              <PanelButton aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoomBy(0.65)}>+</PanelButton>
+              <PanelButton aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
+              <PanelButton title="Look straight down" onClick={() => engine.current?.topView()}>Top</PanelButton>
+            </div>
+            <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt</p>
+          </div>
+        )}
+        {(followOn || waterResult) && <div className={panel}>{waterBlock}</div>}
+        {windOn && <div className={panel}>{windBlock}</div>}
+      </div>
+    </div>
+  )
+
   return (
     <div
       // with buildings and trees on screen the frosted panels are made solid: blurring what is behind them on every frame costs too much
-      className={`relative h-screen w-screen overflow-hidden bg-[#09111b] text-slate-100 ${objects || isPhone() ? 'slab-solid' : ''}`}
+      data-slab={embed ? 'embedded' : 'page'}
+      className={`relative ${embed ? 'h-full w-full select-none' : 'h-screen w-screen'} overflow-hidden bg-[#09111b] text-slate-100 ${objects || isPhone() ? 'slab-solid' : ''}`}
       style={{ background: 'radial-gradient(ellipse at 50% 40%, #1a3a57 0%, #0e2236 40%, #070e18 100%)' }}
     >
-      <div ref={box} className="absolute inset-0" />
+      <div ref={box} data-fit={embed ? 'narrow' : undefined} className="absolute inset-0" />
 
+      {embed && data && <p className="pointer-events-none absolute bottom-14 right-3 z-10 rounded bg-slate-950/60 px-2 py-1 text-[11px] text-slate-200">Sides are a drawing, not real rock</p>}
+
+      {embed ? bar : (
+      <>
       <div className="absolute left-3 right-3 top-3 z-20 flex gap-2 min-[900px]:hidden">
         {([['layers', 'Layers'], ['slab', `3D slab`]] as const).map(([k, label]) => (
           <button
@@ -685,22 +931,7 @@ export default function AirScenePage() {
               A piece of Jharkhand cut out of the ground in 3D, from a satellite height model. Switch on the platform's data layers, trace where water flows downhill, or show the regional wind.
             </p>
           </div>
-          {available && (
-            // near the top, where it is seen without scrolling the panel
-            <div className="mt-3 rounded-lg p-2.5" style={{ border: `1px solid ${ACCENT}` }}>
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={wantObjects} onChange={(e) => setWantObjects(e.target.checked)} style={{ accentColor: ACCENT }} /> Show buildings and trees (trial)</label>
-              {!(cKm != null && cKm <= OBJECTS_AUTO_KM) && <p className="ml-6 text-[11px]" style={{ color: MUTED }}>Zoom in close to see them.</p>}
-              {objects && (
-                <>
-                  <div className="ml-6 mt-1.5 flex gap-4 text-xs">
-                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showBuildings} onChange={(e) => setShowBuildings(e.target.checked)} style={{ accentColor: ACCENT }} /> Buildings</label>
-                    <label className="flex items-center gap-1.5"><input type="checkbox" checked={showTrees} onChange={(e) => setShowTrees(e.target.checked)} style={{ accentColor: ACCENT }} /> Tree canopy</label>
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>Computer estimates from satellite pictures, not surveyed. Buildings are plain blocks from each outline and estimated height; roof colour is read from the aerial picture. Trees are plain broadleaf shapes where there is canopy; in thick canopy one wider shape stands for four.</p>
-                </>
-              )}
-            </div>
-          )}
+          {objectsBlock}
           <dl className="mt-3 space-y-1.5 text-xs leading-snug">
             <div>
               <dt className={subHead}>Outline</dt>
@@ -730,46 +961,8 @@ export default function AirScenePage() {
               <option key={a.slug} value={a.slug}>{a.name}</option>
             ))}
           </select>
-          {area?.circle ? (
-            <div className="mt-2 text-xs" style={{ color: MUTED }}>
-              <label className="flex items-center gap-2">
-                Radius
-                <input
-                  key={`n-${area.circle.km}`}
-                  aria-label="Circle radius in km"
-                  type="number"
-                  min={CIRCLE_MIN_KM}
-                  max={CIRCLE_MAX_KM}
-                  step={0.5}
-                  defaultValue={area.circle.km}
-                  className="focus-ring w-20 rounded-lg bg-white px-2 py-1 text-sm"
-                  style={{ border: `1px solid ${RULE}`, color: INK }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur()
-                  }}
-                  onBlur={(e) => setRadius(Number(e.currentTarget.value))}
-                />
-                km
-              </label>
-              <input
-                key={`r-${area.circle.km}`}
-                aria-label="Circle radius slider"
-                className="mt-1 block w-full"
-                style={{ accentColor: ACCENT }}
-                type="range"
-                min={CIRCLE_MIN_KM}
-                max={CIRCLE_MAX_KM}
-                step={0.5}
-                defaultValue={area.circle.km}
-                onPointerUp={(e) => setRadius(Number(e.currentTarget.value))}
-                onKeyUp={(e) => setRadius(Number(e.currentTarget.value))}
-              />
-              <span className="mt-1 block text-[11px]">Any size from {CIRCLE_MIN_KM} to {CIRCLE_MAX_KM} km: type it or move the slider.</span>
-            </div>
-          ) : (
-            <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. For a round piece of any size, use the circle tool on the main map.</p>
-          )}
-            </div>
+{radiusBlock}
+                      </div>
           </div>
         </div>
 
@@ -794,34 +987,8 @@ export default function AirScenePage() {
             <option value="colours">Colours by height</option>
           </select>
           {groundNote && <p className="mt-1 text-xs text-amber-700">{groundNote}</p>}
-          <label className="mt-2 block text-xs" style={{ color: MUTED }}>
-            Satellite NO₂ on the ground
-            <select
-              aria-label="Satellite NO2"
-              className="mt-1 block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm disabled:opacity-50"
-              style={{ border: `1px solid ${RULE}`, color: INK }}
-              value={no2Year}
-              disabled={shownGround === 'colours'}
-              onChange={(e) => setNo2Year(e.target.value)}
-            >
-              <option value="">Off</option>
-              {no2Years.slice().reverse().map((y) => (
-                <option key={y} value={y}>Yearly mean, {y}</option>
-              ))}
-            </select>
-          </label>
-          {shownGround === 'colours' && <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Choose a satellite picture to draw NO₂ on it.</p>}
-          {no2On && (
-            <div className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
-              <div className="h-2.5 w-full rounded-sm" style={{ background: 'linear-gradient(to right, black, blue, purple, cyan, green, yellow, red)', border: `1px solid ${RULE}` }} />
-              <p className="flex justify-between tabular-nums"><span>0</span><span>100</span><span>200 µmol/m²</span></p>
-              <p className="mt-1">
-                <b style={{ color: INK }}>NO₂ in the whole column of air</b>, a mean over the clear days of {no2Year}, seen from the Sentinel-5P satellite. Its pixels are about 5 km across, so nothing smaller than that can be told apart.
-                It is not air at street level and not PM2.5. The colours are drawn over the photograph, so they look a little lighter than the scale; black adds nothing. {no2Note ?? ''}
-              </p>
-            </div>
-          )}
-          <label className="mt-2 block text-xs" style={{ color: MUTED }}>
+{no2Block}
+                    <label className="mt-2 block text-xs" style={{ color: MUTED }}>
             Hills stretched ×{exag}
             <input aria-label="Vertical stretch of the terrain" className="block w-full" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
           </label>
@@ -829,73 +996,10 @@ export default function AirScenePage() {
           <div className="mt-3 border-t pt-3" style={{ borderColor: RULE }}>
             <p className={subHead}>Flow</p>
             <div className="mt-1.5">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
-          <PanelButton
-            aria-pressed={followOn}
-            className={`w-full ${followOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
-            onClick={() => setFollowOn(!followOn)}
-          >
-            {followOn ? 'Click the ground to trace the water' : 'Follow water'}
-          </PanelButton>
-          {waterBusy && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{hydroPct != null ? `Loading the flow data (about 10 MB the first time): ${hydroPct}%` : 'Tracing the water…'}</p>}
-          {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
-          {!waterResult && !waterBusy && !waterError && (
-            <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
-              {followOn ? 'Click a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.' : 'Switch it on, then click the ground inside this area.'}
-            </p>
-          )}
-          {waterResult && (
-            <div className="mt-2 text-xs leading-snug">
-              <p className="font-semibold">{waterResult.nearRiver ? `On the ${waterResult.nearRiver}` : 'Not on a mapped river'}</p>
-              {waterResult.areaKm2 < 0.1 ? (
-                <p className="mt-1">Almost nothing drains into this point: it is on a ridge or high ground. The line shows where water falling here would run. Click lower down, or next to a stream, to see an area.</p>
-              ) : (
-                <p className="mt-1">
-                  Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
-                  <b>{waterResult.areaKm2 < 1 ? waterResult.areaKm2.toFixed(2) : waterResult.areaKm2 < 10 ? waterResult.areaKm2.toFixed(1) : Math.round(waterResult.areaKm2).toLocaleString('en-IN')} km²</b> reaches this point.
-                </p>
-              )}
-              {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
-              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your click was moved onto the stream next to it.</p>}
-              <p className="mt-1.5" style={{ color: MUTED }}>
-                Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
-                {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}
-              </p>
-              <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
-            </div>
-          )}
-          <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>
-            A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.
-          </p>
-          <div className="mt-3 border-t pt-2" style={{ borderColor: RULE }}>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Wind</p>
-            <PanelButton
-              aria-pressed={windOn}
-              className={`w-full ${windOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
-              onClick={() => setWindOn(!windOn)}
-            >
-              {windOn ? 'Wind flow on' : 'Show wind flow'}
-            </PanelButton>
-            {windOn && !wind && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{weatherError ? `Weather could not be loaded (${weatherError}).` : 'Loading the weather…'}</p>}
-            {windOn && wind && (
-              <div className="mt-2">
-                <div className="flex items-center gap-3 text-xs leading-snug">
-                  <WindArrow from={wind.dir10} size={30} />
-                  <div>
-                    <p><b className="tabular-nums">{wind.speed10.toFixed(1)} m/s</b> from {compassName(wind.dir10)} <span style={{ color: MUTED }}>near the ground</span></p>
-                    <p><b className="tabular-nums">{wind.speed100.toFixed(1)} m/s</b> from {compassName(wind.dir100)} <span style={{ color: MUTED }}>at 100 m</span></p>
-                  </div>
-                </div>
-                <input aria-label="Hour" className="mt-2 block w-full" style={{ accentColor: ACCENT }} type="range" min={0} max={hours.length - 1} value={idx} onChange={(e) => setIdx(Number(e.target.value))} />
-                <p className="flex justify-between text-[11px] tabular-nums" style={{ color: MUTED }}>
-                  <span>{hourLabel(hours[0].time)}</span>
-                  <b style={{ color: INK }}>{hourLabel(wind.time)}</b>
-                  <span>{hourLabel(hours[hours.length - 1].time)}</span>
-                </p>
-                <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about {TIME_SCALE} times faster than the real wind.</p>
-              </div>
-            )}
-          </div>
+{waterBlock}
+                    <div className="mt-3 border-t pt-2" style={{ borderColor: RULE }}>
+{windBlock}
+                    </div>
             </div>
           </div>
           <div className="mt-3 border-t pt-3" style={{ borderColor: RULE }}>
@@ -914,6 +1018,8 @@ export default function AirScenePage() {
           </div>
         </div>
       </div>
+      </>
+      )}
 
       {/* Legend: its own panel, closed until opened (bottom left, as on the overview map) */}
       <div className="absolute bottom-14 left-3 z-20 flex flex-col-reverse items-start gap-2 max-[899px]:bottom-16">
@@ -954,7 +1060,7 @@ export default function AirScenePage() {
         onClick={() => setSourcesOpen(!sourcesOpen)}
       >
         <span className="shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500">Sources</span>
-        <span className={`min-w-0 flex-1 ${sourcesOpen ? '' : 'line-clamp-2'}`}>{credits}</span>
+        <span data-slab-credits className={`min-w-0 flex-1 ${sourcesOpen ? '' : embed ? 'line-clamp-1' : 'line-clamp-2'}`}>{credits}</span>
       </div>
 
       {hover && (
