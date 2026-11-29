@@ -70,6 +70,7 @@ export default function MapAssistant({
   container,
   slot,
   docked = false,
+  launcher = true,
   resultsSlot,
   open,
   onOpenChange,
@@ -83,6 +84,8 @@ export default function MapAssistant({
   slot: HTMLElement | null
   /** The chat fills a side column (full height) instead of a floating card. */
   docked?: boolean
+  /** Whether a button on the map opens the chat; the desktop and phone layouts have their own in the header or the bar. */
+  launcher?: boolean
   /** The left card's answers section; on wide screens the data cards render here instead of in the chat. */
   resultsSlot: HTMLElement | null
   open: boolean
@@ -227,7 +230,7 @@ export default function MapAssistant({
               <div className="space-y-2">
                 {m.text && <p className="text-slate-900">{m.text}</p>}
                 {m.cards?.map((c, j) => <ResultCard key={j} card={c} onMap={handlers} />)}
-                {m.moved && <p className="text-[11px] text-slate-400">Shown in the Details tab on the right.</p>}
+                {m.moved && <p className="text-[11px] text-slate-400">Shown under Details.</p>}
               </div>
             )}
           </div>
@@ -275,7 +278,7 @@ export default function MapAssistant({
     <>
       {sideResults && results.length > 0 && resultsSlot && createPortal(resultsPanel, resultsSlot)}
       {open && slot && createPortal(panel, slot)}
-      {!open && createPortal(
+      {!open && launcher && createPortal(
         <button type="button" onClick={() => onOpenChange(true)} data-ask-launcher
           className="focus-ring absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-medium text-white shadow-card-lg hover:bg-accent-600 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-4 md:[.has-compass_&]:right-14">
           <MapSparkIcon className="h-5 w-5" /> Ask the map

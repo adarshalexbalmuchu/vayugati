@@ -14,7 +14,7 @@ const el = (tag: string, cls: string, text?: string) => {
 }
 
 /** Order of the cards, top to bottom. */
-const ORDER = ['view', 'flow', 'story', 'info', 'compare', 'near', 'siting', 'district', 'answers', 'order', 'area', 'layers']
+const ORDER = ['view', 'flow', 'story', 'info', 'compare', 'near', 'slab', 'siting', 'district', 'answers', 'order', 'area', 'layers']
 /** In the new layout these are controls of what is on the map: they stay above whatever page is showing. */
 const CONTROLS = new Set(['view', 'flow'])
 export const COLUMN_WIDTH = 'min(340px, 32vw)'

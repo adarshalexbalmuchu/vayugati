@@ -89,6 +89,8 @@ export interface NearView {
   scopeName: string | null
   onRadius: (km: number) => void
   onClose: () => void
+  /** The card is for the circle shown in 3D: its radius is the circle's own, set in the 3D view. */
+  circle?: boolean
 }
 
 const el = (tag: string, cls: string, text?: string) => {
@@ -117,9 +119,11 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
   close.setAttribute('aria-label', 'Close')
   close.addEventListener('click', v.onClose)
   box.append(close)
-  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', v.site.layerKey === 'point' ? 'Around this point' : 'Around this site'))
-  box.append(el('p', 'pr-8 text-base font-semibold leading-snug text-slate-900', v.site.name ?? v.site.layerLabel))
-  box.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'point' ? 'the point you clicked' : v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
+  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', v.circle ? 'In this circle' : v.site.layerKey === 'point' ? 'Around this point' : 'Around this site'))
+  box.append(el('p', 'pr-8 text-base font-semibold leading-snug text-slate-900', v.site.name ?? (v.circle ? `${v.radiusKm} km circle` : v.site.layerLabel)))
+  box.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', v.circle ? 'Distances are measured from the middle of the circle.' : `${v.site.layerLabel}. Distances are measured from ${v.site.layerKey === 'point' ? 'the point you clicked' : v.site.layerKey === 'mining' ? 'the middle of its outline' : 'its marker on the map'}.`))
+  // the words for "no distance": the circle has a middle, a clicked place is a site
+  const here = (text: string) => (v.circle ? text.replace('right at the site', 'at the middle').replace('next to the site', 'next to the middle').replace('at the site', 'at the middle').replace('next to it', 'next to the middle') : text)
   const chips = el('div', 'mt-2 flex items-center gap-1')
   chips.append(el('span', 'mr-1 text-[11px] font-medium text-slate-600', 'Look within'))
   for (const r of RADII_KM) {
@@ -129,7 +133,7 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     b.addEventListener('click', () => v.onRadius(r))
     chips.append(b)
   }
-  box.append(chips)
+  if (!v.circle) box.append(chips)
   if (v.scopeName) box.append(el('p', 'mt-1.5 text-[11px] leading-snug text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
   const r = v.result
   if (!r) {
@@ -151,9 +155,9 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
   }
   const glance = el('div', 'mt-2.5 grid grid-cols-2 gap-1.5')
   glance.append(
-    tile('Nearest place', nearestPlace ? nearestPlace.name : 'None listed', nearestPlace ? distance(nearestPlace.km) : `within ${v.radiusKm} km`),
-    tile('Nearest river', river ? river.name : 'None named', river ? distance(river.km) : `within ${v.radiusKm} km`),
-    tile('Protected nature', protectedArea ? protectedArea.name : 'None', protectedArea ? (protectedArea.km === 0 ? 'the site is inside it' : distance(protectedArea.km)) : `within ${v.radiusKm} km`),
+    tile('Nearest place', nearestPlace ? nearestPlace.name : 'None listed', nearestPlace ? here(distance(nearestPlace.km)) : `within ${v.radiusKm} km`),
+    tile('Nearest river', river ? river.name : 'None named', river ? here(distance(river.km)) : `within ${v.radiusKm} km`),
+    tile('Protected nature', protectedArea ? protectedArea.name : 'None', protectedArea ? (protectedArea.km === 0 ? (v.circle ? 'the middle is inside it' : 'the site is inside it') : here(distance(protectedArea.km))) : `within ${v.radiusKm} km`),
     tile('Ground water', r.block?.gwClass ?? 'Not listed', r.block ? `${r.block.name} block, 2025` : ''),
   )
   box.append(glance)
@@ -189,36 +193,36 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
   if (!settlements.length) ppl.text(`No town or village centre within ${v.radiusKm} km.`)
   if (r.people.towns.length) {
     ppl.group('Towns')
-    r.people.towns.slice(0, 4).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Town, ?/, ''), kmShort(p.km)))
+    r.people.towns.slice(0, 4).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Town, ?/, ''), here(kmShort(p.km))))
     if (r.people.towns.length > 4) ppl.more()
   }
   if (r.people.villages.length) {
     ppl.group('Villages')
-    r.people.villages.slice(0, 5).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Village, ?/, ''), kmShort(p.km)))
+    r.people.villages.slice(0, 5).forEach((p) => ppl.row(p.name, placeNote(p).replace(/^Village, ?/, ''), here(kmShort(p.km))))
     if (r.people.villages.length > 5) ppl.more()
   }
-  if (r.people.nearest && !settlements.length) ppl.text(`The nearest one is ${r.people.nearest.name} (${r.people.nearest.kind}), ${distance(r.people.nearest.km)}.`)
+  if (r.people.nearest && !settlements.length) ppl.text(`The nearest one is ${r.people.nearest.name} (${r.people.nearest.kind}), ${here(distance(r.people.nearest.km))}.`)
   ppl.source('Source: Census of India 2011. Each figure is that whole town or village, counted in 2011 and higher now. A place is listed when its centre point is inside the circle.')
 
   const wat = section('Water', true)
   if (!r.rivers.length && !r.lakes.length && !r.dams.length) wat.text(`No named river, lake or large dam within ${v.radiusKm} km.`)
   if (r.rivers.length) {
     wat.group('Rivers and streams')
-    r.rivers.slice(0, 6).forEach((x) => wat.row(x.name, null, kmShort(x.km)))
+    r.rivers.slice(0, 6).forEach((x) => wat.row(x.name, null, here(kmShort(x.km))))
     if (r.rivers.length > 6) wat.more()
   }
   if (r.lakes.length) {
     wat.group('Lakes and reservoirs')
-    r.lakes.slice(0, 4).forEach((x) => wat.row(x.name, null, kmShort(x.km)))
+    r.lakes.slice(0, 4).forEach((x) => wat.row(x.name, null, here(kmShort(x.km))))
   }
   if (r.dams.length) {
     wat.group('Large dams')
-    r.dams.slice(0, 4).forEach((x) => wat.row(x.name, x.river ? `on the ${x.river}` : null, kmShort(x.km)))
+    r.dams.slice(0, 4).forEach((x) => wat.row(x.name, x.river ? `on the ${x.river}` : null, here(kmShort(x.km))))
   }
   wat.source('Sources: India-WRIS (major rivers), OpenStreetMap (named streams and lakes, drawn by volunteers, not complete), National Register of Large Dams.')
 
   const nat = section('Protected nature', true)
-  if (r.protectedAreas.length) r.protectedAreas.slice(0, 4).forEach((p) => nat.row(p.name, p.category ? p.category.toLowerCase() : null, p.km === 0 ? 'inside' : kmShort(p.km)))
+  if (r.protectedAreas.length) r.protectedAreas.slice(0, 4).forEach((p) => nat.row(p.name, p.category ? p.category.toLowerCase() : null, p.km === 0 ? 'inside' : here(kmShort(p.km))))
   else nat.text(`No national park or wildlife sanctuary within ${v.radiusKm} km.`)
   nat.source('Source: India-WRIS. The outlines are approximate.')
 
@@ -229,19 +233,19 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     oth.group(s.label)
     const shown = s.items.slice(0, 5)
     const unnamed = shown.filter((i) => !i.name)
-    shown.filter((i) => i.name).forEach((i) => oth.row(i.name as string, null, kmShort(i.km)))
-    if (unnamed.length === 1) oth.row('Unnamed outline', null, kmShort(unnamed[0].km))
+    shown.filter((i) => i.name).forEach((i) => oth.row(i.name as string, null, here(kmShort(i.km))))
+    if (unnamed.length === 1) oth.row('Unnamed outline', null, here(kmShort(unnamed[0].km)))
     else if (unnamed.length > 1) oth.row(`${unnamed.length} unnamed outlines`, null, `${unnamed.map((i) => kmText(i.km)).join(', ')} km`)
     if (s.items.length > 5) oth.more()
   }
   oth.source('Only what is mapped is listed. These maps are not complete, so a place with nothing listed may still have one.')
 
   if (r.block) {
-    const gw = section('Ground water in this block', false)
+    const gw = section(v.circle ? 'Ground water in the block at the middle' : 'Ground water in this block', false)
     gw.row(`${r.block.name} block${r.block.district ? `, ${r.block.district} district` : ''}`, r.block.gwClass ? `Status in 2025: ${r.block.gwClass}${r.block.gwStagePct != null ? `; about ${Math.round(r.block.gwStagePct)}% of the yearly recharge is used` : ''}.` : null, null)
     gw.source('Source: Central Ground Water Board, 2025 assessment, via India-WRIS. It describes the whole block, not this spot.')
   }
 
   box.append(el('p', 'mt-3 border-t border-slate-200 pt-2 text-[10px] leading-snug text-slate-400',
-    'Distances are straight-line and approximate. This is a look at what is mapped around the site, not a health or pollution assessment.'))
+    `Distances are straight-line and approximate. This is a look at what is mapped ${v.circle ? 'inside the circle' : 'around the site'}, not a health or pollution assessment.`))
 }

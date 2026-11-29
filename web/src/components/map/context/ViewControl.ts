@@ -136,6 +136,9 @@ export class ViewControl implements maplibregl.IControl {
   private waterPanel: HTMLDivElement | null = null
   /** The "What is near this site?" card (a tab of the dock) and the site it is about. */
   private nearPanel: HTMLDivElement | null = null
+  private askBtn: HTMLButtonElement | null = null
+  private circleBox: HTMLDivElement | null = null
+  private circleSeq = 0
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
   private sitingBtn: HTMLButtonElement | null = null
   private slabLink: HTMLAnchorElement | null = null
@@ -764,7 +767,39 @@ export class ViewControl implements maplibregl.IControl {
     if (open) this.setShut('right', false)
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
     this.col?.setChatOpen(open)
+    this.paintAsk()
     this.syncDock()
+  }
+
+  private paintAsk(): void {
+    const b = this.askBtn
+    if (!b) return
+    b.setAttribute('aria-pressed', String(this.chatOpen))
+    b.className = `focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${this.chatOpen ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-accent-500 bg-white text-accent-700 hover:bg-accent-50'}`
+  }
+
+  /** The circle shown in 3D: what the map's layers hold inside it, in the right column; null puts it away. */
+  showCircle(circle: { lat: number; lon: number; km: number } | null): void {
+    const col = this.col
+    const seq = ++this.circleSeq
+    if (!col) return
+    if (!circle) {
+      col.drop('slab')
+      return
+    }
+    const box = (this.circleBox ??= document.createElement('div'))
+    box.className = 'p-2.5 text-xs text-slate-700'
+    box.style.display = ''
+    box.setAttribute('data-circle-card', '1')
+    const site: NearSite = { name: null, layerKey: 'circle', layerLabel: `${circle.km} km around the middle of the circle`, lng: circle.lon, lat: circle.lat }
+    const draw = (result: NearResult | null) =>
+      renderNearCard(box, { site, radiusKm: circle.km, result, scopeName: null, circle: true, onRadius: () => {}, onClose: () => { box.style.display = 'none' } })
+    draw(null)
+    col.put('slab', box)
+    col.front('slab')
+    void loadNearData(this.pack.base).then((data) => {
+      if (seq === this.circleSeq) draw(analyse(data, { center: { lng: circle.lon, lat: circle.lat }, radiusKm: circle.km }))
+    })
   }
 
   /** True when the chat lives in the side column (wide screens with a side column), not in the floating dock. */
@@ -992,6 +1027,18 @@ export class ViewControl implements maplibregl.IControl {
       cmp.title = 'Compare the 24 districts'
       tools.push(cmp)
     }
+    // the assistant is asked from the header: it is there whatever is on screen, the 3D view included
+    const ask = button(tool, 'Ask the map', 'Ask about a place or a district, or tell the map what to show')
+    ask.setAttribute('data-ask-button', '1')
+    ask.addEventListener('click', () => {
+      const open = !this.chatOpen || this.shut.right || this.panelsHidden
+      if (open && this.panelsHidden) this.setPanelsHidden(false)
+      if (open) this.setShut('right', false)
+      this.onAsk?.(open)
+    })
+    this.askBtn = ask
+    this.paintAsk()
+    tools.push(ask)
     const get = button(tool, 'Export', 'Download the open district’s figures (CSV), each with its source')
     get.addEventListener('click', () => { if (this.selected && this.profiles) downloadDistrictCsv(this.selected, this.profiles) })
     get.style.display = this.selected ? '' : 'none'

@@ -602,13 +602,14 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const waterBlock = (
     <>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
-          <PanelButton
+          {/* inside the platform the toolbar's "Water" button is the switch: the card does not repeat it */}
+          {!embed && <PanelButton
             aria-pressed={followOn}
             className={`w-full ${followOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
             onClick={() => setFollowOn(!followOn)}
           >
             {followOn ? 'Click the ground to trace the water' : 'Follow water'}
-          </PanelButton>
+          </PanelButton>}
           {waterBusy && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{hydroPct != null ? `Loading the flow data (about 10 MB the first time): ${hydroPct}%` : 'Tracing the water…'}</p>}
           {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
           {!waterResult && !waterBusy && !waterError && (
@@ -644,13 +645,13 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const windBlock = (
     <>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Wind</p>
-            <PanelButton
+            {!embed && <PanelButton
               aria-pressed={windOn}
               className={`w-full ${windOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
               onClick={() => setWindOn(!windOn)}
             >
               {windOn ? 'Wind flow on' : 'Show wind flow'}
-            </PanelButton>
+            </PanelButton>}
             {windOn && !wind && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{weatherError ? `Weather could not be loaded (${weatherError}).` : 'Loading the weather…'}</p>}
             {windOn && wind && (
               <div className="mt-2">

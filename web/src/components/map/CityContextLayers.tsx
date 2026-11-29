@@ -16,6 +16,7 @@
  *   dom.ts         glass panels and small icons
  * Water tool: ./waterTool.ts (with lib/hydro.ts); columns: lib/columns.ts.
  */
+import { parseCircle } from '../../lib/airScene'
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
 import { useCallback, useEffect, useRef } from 'react'
@@ -541,12 +542,19 @@ export default function CityContextLayers({
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   const modelOn = model != null
   useEffect(() => { controlRef.current?.setModel(modelOn ? new Set(DRAPE_KEYS) : null) }, [modelOn])
+  // a circle in 3D has its own list on the right (a district's 3D view keeps the district's page)
+  const circleQuery = model?.query ?? null
+  useEffect(() => {
+    const params = new URLSearchParams(circleQuery ?? '')
+    controlRef.current?.showCircle(circleQuery ? parseCircle((k) => params.get(k)) : null)
+  }, [circleQuery])
   // after the side column is set: the new layout moves the controls out of the map
   useEffect(() => {
     const header = document.querySelector<HTMLElement>('[data-vg-header-tools]')
     const control = controlRef.current
     if (!leftPanel || !sidePanel || !header || !control) return
     control.onProfileSlots = setProfileSlots
+    control.onAsk = setChatOpen
     const made = control.useDockedLayout(leftPanel, header)
     if (made) setColumn(made)
   }, [map, pack, leftPanel, sidePanel])
@@ -610,12 +618,14 @@ export default function CityContextLayers({
       resultsSlot={resultsSlot}
       open={chatOpen}
       onOpenChange={setChatOpen}
+      launcher={leftPanel == null && phoneBar == null}
       layers={CONTEXT_LAYER_DEFS.map((d) => ({ key: d.key, label: d.label, note: d.note }))}
       profiles={factsDoc}
       handlers={{
         setLayers: (patch) => changeRef.current(patch as Partial<CityContextVisibility>),
         goDistrict: (name) => controlRef.current?.selectDistrict(name, true, true),
         goPlace: (lng, lat, _name, zoom = 11.5) => {
+          setModel(null) // the answer is on the map
           controlRef.current?.selectDistrict(null, false)
           map.flyTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0, duration: 1400 })
         },
@@ -627,15 +637,15 @@ export default function CityContextLayers({
         }),
         onResults: (has) => controlRef.current?.showResults(has),
         markDistricts: (list, places) => {
-          if (list?.length || places?.length) setCompareOpen(false)
+          if (list?.length || places?.length) { setCompareOpen(false); setModel(null) }
           // an open district covers the rest of the state: go back to the whole state before marking several
           if (list?.length && controlRef.current?.selectedName) controlRef.current.selectDistrict(null)
           marksRef.current?.show(list, places)
         },
         hoverDistrict: (name) => marksRef.current?.emphasise(name),
-        followWater: (lng, lat) => controlRef.current?.startWater(lng, lat),
+        followWater: (lng, lat) => { setModel(null); controlRef.current?.startWater(lng, lat) },
         styleLayers: (items, reset) => controlRef.current?.styleLayers(items, reset) ?? [],
-        zoom: (direction) => (direction === 'in' ? map.zoomIn({ duration: 600 }) : map.zoomOut({ duration: 600 })),
+        zoom: (direction) => { setModel(null); if (direction === 'in') map.zoomIn({ duration: 600 }); else map.zoomOut({ duration: 600 }) },
       }}
     />
     </>
