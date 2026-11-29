@@ -1165,6 +1165,12 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** Padding for a framing that was written for cards floating over the map: in the desktop and phone layouts nothing floats over
+   *  it, except the phone's panel. */
+  private frame(floating: number | maplibregl.PaddingOptions): number | maplibregl.PaddingOptions {
+    return this.left ? this.clear({ top: 40, bottom: 60, left: 40, right: 40 }) : floating
+  }
+
   /** Padding that keeps what is framed clear of the phone's panel; elsewhere the padding asked for. */
   private clear(desktop: number | maplibregl.PaddingOptions): number | maplibregl.PaddingOptions {
     const map = this.map
@@ -1628,12 +1634,14 @@ export class ViewControl implements maplibregl.IControl {
         },
         onClose: () => this.onChange({ [want]: false }),
         places: [
-          { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: { top: 40, bottom: 260, left: 360, right: 40 }, duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
+          { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: this.frame({ top: 40, bottom: 260, left: 360, right: 40 }), duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
           ...topic.places.map((p) => ({ label: p.label, note: p.note, go: fly(p.lng, p.lat, p.zoom) })),
         ],
       })
       this.yearView = view
       this.dockable('view', view.bar.root, map.getContainer())
+      // the phone's panel comes up over the lower (or right) part of the map: move what was in view into what is left
+      if (this.phone) window.setTimeout(() => { if (alive(map) && this.yearView === view) map.panBy([sheetCoverSide() / 2, sheetCover() / 2], { duration: 400 }) }, 450)
     } catch (err) {
       console.warn('[year view]', err)
     } finally {
@@ -1702,7 +1710,7 @@ export class ViewControl implements maplibregl.IControl {
       const [w, s, e, n] = f ? bboxOf(f.geometry) : this.pack.regionBounds
       const wide = map.getContainer().clientWidth >= 768
       map.fitBounds([[w, s], [e, n]], {
-        padding: wide ? { top: 40, bottom: 190, left: 360, right: 360 } : { top: 60, bottom: 230, left: 20, right: 20 },
+        padding: this.frame(wide ? { top: 40, bottom: 190, left: 360, right: 360 } : { top: 60, bottom: 230, left: 20, right: 20 }),
         pitch: 0, bearing: 0, duration: 1800, maxZoom: f ? 10 : 8,
       })
     }
@@ -1766,7 +1774,7 @@ export class ViewControl implements maplibregl.IControl {
     const wide = typeof window !== 'undefined' && window.innerWidth >= 768
     const h = map.getContainer().clientHeight
     map.fitBounds([[lng - dLng, lat - dLat], [lng + dLng, lat + dLat]], {
-      padding: wide ? { top: 40, bottom: 60, left: 350, right: 400 } : { top: 70, bottom: Math.round(h * 0.6), left: 20, right: 20 },
+      padding: this.frame(wide ? { top: 40, bottom: 60, left: 350, right: 400 } : { top: 70, bottom: Math.round(h * 0.6), left: 20, right: 20 }),
       maxZoom: 14, duration: 700,
     })
   }
@@ -1869,7 +1877,7 @@ export class ViewControl implements maplibregl.IControl {
         const l = st.zones.map((z) => z.cell.lat)
         const dLng = r / (111.32 * Math.cos((l[0] * Math.PI) / 180))
         map.fitBounds([[Math.min(...w) - dLng, Math.min(...l) - dLat], [Math.max(...w) + dLng, Math.max(...l) + dLat]], {
-          padding: wide ? { top: 50, bottom: 60, left: 350, right: 60 } : { top: 70, bottom: Math.round(h * 0.55), left: 30, right: 30 },
+          padding: this.frame(wide ? { top: 50, bottom: 60, left: 350, right: 60 } : { top: 70, bottom: Math.round(h * 0.55), left: 30, right: 30 }),
           maxZoom: 12, duration: 700,
         })
       }
@@ -2736,7 +2744,7 @@ export class ViewControl implements maplibregl.IControl {
     const [w, s, e, n] = this.pack.regionBounds
     // fitBounds fits the flat footprint, which leaves a tilted state small: zoom in a little more than the fit.
     const cam = map.cameraForBounds([[w, s], [e, n]], {
-      padding: wide ? { top: 20, bottom: 40, left: 360, right: 20 } : { top: 30, bottom: 110, left: 10, right: 10 },
+      padding: this.frame(wide ? { top: 20, bottom: 40, left: 360, right: 20 } : { top: 30, bottom: 110, left: 10, right: 10 }),
     })
     if (cam?.center) {
       map.easeTo({ center: cam.center, zoom: Math.min(8.6, (cam.zoom ?? 6.5) + 0.2), pitch: 58, bearing: -10, duration: 1400 })

@@ -3,6 +3,7 @@ import * as maplibregl from '../../../lib/maplibre'
 import { alive, maskOutside } from './geo'
 import { mineralColorExpression } from './layers'
 import { MASK_COLOR } from './ids'
+import { sheetCoverSide } from './phoneSheet'
 import { SAT_CREDIT, tilesOf } from './satYears'
 import { addLandsat, isLandsat, periodOf, picLabel, picYear, removeLandsat } from './landsat'
 
@@ -18,6 +19,11 @@ export class SatCompare {
   private handle: HTMLDivElement
   private leftTag: HTMLSpanElement
   private rightTag: HTMLSpanElement
+  /** Phone layout: tap to see one side, both, or the other, without dragging. */
+  private taps: { box: HTMLDivElement; buttons: [number | 'both', HTMLButtonElement][] } | null = null
+  /** The line stays in the middle of what can be seen until it is moved: a panel standing at the side makes that narrower. */
+  private centred = true
+  private watch: MutationObserver | null = null
   private frac = 0.5
   private left: string
   private minesOn: boolean
@@ -72,6 +78,7 @@ export class SatCompare {
 
     const at = (clientX: number) => {
       const r = box.getBoundingClientRect()
+      this.centred = false
       this.setFraction((clientX - r.left) / Math.max(r.width, 1))
     }
     handle.addEventListener('pointerdown', (e) => {
@@ -83,13 +90,19 @@ export class SatCompare {
     })
     handle.addEventListener('keydown', (e) => {
       const step = e.shiftKey ? 0.1 : 0.03
+      this.centred = false
       if (e.key === 'ArrowLeft') this.setFraction(this.frac - step)
       else if (e.key === 'ArrowRight') this.setFraction(this.frac + step)
       else return
       e.preventDefault()
     })
+    if (document.documentElement.dataset.vgLayout === 'phone') {
+      this.taps = this.makeTaps(box)
+      this.watch = new MutationObserver(() => { if (this.centred) this.setFraction(this.middle()) })
+      this.watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
+    }
     this.layoutTags()
-    this.setFraction(0.5)
+    this.setFraction(this.middle())
     void this.build()
     map.on('move', this.sync)
     map.on('resize', this.resize)
@@ -185,10 +198,40 @@ export class SatCompare {
     }
   }
 
-  private setFraction(f: number): void {
-    this.frac = Math.min(0.98, Math.max(0.02, f))
+  private makeTaps(box: HTMLElement): NonNullable<SatCompare['taps']> {
+    const bar = document.createElement('div')
+    bar.className = 'absolute z-[2] inline-flex -translate-x-1/2 gap-0.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white p-0.5 shadow-md'
+    // clear of the panel, wherever it stands
+    bar.style.left = 'calc((100% - var(--vg-sheet-w, 0px)) / 2)'
+    bar.style.bottom = 'calc(var(--vg-sheet-h, 0px) + 66px)' // above the Legend button
+    bar.setAttribute('role', 'group')
+    bar.setAttribute('aria-label', 'Which picture to show')
+    bar.setAttribute('data-compare-taps', '1')
+    const buttons = ([1, 'both', 0] as const).map((f): [number | 'both', HTMLButtonElement] => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.addEventListener('click', () => {
+        this.centred = f === 'both'
+        this.setFraction(f === 'both' ? this.middle() : f, true)
+      })
+      bar.appendChild(b)
+      return [f, b]
+    })
+    box.appendChild(bar)
+    return { box: bar, buttons }
+  }
+
+  /** The middle of the part of the map that can be seen, as a share of the map's width. */
+  private middle(): number {
+    const w = this.map.getContainer().clientWidth
+    return w ? (w - sheetCoverSide()) / 2 / w : 0.5
+  }
+
+  /** `whole`: a tap button may show one picture alone; dragging stops just short of the edge so the handle stays in reach. */
+  private setFraction(f: number, whole = false): void {
+    this.frac = whole ? Math.min(1, Math.max(0, f)) : Math.min(0.98, Math.max(0.02, f))
     this.host.style.clipPath = `inset(0 ${(1 - this.frac) * 100}% 0 0)`
-    this.handle.style.left = `${this.frac * 100}%`
+    this.handle.style.left = `${Math.min(0.98, Math.max(0.02, this.frac)) * 100}%`
     this.handle.setAttribute('aria-valuenow', String(Math.round(this.frac * 100)))
     this.layoutTags()
   }
@@ -197,6 +240,12 @@ export class SatCompare {
   private layoutTags(): void {
     this.leftTag.textContent = this.opts.custom ? (this.opts.custom.label?.(this.left) ?? this.opts.custom.labels.left) : picLabel(this.left)
     this.rightTag.textContent = this.opts.custom ? (this.opts.custom.label?.(this.right) ?? this.opts.custom.labels.right) : picLabel(this.right)
+    for (const [f, b] of this.taps?.buttons ?? []) {
+      const on = Math.abs(this.frac - (f === 'both' ? this.middle() : f)) < 0.001
+      b.textContent = f === 1 ? this.leftTag.textContent : f === 0 ? this.rightTag.textContent : 'Both'
+      b.setAttribute('aria-pressed', String(on))
+      b.className = `focus-ring h-10 min-w-[4rem] rounded-md px-3 text-sm font-semibold tabular-nums ${on ? 'bg-accent-500 text-white' : 'text-slate-700'}`
+    }
     this.leftTag.style.left = ''
     this.leftTag.style.right = `calc(${(1 - this.frac) * 100}% + 22px)`
     this.leftTag.style.display = this.frac > 0.08 ? '' : 'none'
@@ -206,10 +255,12 @@ export class SatCompare {
   }
 
   destroy(): void {
+    this.watch?.disconnect()
     this.map.off('move', this.sync)
     this.map.off('resize', this.resize)
     this.clone?.remove()
     this.clone = null
     for (const n of [this.host, this.handle, this.leftTag, this.rightTag]) n.remove()
+    this.taps?.box.remove()
   }
 }
