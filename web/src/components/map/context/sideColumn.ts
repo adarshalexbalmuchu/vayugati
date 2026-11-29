@@ -14,7 +14,7 @@ const el = (tag: string, cls: string, text?: string) => {
 }
 
 /** Order of the cards, top to bottom. */
-const ORDER = ['view', 'flow', 'story', 'info', 'compare', 'near', 'siting', 'district', 'answers', 'order']
+const ORDER = ['view', 'flow', 'story', 'info', 'compare', 'near', 'siting', 'district', 'answers', 'order', 'area', 'layers']
 /** In the new layout these are controls of what is on the map: they stay above whatever page is showing. */
 const CONTROLS = new Set(['view', 'flow'])
 export const COLUMN_WIDTH = 'min(340px, 32vw)'
@@ -41,7 +41,8 @@ export class SideColumn {
   private mo: MutationObserver
   private onEnd: () => void
 
-  constructor(private aside: HTMLElement, private onLayout: () => void) {
+  /** `sheet`: the phone layout's panel holds the column, which then has no width or tabs of its own and says when it has something. */
+  constructor(private aside: HTMLElement, private onLayout: () => void, private sheet = false) {
     const inner = el('div', 'flex h-full min-h-0 flex-col')
     inner.setAttribute('data-side-column', '1')
     this.tabsBar = el('div', 'flex shrink-0 gap-1 border-b border-slate-200 bg-slate-50 p-1.5')
@@ -118,6 +119,15 @@ export class SideColumn {
     this.sync()
   }
 
+  /** The page showing (new layouts show one at a time). */
+  get frontId(): string | null {
+    return this.front_
+  }
+
+  get chatShowing(): boolean {
+    return this.chatOpen
+  }
+
   /** Bring a page to the front again (it has new content). */
   front(id: string): void {
     this.shownAt.set(id, ++this.seq)
@@ -144,7 +154,7 @@ export class SideColumn {
   destroy(): void {
     this.mo.disconnect()
     this.aside.removeEventListener('transitionend', this.onEnd)
-    this.aside.style.width = '0px'
+    if (!this.sheet) this.aside.style.width = '0px'
     this.aside.replaceChildren()
   }
 
@@ -184,21 +194,24 @@ export class SideColumn {
       this.details.scrollTop = 0
     }
     if (any && !this.hadDetails) this.tab = 'details'
+    if (this.sheet && this.chatOpen) this.tab = 'ask' // the panel has no tabs: the assistant covers the pages until it is closed
     this.hadDetails = any
     const both = any && this.chatOpen
     const showDetails = any && (this.tab === 'details' || !this.chatOpen)
     const showChat = this.chatOpen && (this.tab === 'ask' || !any)
     this.details.style.display = showDetails ? '' : 'none'
     this.chatPane.style.display = showChat ? '' : 'none'
-    this.tabsBar.style.display = both ? '' : 'none'
+    this.tabsBar.style.display = both && !this.sheet ? '' : 'none'
     for (const k of ['details', 'ask'] as const) {
       const b = this.tabBtns[k]
       const on = (k === 'details') === showDetails
       b.className = `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-xs font-semibold transition ${on ? 'bg-accent-500 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`
       b.setAttribute('aria-pressed', String(on))
     }
-    const width = !this.hidden && !this.shut && (any || this.chatOpen) ? this.width : '0px'
-    if (this.aside.style.width !== width) this.aside.style.width = width
+    if (!this.sheet) {
+      const width = !this.hidden && !this.shut && (any || this.chatOpen) ? this.width : '0px'
+      if (this.aside.style.width !== width) this.aside.style.width = width
+    }
     this.onContent?.(any || this.chatOpen)
   }
 }

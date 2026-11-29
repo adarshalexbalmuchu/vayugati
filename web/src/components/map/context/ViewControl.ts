@@ -9,6 +9,7 @@ import { loadForestData, setForestHidden, setForestTime, setForestView } from '.
 import { SatCompare } from './satCompare'
 import { YearBar } from './yearBar'
 import { SideColumn } from './sideColumn'
+import { PhoneSheet, sheetCover } from './phoneSheet'
 import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
@@ -100,6 +101,13 @@ export class ViewControl implements maplibregl.IControl {
   private shut = { left: false, right: false }
   private tabs: Partial<Record<'left' | 'right', HTMLButtonElement>> = {}
   private closeSources: (() => void) | null = null
+  /** Phone layout: the pull-up panel, its bottom bar and its two own pages. */
+  private phone: PhoneSheet | null = null
+  private phoneBar: Partial<Record<'area' | 'layers' | 'compare' | 'ask', HTMLButtonElement>> = {}
+  private pages: Partial<Record<'area' | 'layers', HTMLElement>> = {}
+  private phoneFront: string | null = null
+  /** Phone layout: ask the page to open or close the assistant. */
+  onAsk: ((open: boolean) => void) | null = null
   /** whether the right column has anything to show */
   private hasRight = false
   /** New layout: the 3D model is shown in the map's place; the layers it can draw (the others are greyed). */
@@ -703,7 +711,7 @@ export class ViewControl implements maplibregl.IControl {
     this.opened = true
     map.resize()
     const [w, s, e, n] = this.pack.regionBounds
-    map.fitBounds([[w, s], [e, n]], { padding: 30, duration: 0, pitch: 0, bearing: 0, maxZoom: 8 })
+    map.fitBounds([[w, s], [e, n]], { padding: this.clear(30), duration: 0, pitch: 0, bearing: 0, maxZoom: 8 })
   }
 
   /** Show or hide the "Compare districts" card: in the side column on a wide screen, as a sheet over the map's lower part on a phone. */
@@ -756,11 +764,12 @@ export class ViewControl implements maplibregl.IControl {
 
   /** True when the chat lives in the side column (wide screens with a side column), not in the floating dock. */
   private sideChat(): boolean {
-    return this.side != null && typeof window !== 'undefined' && window.innerWidth >= 768
+    return this.phone != null || (this.side != null && typeof window !== 'undefined' && window.innerWidth >= 768)
   }
 
   /** Give the map a column beside it (or take it away). The map narrows to make room. */
   setSidePanel(side: HTMLElement | null) {
+    if (this.phone) return // the phone's panel is the column; it was made by usePhoneLayout
     if (side !== this.side) {
       // the old column is about to be emptied: cards go back to where they float, then are placed again below
       for (const c of this.docked.values()) if (c.node.isConnected && c.node.parentElement !== c.home && !c.home.contains(c.node)) c.home.appendChild(c.node)
@@ -827,6 +836,14 @@ export class ViewControl implements maplibregl.IControl {
     }
     this.col?.front('info')
     this.col?.showDetails()
+    if (this.phone) {
+      window.setTimeout(() => {
+        if (!alive(this.map)) return
+        const shown = this.map.getContainer().clientHeight - sheetCover()
+        const at = this.map.project([lngLat.lng, lngLat.lat])
+        if (at.y > shown - 30) this.map.panBy([0, at.y - shown / 2], { duration: 300 })
+      }, 60)
+    }
     this.infoMarker?.remove()
     const ring = document.createElement('div')
     ring.className = 'pointer-events-none h-4 w-4 rounded-full border-2 border-white bg-accent-500/40 shadow'
@@ -1061,6 +1078,11 @@ export class ViewControl implements maplibregl.IControl {
   /** New layout: say whether the 3D model is on screen, and which layers it can draw: the other switches are greyed while it is. */
   setModel(drawable: ReadonlySet<string> | null): void {
     this.modelKeys = drawable
+    if (this.phone) document.documentElement.toggleAttribute('data-vg-model', drawable != null) // the 3D view has its own way back
+    if (this.phone && drawable) {
+      for (const id of ['area', 'layers'] as const) this.col?.drop(id)
+      this.phone.setSize('peek')
+    }
     // the 3D view carries its own sources: the map's strip would only stack a second one under it
     if (this.sourceBar) this.sourceBar.style.display = drawable ? 'none' : ''
     for (const [key, input] of Object.entries(this.layerInputs)) {
@@ -1088,6 +1110,191 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** Padding that keeps what is framed clear of the phone's panel; elsewhere the padding asked for. */
+  private clear(desktop: number | maplibregl.PaddingOptions): number | maplibregl.PaddingOptions {
+    const map = this.map
+    if (!this.phone || !map) return desktop
+    const bottom = Math.min(sheetCover() + 14, map.getContainer().clientHeight - 140)
+    return { top: 56, bottom: Math.max(14, bottom), left: 14, right: 14 }
+  }
+
+  /** The phone layout: the map fills the screen, one panel pulls up over it, and four labelled buttons sit under it. The controls are the
+   *  same ones, moved into pages of the panel. Returns the place for a river or dam's story, or null if there is nothing to do. */
+  usePhoneLayout(bar: HTMLElement): { story: HTMLElement } | null {
+    const map = this.map
+    if (!alive(map) || this.left || !this.el) return null
+    const stage = map.getContainer().parentElement
+    if (!stage) return null
+    document.documentElement.dataset.vgLayout = 'phone'
+    const make = (tag: string, cls: string, text?: string) => {
+      const n = document.createElement(tag)
+      n.className = cls
+      if (text != null) n.textContent = text
+      return n
+    }
+    const button = (cls: string, text: string, label?: string) => {
+      const b = make('button', cls, text) as HTMLButtonElement
+      b.type = 'button'
+      if (label) b.setAttribute('aria-label', label)
+      return b
+    }
+    const wide = 'focus-ring h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800'
+    const page = (id: 'area' | 'layers', title: string, extra?: HTMLElement) => {
+      const box = make('div', 'text-sm text-slate-700')
+      const head = make('div', 'flex items-center gap-3')
+      const close = button('focus-ring -mr-2 flex h-11 w-11 items-center justify-center text-2xl leading-none text-slate-500', '×', `Close ${title.toLowerCase()}`)
+      close.addEventListener('click', () => this.col?.drop(id))
+      head.append(make('h2', 'text-lg font-bold text-slate-900', title), ...(extra ? [extra] : []), make('span', 'flex-1'), close)
+      box.appendChild(head)
+      this.pages[id] = box
+      return box
+    }
+
+    const area = page('area', 'Area')
+    this.left = area // from here on the controls are "docked": one page at a time, the district as a page of its own
+    const areaBody = make('div', 'space-y-2')
+    if (this.select) {
+      this.select.className = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-base font-semibold text-slate-900'
+      areaBody.appendChild(this.select)
+    }
+    const circle = button(wide, 'Circle')
+    const hint = make('p', 'text-xs leading-snug text-slate-500', 'Tap the map for the facts at a point, or drag a circle for its 3D view.')
+    const paintCircle = (on: boolean) => {
+      circle.className = on ? `${wide} border-accent-500 ring-2 ring-accent-500/30` : wide
+      circle.setAttribute('aria-pressed', String(on))
+      circle.textContent = on ? 'Tap or drag on the map' : 'Circle'
+      hint.style.display = on ? '' : 'none'
+      if (on) this.phone?.setSize('peek') // the map is what is drawn on
+    }
+    paintCircle(false)
+    circle.addEventListener('click', () => (this.pickingCircle ? this.stopCirclePick() : this.startCirclePick()))
+    this.stopCircleState = onCircleSlabState(paintCircle)
+    areaBody.append(circle, hint)
+    if (this.sitingBtn) {
+      const show = this.sitingBtn.style.display
+      this.sitingBtn.className = wide
+      this.sitingBtn.textContent = 'Plan monitors'
+      this.sitingBtn.style.display = show
+      areaBody.appendChild(this.sitingBtn)
+    }
+    area.appendChild(areaBody)
+
+    const layers = page('layers', 'Layers', this.layerCount ?? undefined)
+    if (this.layersDetails) {
+      this.layersDetails.open = true
+      layers.appendChild(this.layersDetails)
+      const flow = this.layerInputs.waterflow?.parentElement
+      if (flow) flow.style.display = 'none'
+      const summary = this.layersDetails.querySelector<HTMLElement>('summary')
+      if (summary) summary.style.display = 'none'
+    }
+
+    // 2D | 3D, on the map
+    const view = make('div', 'absolute right-2 top-2 z-[45] inline-flex gap-0.5 rounded-lg border border-slate-300 bg-white p-0.5 shadow-md')
+    view.setAttribute('role', 'group')
+    view.setAttribute('aria-label', 'Map view')
+    view.setAttribute('data-phone-view', '1')
+    const flat = button('', '2D')
+    flat.addEventListener('click', () => this.onModel?.(false))
+    const model = button('', '3D')
+    model.addEventListener('click', () => this.onModel?.(true))
+    view.append(flat, model)
+    stage.appendChild(view)
+    this.btn2D = flat
+    this.btnModel = model
+    this.btn3D = button('', 'Tilt') // not offered here (two fingers tilt the map), but the shared code paints it
+
+    this.phone = new PhoneSheet(stage)
+    this.col = new SideColumn(this.phone.body, () => {}, true)
+    this.side = this.phone.body
+    this.col.setSingle()
+    this.col.onContent = (has) => this.paintPhone(has)
+
+    const names = { area: 'Area', layers: 'Layers', compare: 'Compare', ask: 'Ask' } as const
+    bar.className = 'grid shrink-0 grid-cols-4 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]'
+    for (const key of ['area', 'layers', 'compare', 'ask'] as const) {
+      const b = button('', names[key])
+      b.setAttribute('data-bar', key)
+      b.addEventListener('click', () => this.pressBar(key))
+      bar.appendChild(b)
+      this.phoneBar[key] = b
+    }
+
+    this.moved = [view, ...Array.from(bar.children) as HTMLElement[]]
+    this.el.style.display = 'none'
+    this.panelsBtn?.remove()
+    this.panelsBtn = null
+    this.storySlot = document.createElement('div')
+    const credits = this.sourceList
+    if (credits) {
+      credits.classList.remove('max-sm:line-clamp-2')
+      credits.classList.add('line-clamp-1') // one line; a tap shows them all
+      credits.parentElement?.addEventListener('click', () => credits.classList.toggle('line-clamp-1'))
+    }
+    this.setVisible(this.wanted())
+    this.sync3DButton()
+    this.renderProfile()
+    window.addEventListener('resize', this.onWinResize)
+    this.reflow() // the cards that are waiting (district page, water answer, near this site) go into the panel
+    window.setTimeout(() => {
+      if (!alive(this.map) || this.selected) return
+      this.map.resize()
+      const [w, s, e, n] = this.pack.regionBounds
+      this.map.fitBounds([[w, s], [e, n]], { padding: this.clear(14), duration: 0, maxZoom: 8 })
+    }, 350)
+    return { story: this.storySlot }
+  }
+
+  /** One of the four buttons: open its page, or put it away if it is the one showing. */
+  private pressBar(key: 'area' | 'layers' | 'compare' | 'ask'): void {
+    const col = this.col
+    if (!col || !this.phone) return
+    const asking = col.chatShowing
+    if (key === 'ask') {
+      this.onAsk?.(!asking)
+      if (!asking) this.phone.setSize('full')
+      return
+    }
+    if (asking) this.onAsk?.(false)
+    if (this.modelKeys) this.onModel?.(false) // these are about the map
+    const compareOn = this.compareSlot != null && this.compareSlot.style.display !== 'none'
+    if (key === 'compare') {
+      for (const id of ['area', 'layers'] as const) col.drop(id)
+      if (!compareOn || col.frontId === 'compare' || asking) this.onCompare?.()
+      else col.front('compare')
+      return
+    }
+    const node = this.pages[key]
+    if (!node) return
+    if (col.frontId === key && !asking) {
+      col.drop(key)
+      return
+    }
+    this.hideInfo()
+    col.put(key, node)
+    col.front(key)
+    this.phone.setSize('half')
+  }
+
+  /** Open or put away the panel, set its height for a newly opened page, and mark the button that is on. */
+  private paintPhone(has: boolean): void {
+    const sheet = this.phone
+    const col = this.col
+    if (!sheet || !col) return
+    sheet.setOpen(has)
+    const front = col.chatShowing ? 'ask' : col.frontId
+    if (front !== this.phoneFront) {
+      this.phoneFront = front
+      if (front === 'ask') sheet.setSize('full')
+      else if (front != null && !this.modelKeys) sheet.setSize('half')
+    }
+    for (const [key, b] of Object.entries(this.phoneBar)) {
+      const on = front === key
+      b.className = `focus-ring h-[52px] border-t-2 text-[13px] font-semibold ${on ? 'border-accent-500 text-accent-700' : 'border-transparent text-slate-700'}`
+      b.setAttribute('aria-pressed', String(on))
+    }
+  }
+
   /** Whether clicks are shown as cards in the column (true on a wide screen with a column), so the caller can build the card version of the content. */
   usesColumn(): boolean {
     return this.useCol()
@@ -1095,7 +1302,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** True when the cards go in the column (a wide screen with a column), false when they float over the map as before (phones). */
   private useCol(): boolean {
-    return this.col != null && typeof window !== 'undefined' && window.innerWidth >= 768
+    return this.col != null && typeof window !== 'undefined' && (this.phone != null || window.innerWidth >= 768)
   }
 
   /** A card that prints text: in the column on a wide screen, floating at its own place otherwise. `home` is where it floats. */
@@ -1193,7 +1400,7 @@ export class ViewControl implements maplibregl.IControl {
     void side
     void col
     if (slot.parentElement !== this.dock) this.dock.appendChild(slot)
-    slot.className = 'min-h-0 flex-1'
+    slot.className = 'flex min-h-0 flex-1 flex-col'
   }
 
   get waterActive() {
@@ -2046,6 +2253,15 @@ export class ViewControl implements maplibregl.IControl {
     this.panelsBtn?.remove()
     this.panelsBtn = null
     this.stopCircleState?.()
+    if (this.phone) {
+      this.col?.destroy()
+      this.col = null
+      this.phone.destroy()
+      this.phone = null
+      this.phoneBar = {}
+      this.pages = {}
+      document.documentElement.removeAttribute('data-vg-model')
+    }
     if (this.left) delete document.documentElement.dataset.vgLayout
     this.closeSources?.()
     for (const n of this.moved) n.remove()
@@ -2260,6 +2476,10 @@ export class ViewControl implements maplibregl.IControl {
     this.syncElevation()
     this.syncDock()
     if (this.selected && this.left) this.col?.front('district')
+    if (this.selected && this.phone) {
+      for (const id of ['area', 'layers'] as const) this.col?.drop(id)
+      if (fromChat) this.phone.setSize('half') // the map the assistant moved should be seen
+    }
     const move = () => {
       if (f) {
         // A district opens flat, with every layer as it is for the whole state, unless the 3D button is on.
@@ -2280,7 +2500,7 @@ export class ViewControl implements maplibregl.IControl {
         if (this.on3D) this.leave3D()
         if (fly) {
           const [w, s, e, n] = this.pack.regionBounds
-          map.fitBounds([[w, s], [e, n]], { padding: 30, pitch: 0, bearing: 0, duration: 1000 })
+          map.fitBounds([[w, s], [e, n]], { padding: this.clear(30), pitch: 0, bearing: 0, duration: 1000 })
         }
       }
     }
@@ -2328,7 +2548,7 @@ export class ViewControl implements maplibregl.IControl {
     const c = map.getContainer()
     const wide = c.clientWidth >= 768
     const padding = this.left
-      ? { top: 40, bottom: 110, left: 40, right: 40 } // the panels are beside the map, not on it
+      ? this.clear({ top: 40, bottom: 110, left: 40, right: 40 }) // the panels are beside the map, not on it
       : wide
       ? { top: 40, bottom: 110, left: 360, right: 360 } // left: layers card; right: docked profile panel + map buttons
       : { top: 60, bottom: Math.round(c.clientHeight * 0.55) + 20, left: 30, right: 30 } // bottom sheet
@@ -2401,7 +2621,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) return
     const wide = map.getContainer().clientWidth >= 768
     const padding = this.left
-      ? { top: 40, bottom: 60, left: 40, right: 40 }
+      ? this.clear({ top: 40, bottom: 60, left: 40, right: 40 })
       : wide
       ? { top: 40, bottom: 60, left: 360, right: 360 }
       : { top: 60, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 20, left: 20, right: 20 }

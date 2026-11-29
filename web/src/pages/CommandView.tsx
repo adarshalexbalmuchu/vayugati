@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
-import { newLayout } from '../lib/layoutFlag'
+import { layoutMode } from '../lib/layoutFlag'
+import OverviewChoroplethMap from '../components/overview/OverviewChoroplethMap'
 import { Card, ErrorState, Skeleton } from '../components/ui'
 import PriorityAlertsPanel from '../components/overview/PriorityAlertsPanel'
 import HotspotsRiskTable from '../components/overview/HotspotsRiskTable'
@@ -37,8 +38,41 @@ import { useCity } from '../lib/city'
  * content (`heroContent`) and the body's content (`body`), since headerContent
  * is set once when <AppShell> is rendered, not re-derived per branch.
  */
+/** The header's own controls over the map. */
+function HeaderControls({ docked }: { docked: boolean }) {
+  // The new desktop layout puts the map's tools here (on the right, on a white strip so they read over the header's painting); the circle
+  // tool is then in the left panel. Otherwise: the circle button, which picks a point on the map and opens the area around it in 3D.
+  return docked ? (
+    <div className="flex flex-1 justify-end">
+      <div data-vg-header-tools className="flex items-center gap-1.5 rounded-lg bg-white/95 p-0.5 shadow-sm empty:hidden [&_a]:px-2.5 [&_button]:px-2.5" />
+    </div>
+  ) : (
+    <CircleSlabButton />
+  )
+}
+
+const noWard = () => {}
+
+/** The Jharkhand map. It shows none of Delhi's air-quality figures, so it asks the database for none of them. */
+function MapDashboard() {
+  const [layout] = useState(layoutMode)
+  return (
+    <AppShell subtitle="Overview" headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <OverviewChoroplethMap wards={[]} selectedWardId={null} onSelectWard={noWard} reviewCount={0} openReportCount={0} coverage={null} showViewControl hideAqiOverlays />
+      </div>
+    </AppShell>
+  )
+}
+
 export default function CommandView() {
-  const { cityId, map: shellMap } = useCity()
+  const { map } = useCity()
+  return map.mapFirst === true ? <MapDashboard /> : <AirDashboard />
+}
+
+/** Delhi's command dashboard (switched off while lib/delhi.ts says so: the only city is then the Jharkhand map). */
+function AirDashboard() {
+  const { cityId } = useCity()
   const [pollutant, setPollutant] = useState<MapPollutant>('aqi')
   // No longer user-changeable (the 12h/24h/36h/48h picker was removed — dead
   // UI while the forecast pipeline isn't producing results) but still a real
@@ -48,8 +82,6 @@ export default function CommandView() {
   const [selectedWardId, setSelectedWardId] = useState<number | null>(null)
   const { healthLoaded, readingConfirmedFresh, forecastConfirmedFresh } = useIngestHealth()
   const riskTableRef = useRef<HTMLDivElement | null>(null)
-  const [wide] = useState(newLayout)
-  const docked = wide && shellMap.mapFirst === true // only the Jharkhand map has this layout
   const [flaggedPulse, setFlaggedPulse] = useState(false)
 
   // Scrolls the ranked ward table into view and briefly rings it — used by
@@ -236,18 +268,8 @@ export default function CommandView() {
         // onto the map itself (OverviewChoroplethMap's top-left card) — see
         // that component's own doc comment. Only Refresh is left here now.
         <div className="flex flex-1 items-center justify-end gap-2">
-          {/* The new desktop layout puts the map's tools here; the circle tool is then in the left panel. Otherwise: the circle button,
-              which picks a point on the map and opens the round area around it as a 3D slab ("3D slab"). */}
-          {docked ? (
-            // on the right beside the other header buttons, on a white strip so they read over the header's painting
-            <div className="flex flex-1 justify-end">
-              <div data-vg-header-tools className="flex items-center gap-1.5 rounded-lg bg-white/95 p-0.5 shadow-sm empty:hidden [&_a]:px-2.5 [&_button]:px-2.5" />
-            </div>
-          ) : (
-            <CircleSlabButton />
-          )}
-          {/* Refresh re-fetches the air-quality figures, which the new layout's map does not show */}
-          {!docked && refreshButton}
+          <CircleSlabButton />
+          {refreshButton}
         </div>
       }
     >

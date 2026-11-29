@@ -197,3 +197,42 @@ html[data-vg-layout] [aria-label="Compare districts"] [role="group"] button[aria
 
 /* in the right column of the new layout a long name takes a second line; it is not cut off */
 html[data-vg-layout] [data-side-details] .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ---------- the phone layout (lib/layoutFlag.ts, components/map/context/phoneSheet.ts) ---------- */
+/* floating buttons keep above the panel; the assistant is reached from the bar */
+html[data-vg-layout="phone"] [data-ask-launcher] { display: none !important; }
+html[data-vg-layout="phone"] [data-legend] { bottom: calc(var(--vg-sheet-h, 0px) + 8px) !important; }
+html[data-vg-layout="phone"] .maplibregl-ctrl-bottom-right { bottom: calc(var(--vg-sheet-h, 0px) + 8px) !important; }
+html[data-vg-layout="phone"] [data-vg-toolbar] { display: none !important; }
+html[data-vg-layout="phone"] [data-slab-stage] { bottom: var(--vg-sheet-h, 0px); }
+/* everything in the panel is read and tapped with a thumb: larger print, rows and buttons 44 px high */
+html[data-vg-layout="phone"] [data-phone-sheet] {
+  .text-\[9px\], .text-\[10px\] { font-size: 12px; }
+  .text-\[11px\], .text-\[12px\] { font-size: 13px; }
+  .text-xs { font-size: 14px; }
+  .text-slate-400 { color: #64748b; }
+  [data-side-details] { background: #fff; padding: 0 0 12px; gap: 0; overscroll-behavior: contain; }
+  [data-side-section] > * { padding-left: 12px; padding-right: 12px; }
+  [data-side-section="district"] > *, [data-side-section="story"] > * { padding-left: 0; padding-right: 0; }
+  [data-docked="1"] { border: 0 !important; border-radius: 0 !important; background: #fff !important; }
+  [data-district-sheet] { margin: 0; }
+  [data-district-sheet] header { top: 0; }
+  details[data-layers] label, details[data-layers] summary { min-height: 44px; }
+  details[data-layers] input[type="checkbox"] { width: 20px; height: 20px; }
+  details[data-layers] button { min-height: 44px; }
+  /* names inside a sentence stay part of the sentence; every other button, list and fold is thumb-sized */
+  button:not([data-sheet-handle]):not(p button), select, summary { min-height: 44px; }
+  [data-district-sheet] p.flex button { min-height: 44px; font-size: 15px; }
+  button[aria-label^="Close"], button[aria-label^="Fold"], button[aria-label="Back"], [data-info-close] { min-width: 44px; min-height: 44px; }
+}
+html[data-vg-layout="phone"] [data-phone-view] button { min-width: 44px; min-height: 40px; }
+html[data-vg-layout="phone"] [data-phone-view] button[aria-pressed="true"] { background: #0F6CBD; color: #fff; }
+html[data-vg-layout="phone"][data-vg-model] [data-phone-view] { display: none; }
+html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] { max-width: 100%; }
+html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] :is(button, select) { min-height: 44px; }
+html[data-vg-layout="phone"] [data-slab="embedded"] div:has(> [role="toolbar"]) { left: 8px; right: 8px; }
+html[data-vg-layout="phone"] [data-slab="embedded"] button { min-height: 44px; }
+html[data-vg-layout="phone"] [data-legend] > button { min-height: 44px; }
+html[data-vg-layout="phone"][data-vg-sheet="full"] :is([data-legend], [data-phone-view], .maplibregl-ctrl-bottom-right) { display: none !important; }
+/* on a narrow screen of the older layout "Close panels" lay over the layers button */
+@media (max-width: 479px) { [data-panels-btn] { display: none !important; } }

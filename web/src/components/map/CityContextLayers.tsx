@@ -65,6 +65,7 @@ export default function CityContextLayers({
   sidePanel = null,
   footer = null,
   leftPanel = null,
+  phoneBar = null,
 }: {
   map: maplibregl.Map | null
   cityCode: string | null
@@ -81,6 +82,8 @@ export default function CityContextLayers({
   footer?: HTMLElement | null
   /** The new desktop layout: a panel left of the map for the area and the layers; the tools then go to the page header. */
   leftPanel?: HTMLElement | null
+  /** The phone layout: the bar under the map for its four buttons. */
+  phoneBar?: HTMLElement | null
 }) {
   const navigate = useNavigate()
   // links and the circle drag ask for the 3D slab through a window event; it opens in this same tab
@@ -548,6 +551,14 @@ export default function CityContextLayers({
     if (made) setColumn(made)
   }, [map, pack, leftPanel, sidePanel])
   useEffect(() => {
+    const control = controlRef.current
+    if (!phoneBar || !control) return
+    control.onProfileSlots = setProfileSlots
+    control.onAsk = setChatOpen
+    const made = control.usePhoneLayout(phoneBar)
+    if (made) setColumn(made)
+  }, [map, pack, phoneBar])
+  useEffect(() => {
     if (!column || !pack) return
     let live = true
     loadGeography(pack.base).then((g) => { if (live) setGeography(g) }).catch((err) => console.warn('[CityContextLayers] geography', err))
@@ -594,7 +605,7 @@ export default function CityContextLayers({
     <MapAssistant
       container={map.getContainer()}
       slot={chatSlot}
-      docked={sidePanel != null && typeof window !== 'undefined' && window.innerWidth >= 768}
+      docked={phoneBar != null || (sidePanel != null && typeof window !== 'undefined' && window.innerWidth >= 768)}
       resultsSlot={resultsSlot}
       open={chatOpen}
       onOpenChange={setChatOpen}

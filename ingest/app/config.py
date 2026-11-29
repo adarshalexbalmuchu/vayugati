@@ -12,6 +12,9 @@ SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 OPENAQ_API_KEY = os.getenv("OPENAQ_API_KEY", "")
 # The forecast peaks near 700 MB; set to false on a 512 MB instance and run it elsewhere.
 FORECAST_ENABLED = os.getenv("FORECAST_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")
+# Delhi's air-quality service (scheduled ingestion, forecasts, notifications and its endpoints) is kept but switched off (owner,
+# 29 Nov 2026). Only /health and the Jharkhand map assistant answer then, and nothing is read from or written to the database.
+DELHI_ENABLED = os.getenv("DELHI_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
 # Official data.gov.in CPCB AQI API key — server-side only, never logged.

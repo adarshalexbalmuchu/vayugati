@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { DELHI_ON } from './delhi'
 
 export type Role = 'citizen' | 'field_officer' | 'commander' | 'admin'
 
@@ -74,6 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionRead, setSessionRead] = useState(false)
 
   useEffect(() => {
+    if (!DELHI_ON) {
+      setSessionRead(true) // there is no sign-in: everyone is a visitor
+      return
+    }
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setSessionRead(true)

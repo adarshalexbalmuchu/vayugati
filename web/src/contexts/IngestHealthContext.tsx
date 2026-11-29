@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { fetchIngestHealth, type IngestHealthResponse } from '../lib/ingestHealth'
+import { DELHI_ON } from '../lib/delhi'
 
 interface IngestHealthCtx {
   health: IngestHealthResponse | null
@@ -44,6 +45,7 @@ export function IngestHealthProvider({ children }: { children: ReactNode }) {
   const [healthLoaded, setHealthLoaded] = useState(false)
 
   useEffect(() => {
+    if (!DELHI_ON) return // these are Delhi's readings and forecast jobs
     let cancelled = false
     const poll = async () => {
       const h = await fetchIngestHealth()

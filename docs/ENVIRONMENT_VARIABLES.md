@@ -68,3 +68,14 @@ per-project one).
    `.env.example`), rotate it immediately regardless of whether history was
    cleaned — assume it is permanently compromised the moment it touched a
    commit, since git history can be cloned before it's rewritten.
+
+## Delhi switch (29 Nov 2026)
+
+Delhi's air-quality platform is kept in the code but off. The Jharkhand map, its 3D view and the map assistant need none of it.
+
+| Where | Variable | Default | When off |
+|---|---|---|---|
+| Web (Vercel) | `VITE_DELHI_ON` | unset = off | Delhi pages and the sign-in lead to the map; no database requests |
+| Server (Render) | `DELHI_ENABLED` | `false` | no scheduled jobs or database use; only `/health` and `/jharkhand/ask` answer |
+
+To turn Delhi back on set both to `true` (and make sure the Supabase project accepts requests), then rebuild the website and restart the server.

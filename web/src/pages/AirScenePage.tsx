@@ -766,9 +766,17 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           )}
     </>
   )
+  // on a phone the bar holds only what fits on one line; the height of the hills and "Reset" are under More
+  const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
   const barButton = 'focus-ring h-8 shrink-0 whitespace-nowrap rounded-md border px-2 text-xs font-semibold'
   const barToggle = (on: boolean) => `${barButton} ${on ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`
   const panel = 'pointer-events-auto w-72 rounded-lg bg-white/95 p-2.5 text-slate-800 shadow-card ring-1 ring-ink-900/5'
+  const hills = (
+        <label className="flex shrink-0 items-center gap-1 px-1 font-semibold">
+          <span className="w-14 tabular-nums">Hills ×{exag}</span>
+          <input aria-label="Vertical stretch of the terrain" className="w-14" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
+        </label>
+  )
   /** Inside the platform: one bar over the view instead of the page's own panels. */
   const bar = (
     <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-4.5rem)] flex-col items-start gap-2">
@@ -780,13 +788,10 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {YEARS.slice().reverse().map((y) => <option key={y} value={y}>Satellite, {y}{hasSharp && y === '2025' ? ' (Landsat)' : ''}</option>)}
           <option value="colours">Colours by height</option>
         </select>
-        <label className="flex shrink-0 items-center gap-1 px-1 font-semibold">
-          <span className="w-14 tabular-nums">Hills ×{exag}</span>
-          <input aria-label="Vertical stretch of the terrain" className="w-14" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
-        </label>
+        {!narrow && hills}
         <button type="button" aria-pressed={followOn} className={barToggle(followOn)} title="Follow water: then click the ground to see where it runs" onClick={() => setFollowOn(!followOn)}>Water</button>
         <button type="button" aria-pressed={windOn} className={barToggle(windOn)} onClick={() => setWindOn(!windOn)}>Wind</button>
-        <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>
+        {!narrow && <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>}
         <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => setMore(!more)}>More</button>
       </div>
       <div className="flex max-w-full items-center gap-2">
@@ -803,6 +808,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : 'The district edge from the Vayu Gati map layer.'}
               {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
             </p>
+            {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
             {radiusBlock}
             {objectsBlock}
             {no2Block}

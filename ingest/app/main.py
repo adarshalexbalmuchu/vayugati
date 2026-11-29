@@ -506,6 +506,10 @@ def _maybe_download_pbf() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     config.require_env()
+    if not config.DELHI_ENABLED:
+        logging.warning("Delhi service is switched off (DELHI_ENABLED): no scheduled jobs; only /health and /jharkhand/ask answer")
+        yield
+        return
     # Clear any job_runs rows that are stuck 'running' from a previous process
     # crash. Must run before the scheduler or bootstrap start so the lock is
     # released before the first ingest attempt.
@@ -635,6 +639,17 @@ app.add_middleware(
 )
 
 
+# what answers while Delhi is switched off; every other path is Delhi's
+OPEN_WITHOUT_DELHI = {"/health", "/jharkhand/ask"}
+
+
+@app.middleware("http")
+async def _delhi_switch(request: Request, call_next):
+    if not config.DELHI_ENABLED and request.method != "OPTIONS" and request.url.path not in OPEN_WITHOUT_DELHI:
+        return JSONResponse(status_code=503, content={"detail": "The Delhi service is switched off."})
+    return await call_next(request)
+
+
 class ClassifyRequest(BaseModel):
     report_id: int
     description: str
@@ -648,6 +663,8 @@ def health():
     reading freshness, and every tracked job's last-run status via the same
     system_health_summary() the command-centre System Health screen reads.
     HEAD is accepted so load-balancers that probe with HEAD don't get 405."""
+    if not config.DELHI_ENABLED:
+        return JSONResponse(content={"status": "ok", "delhi": "off", "code_commit": _CODE_COMMIT}, headers={"Cache-Control": "no-store"})
     result = compute_health()
     result["code_commit"] = _CODE_COMMIT  # which code this process loaded: compare with `git rev-parse --short HEAD` to spot a stale service
     result["last_run"] = _last_run

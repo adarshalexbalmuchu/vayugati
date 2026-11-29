@@ -4,6 +4,7 @@ import { Droplets, Thermometer } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { roleHome, useAuth } from '../lib/auth'
 import { PUBLIC_DASHBOARD } from '../lib/publicDashboard'
+import { DELHI_ON } from '../lib/delhi'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
@@ -372,7 +373,7 @@ function TopBar({
         <div className="ml-auto flex items-center gap-1.5">
           <CitySwitcher />
           <HeaderWeather />
-          {!profile && PUBLIC_DASHBOARD ? (
+          {!DELHI_ON ? null : !profile && PUBLIC_DASHBOARD ? (
             <button type="button" onClick={() => navigate('/login')} className="focus-ring rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white/40">
               Staff sign in
             </button>
@@ -416,7 +417,7 @@ function TopBar({
               the user's request. Still opens the same left-edge nav panel
               (IconRail/onMenuClick unchanged) - only the button's own position
               moved from before the logo to the end of the header. */}
-          <button
+          {DELHI_ON && <button
             type="button"
             onClick={onMenuClick}
             aria-label={railOpen ? 'Close navigation' : 'Open navigation'}
@@ -426,7 +427,7 @@ function TopBar({
             <span className="block text-lg leading-none" aria-hidden>
               ☰
             </span>
-          </button>
+          </button>}
         </div>
       </div>
     </div>
@@ -473,7 +474,7 @@ export default function AppShell({
   // next to useOnlineStatus/OfflineBanner below, per ui.tsx's own extension-
   // point comment. Harmless for every other role: the queue is only ever
   // populated by MissionsView.tsx's own mutation sites.
-  useEffect(() => initOfflineSync(), [])
+  useEffect(() => (DELHI_ON ? initOfflineSync() : undefined), [])
 
   return (
     <div className="flex h-[100dvh]">
@@ -484,7 +485,7 @@ export default function AppShell({
           Page-level mounts of this same component were removed as
           redundant (Sept 2026). */}
       <GlassFilterDefs />
-      <IconRail role={profile?.role} homePath={homePath} open={railOpen} onClose={() => setRailOpen(false)} />
+      {DELHI_ON && <IconRail role={profile?.role} homePath={homePath} open={railOpen} onClose={() => setRailOpen(false)} />}
       <div className="flex min-w-0 flex-1 flex-col bg-white text-slate-900">
         <TopBar
           subtitle={subtitle}
@@ -510,7 +511,7 @@ export default function AppShell({
         ) : (
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
         )}
-        <MobileBottomNav items={railItems} />
+        {DELHI_ON && <MobileBottomNav items={railItems} />}
       </div>
     </div>
   )

@@ -23,6 +23,7 @@ const SensorsView = lazy(() => import('./pages/SensorsView'))
 const TasksView = lazy(() => import('./pages/TasksView'))
 const IncidentRemediationPage = lazy(() => import('./pages/IncidentRemediationPage'))
 import { PUBLIC_DASHBOARD } from './lib/publicDashboard'
+import { DELHI_ON } from './lib/delhi'
 const SiteHome = lazy(() => import('./site/SiteHome'))
 const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
@@ -52,6 +53,9 @@ function CityScopedRoutes({ children }: { children: React.ReactNode }) {
   return <Fragment key={cityCode}>{children}</Fragment>
 }
 
+// Delhi's pages and the sign-in, kept but switched off (lib/delhi.ts): their addresses lead to the map
+const DELHI_PATHS = ['/login', '/citizen', '/field', '/incidents', '/incidents/remediation', '/missions', '/ops', '/sensors', '/map', '/analytics', '/tasks', '/citizens']
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -77,7 +81,11 @@ export default function App() {
             {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}
             {import.meta.env.DEV && <Route path="/command-dev" element={<CommandView />} />}
             <Route path="/app" element={<Home />} />
-            <Route path="/login" element={<Login />} />
+            {!DELHI_ON && DELHI_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to="/command" replace />} />)}
+            {DELHI_ON && <Route path="/login" element={<Login />} />}
+            <Route path="/command" element={dashboard(<CommandView />)} />
+            {DELHI_ON && (
+              <>
             <Route
               path="/citizen"
               element={
@@ -94,7 +102,6 @@ export default function App() {
                 </RequireRole>
               }
             />
-            <Route path="/command" element={dashboard(<CommandView />)} />
             {/* Phase 3: the incident queue is added alongside the existing
                 /command dashboard, not in place of it. */}
             <Route
@@ -170,6 +177,8 @@ export default function App() {
                 </RequireRole>
               }
             />
+              </>
+            )}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>

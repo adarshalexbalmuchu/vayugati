@@ -7,7 +7,7 @@ import { GlassSurface } from '../GlassSurface'
 import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
 import { useCity } from '../../lib/city'
 import CityContextLayers from '../map/CityContextLayers'
-import { newLayout } from '../../lib/layoutFlag'
+import { layoutMode } from '../../lib/layoutFlag'
 import { DEFAULT_CONTEXT_VISIBLE } from '../../lib/contextLayers'
 import { fetchAllWardBoundaries, type LatestReadingReconciliation, type WardSummary } from '../../lib/data'
 import { formatWardName } from '../../lib/format'
@@ -142,7 +142,10 @@ export default function OverviewChoroplethMap({
   /** The strip under the map and the side column, where the sources are listed across the full width (Jharkhand). */
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
   const [leftSlot, setLeftSlot] = useState<HTMLElement | null>(null)
-  const [docked] = useState(newLayout)
+  const [layout] = useState(layoutMode)
+  const docked = layout === 'desktop'
+  const phone = layout === 'phone'
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const mapReadyRef = useRef(false)
@@ -162,11 +165,12 @@ export default function OverviewChoroplethMap({
   const [boundaries, setBoundaries] = useState<Awaited<ReturnType<typeof fetchAllWardBoundaries>>>([])
   const [boundariesLoaded, setBoundariesLoaded] = useState(false)
   useEffect(() => {
+    if (hideAqiOverlays) return // the Jharkhand map draws no wards: nothing to ask the database for
     fetchAllWardBoundaries(cityId).then((b) => {
       setBoundaries(b)
       setBoundariesLoaded(true)
     })
-  }, [cityId])
+  }, [cityId, hideAqiOverlays])
 
 
   const [hoveredName, setHoveredName] = useState<string | null>(null)
@@ -579,6 +583,7 @@ export default function OverviewChoroplethMap({
         sidePanel={sideSlot}
         footer={footerSlot}
         leftPanel={leftSlot}
+        phoneBar={barSlot}
       />
 
       {/* Hovered ward name badge */}
@@ -654,9 +659,11 @@ export default function OverviewChoroplethMap({
       </div>
       )}
     </div>
-    {showViewControl && <aside ref={setSideSlot} aria-label="Details and Ask the map" className="hidden h-full w-0 shrink-0 overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 md:block" />}
+    {showViewControl && !phone && <aside ref={setSideSlot} aria-label="Details and Ask the map" className="hidden h-full w-0 shrink-0 overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 md:block" />}
     </div>
     {showViewControl && <div ref={setFooterSlot} className="shrink-0" />}
+    {/* phone layout: the four buttons under the map and the one-line credit (lib/layoutFlag.ts) */}
+    {showViewControl && phone && <nav ref={setBarSlot} aria-label="Map tools" />}
     </div>
   )
 }
