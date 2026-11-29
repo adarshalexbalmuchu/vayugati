@@ -9,7 +9,8 @@ import { loadForestData, setForestHidden, setForestTime, setForestView } from '.
 import { SatCompare } from './satCompare'
 import { YearBar } from './yearBar'
 import { SideColumn } from './sideColumn'
-import { PhoneSheet, sheetCover } from './phoneSheet'
+import { PhoneSheet, framePadding, sheetCover, sheetCoverSide } from './phoneSheet'
+import { BackGuard } from './phoneBack'
 import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
@@ -108,6 +109,10 @@ export class ViewControl implements maplibregl.IControl {
   private phoneFront: string | null = null
   /** Phone layout: ask the page to open or close the assistant. */
   onAsk: ((open: boolean) => void) | null = null
+  /** Phone layout: step back in a river or dam's story. */
+  onStoryBack: (() => void) | null = null
+  /** Phone layout: the phone's Back button closes what is open (context/phoneBack.ts). */
+  private back: BackGuard | null = null
   /** whether the right column has anything to show */
   private hasRight = false
   /** New layout: the 3D model is shown in the map's place; the layers it can draw (the others are greyed). */
@@ -839,9 +844,11 @@ export class ViewControl implements maplibregl.IControl {
     if (this.phone) {
       window.setTimeout(() => {
         if (!alive(this.map)) return
-        const shown = this.map.getContainer().clientHeight - sheetCover()
+        const box = this.map.getContainer()
+        const tall = box.clientHeight - sheetCover()
+        const wide = box.clientWidth - sheetCoverSide()
         const at = this.map.project([lngLat.lng, lngLat.lat])
-        if (at.y > shown - 30) this.map.panBy([0, at.y - shown / 2], { duration: 300 })
+        if (at.y > tall - 30 || at.x > wide - 30) this.map.panBy([at.x > wide - 30 ? at.x - wide / 2 : 0, at.y > tall - 30 ? at.y - tall / 2 : 0], { duration: 300 })
       }, 60)
     }
     this.infoMarker?.remove()
@@ -1092,6 +1099,7 @@ export class ViewControl implements maplibregl.IControl {
       this.updateNote(key as CityContextLayerKey)
     }
     this.sync3DButton()
+    this.back?.set(this.somethingOpen())
   }
 
   /** New layout: a river or dam's story takes the right column on its own; false gives the column back. */
@@ -1113,9 +1121,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Padding that keeps what is framed clear of the phone's panel; elsewhere the padding asked for. */
   private clear(desktop: number | maplibregl.PaddingOptions): number | maplibregl.PaddingOptions {
     const map = this.map
-    if (!this.phone || !map) return desktop
-    const bottom = Math.min(sheetCover() + 14, map.getContainer().clientHeight - 140)
-    return { top: 56, bottom: Math.max(14, bottom), left: 14, right: 14 }
+    return (this.phone && map ? framePadding(map.getContainer().clientHeight) : null) ?? desktop
   }
 
   /** The phone layout: the map fills the screen, one panel pulls up over it, and four labelled buttons sit under it. The controls are the
@@ -1209,6 +1215,7 @@ export class ViewControl implements maplibregl.IControl {
     this.side = this.phone.body
     this.col.setSingle()
     this.col.onContent = (has) => this.paintPhone(has)
+    this.back = new BackGuard(() => this.closeTop())
 
     const names = { area: 'Area', layers: 'Layers', compare: 'Compare', ask: 'Ask' } as const
     bar.className = 'grid shrink-0 grid-cols-4 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]'
@@ -1276,12 +1283,38 @@ export class ViewControl implements maplibregl.IControl {
     this.phone.setSize('half')
   }
 
+  /** Whether there is something over the map for the phone's Back button to close. */
+  private somethingOpen(): boolean {
+    return this.modelKeys != null || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
+  }
+
+  /** The phone's Back button: one step back, the topmost thing first. */
+  private closeTop(): void {
+    const col = this.col
+    if (!col || !this.phone) return
+    const front = col.frontId
+    if (this.modelKeys) this.onModel?.(false)
+    else if (col.chatShowing) this.onAsk?.(false)
+    else if (this.phone.current === 'full') this.phone.setSize('half')
+    else if (front === 'story') this.onStoryBack?.()
+    else if (front === 'info') this.hideInfo()
+    else if (front === 'area' || front === 'layers') col.drop(front)
+    else if (front === 'compare') this.onCompare?.()
+    else if (front === 'near') this.closeNear()
+    else if (front === 'siting') this.closeSiting()
+    else if (front === 'order') this.toggleStackPanel(false)
+    else if (front === 'answers') this.showResults(false)
+    else if (front === 'district') this.selectDistrict(null)
+    window.setTimeout(() => this.back?.set(this.somethingOpen()), 150) // once the screen has settled
+  }
+
   /** Open or put away the panel, set its height for a newly opened page, and mark the button that is on. */
   private paintPhone(has: boolean): void {
     const sheet = this.phone
     const col = this.col
     if (!sheet || !col) return
     sheet.setOpen(has)
+    this.back?.set(this.somethingOpen())
     const front = col.chatShowing ? 'ask' : col.frontId
     if (front !== this.phoneFront) {
       this.phoneFront = front
@@ -2253,6 +2286,8 @@ export class ViewControl implements maplibregl.IControl {
     this.panelsBtn?.remove()
     this.panelsBtn = null
     this.stopCircleState?.()
+    this.back?.destroy()
+    this.back = null
     if (this.phone) {
       this.col?.destroy()
       this.col = null

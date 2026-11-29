@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { sheetCover } from './context/phoneSheet'
+import { framePadding } from './context/phoneSheet'
 import type { FeatureCollection } from 'geojson'
 import type * as maplibregl from 'maplibre-gl'
 import { X } from 'lucide-react'
@@ -50,12 +50,9 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
       const [w, s, e, n] = stateBounds
       // on a phone this card is a sheet over the lower part of the map, and the control sits at the top
       const sheet = box.querySelector('section[aria-label="Compare districts"]')?.parentElement
-      const covered_ = sheetCover() // the phone layout's pull-up panel
-      const padding = covered_ > 0
-        ? { left: 14, right: 14, top: 56, bottom: Math.min(covered_ + 14, box.clientHeight - 140) }
-        : sheet && box.clientWidth < 768
+      const padding = framePadding(box.clientHeight) ?? (sheet && box.clientWidth < 768
         ? { left: 10, right: 10, top: (card ? card.getBoundingClientRect().bottom - box.getBoundingClientRect().top : 50) + 8, bottom: sheet.clientHeight + 34 }
-        : { left: Math.min(covered, box.clientWidth / 2) + 20, right: 20, top: 20, bottom: 40 }
+        : { left: Math.min(covered, box.clientWidth / 2) + 20, right: 20, top: 20, bottom: 40 })
       map.fitBounds([[w, s], [e, n]], { padding, duration: 600, pitch: 0, bearing: 0 })
     }, 350)
     return () => clearTimeout(t)

@@ -236,3 +236,14 @@ html[data-vg-layout="phone"] [data-legend] > button { min-height: 44px; }
 html[data-vg-layout="phone"][data-vg-sheet="full"] :is([data-legend], [data-phone-view], .maplibregl-ctrl-bottom-right) { display: none !important; }
 /* on a narrow screen of the older layout "Close panels" lay over the layers button */
 @media (max-width: 479px) { [data-panels-btn] { display: none !important; } }
+
+/* held sideways the panel stands at the right: what floats on that side moves left of it, and the header and bar take less height */
+html[data-vg-layout="phone"] [data-phone-view] { right: calc(0.5rem + var(--vg-sheet-w, 0px)); }
+html[data-vg-layout="phone"] .maplibregl-ctrl-bottom-right { right: var(--vg-sheet-w, 0px); }
+html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); }
+@media (max-height: 500px) {
+  html[data-vg-layout="phone"] [data-header-bar] { height: 2.25rem; }
+  html[data-vg-layout="phone"] [data-header-bar] > button:first-child img { height: 1.75rem; width: 3rem; }
+  html[data-vg-layout="phone"] [data-header-bar] [data-tagline] { display: none; }
+  html[data-vg-layout="phone"] [data-bar] { height: 44px; }
+}

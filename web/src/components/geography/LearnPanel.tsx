@@ -7,7 +7,7 @@ import * as maplibregl from '../../lib/maplibre'
 import { GeoNav, HeaderControls, Story } from './content'
 import { highlightFor, loadGeography, type Geography, type Shapes } from '../../lib/geography'
 import type { LearnSubject } from '../../lib/learnBus'
-import { sheetCover } from '../map/context/phoneSheet'
+import { framePadding } from '../map/context/phoneSheet'
 
 const SOURCE = 'learn-src'
 /** not named ctx-: these sit above the district cover and are only on screen while the panel is open */
@@ -88,10 +88,9 @@ export default function LearnPanel({ map, base, subject, canGoBack, onNavigate, 
       if (!found.bounds) return
       map.resize()
       const c = map.getContainer()
-      const under = sheetCover() // the phone layout's pull-up panel lies over the map
-      const padding = under > 0 ? { top: 56, bottom: Math.min(under + 14, c.clientHeight - 140), left: 16, right: 16 } : inColumn ? 50 : isWide(map)
+      const padding = framePadding(c.clientHeight) ?? (inColumn ? 50 : isWide(map)
         ? { top: 50, bottom: 50, left: 50, right: panelWidth(c.clientWidth) + 40 }
-        : { top: 30, bottom: Math.round(c.clientHeight * 0.6) + 20, left: 24, right: 24 }
+        : { top: 30, bottom: Math.round(c.clientHeight * 0.6) + 20, left: 24, right: 24 })
       map.fitBounds(found.bounds, { padding, pitch: 0, bearing: 0, duration: 1100, maxZoom: 11.5 })
     })
     return () => {

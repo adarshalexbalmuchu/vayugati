@@ -1,8 +1,9 @@
 # Phone layout for the Jharkhand map
 
-Status: first version built 29 Nov 2026 behind `?layout=phone` (not live). Both bugs below are fixed on the older layout. Built: panel,
+Status: live as the phone default since 29 Nov 2026 (`?layout=old` for the floating cards). Both bugs below are fixed on the older layout. Built: panel,
 four buttons, Area, Layers, district page, tapped cards, dam and river stories, compare, time-lapse card, 3D in place, assistant.
-Not built yet: sideways (landscape) arrangement, the phone's Back button, Before / Split / After buttons, time-lapse controls reordered,
+Added later the same day: the phone's Back button closes what is open, and held sideways the panel stands at the right.
+Not built yet: Before / Split / After buttons, time-lapse controls reordered,
 one download button, tests on a real phone. Inputs: screenshots of the current phone view at 390×760, a review of them, published guidance
 on maps and sheets on phones, and a read of the code. No testing with real users or on a real low-end phone yet.
 

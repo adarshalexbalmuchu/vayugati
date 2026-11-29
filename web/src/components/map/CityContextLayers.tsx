@@ -555,6 +555,7 @@ export default function CityContextLayers({
     if (!phoneBar || !control) return
     control.onProfileSlots = setProfileSlots
     control.onAsk = setChatOpen
+    control.onStoryBack = () => setLearnTrail((t) => t.slice(0, -1))
     const made = control.usePhoneLayout(phoneBar)
     if (made) setColumn(made)
   }, [map, pack, phoneBar])
