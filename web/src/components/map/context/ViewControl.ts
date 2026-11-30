@@ -1,5 +1,6 @@
 import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
 import { exportMenu, type ExportItem } from './exportMenu'
+import { layerCard } from './layerCard'
 import { closeReport, showReport } from './report'
 import { captureMap } from './capture'
 import type { Pt, Shape } from '../../../lib/drawnShape'
@@ -33,7 +34,7 @@ import type { Feature } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
-import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages } from '../../../lib/contextLayers'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, type LegendSymbol } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
@@ -144,6 +145,7 @@ export class ViewControl implements maplibregl.IControl {
   /** The "What is near this site?" card (a tab of the dock) and the site it is about. */
   private nearPanel: HTMLDivElement | null = null
   private askBtn: HTMLButtonElement | null = null
+  private openCard: { key: CityContextLayerKey; card: HTMLElement; button: HTMLButtonElement } | null = null
   private circleBox: HTMLDivElement | null = null
   private circleSeq = 0
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
@@ -284,6 +286,27 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** The layer control: themed groups that open one by one (closed ones still show what is on), with defaults / all off. */
+  /** One layer's card at a time, under its row. */
+  private toggleLayerCard(key: CityContextLayerKey, line: HTMLElement, button: HTMLButtonElement): void {
+    const was = this.openCard
+    this.openCard?.card.remove()
+    this.openCard?.button.setAttribute('aria-expanded', 'false')
+    this.openCard = null
+    if (was?.key === key) return
+    const colourKey = key === 'elevation' ? [this.elevationLegend()]
+      : key === 'landcover' ? (this.lcMeta?.classes ?? []).map((c) => this.keyRow({ shape: 'area', color: c.color, label: c.label }))
+        : CONTEXT_LEGEND[key].filter((x) => !x.only3D || this.on3D).map((x) => this.keyRow(x))
+    const card = layerCard(key, {
+      colourKey,
+      on: this.wanted()[key],
+      opacity: this.stack.opacity[key] ?? 1,
+      onOpacity: (v) => this.changeStack(withOpacity(this.stack, key, v)),
+    })
+    line.after(card)
+    button.setAttribute('aria-expanded', 'true')
+    this.openCard = { key, card, button }
+  }
+
   private buildLayerControl(): HTMLElement {
     const wrap = document.createElement('details')
     wrap.open = true
@@ -341,7 +364,7 @@ export class ViewControl implements maplibregl.IControl {
       for (const key of g.keys) {
         const d = defs.get(key)!
         const row = document.createElement('label')
-        row.className = 'flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-[3px] hover:bg-slate-50'
+        row.className = 'flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 py-[3px] hover:bg-slate-50'
         row.title = d.note
         const input = document.createElement('input')
         input.type = 'checkbox'
@@ -358,7 +381,23 @@ export class ViewControl implements maplibregl.IControl {
         note.className = 'shrink-0 text-[10px]'
         this.layerNotes[key] = note
         row.append(input, sw, tx, note)
-        list.appendChild(row)
+        const line = document.createElement('div')
+        line.className = 'flex items-center gap-1'
+        line.setAttribute('data-layer-row', key)
+        const about = document.createElement('button')
+        about.type = 'button'
+        about.className = 'focus-ring group/about flex h-6 w-6 shrink-0 items-center justify-center rounded-md'
+        // the round mark keeps its size; the button around it is what is pressed (larger on a phone)
+        const mark = document.createElement('span')
+        mark.className = 'block h-[18px] w-[18px] rounded-full border border-slate-300 text-center text-[11px] font-semibold italic leading-4 text-slate-500 group-hover/about:border-accent-500 group-hover/about:text-accent-700'
+        mark.textContent = 'i'
+        about.appendChild(mark)
+        about.setAttribute('aria-label', `About ${d.label}: colours, source, date, opacity`)
+        about.setAttribute('aria-expanded', 'false')
+        about.setAttribute('data-layer-about', key)
+        about.addEventListener('click', () => this.toggleLayerCard(key, line, about))
+        line.append(row, about)
+        list.appendChild(line)
       }
       sec.appendChild(list)
       inner.appendChild(sec)
@@ -1114,7 +1153,7 @@ export class ViewControl implements maplibregl.IControl {
       this.layersDetails.open = true
       layers.appendChild(this.layersDetails)
       // water flow is a tool, not a layer: not offered here (the 3D view has its own "Follow water")
-      const flow = this.layerInputs.waterflow?.parentElement
+      const flow = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')
       if (flow) flow.style.display = 'none'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none' // the heading above says it
@@ -1361,7 +1400,7 @@ export class ViewControl implements maplibregl.IControl {
     if (this.layersDetails) {
       this.layersDetails.open = true
       layers.appendChild(this.layersDetails)
-      const flow = this.layerInputs.waterflow?.parentElement
+      const flow = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')
       if (flow) flow.style.display = 'none'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none'
@@ -2563,6 +2602,42 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** The legend: one line per symbol of each layer that is on, grouped by layer. */
+  /** One line of a colour key: the mark and what it means. */
+  private keyRow(s: LegendSymbol): HTMLElement {
+    const row = document.createElement('div')
+    row.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
+    const sw = document.createElement('span')
+    sw.className = 'flex h-2.5 w-4 shrink-0 items-center justify-center'
+    const mark = document.createElement('span')
+    if (s.shape === 'area') {
+      mark.className = 'block h-2.5 w-3 rounded-[2px] opacity-85'
+      mark.style.background = s.color
+    } else if (s.shape === 'line') {
+      mark.className = 'block h-[2px] w-4 rounded-full'
+      mark.style.background = s.color
+    } else if (s.shape === 'dash') {
+      mark.className = 'block h-0 w-4 border-t-2 border-dashed'
+      mark.style.borderColor = s.color
+    } else if (s.shape === 'ring') {
+      mark.className = 'block h-2 w-2 rounded-full border-[1.5px] bg-white'
+      mark.style.borderColor = s.color
+    } else if (s.shape === 'column') {
+      mark.className = 'block h-2.5 w-1.5 rounded-[1px]'
+      mark.style.background = s.color
+    } else if (s.shape === 'ramp') {
+      mark.className = 'block h-2 w-4 rounded-[2px]'
+      mark.style.background = s.color
+    } else {
+      mark.className = 'block h-2 w-2 rounded-full'
+      mark.style.background = s.color
+    }
+    sw.appendChild(mark)
+    const tx = document.createElement('span')
+    tx.textContent = s.label
+    row.append(sw, tx)
+    return row
+  }
+
   private renderLegend(v: CityContextVisibility) {
     const box = this.legendList
     if (!box) return
@@ -2579,38 +2654,7 @@ export class ViewControl implements maplibregl.IControl {
       if (!symbols.length) continue
       any = true
       for (const s of symbols.filter((x) => !x.only3D || this.on3D)) {
-        const row = document.createElement('div')
-        row.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
-        const sw = document.createElement('span')
-        sw.className = 'flex h-2.5 w-4 shrink-0 items-center justify-center'
-        const mark = document.createElement('span')
-        if (s.shape === 'area') {
-          mark.className = 'block h-2.5 w-3 rounded-[2px] opacity-85'
-          mark.style.background = s.color
-        } else if (s.shape === 'line') {
-          mark.className = 'block h-[2px] w-4 rounded-full'
-          mark.style.background = s.color
-        } else if (s.shape === 'dash') {
-          mark.className = 'block h-0 w-4 border-t-2 border-dashed'
-          mark.style.borderColor = s.color
-        } else if (s.shape === 'ring') {
-          mark.className = 'block h-2 w-2 rounded-full border-[1.5px] bg-white'
-          mark.style.borderColor = s.color
-        } else if (s.shape === 'column') {
-          mark.className = 'block h-2.5 w-1.5 rounded-[1px]'
-          mark.style.background = s.color
-        } else if (s.shape === 'ramp') {
-          mark.className = 'block h-2 w-4 rounded-[2px]'
-          mark.style.background = s.color
-        } else {
-          mark.className = 'block h-2 w-2 rounded-full'
-          mark.style.background = s.color
-        }
-        sw.appendChild(mark)
-        const tx = document.createElement('span')
-        tx.textContent = s.label
-        row.append(sw, tx)
-        box.appendChild(row)
+        box.appendChild(this.keyRow(s))
       }
     }
     // nothing to explain: hide the box

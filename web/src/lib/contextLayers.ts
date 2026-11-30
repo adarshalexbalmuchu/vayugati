@@ -249,6 +249,18 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   landmarks: ['OpenStreetMap contributors (ODbL)'],
 }
 
+/** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
+export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
+  districts: 'Census 2011 and later open outlines',
+  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', water: '3 Nov 2026', groundwater: '2025 assessment',
+  surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
+  railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
+  coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',
+  cementplants: 'July 2026', renewables: 'September 2026', coalplants: 'July 2026', airmonitors: 'Public records, 2023 and later',
+  forestloss: '2001 to 2025', waterchange: '1990 to 2021', lightschange: '2013 to 2021', builtchange: '1990 to 2020',
+  burnchange: '2005 to 2025', no2change: '2019 to 2025', rainchange: '1985 to 2025', floodextent: '2000 to 2018',
+}
+
 /** Sources of the district profile (shown while a district is open). */
 export const DISTRICT_PROFILE_SOURCES = ['Census of India 2011', 'FSI India State of Forest Report 2023', 'FABDEM (Univ. of Bristol)', 'ESA WorldCover 2021', 'CGWB 2025', 'Global Energy Monitor']
 
