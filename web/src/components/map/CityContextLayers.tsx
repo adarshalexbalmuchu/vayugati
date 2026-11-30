@@ -17,6 +17,7 @@
  * Water tool: ./waterTool.ts (with lib/hydro.ts); columns: lib/columns.ts.
  */
 import { parseCircle } from '../../lib/airScene'
+import { parseShape, shapeText } from '../../lib/drawnShape'
 import { currentHighlight, onHighlight, type Highlight } from '../../lib/mapHighlight'
 import { clearHighlight, drawHighlight, highlightFeatures } from './context/highlight'
 import { applyLayerStack } from './context/stack'
@@ -395,7 +396,7 @@ export default function CityContextLayers({
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
     }
     ctrl.onCirclePick = (on) => {
-      setCircleHint(map.getContainer(), on)
+      setCircleHint(map.getContainer(), on, ctrl.drawShape)
       announceCircleSlab(on)
     }
     let packData: PackData | null = null // the layer data, for the circle tool (the map's own copy is in the effect above)
@@ -415,6 +416,10 @@ export default function CityContextLayers({
       onCircle: (lng, lat, km) => {
         ctrl.stopCirclePick()
         openSlab(`/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}`)
+      },
+      onShape: (ring) => {
+        ctrl.stopCirclePick()
+        openSlab(`/air-scene?shape=${shapeText(ring)}`)
       },
     }
     const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
@@ -544,12 +549,12 @@ export default function CityContextLayers({
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   const modelOn = model != null
   useEffect(() => { controlRef.current?.setModel(modelOn ? new Set(DRAPE_KEYS) : null) }, [modelOn])
-  // a circle in 3D has its own list on the right (a district's 3D view keeps the district's page)
-  const circleQuery = model?.query ?? null
+  // a circle or drawn shape in 3D has its own list on the right (a district's 3D view keeps the district's page)
+  const areaQuery = model?.query ?? null
   useEffect(() => {
-    const params = new URLSearchParams(circleQuery ?? '')
-    controlRef.current?.showCircle(circleQuery ? parseCircle((k) => params.get(k)) : null)
-  }, [circleQuery])
+    const params = new URLSearchParams(areaQuery ?? '')
+    controlRef.current?.showArea(areaQuery ? parseCircle((k) => params.get(k)) : null, parseShape(params.get('shape')))
+  }, [areaQuery])
   // after the side column is set: the new layout moves the controls out of the map
   useEffect(() => {
     const header = document.querySelector<HTMLElement>('[data-vg-header-tools]')

@@ -1,7 +1,7 @@
 import circle from '@turf/circle'
 import type { FeatureCollection } from 'geojson'
 import * as maplibregl from '../../../lib/maplibre'
-import { RADII_KM, type NearData, type NearResult } from '../../../lib/nearSite'
+import { RADII_KM, type NearData, type NearResult, type ShapeResult } from '../../../lib/nearSite'
 import { alive } from './geo'
 import { MASK_DISTRICT } from './ids'
 import { FILES } from './pack'
@@ -248,4 +248,103 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
 
   box.append(el('p', 'mt-3 border-t border-slate-200 pt-2 text-[10px] leading-snug text-slate-400',
     `Distances are straight-line and approximate. This is a look at what is mapped ${v.circle ? 'inside the circle' : 'around the site'}, not a health or pollution assessment.`))
+}
+
+// ---- a drawn box or free shape ------------------------------------------------------------------------------------------------------
+
+/** What the map's layers hold in a shape, as names and published figures: no distances, counts of people or areas are worked out. */
+export function renderShapeCard(box: HTMLElement, r: ShapeResult | null, onClose: () => void): void {
+  box.replaceChildren()
+  box.classList.add('relative')
+  const close = el('button', 'focus-ring absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-sm leading-none text-slate-600 hover:bg-slate-200', '\u00D7') as HTMLButtonElement
+  close.type = 'button'
+  close.setAttribute('aria-label', 'Close')
+  close.addEventListener('click', onClose)
+  box.append(close)
+  box.append(el('p', 'pr-8 text-[10px] font-semibold uppercase tracking-widest text-accent-600', 'In the area you drew'))
+  box.append(el('p', 'pr-8 text-base font-semibold leading-snug text-slate-900', 'What is mapped inside it'))
+  if (!r) {
+    box.append(el('p', 'mt-3 text-slate-500', 'Reading the map\u2026'))
+    return
+  }
+  const section = (title: string, open: boolean) => {
+    const d = el('details', 'mt-2.5 border-t border-slate-200 pt-2') as HTMLDetailsElement
+    d.open = open
+    const sm = el('summary', 'focus-ring flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-900')
+    sm.append(el('span', '', title), el('span', 'text-slate-400', '\u25BE'))
+    d.append(sm)
+    const body = el('div', 'mt-1.5')
+    d.append(body)
+    box.append(d)
+    return {
+      row(name: string, right: string | null) {
+        const rw = el('div', 'flex items-baseline justify-between gap-3 py-1')
+        rw.append(el('p', 'min-w-0 text-xs font-medium leading-snug text-slate-800', name))
+        if (right) rw.append(el('p', 'shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-slate-700', right))
+        body.append(rw)
+      },
+      group(label: string) { body.append(el('p', 'mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500', label)) },
+      text(t: string) { body.append(el('p', 'py-1 text-xs leading-snug text-slate-600', t)) },
+      source(t: string) { body.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', t)) },
+    }
+  }
+  /** at most `limit` of a list, and a line saying the list goes on */
+  const some = <T,>(list: T[], limit: number, row: (x: T) => void, more: () => void) => {
+    list.slice(0, limit).forEach(row)
+    if (list.length > limit) more()
+  }
+  const goesOn = (s: ReturnType<typeof section>) => () => s.text('and more; only the first are listed here')
+
+  const ppl = section('Towns and villages', true)
+  if (!r.towns.length && !r.villages.length) ppl.text('No town or village centre inside it.')
+  if (r.towns.length) {
+    ppl.group('Towns, largest first')
+    some(r.towns, 8, (p) => ppl.row(p.name, p.pop == null ? null : people(p.pop)), goesOn(ppl))
+  }
+  if (r.villages.length) {
+    ppl.group('Villages, largest first')
+    some(r.villages, 10, (p) => ppl.row(p.name, p.pop == null ? null : people(p.pop)), goesOn(ppl))
+  }
+  ppl.source('Source: Census of India 2011: each figure is that whole town or village in 2011. A place is listed when its centre point is inside the shape.')
+
+  const wat = section('Water', true)
+  if (!r.rivers.length && !r.lakes.length && !r.dams.length) wat.text('No named river, lake or large dam in it.')
+  if (r.rivers.length) {
+    wat.group('Rivers and streams')
+    some(r.rivers, 12, (n) => wat.row(n, null), goesOn(wat))
+  }
+  if (r.lakes.length) {
+    wat.group('Lakes and reservoirs')
+    some(r.lakes, 8, (n) => wat.row(n, null), goesOn(wat))
+  }
+  if (r.dams.length) {
+    wat.group('Large dams')
+    some(r.dams, 8, (d) => wat.row(d.name, d.river ? `on the ${d.river}` : null), goesOn(wat))
+  }
+  wat.source('Sources: India-WRIS (major rivers), OpenStreetMap (named streams and lakes, drawn by volunteers, not complete), National Register of Large Dams.')
+
+  const nat = section('Protected nature', true)
+  if (r.protectedAreas.length) r.protectedAreas.forEach((p) => nat.row(p.name, p.category ? p.category.toLowerCase() : null))
+  else nat.text('No national park or wildlife sanctuary in it.')
+  nat.source('Source: India-WRIS. The outlines are approximate.')
+
+  const withItems = r.sites.filter((s) => s.names.length)
+  const oth = section('Mines, plants and yards', withItems.length > 0)
+  if (!withItems.length) oth.text('None mapped in it.')
+  for (const s of withItems) {
+    oth.group(s.label)
+    const named = s.names.filter((n): n is string => n != null)
+    some(named, 8, (n) => oth.row(n, null), goesOn(oth))
+    const unnamed = s.names.length - named.length
+    if (unnamed) oth.row(unnamed === 1 ? 'An unnamed outline' : 'Unnamed outlines', null)
+  }
+  oth.source('Only what is mapped is listed. These maps are not complete, so an area with nothing listed may still have one.')
+
+  if (r.blocks.length) {
+    const gw = section('Ground water, blocks it touches', false)
+    for (const b of r.blocks) gw.row(`${b.name} block, ${b.district}`, b.gwClass ?? 'Not listed')
+    gw.source('Source: Central Ground Water Board, 2025, via India-WRIS. Each rating describes the whole block.')
+  }
+  box.append(el('p', 'mt-3 border-t border-slate-200 pt-2 text-[10px] leading-snug text-slate-400',
+    'This is a look at what is mapped inside the shape, not a health or pollution assessment.'))
 }

@@ -7,6 +7,7 @@
  * feature, on a flat plane around the site (good to well under 1% at 10 km). A feature inside the circle at any point counts.
  */
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
+import { bboxOfRing, touches, type Pt } from './drawnShape'
 
 export interface LngLat { lng: number; lat: number }
 
@@ -238,6 +239,42 @@ export function analyse(data: NearData, o: NearOptions): NearResult {
     protectedAreas,
     sites,
     block: bp ? { name: String(bp.name), district: String(bp.district ?? ''), gwClass: str(bp.gw_class) ?? undefined, gwStagePct: num(bp.gw_stage_pct) ?? undefined } : null,
+  }
+}
+
+/** What lies in a drawn box or free shape. No distances: the question is only what is inside. */
+export interface ShapeResult {
+  /** largest first by their own Census 2011 count */
+  towns: { name: string; pop: number | null }[]
+  villages: { name: string; pop: number | null }[]
+  rivers: string[]
+  lakes: string[]
+  dams: { name: string; river?: string }[]
+  protectedAreas: { name: string; category?: string }[]
+  sites: { key: string; label: string; names: (string | null)[] }[]
+  /** every block with some ground inside the shape */
+  blocks: { name: string; district: string; gwClass?: string }[]
+}
+
+export function inShape(data: NearData, ring: Pt[]): ShapeResult {
+  const box = bboxOfRing(ring)
+  const inside = (fc: FeatureCollection) => fc.features.filter((f) => touches(ring, f.geometry, box))
+  const names = (fcs: FeatureCollection[]) => [...new Set(fcs.flatMap(inside).map((f) => str(f.properties?.name)).filter((n): n is string => n != null))].sort()
+  const pop = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const settlements = inside(data.places)
+  const list = (village: boolean) => settlements
+    .filter((f) => (f.properties?.kind === 'village') === village)
+    .map((f) => ({ name: str(f.properties?.name) ?? (village ? 'Village' : 'Town'), pop: pop(f.properties?.pop) }))
+    .sort((a, b) => (b.pop ?? -1) - (a.pop ?? -1))
+  return {
+    towns: list(false),
+    villages: list(true),
+    rivers: names(data.rivers),
+    lakes: names([data.lakes]),
+    dams: inside(data.dams).map((f) => ({ name: str(f.properties?.name) ?? 'Dam', river: str(f.properties?.river) ?? undefined })),
+    protectedAreas: inside(data.protectedAreas).map((f) => ({ name: str(f.properties?.name) ?? 'Protected area', category: str(f.properties?.category) ?? undefined })),
+    sites: data.sites.map((s) => ({ key: s.key, label: s.label, names: inside(s.fc).map((f) => str(f.properties?.name)) })),
+    blocks: inside(data.blocks).map((f) => ({ name: String(f.properties?.name), district: String(f.properties?.district ?? ''), gwClass: str(f.properties?.gw_class) ?? undefined })),
   }
 }
 

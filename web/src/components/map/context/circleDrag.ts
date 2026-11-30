@@ -5,6 +5,7 @@
  */
 import type * as maplibregl from 'maplibre-gl'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing } from '../../../lib/airScene'
+import { boxRing, refusal, tidy, type Pt, type Shape } from '../../../lib/drawnShape'
 
 const SRC = 'vg-circle-draw'
 const LAYERS = ['vg-circle-draw-fill', 'vg-circle-draw-line', 'vg-circle-draw-centre']
@@ -17,6 +18,8 @@ export interface CircleDragHooks {
   onPoint: (lng: number, lat: number) => void
   /** A drag: the centre and the radius in km (between the smallest and largest allowed, in half kilometres). */
   onCircle: (lng: number, lat: number, km: number) => void
+  /** A box or free shape: its corners. */
+  onShape: (ring: Pt[]) => void
 }
 
 /** Radius in km from the centre to a point, measured the way circleRing draws (flat, scaled by latitude). */
@@ -30,7 +33,7 @@ export function clampRadius(km: number): number {
   return Math.min(CIRCLE_MAX_KM, Math.max(CIRCLE_MIN_KM, Math.round(km * 2) / 2))
 }
 
-export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): () => void {
+export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, shape: Shape = 'circle'): () => void {
   const el = map.getCanvasContainer()
   const host = map.getContainer()
   const wasPanning = map.dragPan.isEnabled()
@@ -42,20 +45,24 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
   let start: { x: number; y: number; lng: number; lat: number; id: number } | null = null
   let dragged = false
   let label: HTMLDivElement | null = null
+  let trail: Pt[] = []
+  let fade = 0
 
   const clear = () => {
+    window.clearTimeout(fade)
     for (const id of LAYERS) if (map.getLayer(id)) map.removeLayer(id)
     if (map.getSource(SRC)) map.removeSource(SRC)
     label?.remove()
     label = null
   }
 
-  const draw = (lng: number, lat: number, km: number) => {
+  /** The area being drawn: `ring` closed, and the circle's centre where there is one. */
+  const draw = (ring: number[][], centre?: Pt) => {
     const data: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
       features: [
-        { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circleRing(lat, lng, km, 120)] } },
-        { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] } },
+        { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] } },
+        ...(centre ? [{ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: centre } }] : []),
       ],
     }
     const src = map.getSource(SRC) as maplibregl.GeoJSONSource | undefined
@@ -69,16 +76,14 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
     map.addLayer({ id: LAYERS[2], type: 'circle', source: SRC, filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': '#1d4ed8', 'circle-stroke-width': 2.5 } })
   }
 
-  const showLabel = (clientX: number, clientY: number, raw: number) => {
+  const showLabel = (clientX: number, clientY: number, text: string) => {
     if (!label) {
       label = document.createElement('div')
       label.style.cssText =
         'position:absolute;z-index:6;pointer-events:none;background:#1d4ed8;color:#fff;font:600 12px system-ui,sans-serif;padding:4px 9px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap'
       host.appendChild(label)
     }
-    const km = clampRadius(raw)
-    const note = raw > CIRCLE_MAX_KM ? ' (largest)' : raw < CIRCLE_MIN_KM ? ' (smallest)' : ''
-    label.textContent = `${km} km${note} · let go to open in 3D`
+    label.textContent = text
     const r = host.getBoundingClientRect()
     label.style.left = `${Math.min(clientX - r.left + 14, r.width - 220)}px`
     label.style.top = `${Math.max(clientY - r.top - 34, 4)}px`
@@ -93,7 +98,9 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
     if (e.button !== 0 || !e.isPrimary) return
     const ll = lngLatAt(e)
     if (!hooks.inState(ll.lng, ll.lat)) return
+    clear()
     start = { x: e.clientX, y: e.clientY, lng: ll.lng, lat: ll.lat, id: e.pointerId }
+    trail = [[ll.lng, ll.lat]]
     dragged = false
     try { el.setPointerCapture(e.pointerId) } catch { /* the pointer is gone */ }
   }
@@ -103,9 +110,19 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
     if (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) < DRAG_PX) return
     dragged = true
     const ll = lngLatAt(e)
-    const raw = radiusKm(start.lng, start.lat, ll.lng, ll.lat)
-    draw(start.lng, start.lat, clampRadius(raw))
-    showLabel(e.clientX, e.clientY, raw)
+    if (shape === 'circle') {
+      const raw = radiusKm(start.lng, start.lat, ll.lng, ll.lat)
+      const km = clampRadius(raw)
+      draw(circleRing(start.lat, start.lng, km, 120), [start.lng, start.lat])
+      showLabel(e.clientX, e.clientY, `${km} km${raw > CIRCLE_MAX_KM ? ' (largest)' : raw < CIRCLE_MIN_KM ? ' (smallest)' : ''} · let go to open in 3D`)
+      return
+    }
+    if (shape === 'box') draw(boxRing([start.lng, start.lat], [ll.lng, ll.lat]))
+    else {
+      trail.push([ll.lng, ll.lat])
+      if (trail.length > 2) draw(trail)
+    }
+    showLabel(e.clientX, e.clientY, 'let go to open in 3D')
   }
 
   const up = (e: PointerEvent) => {
@@ -118,9 +135,22 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks): (
       return
     }
     const ll = lngLatAt(e)
-    const km = clampRadius(radiusKm(s.lng, s.lat, ll.lng, ll.lat))
+    if (shape === 'circle') {
+      const km = clampRadius(radiusKm(s.lng, s.lat, ll.lng, ll.lat))
+      clear()
+      hooks.onCircle(s.lng, s.lat, km)
+      return
+    }
+    const ring = shape === 'box' ? boxRing([s.lng, s.lat], [ll.lng, ll.lat]) : tidy([...trail, [ll.lng, ll.lat]])
+    const why = refusal(ring)
     clear()
-    hooks.onCircle(s.lng, s.lat, km)
+    if (!why) {
+      hooks.onShape(ring)
+      return
+    }
+    // say why nothing opened, for a few seconds
+    showLabel(e.clientX, e.clientY, why)
+    fade = window.setTimeout(clear, 3500)
   }
 
   const cancel = () => {

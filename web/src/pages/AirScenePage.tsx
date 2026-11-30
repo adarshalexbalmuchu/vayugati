@@ -10,7 +10,8 @@ import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAeri
 import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
-import { assembleGround, circleBox, tilesNeeded, type TileIndex } from '../lib/airSceneTiles'
+import { assembleGround, circleBox, ringBox, tilesNeeded, type Box, type TileIndex } from '../lib/airSceneTiles'
+import { centreOf, parseShape } from '../lib/drawnShape'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
 import { onHydroProgress } from '../lib/hydro'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
@@ -84,6 +85,8 @@ interface AreaInfo {
   slug: string
   /** a round slab around a point (from the address ?lat=&lon=&km=) */
   circle?: { lat: number; lon: number; km: number }
+  /** a box or free shape drawn on the map (from ?shape=lon,lat;…) */
+  ring?: [number, number][]
 }
 
 const BELT = 'belt'
@@ -121,14 +124,13 @@ function polygonsOf(sh: Shared, name: string): Ring[][] {
 
 let tileIndex: Promise<TileIndex> | null = null
 
-/** The ground of a circle: the 30 m tiles under its box, fetched in parallel and joined here (no server). */
-async function circleGround(c: { lat: number; lon: number; km: number }): Promise<{ meta: TerrainMeta; bin: ArrayBuffer }> {
+/** The ground of a circle or drawn shape: the 30 m tiles under its box, fetched in parallel and joined here (no server). */
+async function boxGround(box: Box): Promise<{ meta: TerrainMeta; bin: ArrayBuffer }> {
   tileIndex ??= getJson<TileIndex>(`${SCENE}tiles30/index.json`)
   const ix = await tileIndex.catch((e: unknown) => {
     tileIndex = null
     throw e
   })
-  const box = circleBox(c.lat, c.lon, c.km)
   const names = tilesNeeded(ix, box)
   const have = new Set(ix.tiles)
   if (names.some((n) => !have.has(n))) throw new Error('There is no ground data for that place; pick a point in or near Jharkhand.')
@@ -144,9 +146,10 @@ async function circleGround(c: { lat: number; lon: number; km: number }): Promis
 
 async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   const c = area.circle
+  const drawn = area.ring
   const base = area.slug === BELT ? `${SCENE}terrain` : `${SCENE}districts/${area.slug}`
-  const loaded = c
-    ? await circleGround(c)
+  const loaded = c || drawn
+    ? await boxGround(c ? circleBox(c.lat, c.lon, c.km) : ringBox(drawn!))
     : await Promise.all([
         getJson<TerrainMeta>(`${base}.json`),
         fetch(`${base}.bin`).then((r) => {
@@ -157,12 +160,13 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   const { meta, bin } = loaded
   const full = decodeTerrain(bin, meta)
   const grid = isPhone() ? thinGrid(full, PHONE_GROUND_POINTS) : full
-  const ring = c ? circleRing(c.lat, c.lon, c.km) : null
+  const ring: Ring | null = c ? circleRing(c.lat, c.lon, c.km) : drawn ? [...drawn, drawn[0]] : null
+  const middle = c ? { lat: c.lat, lon: c.lon } : drawn ? centreOf(drawn) : null
   const polygons = ring ? [[ring]] : area.slug === BELT ? null : polygonsOf(sh, area.name)
   const outline = ring ? [ring] : lines({ features: sh.districts.features.filter((f) => f.properties.name === (area.slug === BELT ? 'Dhanbad' : area.name)) })
   const box: [number, number, number, number] = [meta.west, meta.south, meta.east, meta.north]
   // a sharp (Sentinel-2) picture: the district's own; for a circle, the picture of a district that covers the whole circle box (never a part of it)
-  const sharpSlug = c
+  const sharpSlug = c || drawn
     ? Object.keys(sh.sharp).find((k) => {
         const b = sh.sharp[k].bbox
         return b[0] <= box[0] && b[1] <= box[1] && b[2] >= box[2] && b[3] >= box[3]
@@ -173,8 +177,8 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   const towns = sh.places.features
     .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town')
     .map((f) => ({ lng: (f.geometry.coordinates as LonLat)[0], lat: (f.geometry.coordinates as LonLat)[1], name: String(f.properties.name) }))
-  const town = c ? nearestPlace(towns, c.lat, c.lon) : null
-  const name = c ? `${c.km} km circle${town ? ` near ${town.place.name}` : ''}` : area.name
+  const town = middle ? nearestPlace(towns, middle.lat, middle.lon) : null
+  const name = middle ? `${c ? `${c.km} km circle` : 'Drawn area'}${town ? ` near ${town.place.name}` : ''}` : area.name
   return {
     grid,
     name,
@@ -287,11 +291,14 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const cLat = circ?.lat
   const cLon = circ?.lon
   const cKm = circ?.km
+  const shapeParam = params.get('shape')
   const area = useMemo((): AreaInfo | null => {
     if (areas.length === 0) return null
     if (cLat != null && cLon != null && cKm != null) return { name: 'Circle', slug: CIRCLE, circle: { lat: cLat, lon: cLon, km: cKm } }
+    const drawn = parseShape(shapeParam)
+    if (drawn) return { name: 'Drawn area', slug: CIRCLE, ring: drawn }
     return areas.find((x) => x.slug === areaSlug) ?? areas.find((x) => x.slug === 'dhanbad') ?? null
-  }, [areas, areaSlug, cLat, cLon, cKm])
+  }, [areas, areaSlug, cLat, cLon, cKm, shapeParam])
   const hasSharp = data?.imagery.sharp ?? false
   const shownGround = ground === 'sharp' && !hasSharp ? '2025' : ground
   const no2Years = shared?.no2.years.map((y) => y.key) ?? []
@@ -743,7 +750,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               <span className="mt-1 block text-[11px]">Any size from {CIRCLE_MIN_KM} to {CIRCLE_MAX_KM} km: type it or move the slider.</span>
             </div>
           ) : (
-            embed ? null : <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. For a round piece of any size, use the circle tool on the main map.</p>
+            embed || area?.ring ? null : <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Cut to its real outline. For a round piece of any size, use the circle tool on the main map.</p>
           )}
     </>
   )
@@ -797,7 +804,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       </div>
       <div className="flex max-w-full items-center gap-2">
         <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
-        {area?.circle && data && <p className="pointer-events-auto truncate rounded-md bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-card">{data.name}</p>}
+        {(area?.circle || area?.ring) && data && <p className="pointer-events-auto truncate rounded-md bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-card">{data.name}</p>}
       </div>
       {(draping || drapeNote) && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-slate-700 shadow-card">{drapeNote ?? 'Drawing the layers…'}</p>}
       {groundNote && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-amber-700 shadow-card">{groundNote}</p>}
@@ -806,7 +813,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         {more && (
           <div className={panel}>
             <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
-              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : 'The district edge from the Vayu Gati map layer.'}
+              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : area?.ring ? 'The outline you drew; not an administrative boundary.' : 'The district edge from the Vayu Gati map layer.'}
               {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
             </p>
             {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
@@ -963,7 +970,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               setParams({ area: e.target.value })
             }}
           >
-            {area?.circle && <option value={CIRCLE}>{data?.name ?? 'Circle'}</option>}
+            {(area?.circle || area?.ring) && <option value={CIRCLE}>{data?.name ?? area.name}</option>}
             {areas.map((a) => (
               <option key={a.slug} value={a.slug}>{a.name}</option>
             ))}

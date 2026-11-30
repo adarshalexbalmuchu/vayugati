@@ -2,13 +2,14 @@ import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
 import { exportMenu, type ExportItem } from './exportMenu'
 import { closeReport, showReport } from './report'
 import { captureMap } from './capture'
+import type { Pt, Shape } from '../../../lib/drawnShape'
 import { composePicture, trimTo, type KeyEntry } from '../../../lib/mapPicture'
 import { currentHighlight } from '../../../lib/mapHighlight'
 import { districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
-import { analyse, type LngLat, type NearResult } from '../../../lib/nearSite'
+import { analyse, type LngLat, type NearResult, inShape, type NearData } from '../../../lib/nearSite'
 import { TimeBar } from './timeBar'
 import { loadForestData, setForestHidden, setForestTime, setForestView } from './timeLayer'
 import { SatCompare } from './satCompare'
@@ -19,7 +20,7 @@ import { BackGuard } from './phoneBack'
 import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
-import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, type NearSite } from './nearSite'
+import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, renderShapeCard, type NearSite } from './nearSite'
 import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
 import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
@@ -904,12 +905,12 @@ export class ViewControl implements maplibregl.IControl {
     this.back?.set(true)
   }
 
-  /** The circle shown in 3D: what the map's layers hold inside it, in the right column; null puts it away. */
-  showCircle(circle: { lat: number; lon: number; km: number } | null): void {
+  /** The circle or drawn shape shown in 3D: what the map's layers hold inside it, in the right column; null puts it away. */
+  showArea(circle: { lat: number; lon: number; km: number } | null, ring: Pt[] | null): void {
     const col = this.col
     const seq = ++this.circleSeq
     if (!col) return
-    if (!circle) {
+    if (!circle && !ring) {
       col.drop('slab')
       return
     }
@@ -917,15 +918,19 @@ export class ViewControl implements maplibregl.IControl {
     box.className = 'p-2.5 text-xs text-slate-700'
     box.style.display = ''
     box.setAttribute('data-circle-card', '1')
-    const site: NearSite = { name: null, layerKey: 'circle', layerLabel: `${circle.km} km around the middle of the circle`, lng: circle.lon, lat: circle.lat }
-    const draw = (result: NearResult | null) =>
-      renderNearCard(box, { site, radiusKm: circle.km, result, scopeName: null, circle: true, onRadius: () => {}, onClose: () => { box.style.display = 'none' } })
-    draw(null)
+    const close = () => { box.style.display = 'none' }
+    let render: (data: NearData | null) => void
+    if (circle) {
+      const site: NearSite = { name: null, layerKey: 'circle', layerLabel: `${circle.km} km around the middle of the circle`, lng: circle.lon, lat: circle.lat }
+      render = (data) => renderNearCard(box, {
+        site, radiusKm: circle.km, scopeName: null, circle: true, onRadius: () => {}, onClose: close,
+        result: data ? analyse(data, { center: { lng: circle.lon, lat: circle.lat }, radiusKm: circle.km }) : null,
+      })
+    } else render = (data) => renderShapeCard(box, data ? inShape(data, ring!) : null, close)
+    render(null)
     col.put('slab', box)
     col.front('slab')
-    void loadNearData(this.pack.base).then((data) => {
-      if (seq === this.circleSeq) draw(analyse(data, { center: { lng: circle.lon, lat: circle.lat }, radiusKm: circle.km }))
-    })
+    void loadNearData(this.pack.base).then((data) => { if (seq === this.circleSeq) render(data) })
   }
 
   /** True when the chat lives in the side column (wide screens with a side column), not in the floating dock. */
@@ -1088,18 +1093,9 @@ export class ViewControl implements maplibregl.IControl {
       this.select.className = 'h-9 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
       area.appendChild(this.select)
     }
-    const circle = button(wide, '', 'Click a point on the map for the facts around it, or drag a circle for a 3D model of it')
-    const hint = make('p', 'text-[11px] leading-snug text-slate-500', 'Click: facts at that point. Drag: 3D of the circle.')
-    const paintCircle = (on: boolean) => {
-      circle.className = on ? `${wide} border-accent-500 ring-2 ring-accent-500/30` : wide
-      circle.setAttribute('aria-pressed', String(on))
-      circle.textContent = on ? 'Click or drag on the map' : 'Circle'
-      hint.style.display = on ? '' : 'none'
-    }
-    paintCircle(false)
-    circle.addEventListener('click', () => (this.pickingCircle ? this.stopCirclePick() : this.startCirclePick()))
-    this.stopCircleState = onCircleSlabState(paintCircle)
-    area.append(circle, hint)
+    const draw = this.drawButtons('focus-ring rounded-md border bg-white px-1 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50',
+      'text-[11px] leading-snug text-slate-500', 'Click')
+    area.append(...draw)
     if (this.sitingBtn) {
       const show = this.sitingBtn.style.display
       this.sitingBtn.className = wide
@@ -1346,19 +1342,8 @@ export class ViewControl implements maplibregl.IControl {
       this.select.className = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-base font-semibold text-slate-900'
       areaBody.appendChild(this.select)
     }
-    const circle = button(wide, 'Circle')
-    const hint = make('p', 'text-xs leading-snug text-slate-500', 'Tap the map for the facts at a point, or drag a circle for its 3D view.')
-    const paintCircle = (on: boolean) => {
-      circle.className = on ? `${wide} border-accent-500 ring-2 ring-accent-500/30` : wide
-      circle.setAttribute('aria-pressed', String(on))
-      circle.textContent = on ? 'Tap or drag on the map' : 'Circle'
-      hint.style.display = on ? '' : 'none'
-      if (on) this.phone?.setSize('peek') // the map is what is drawn on
-    }
-    paintCircle(false)
-    circle.addEventListener('click', () => (this.pickingCircle ? this.stopCirclePick() : this.startCirclePick()))
-    this.stopCircleState = onCircleSlabState(paintCircle)
-    areaBody.append(circle, hint)
+    areaBody.append(...this.drawButtons('focus-ring h-11 rounded-md border bg-white px-1 text-sm font-semibold text-slate-800',
+      'text-xs leading-snug text-slate-500', 'Tap', () => this.phone?.setSize('peek'))) // the map is what is drawn on
     if (this.sitingBtn) {
       const show = this.sitingBtn.style.display
       this.sitingBtn.className = wide
@@ -1861,14 +1846,64 @@ export class ViewControl implements maplibregl.IControl {
     return this.pickingCircle
   }
 
-  startCirclePick() {
+  /** "Draw an area": one button per shape, and a line saying what to do. */
+  private drawButtons(base: string, hintClass: string, tap: 'Click' | 'Tap', onStart?: () => void): HTMLElement[] {
+    const title = document.createElement('p')
+    title.className = 'text-[11px] font-semibold text-slate-500'
+    title.textContent = 'Draw an area'
+    const row = document.createElement('div')
+    row.className = 'grid grid-cols-3 gap-1.5'
+    row.setAttribute('role', 'group')
+    row.setAttribute('aria-label', 'Draw an area')
+    const hint = document.createElement('p')
+    hint.className = hintClass
+    const how: Record<Shape, string> = {
+      circle: `Drag from the middle outwards: the circle opens in 3D with what is inside it. ${tap} for the facts at a point.`,
+      box: `Drag from corner to corner. ${tap} for the facts at a point.`,
+      free: `Draw round the area in one stroke. ${tap} for the facts at a point.`,
+    }
+    const made = (['circle', 'box', 'free'] as const).map((shape) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = { circle: 'Circle', box: 'Box', free: 'Free' }[shape]
+      b.setAttribute('aria-label', { circle: 'Draw a circle', box: 'Draw a box', free: 'Draw a free shape' }[shape])
+      b.setAttribute('data-draw', shape)
+      b.addEventListener('click', () => {
+        if (this.pickingCircle && this.drawShape === shape) this.stopCirclePick()
+        else {
+          this.startCirclePick(shape)
+          onStart?.()
+        }
+      })
+      row.appendChild(b)
+      return [shape, b] as const
+    })
+    const paint = (on: boolean) => {
+      for (const [shape, b] of made) {
+        const picked = on && shape === this.drawShape
+        b.className = `${base} ${picked ? 'border-accent-500 ring-2 ring-accent-500/30' : 'border-slate-300'}`
+        b.setAttribute('aria-pressed', String(picked))
+      }
+      hint.textContent = how[this.drawShape]
+      hint.style.display = on ? '' : 'none'
+    }
+    paint(false)
+    this.stopCircleState = onCircleSlabState(paint)
+    return [title, row, hint]
+  }
+
+  /** Which shape the drawing tool draws. */
+  drawShape: Shape = 'circle'
+
+  startCirclePick(shape: Shape = this.drawShape) {
+    this.drawShape = shape
     const map = this.map
     if (!alive(map)) return
     if (this.modelKeys) this.onModel?.(false) // the circle is drawn on the map
     this.pickingCircle = true
     map.getCanvas().style.cursor = 'crosshair'
     this.circleDetach?.()
-    this.circleDetach = this.circleHooks ? attachCircleDrag(map, this.circleHooks) : null
+    this.circleDetach = this.circleHooks ? attachCircleDrag(map, this.circleHooks, shape) : null
     this.onCirclePick?.(true)
   }
 

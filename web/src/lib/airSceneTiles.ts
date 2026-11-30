@@ -25,6 +25,13 @@ export function circleBox(lat: number, lon: number, km: number): Box {
   return { west: lon - dlon - PAD, south: lat - dlat - PAD, east: lon + dlon + PAD, north: lat + dlat + PAD }
 }
 
+/** The ground box of a drawn shape, with the same margin as a circle's. */
+export function ringBox(ring: [number, number][]): Box {
+  const lons = ring.map((p) => p[0])
+  const lats = ring.map((p) => p[1])
+  return { west: Math.min(...lons) - PAD, south: Math.min(...lats) - PAD, east: Math.max(...lons) + PAD, north: Math.max(...lats) + PAD }
+}
+
 /** Source cell ranges (global column and row indices, inclusive) whose centres lie inside the box. */
 function cellRange(ix: TileIndex, b: Box): { gx0: number; gx1: number; gy0: number; gy1: number } {
   const px = ix.stepDeg / ix.cells

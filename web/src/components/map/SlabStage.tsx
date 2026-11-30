@@ -25,7 +25,7 @@ export default function SlabStage({ query, onQuery, onBack, layers }: {
     <div data-slab-stage className="absolute inset-0 z-40 bg-[#0e2236]">
       {query == null ? (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
-          <p className="max-w-xs text-center text-sm leading-relaxed text-slate-200">Pick a district on the left to see its 3D model. For any other piece of land, press “Look around a spot” and drag a circle.</p>
+          <p className="max-w-xs text-center text-sm leading-relaxed text-slate-200">Pick a district to see its 3D model. For any other piece of land, use “Draw an area”: a circle, a box or a free shape.</p>
           <button type="button" onClick={onBack} className="focus-ring rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-800">← Back to map</button>
         </div>
       ) : (

@@ -13,7 +13,7 @@ export const CAPABILITIES = [
   },
   {
     title: 'The land in 3D',
-    body: 'A district, or a circle you draw, with its hills and water standing up.',
+    body: 'A district, or an area you draw, with its hills and water standing up.',
   },
 ]
 
