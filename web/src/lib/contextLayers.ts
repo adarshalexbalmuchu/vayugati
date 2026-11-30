@@ -35,6 +35,9 @@ export function populationClassLabel(i: number): string {
   return `${POPULATION_BREAKS[i - 1]} to ${POPULATION_BREAKS[i]}`
 }
 
+/** Colours of the tested wells: by which of the two limits a sample was over (ingest/scripts/jharkhand/water_quality.py). */
+export const WATER_TEST_COLORS = { fluoride: '#D9480F', nitrate: '#7B2FBF', both: '#7F0D0D', none: '#A9D6F5' } as const
+
 /** Minerals of the mines and quarries layer: the colour of an outline and its legend entry. `unknown` is a mine or quarry whose mineral no source states. */
 export const MINERAL_CLASSES = [
   { key: 'coal', label: 'Coal', color: '#3A3A3A' },
@@ -73,6 +76,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Irrigation and other canals of the water-resource projects recorded in India-WRIS (Central Water Commission), with canal type and project name.' },
   { key: 'groundwater', label: 'Ground water by block (CGWB 2025)', on: false,
     note: 'Ground water status of each of the 264 blocks in the Central Ground Water Board assessment of 2025 (Dynamic Ground Water Resources of India), via India-WRIS: safe, semi-critical, critical or over-exploited, by how much of the yearly replenishable water is drawn; one block is not assessed. The status is for the whole block, not a well. Click a block for the figures.' },
+  { key: 'watertests', label: 'Tested wells: fluoride and nitrate (CGWB 2024)', on: false,
+    note: '150 wells the Central Ground Water Board tested in 2024, before and after the monsoon (Ground Water Quality Year Book of Jharkhand). Coloured if fluoride was over 1.5 mg/L or nitrate over 45 mg/L in either test (drinking water limits, BIS IS 10500). Pale blue: both within limits when sampled, which does not show the water is safe. Only these wells are shown: a place without one is not known to be safe. Arsenic and iron are not in these results. Click a well for its values.' },
   { key: 'surfacewater', label: 'Surface water over time (JRC)', on: false,
     note: 'How often each spot was water between 1984 and 2021, from Landsat satellite images (European Commission JRC Global Surface Water, 30 m, shown at about 90 m): pale blue = rarely water (flooded now and then), dark blue = almost always water (lakes, reservoirs, wide rivers). Shows tanks, reservoirs and flood plains the maps of rivers miss. Satellite-derived: small or shaded water can be missed.' },
   { key: 'waterbodies', label: 'Water bodies by block (Census of Water Bodies)', on: false,
@@ -182,7 +187,7 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Nature', keys: ['protected', 'landmarks'] },
   { label: 'Change over time', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
   { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange', 'airmonitors'] },
-  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors'] },
+  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'watertests', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic', 'floodextent'] },
   { label: 'People', keys: ['places', 'population', 'services'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
@@ -193,7 +198,7 @@ export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -215,6 +220,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   canals: ['India-WRIS'],
   groundwater: ['CGWB', 'India-WRIS'],
   monitors: ['India-WRIS'],
+  watertests: ['CGWB'],
   surfacewater: ['JRC Global Surface Water (European Commission)'],
   waterbodies: ['Census of Water Bodies (Ministry of Jal Shakti), via data.gov.in'],
   population: ['Census of India 2011'],
@@ -252,7 +258,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 /** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
 export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
   districts: 'Census 2011 and later open outlines',
-  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment',
+  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024',
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
   railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
   coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',
@@ -423,6 +429,12 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'area', color: '#F29B4B', label: 'Block: critical' },
     { shape: 'area', color: '#D9534F', label: 'Block: over-exploited' },
     { shape: 'area', color: '#BDBDBD', label: 'Block: not assessed' },
+  ],
+  watertests: [
+    { shape: 'dot', color: WATER_TEST_COLORS.fluoride, label: 'Fluoride over 1.5 mg/L' },
+    { shape: 'dot', color: WATER_TEST_COLORS.nitrate, label: 'Nitrate over 45 mg/L' },
+    { shape: 'dot', color: WATER_TEST_COLORS.both, label: 'Both over their limits' },
+    { shape: 'dot', color: WATER_TEST_COLORS.none, label: 'These two within limits (not a safety test)' },
   ],
   surfacewater: [
     { shape: 'area', color: '#6EB4EB', label: 'Rarely water (flooded now and then)' },

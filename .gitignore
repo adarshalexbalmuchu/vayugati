@@ -59,3 +59,6 @@ web/public/air-scene/terrain/
 
 # AWS terrain tiles fetched by terrain_tiles.py for the ground outside our own elevation files (re-downloadable)
 data/jharkhand/sources/aws_terrain/
+
+# CGWB water quality books (about 4 MB each): ingest/scripts/jharkhand/water_quality.py downloads them again
+data/jharkhand/sources/cgwb/

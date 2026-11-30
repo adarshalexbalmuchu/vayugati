@@ -6,7 +6,7 @@ import { BASEMAP_LAYER_FLAG } from '../../../lib/basemaps'
 import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
-import { MINERAL_CLASSES, POPULATION_BREAKS, POPULATION_COLORS } from '../../../lib/contextLayers'
+import { MINERAL_CLASSES, POPULATION_BREAKS, POPULATION_COLORS, WATER_TEST_COLORS } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
@@ -203,6 +203,12 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 7, 2.5, 12, 5],
       'circle-color': ['match', ['get', 'kind'], 'groundwater_level', '#00796B', 'water_quality', '#C2185B', 'rainfall', '#0277BD', '#283593'],
       'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 0.9] } })
+  // Wells tested for fluoride and nitrate: coloured by which limit a sample was over. Those within both are pale blue with a dark ring,
+  // smaller, and drawn underneath, so that they are not taken for villages or towns.
+  map.addLayer({ id: 'ctx-watertests', type: 'circle', source: SRC.watertests, layout: { visibility: vis('watertests'), 'circle-sort-key': ['match', ['get', 'over'], 'none', 0, 1] },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'over'], 'none', 3, 4], 11, ['match', ['get', 'over'], 'none', 6.5, 7.5]],
+      'circle-color': ['match', ['get', 'over'], 'fluoride', WATER_TEST_COLORS.fluoride, 'nitrate', WATER_TEST_COLORS.nitrate, 'both', WATER_TEST_COLORS.both, WATER_TEST_COLORS.none],
+      'circle-stroke-color': ['match', ['get', 'over'], 'none', '#1D5C8A', '#FFFFFF'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 9, 1.5] } })
   map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })

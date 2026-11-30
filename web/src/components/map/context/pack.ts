@@ -39,6 +39,7 @@ export const FILES = {
   blocks: 'blocks.geojson',
   assembly: 'assembly.geojson',
   monitors: 'monitors.geojson',
+  watertests: 'waterquality.geojson',
   facilities: 'facilities.geojson', // added on demand (addLazyLayers), not with the rest
   canals: 'canals.geojson',
   seismic: 'seismic.geojson',

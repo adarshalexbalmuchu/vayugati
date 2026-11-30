@@ -161,6 +161,17 @@ Jharkhand / the HFR team (health).
 VNP46A4 v2.0 (granule h26v06, downloaded by hand from LAADS DAAC after Earthdata login; scripted download failed with a valid token because
 the LAADS application was not approved on the account). Built by `ingest/scripts/jharkhand/night_lights.py` (needs h5py).
 
+## Ground water tested for fluoride and nitrate (30 Nov 2026)
+
+Layer "Tested wells: fluoride and nitrate (CGWB 2024)", built by `ingest/scripts/jharkhand/water_quality.py` into
+`waterquality.geojson`. **Source:** CGWB "Ground Water Quality Year Book of Jharkhand" 2024 (cgwb.gov.in/cgwbpnm/download/1874),
+Annexure 8, open without an account. **Licence:** none stated in what was read: re-check with the other terms before a public or
+commercial launch. **Coverage:** 150 wells sampled after the monsoon, 138 of them before it too; no pre-monsoon sample in Purbi or
+Pashchimi Singhbhum or most of Saraikela-Kharsawan. **Not in it:** arsenic and iron (CGWB's 2025 state sheet says arsenic "Not Any"
+but gives no arsenic sample count, so nothing is shown or said about it). **Checked:** every place over a limit before the monsoon
+agrees with CGWB's national report of 2025; two misprinted coordinates are corrected (see the script). **Unexplained:** that state
+sheet counts 381 samples, 15 over for fluoride and 66 for nitrate, more than the year book holds.
+
 ## Suggested order
 
 1. **PMGSY roads, habitations and facilities** (verified open). Adds rural roads and, if complete enough, schools and health facilities

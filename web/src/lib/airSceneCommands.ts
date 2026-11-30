@@ -70,6 +70,7 @@ const LAYER_WORDS: { key: LayerName; label: string; words: string[] }[] = [
   { key: 'canals', label: 'Canals', words: ['canals', 'canal'] },
   { key: 'dams', label: 'Large dams', words: ['dams', 'dam'] },
   { key: 'groundwater', label: 'Ground water by block', words: ['ground water', 'groundwater'] },
+  { key: 'watertests', label: 'Tested wells', words: ['tested wells', 'fluoride', 'nitrate', 'water quality'] },
   { key: 'aquifers', label: 'Major aquifers', words: ['aquifers', 'aquifer'] },
   { key: 'surfacewater', label: 'Surface water over time', words: ['surface water'] },
   { key: 'waterbodies', label: 'Water bodies by block', words: ['water bodies', 'ponds', 'tanks'] },

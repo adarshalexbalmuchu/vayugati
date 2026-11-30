@@ -38,7 +38,7 @@ export const HI: Record<string, string> = {
   'Water bodies by block (Census of Water Bodies)': 'ब्लॉकवार जलाशय (जल निकाय गणना)', 'Population density by district (Census 2011)': 'ज़िलावार जनसंख्या घनत्व (जनगणना 2011)',
   'Markets, banks, fuel and bus stands (PMGSY)': 'बाज़ार, बैंक, पेट्रोल पंप और बस अड्डे (PMGSY)', 'Block and panchayat headquarters (PMGSY)': 'ब्लॉक और पंचायत मुख्यालय (PMGSY)',
   'Registered water monitoring sites (India-WRIS)': 'दर्ज जल निगरानी स्थल (India-WRIS)', 'Major aquifers (CGWB)': 'प्रमुख जलभृत (CGWB)', 'Water flow (click the map)': 'पानी का बहाव (नक्शे पर क्लिक करें)',
-  'Large dams': 'बड़े बाँध', 'Towns and villages (Census 2011)': 'नगर और गाँव (जनगणना 2011)', 'Railways and stations': 'रेल लाइन और स्टेशन', 'Main roads': 'मुख्य सड़कें',
+  'Tested wells: fluoride and nitrate (CGWB 2024)': 'जाँचे गए कुएँ: फ्लोराइड और नाइट्रेट (CGWB 2024)', 'Large dams': 'बड़े बाँध', 'Towns and villages (Census 2011)': 'नगर और गाँव (जनगणना 2011)', 'Railways and stations': 'रेल लाइन और स्टेशन', 'Main roads': 'मुख्य सड़कें',
   'Power lines and substations': 'बिजली लाइनें और उपकेंद्र', 'Coal mines (Global Energy Monitor)': 'कोयला खदानें (Global Energy Monitor)', 'Mines and quarries (all minerals)': 'खदानें (सभी खनिज)',
   'Brick yards and clay pits (OpenStreetMap, partial)': 'ईंट भट्ठे और मिट्टी के गड्ढे (OpenStreetMap, अधूरा)', 'Iron ore mines (Global Energy Monitor)': 'लौह अयस्क खदानें (Global Energy Monitor)',
   'Steel plants (Global Energy Monitor)': 'इस्पात संयंत्र (Global Energy Monitor)', 'Cement plants (Global Energy Monitor)': 'सीमेंट संयंत्र (Global Energy Monitor)',
