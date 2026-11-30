@@ -17,6 +17,8 @@
  * Water tool: ./waterTool.ts (with lib/hydro.ts); columns: lib/columns.ts.
  */
 import { parseCircle } from '../../lib/airScene'
+import { currentHighlight, onHighlight, type Highlight } from '../../lib/mapHighlight'
+import { clearHighlight, drawHighlight, highlightFeatures } from './context/highlight'
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
 import { useCallback, useEffect, useRef } from 'react'
@@ -581,6 +583,28 @@ export default function CityContextLayers({
     ro.observe(map.getContainer())
     return () => { cancelAnimationFrame(raf); ro.disconnect() }
   }, [map])
+  // what a chart on the district's page picks out; drawn again when the basemap is rebuilt
+  useEffect(() => {
+    if (!alive(map) || !pack) return
+    let latest = 0
+    let data: Awaited<ReturnType<typeof highlightFeatures>> | null = null
+    const show = (h: Highlight | null) => {
+      const seq = ++latest
+      data = null
+      clearHighlight(map)
+      if (!h) return
+      setModel(null) // it is shown on the map
+      controlRef.current?.reveal()
+      highlightFeatures(pack.base, h)
+        .then((found) => { if (seq === latest && alive(map)) { data = found; drawHighlight(map, found) } })
+        .catch((err) => console.warn('[CityContextLayers] highlight', err))
+    }
+    const redraw = () => { if (data && alive(map) && !map.getSource('ctx-highlight')) map.once('idle', () => { if (data && alive(map)) drawHighlight(map, data) }) }
+    show(currentHighlight())
+    const stop = onHighlight(show)
+    map.on('style.load', redraw)
+    return () => { latest += 1; stop(); if (alive(map)) { map.off('style.load', redraw); clearHighlight(map) } }
+  }, [map, pack])
   const [factsDoc, setFactsDoc] = useState<FactsDoc | null>(null)
   useEffect(() => {
     if (!pack || !showViewControl) return

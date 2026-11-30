@@ -242,7 +242,12 @@ function DamView({ g, slug, drawing }: { g: Geography; slug: string; drawing?: R
 }
 
 /** The blocks under the official band each is in, the most drawn first. */
-export function GroundWater({ blocks }: { blocks: Geography['districts'][number]['ground_water'] }) {
+export function GroundWater({ blocks, picked, onPick }: {
+  blocks: Geography['districts'][number]['ground_water']
+  /** the block picked out on the map, and the way to pick one (only where a map stands beside the list) */
+  picked?: string | null
+  onPick?: (block: string) => void
+}) {
   const ordered = byConcern(blocks)
   const widest = Math.max(120, ...ordered.map((b) => b.stage_pct ?? 0))
   const at = (v: number) => `${(v / widest) * 100}%`
@@ -258,8 +263,9 @@ export function GroundWater({ blocks }: { blocks: Geography['districts'][number]
             {band.category} <span className="font-normal text-slate-500">{band.range}</span>
           </h2>
           <ul className="rounded-md bg-slate-50 px-2.5 py-1">
-            {band.blocks.map((b) => (
-              <li key={b.block} className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-2 py-1 text-xs">
+            {band.blocks.map((b) => {
+              const cells = (
+                <>
                 <span className="truncate" title={b.block}>{b.block}</span>
                 <span className="relative h-1.5 rounded-full bg-slate-200/70">
                   {b.stage_pct != null && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: at(b.stage_pct), background: groundWaterColor(b.category) }} />}
@@ -267,8 +273,18 @@ export function GroundWater({ blocks }: { blocks: Geography['districts'][number]
                   <span className="absolute -top-1 h-3.5 w-px bg-slate-400" style={{ left: at(100) }} />
                 </span>
                 <span className="text-right font-semibold tabular-nums text-slate-900">{b.stage_pct == null ? '—' : `${b.stage_pct}%`}</span>
-              </li>
-            ))}
+                </>
+              )
+              const grid = 'grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-2 py-1 text-xs'
+              return (
+                <li key={b.block}>
+                  {onPick
+                    ? <button type="button" data-block={b.block} aria-pressed={picked === b.block} onClick={() => onPick(b.block)} title="Show this block on the map"
+                        className={`focus-ring w-full rounded text-left ${grid} ${picked === b.block ? 'bg-accent-100 font-semibold' : 'hover:bg-white'}`}>{cells}</button>
+                    : <div className={grid}>{cells}</div>}
+                </li>
+              )
+            })}
           </ul>
         </section>
       ))}

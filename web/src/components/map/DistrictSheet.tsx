@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
 import { districtCharts, downloadDistrictCsv, type Chart, type ChartPart, type Topic } from '../../lib/areaFigures'
 import { quotesFor, type Geography } from '../../lib/geography'
+import { currentHighlight, onHighlight, pickHighlight, setHighlight } from '../../lib/mapHighlight'
 import { compareDistricts } from '../../lib/compare'
 import { FIELD_DEFS, type FactField, type ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { loadProfiles, type ProfilesDoc } from './context/profiles'
@@ -82,17 +83,26 @@ function Toggle<T extends string>({ value, options, onChange }: { value: T; opti
 
 const Swatch = ({ colour }: { colour: string }) => <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-900/10" style={{ background: colour }} />
 
-function Key({ parts, bars }: { parts: ChartPart[]; bars?: boolean }) {
+function Key({ parts, bars, picked, onPick }: { parts: ChartPart[]; bars?: boolean; picked?: string | null; onPick?: (label: string) => void }) {
   const total = parts.reduce((a, p) => a + p.value, 0)
   return (
     <ul className="space-y-1">
       {parts.map((p) => (
         <li key={p.label}>
-          <div className="flex items-center gap-1.5">
-            <Swatch colour={p.color} />
-            <span className="min-w-0 flex-1 truncate">{p.label}</span>
-            <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
-          </div>
+          {onPick ? (
+            <button type="button" data-class={p.label} aria-pressed={picked === p.label} onClick={() => onPick(p.label)} title="Show these on the map"
+              className={`focus-ring flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left ${picked === p.label ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
+              <Swatch colour={p.color} />
+              <span className="min-w-0 flex-1 truncate">{p.label}</span>
+              <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <Swatch colour={p.color} />
+              <span className="min-w-0 flex-1 truncate">{p.label}</span>
+              <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
+            </div>
+          )}
           {bars && <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full" style={{ width: `${total ? (p.value / total) * 100 : 0}%`, background: p.color }} /></div>}
         </li>
       ))}
@@ -176,7 +186,7 @@ function loadTowns(base: string): Promise<Town[]> {
 }
 
 /** The district's largest towns, each with its own Census count. */
-function Towns({ base, district }: { base: string; district: string }) {
+function Towns({ base, district, picked, onPick }: { base: string; district: string; picked: string | null; onPick: (town: string) => void }) {
   const [all, setAll] = useState<Town[]>([])
   useEffect(() => {
     let live = true
@@ -190,10 +200,13 @@ function Towns({ base, district }: { base: string; district: string }) {
       <Sub>Largest towns, 2011</Sub>
       <ul className="space-y-1.5">
         {towns.map((t) => (
-          <li key={t.name} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2">
-            <span className="truncate" title={t.name}>{t.name}</span>
-            <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(t.pop / towns[0].pop) * 100}%`, background: BAR }} /></span>
-            <span className="text-right font-semibold tabular-nums text-slate-900">{int(t.pop)}</span>
+          <li key={t.name}>
+            <button type="button" data-town={t.name} aria-pressed={picked === t.name} onClick={() => onPick(t.name)} title="Show this town on the map"
+              className={`focus-ring grid w-full grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2 rounded text-left ${picked === t.name ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
+              <span className="truncate" title={t.name}>{t.name}</span>
+              <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(t.pop / towns[0].pop) * 100}%`, background: BAR }} /></span>
+              <span className="text-right font-semibold tabular-nums text-slate-900">{int(t.pop)}</span>
+            </button>
           </li>
         ))}
       </ul>
@@ -227,6 +240,11 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
     box.addEventListener('scroll', read, { passive: true })
     return () => box.removeEventListener('scroll', read)
   }, [name])
+  // what the charts have picked out on the map; it goes when the page does
+  const [hl, setHl] = useState(currentHighlight)
+  useEffect(() => onHighlight(setHl), [])
+  useEffect(() => () => setHighlight(null), [name])
+  const mine = hl?.district === name ? hl : null
   // another district starts at the top
   useEffect(() => { root.current?.closest('[data-side-details]')?.scrollTo(0, 0) }, [name])
 
@@ -272,7 +290,7 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
               { value: p.forest_pct == null ? 'NA' : `${p.forest_pct}%`, label: 'forest' },
               { value: p.landcover_pct?.['Built-up'] == null ? 'NA' : `${nf.format(p.landcover_pct['Built-up'])}%`, label: 'built-up (estimate)' },
             ]} />
-            <Towns base={base} district={name} />
+            <Towns base={base} district={name} picked={mine?.kind === 'town' ? mine.town : null} onPick={(town) => pickHighlight({ kind: 'town', district: name, town })} />
             {doc && <Standing doc={doc} field="population" name={name} title="People by district" />}
             <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
           </Section>
@@ -311,8 +329,14 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
           {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <div><Sub>Large dams</Sub><p>None in the National Register of Large Dams. Smaller dams are not in it.</p></div>}
           <div>
             <Sub>Ground water by block</Sub>
-            {charts.groundwater && <div className="mb-3 space-y-2"><Split chart={charts.groundwater} counts /><Key parts={charts.groundwater.parts} /></div>}
-            <GroundWater blocks={d.ground_water} />
+            <p className="mb-2 text-[11px] text-slate-500">Press a class or a block to see it on the map.</p>
+            {charts.groundwater && (
+              <div className="mb-3 space-y-2">
+                <Split chart={charts.groundwater} counts />
+                <Key parts={charts.groundwater.parts} picked={mine?.kind === 'class' ? mine.category : null} onPick={(category) => pickHighlight({ kind: 'class', district: name, category })} />
+              </div>
+            )}
+            <GroundWater blocks={d.ground_water} picked={mine?.kind === 'block' ? mine.block : null} onPick={(block) => pickHighlight({ kind: 'block', district: name, block })} />
           </div>
           <div>
             <Sub>Projects with canals</Sub>

@@ -1165,6 +1165,11 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** Something was just drawn on the map: a phone panel at full height steps down so that it can be seen. */
+  reveal(): void {
+    if (this.phone?.current === 'full') this.phone.setSize('half')
+  }
+
   /** Padding for a framing that was written for cards floating over the map: in the desktop and phone layouts nothing floats over
    *  it, except the phone's panel. */
   private frame(floating: number | maplibregl.PaddingOptions): number | maplibregl.PaddingOptions {
