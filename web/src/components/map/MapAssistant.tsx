@@ -195,7 +195,7 @@ export default function MapAssistant({
   }
 
   const panel = (
-    <div className={docked ? 'flex h-full flex-col' : 'flex h-[min(34rem,calc(100svh-15rem))] min-h-0 shrink flex-col md:h-[min(34rem,calc(100svh-14rem))]'}>
+    <div data-no-translate className={docked ? 'flex h-full flex-col' : 'flex h-[min(34rem,calc(100svh-15rem))] min-h-0 shrink flex-col md:h-[min(34rem,calc(100svh-14rem))]'}>
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>

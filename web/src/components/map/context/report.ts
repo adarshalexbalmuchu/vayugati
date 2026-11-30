@@ -50,6 +50,7 @@ export function showReport(o: { title: string; made: string; picture: string | n
   closeReport()
   const sheet = el('div', 'fixed inset-0 z-[80] overflow-y-auto bg-white text-slate-800')
   sheet.setAttribute('data-vg-report-sheet', '1')
+  sheet.setAttribute('data-no-translate', '1') // the report is in English throughout, not half and half
   sheet.setAttribute('role', 'dialog')
   sheet.setAttribute('aria-label', `Report: ${o.title}`)
   const close = () => {

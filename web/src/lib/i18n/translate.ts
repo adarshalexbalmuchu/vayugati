@@ -1,0 +1,105 @@
+/**
+ * Shows the map's words in Hindi (hi.ts). The words on screen are looked up as they appear and put back when English is chosen, so
+ * the controls themselves are written once. Anything not in the dictionary stays as it is. A part marked data-no-translate is left
+ * alone altogether: the report, the sources list, the assistant's chat.
+ */
+import { DISTRICTS_HI, HI } from './hi'
+
+export type Lang = 'en' | 'hi'
+const KEY = 'vg-lang'
+
+const district = (name: string): string | null => DISTRICTS_HI[name] ?? null
+const known = (text: string): string | null => HI[text] ?? district(text)
+
+/** Phrases with a number or a district in them. */
+const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
+  [/^(\d+) on$/, (m) => `${m[1]} चालू`],
+  [/^Forest · ([\d,.]+) km²$/, (m) => `वन · ${m[1]} वर्ग किमी`],
+  [/^Ground water · (\d+) blocks?$/, (m) => `भूजल · ${m[1]} ब्लॉक`],
+  [/^(\d+) blocks?$/, (m) => `${m[1]} ब्लॉक`],
+  [/^(\d+)(?:st|nd|rd|th) of (\d+)$/, (m) => `${m[2]} में स्थान ${m[1]}`],
+  [/^‹ Back to (.+)$/, (m) => (district(m[1]) ? `‹ ${district(m[1])} पर वापस` : null)],
+  [/^(.+) report$/, (m) => (district(m[1]) ? `${district(m[1])} की रिपोर्ट` : null)],
+  [/^(.+) figures$/, (m) => (district(m[1]) ? `${district(m[1])} के आँकड़े` : null)],
+  [/^Learn more about (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} के बारे में और जानें` : null)],
+  [/^(.+): (.+)$/, (m) => (district(m[1]) ? `${district(m[1])}: ${m[2]}` : null)],
+  [/^(.+), ([\d,.]+%?)$/, (m) => (district(m[1]) ? `${district(m[1])}, ${m[2]}` : null)],
+  [/^Satellite, (\d{4})( \(Landsat\))?$/, (m) => `उपग्रह चित्र, ${m[1]}${m[2] ?? ''}`],
+  [/^Hills ×([\d.]+)$/, (m) => `पहाड़ ×${m[1]}`],
+]
+
+/** The Hindi for a piece of text, keeping the spaces around it; null when there is none. */
+export function toHindi(text: string): string | null {
+  const inner = text.replace(/\s+/g, ' ').trim()
+  if (!inner) return null
+  let found = known(inner)
+  if (found == null) {
+    for (const [pattern, make] of PATTERNS) {
+      const m = inner.match(pattern)
+      if (m) found = make(m)
+      if (found != null) break
+    }
+  }
+  if (found == null || found === inner) return null
+  return `${/^\s/.test(text) ? ' ' : ''}${found}${/\s$/.test(text) ? ' ' : ''}`
+}
+
+export function storedLang(): Lang {
+  try {
+    const asked = new URLSearchParams(window.location.search).get('lang')
+    if (asked === 'hi' || asked === 'en') localStorage.setItem(KEY, asked)
+    return (asked ?? localStorage.getItem(KEY)) === 'hi' ? 'hi' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+export function rememberLang(lang: Lang): void {
+  try { localStorage.setItem(KEY, lang) } catch { /* private window: the choice lasts until the page is left */ }
+}
+
+/** Translate everything under `root`, now and as it changes. Returns the way back to English. */
+export function translatePage(root: HTMLElement = document.body): () => void {
+  /** what each node said before, and what we made it say */
+  const texts = new WeakMap<Text, { en: string; hi: string }>()
+  const left = (n: Node) => {
+    const el = n.nodeType === Node.ELEMENT_NODE ? (n as Element) : n.parentElement
+    return !!el?.closest('script, style, [data-no-translate]')
+  }
+  const text = (n: Text) => {
+    const had = texts.get(n)
+    if (had && n.nodeValue === had.hi) return
+    if (left(n)) return
+    const en = n.nodeValue ?? ''
+    const hi = toHindi(en)
+    if (hi == null) {
+      texts.delete(n)
+      return
+    }
+    texts.set(n, { en, hi })
+    n.nodeValue = hi
+  }
+  const walk = (from: Node) => {
+    if (from.nodeType === Node.TEXT_NODE) return text(from as Text)
+    const it = document.createTreeWalker(from, NodeFilter.SHOW_TEXT)
+    for (let n = it.nextNode(); n; n = it.nextNode()) text(n as Text)
+  }
+  const watch = new MutationObserver((changes) => {
+    for (const c of changes) {
+      if (c.type === 'characterData') text(c.target as Text)
+      else c.addedNodes.forEach(walk)
+    }
+  })
+  walk(root)
+  watch.observe(root, { childList: true, characterData: true, subtree: true })
+  document.documentElement.lang = 'hi'
+  return () => {
+    watch.disconnect()
+    const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      const had = texts.get(n as Text)
+      if (had && n.nodeValue === had.hi) n.nodeValue = had.en
+    }
+    document.documentElement.lang = 'en'
+  }
+}

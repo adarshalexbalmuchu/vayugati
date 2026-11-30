@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { roleHome, useAuth } from '../lib/auth'
 import { PUBLIC_DASHBOARD } from '../lib/publicDashboard'
 import { DELHI_ON } from '../lib/delhi'
+import LangToggle from './LangToggle'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
@@ -372,6 +373,7 @@ function TopBar({
 
         <div className="ml-auto flex items-center gap-1.5">
           <CitySwitcher />
+          {cityMap.mapFirst && <LangToggle />}
           <HeaderWeather />
           {!DELHI_ON ? null : !profile && PUBLIC_DASHBOARD ? (
             <button type="button" onClick={() => navigate('/login')} className="focus-ring rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white/40">
