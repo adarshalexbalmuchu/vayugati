@@ -194,7 +194,9 @@ function River({ g, slug, drawing }: { g: Geography; slug: string; drawing?: Rea
             <p>{list(r.districts.map((d) => <Go key={d} to={{ kind: 'district', slug: slugOf(d) }}>{d}</Go>))}</p>
             {r.sub_basin && <Note>Sub-basin: {r.sub_basin}</Note>}
           </Section>
-          <Note>We have no official figure to show for how long the river is, where it starts or how much water it carries.</Note>
+          <Note>{r.quotes.length > 0
+            ? 'We have not checked any figure for how long the river is, where it starts or how much water it carries. The sentences quoted above are the district websites’ own, as written there.'
+            : 'We have no description from a district website for this river, and no official figure for how long it is, where it starts or how much water it carries.'}</Note>
         </>
       ) },
       { name: 'Dams', body: dams.length > 0

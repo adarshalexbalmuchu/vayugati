@@ -397,5 +397,104 @@
   "dams": [
    "Larwa"
   ]
+ },
+ {
+  "district": "Sahibganj",
+  "quote": "It is bounded on north by the river Ganges and district of Katihar",
+  "url": "https://sahibganj.nic.in/profile/",
+  "updated": "19.05.2018",
+  "rivers": [
+   "Ganga"
+  ],
+  "dams": [],
+  "note": "'It' is Sahibganj district."
+ },
+ {
+  "district": "Sahibganj",
+  "quote": "The Ganges, Gumani and Bansloi rivers flow through this region.",
+  "url": "https://sahibganj.nic.in/profile/",
+  "updated": "19.05.2018",
+  "rivers": [
+   "Ganga",
+   "Gumani"
+  ],
+  "dams": [],
+  "note": "'This region' is the plain of Sahibganj, Rajmahal, Udhwa and Barharwa blocks."
+ },
+ {
+  "district": "Sahibganj",
+  "quote": "River Gumani emerges from the southern region of the Rajmahal hills.",
+  "url": "https://sahibganj.nic.in/profile/",
+  "updated": "19.05.2018",
+  "rivers": [
+   "Gumani"
+  ],
+  "dams": []
+ },
+ {
+  "district": "Sahibganj",
+  "quote": "It flows in a north-easterly direction up to Barhait valley where it is joined by the river Mural.",
+  "url": "https://sahibganj.nic.in/profile/",
+  "updated": "19.05.2018",
+  "rivers": [
+   "Gumani"
+  ],
+  "dams": [],
+  "note": "'It' is the Gumani."
+ },
+ {
+  "district": "Dumka",
+  "quote": "Mayurakshi river is the major river of the Dumka District and is around 250 km long.",
+  "url": "https://dumka.nic.in/places-of-interest/",
+  "updated": "15.05.2018",
+  "rivers": [
+   "Mayurakshi"
+  ],
+  "dams": []
+ },
+ {
+  "district": "Dumka",
+  "quote": "The river has its source in the Trikut Hill.",
+  "url": "https://dumka.nic.in/places-of-interest/",
+  "updated": "15.05.2018",
+  "rivers": [
+   "Mayurakshi"
+  ],
+  "dams": [],
+  "note": "'The river' is the Mayurakshi."
+ },
+ {
+  "district": "Pakaur",
+  "quote": "Important Rivers Bansloi, Torai & Brahmini.",
+  "url": "https://pakur.nic.in/about-district/",
+  "updated": "08.01.2019",
+  "rivers": [
+   "Brahmani"
+  ],
+  "dams": [],
+  "note": "A line of the page's table; the page spells it Brahmini."
+ },
+ {
+  "district": "Pashchimi Singhbhum",
+  "quote": "Some of the important Rivers flowing in the district are : Koel Karo-Koina Sanjai Roro Deo Baitarini",
+  "url": "https://chaibasa.nic.in/about-district/",
+  "updated": "08.07.2023",
+  "rivers": [
+   "Sanjai",
+   "Baitarani"
+  ],
+  "dams": [],
+  "note": "The page gives the names as a list; shown here on one line."
+ },
+ {
+  "district": "Pashchimi Singhbhum",
+  "quote": "It has a Shiva Temple and a waterfall on the Baitarni river.",
+  "url": "https://chaibasa.nic.in/places-of-interest/",
+  "updated": "23.05.2018",
+  "rivers": [
+   "Baitarani"
+  ],
+  "dams": [],
+  "note": "'It' is Ramtirtha village in Jagannathpur block."
  }
 ]
