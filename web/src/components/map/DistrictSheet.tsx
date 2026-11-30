@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
 import { districtCharts, downloadDistrictCsv, type Chart, type ChartPart, type Topic } from '../../lib/areaFigures'
 import { quotesFor, type Geography } from '../../lib/geography'
+import { recordSlug } from '../../lib/records'
 import { currentHighlight, onHighlight, pickHighlight, setHighlight } from '../../lib/mapHighlight'
 import { compareDistricts } from '../../lib/compare'
 import { FIELD_DEFS, type FactField, type ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
@@ -304,7 +305,7 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
             {coal.length > 0 && (
               <Rows>{coal.map((x) => (
                 <li key={x.name} className="flex items-start justify-between gap-3 px-2.5 py-1.5">
-                  <span className="min-w-0 text-slate-600">{x.name}</span>
+                  <span className="min-w-0 text-slate-600"><Go to={{ kind: 'coalplant', slug: recordSlug(x.name) }}>{x.name}</Go></span>
                   <span className="shrink-0 font-semibold tabular-nums text-slate-900">{x.mw ? `${int(Math.round(x.mw))} MW` : 'NA'}</span>
                 </li>
               ))}</Rows>
@@ -340,7 +341,7 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
           </div>
           <div>
             <Sub>Projects with canals</Sub>
-            {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={c.project} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+            {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
             <From>India-WRIS. A mapped canal does not mean water is flowing in it.</From>
           </div>
         </Section>

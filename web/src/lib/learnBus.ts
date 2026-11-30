@@ -2,7 +2,9 @@
  * "Learn more": a card on the map (plain DOM) asks for the fuller view of what it is about; the map's React side opens it
  * (components/geography/LearnPanel.tsx).
  */
-export type LearnKind = 'river' | 'dam' | 'district' | 'basin'
+import type { RecordKind } from './records'
+
+export type LearnKind = 'river' | 'dam' | 'district' | 'basin' | RecordKind
 export interface LearnSubject { kind: LearnKind; slug: string }
 
 const OPEN = 'vg:learn'

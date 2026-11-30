@@ -9,7 +9,8 @@ import { Missing, Story } from '../components/geography/content'
 import { loadGeography, search, type Geography } from '../lib/geography'
 import type { LearnKind, LearnSubject } from '../lib/learnBus'
 
-const KINDS: Record<LearnKind, string> = { district: 'District', river: 'River', dam: 'Dam', basin: 'Basin' }
+// the pages by address are for geography only; the record pages open beside the map
+const KINDS: Partial<Record<LearnKind, string>> = { district: 'District', river: 'River', dam: 'Dam', basin: 'Basin' }
 
 function Home({ g }: { g: Geography }) {
   const [text, setText] = useState('')

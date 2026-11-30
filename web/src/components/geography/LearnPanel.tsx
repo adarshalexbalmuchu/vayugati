@@ -7,6 +7,7 @@ import * as maplibregl from '../../lib/maplibre'
 import { GeoNav, HeaderControls, Story } from './content'
 import { highlightFor, loadGeography, type Geography, type Shapes } from '../../lib/geography'
 import type { LearnSubject } from '../../lib/learnBus'
+import { isRecordKind, loadRecords, recordBounds, recordItems } from '../../lib/records'
 import { framePadding } from '../map/context/phoneSheet'
 
 const SOURCE = 'learn-src'
@@ -80,9 +81,20 @@ export default function LearnPanel({ map, base, subject, canGoBack, onNavigate, 
     // a switch of background map drops every layer: put ours back
     const again = () => { if (live && !map.getSource(SOURCE)) draw() }
     map.on('styledata', again)
-    void Promise.all([loadShapes(base), new Promise((r) => setTimeout(r, SETTLE_MS))]).then(([s]) => {
+    const picture = async () => {
+      if (!isRecordKind(subject.kind)) return highlightFor(subject, g, await loadShapes(base))
+      const records = await loadRecords(base, subject.kind)
+      const item = recordItems(subject.kind, records.file, () => null).find((x) => x.slug === subject.slug)
+      return {
+        data: {
+          type: 'FeatureCollection' as const,
+          features: (item?.features ?? []).map((f): GeoJSON.Feature => ({ type: 'Feature', geometry: f.geometry, properties: { part: f.geometry.type.includes('Polygon') ? 'area' : f.geometry.type.includes('Line') ? 'line' : 'dam' } })),
+        },
+        bounds: item ? recordBounds(item) : null,
+      }
+    }
+    void Promise.all([picture(), new Promise((r) => setTimeout(r, SETTLE_MS))]).then(([found]) => {
       if (!live) return
-      const found = highlightFor(subject, g, s)
       data = found.data
       draw()
       if (!found.bounds) return

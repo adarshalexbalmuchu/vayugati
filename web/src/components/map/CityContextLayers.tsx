@@ -17,6 +17,7 @@
  * Water tool: ./waterTool.ts (with lib/hydro.ts); columns: lib/columns.ts.
  */
 import { parseCircle } from '../../lib/airScene'
+import { recordSubject } from '../../lib/records'
 import { parseShape, shapeText } from '../../lib/drawnShape'
 import { currentHighlight, onHighlight, type Highlight } from '../../lib/mapHighlight'
 import { clearHighlight, drawHighlight, highlightFeatures } from './context/highlight'
@@ -275,7 +276,7 @@ export default function CityContextLayers({
       if (learnRef.current) {
         const dot = map.getLayer('learn-dams') ? map.queryRenderedFeatures(e.point, { layers: ['learn-dams'] })[0] : undefined
         const hit = pick(e.point)
-        const next = dot ? { kind: 'dam' as const, slug: String(dot.properties?.slug) } : hit ? subjectFor(hit.id, hit.feature.properties?.name, hit.feature.properties?.district) : null
+        const next = dot ? { kind: 'dam' as const, slug: String(dot.properties?.slug) } : hit ? subjectFor(hit.id, hit.feature.properties?.name, hit.feature.properties?.district) ?? recordSubject(COLUMN_POPUP[hit.id] ?? hit.id, hit.feature.properties ?? {}) : null
         if (next) { popup.remove(); learnRef.current(next) }
         return
       }

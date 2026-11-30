@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 import { loadProfiles, type ProfilesDoc } from '../map/context/profiles'
 import { GROUND_WATER_BANDS, byConcern, groundWaterColor, quotesFor, type Dam, type Geography, type Quote } from '../../lib/geography'
 import type { LearnSubject } from '../../lib/learnBus'
+import { isRecordKind, recordSlug } from '../../lib/records'
+import RecordStory from './RecordStory'
 import { openSlab } from '../../lib/circleSlabBus'
 
 /** Set beside the map, where a name opens its story in place; unset on the pages, where it is a link. */
@@ -326,7 +328,7 @@ export function DistrictProtected({ d }: { d: DistrictFacts }) {
   return (
       <Section title="Protected areas" source="India-WRIS.">
         {d.protected.length ? (
-          <Rows>{d.protected.map((x) => (<Fact key={x.name} name={x.name} value={`${x.category}${x.tiger_reserve ? ', tiger reserve' : ''}${x.year ? `, notified ${x.year}` : ''}${x.notified_km2 ? `, ${x.notified_km2} sq km notified` : ''}`} />))}</Rows>
+          <Rows>{d.protected.map((x) => (<Fact key={x.name} name={<Go to={{ kind: 'protected', slug: recordSlug(x.name) }}>{x.name}</Go>} value={`${x.category}${x.tiger_reserve ? ', tiger reserve' : ''}${x.year ? `, notified ${x.year}` : ''}${x.notified_km2 ? `, ${x.notified_km2} sq km notified` : ''}`} />))}</Rows>
         ) : <p>None in the list runs in this district.</p>}
       </Section>
   )
@@ -338,7 +340,7 @@ function DistrictDams({ g, d }: { g: Geography; d: DistrictFacts }) {
     <>
       {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <Section title="Large dams" source="National Register of Large Dams."><p>The register lists no large dam in this district. Smaller dams are not in the register.</p></Section>}
       <Section title="Projects with canals here" source="India-WRIS. A mapped canal does not mean water is flowing in it.">
-        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={c.project} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
       </Section>
     </>
   )
@@ -410,6 +412,7 @@ export function Missing() {
 }
 
 export function Story({ g, subject, drawing }: { g: Geography; subject: LearnSubject; drawing?: ReactNode }) {
+  if (isRecordKind(subject.kind)) return <RecordStory key={`${subject.kind}/${subject.slug}`} kind={subject.kind} slug={subject.slug} />
   const View = subject.kind === 'river' ? River : subject.kind === 'dam' ? DamView : subject.kind === 'district' ? DistrictView : BasinView
   // a new subject starts on its first tab
   return <View key={`${subject.kind}/${subject.slug}`} g={g} slug={subject.slug} drawing={drawing} />
