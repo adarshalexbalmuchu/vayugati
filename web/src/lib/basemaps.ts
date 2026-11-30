@@ -1,3 +1,4 @@
+import { TERRAIN_ATTRIBUTION, TERRAIN_MAX_ZOOM, TERRAIN_TILES } from './terrainTiles'
 import type { RasterDEMSourceSpecification, StyleSpecification, TransformStyleFunction } from 'maplibre-gl'
 
 /**
@@ -137,11 +138,11 @@ export function isBasemapAvailable(mode: BasemapMode): boolean {
 
 /** Which service draws the map.
  *  "smart" (the default): MapTiler's street maps, satellite imagery and contour lines, which are the parts where its quality matters,
- *  while everything that only costs requests goes elsewhere: terrain heights (hill shading, colours, 3D, flow) come from AWS Terrain
- *  Tiles (no key, no quota; checked against published peak heights), the map style's own hill shading is re-pointed to the same free
+ *  while everything that only costs requests goes elsewhere: terrain heights (hill shading, colours, 3D) come from the free source
+ *  below (no key, no quota), the map style's own hill shading is re-pointed to the same free
  *  tiles, hidden street tiles are not fetched under satellite imagery, and satellite stops at zoom 18. When MapTiler refuses every key
  *  the street map falls back to OpenFreeMap instead of the grey Esri canvas.
- *  "free": OpenFreeMap street map and AWS terrain, MapTiler only for satellite and contours (smallest quota use, plainer street map).
+ *  "free": OpenFreeMap street map and the free terrain, MapTiler only for satellite and contours (smallest quota use, plainer street map).
  *  "maptiler": everything from MapTiler, as before the trial (the most requests). */
 export type BasemapProvider = 'smart' | 'free' | 'maptiler'
 export function basemapProvider(): BasemapProvider {
@@ -149,15 +150,16 @@ export function basemapProvider(): BasemapProvider {
   return v === 'maptiler' || v === 'free' ? v : 'smart'
 }
 
-/** AWS Open Data Terrain Tiles (Terrarium encoding): the free elevation source. 256 px tiles; zoom 12 shows the whole 30 m model. */
-export function awsTerrainSource(maxzoom = 12): RasterDEMSourceSpecification {
+/** The free elevation source (Terrarium encoding, no key, no quota): our own FABDEM tiles over Jharkhand and its surroundings, AWS
+ *  Terrain Tiles elsewhere (lib/terrainTiles.ts). 256 px tiles; zoom 12 shows the whole 30 m model. */
+export function freeTerrainSource(maxzoom = TERRAIN_MAX_ZOOM): RasterDEMSourceSpecification {
   return {
     type: 'raster-dem',
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    tiles: [TERRAIN_TILES],
     encoding: 'terrarium',
     tileSize: 256,
     maxzoom,
-    attribution: 'Elevation: AWS Terrain Tiles (SRTM and others)',
+    attribution: TERRAIN_ATTRIBUTION,
   }
 }
 
@@ -169,14 +171,14 @@ export const SATELLITE_MAX_ZOOM = 18
 export const BASEMAP_LAYER_FLAG = 'vg:basemap'
 
 /** Applied to every style the app loads (MapLibre `transformStyle`, kept for later setStyle calls): tags the style's own layers and,
- *  with the smart provider, re-points MapTiler's terrain-height source (used by its hill shading) to the free AWS tiles and caps
+ *  with the smart provider, re-points MapTiler's terrain-height source (used by its hill shading) to the free terrain tiles and caps
  *  MapTiler satellite imagery at SATELLITE_MAX_ZOOM. Pure: returns a changed copy, never edits the style it was given. */
 export const prepareStyle: TransformStyleFunction = (_previous, next) => {
   const sources = { ...next.sources }
   if (basemapProvider() === 'smart') {
     for (const [id, src] of Object.entries(sources)) {
       const url = (src as { url?: string }).url ?? ''
-      if (src.type === 'raster-dem' && /terrain-rgb/.test(url)) sources[id] = awsTerrainSource()
+      if (src.type === 'raster-dem' && /terrain-rgb/.test(url)) sources[id] = freeTerrainSource()
       else if (src.type === 'raster' && /tiles\/satellite/.test(url)) sources[id] = { ...src, maxzoom: SATELLITE_MAX_ZOOM }
     }
   }

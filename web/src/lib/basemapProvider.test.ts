@@ -56,7 +56,7 @@ describe('basemap provider', () => {
       layers: [{ id: 'bg', type: 'background' as const }, { id: 'hill', type: 'hillshade' as const, source: 'terrain-rgb' }],
     }
     const out = m.prepareStyle(undefined as never, style)
-    expect((out.sources['terrain-rgb'] as { tiles: string[] }).tiles[0]).toContain('elevation-tiles-prod/terrarium')
+    expect((out.sources['terrain-rgb'] as { tiles: string[] }).tiles[0]).toBe('vgdem://{z}/{x}/{y}')
     expect((out.sources.sat as { maxzoom: number }).maxzoom).toBe(m.SATELLITE_MAX_ZOOM)
     expect(out.sources.planet).toEqual(style.sources.planet)
     expect(out.layers.every((l) => (l.metadata as Record<string, boolean>)[m.BASEMAP_LAYER_FLAG])).toBe(true)

@@ -8,7 +8,10 @@
  */
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { TERRAIN_PROTOCOL, fetchTerrainTile } from './terrainTiles'
 
 maplibregl.setWorkerUrl(workerUrl)
+// elevation tiles: our own over Jharkhand, the global ones elsewhere (lib/terrainTiles.ts)
+maplibregl.addProtocol(TERRAIN_PROTOCOL, async (request, abort) => ({ data: await fetchTerrainTile(request.url, abort.signal) }))
 
 export * from 'maplibre-gl'

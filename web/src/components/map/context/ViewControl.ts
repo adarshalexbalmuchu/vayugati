@@ -2518,7 +2518,7 @@ export class ViewControl implements maplibregl.IControl {
     }
     const note = document.createElement('p')
     note.className = 'text-[8px] leading-tight text-slate-400'
-    note.textContent = 'Surface height (includes tree tops); the colours stretch across this area.'
+    note.textContent = 'Height of the ground; the colours stretch across this area.'
     box.append(t, bar, nums, note)
     return box
   }

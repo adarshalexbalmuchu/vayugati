@@ -239,7 +239,7 @@ export default function CityContextLayers({
       if (!extra) {
         const src = document.createElement('p')
         src.className = 'mt-1 text-[10px] leading-none text-slate-400'
-        src.textContent = basemapProvider() === 'maptiler' && maptilerKey() ? 'MapTiler terrain, about 30 m grid; includes tree tops' : 'AWS Terrain Tiles (SRTM and others), about 30 m grid; includes tree tops'
+        src.textContent = basemapProvider() === 'maptiler' && maptilerKey() ? 'MapTiler terrain, about 30 m grid; includes tree tops' : 'FABDEM, about 30 m grid: the ground with trees and buildings taken out, as it was in 2011–2015'
         el.appendChild(src)
       }
       showInfo(at, el)

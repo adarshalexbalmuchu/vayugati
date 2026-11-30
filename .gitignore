@@ -55,3 +55,7 @@ web/public/air-scene/districts/
 web/public/air-scene/sentinel2/
 web/public/air-scene/tiles30/
 web/public/air-scene/objects/
+web/public/air-scene/terrain/
+
+# AWS terrain tiles fetched by terrain_tiles.py for the ground outside our own elevation files (re-downloadable)
+data/jharkhand/sources/aws_terrain/

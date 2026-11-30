@@ -1,25 +1,25 @@
 import { basemapProvider, maptilerKey } from './basemaps'
+import { globalTileUrl, terrainTileUrl } from './terrainTiles'
 
 /**
- * Surface elevation at a point (a surface model: it includes tree tops, so it can read a few metres high under forest), read from the same MapTiler Terrain RGB v2
- * tiles the 3D terrain is drawn from (a global 30 m-class model). Tiles are
- * 512 px, Mapbox terrain-RGB encoding: height = -10000 + (R*65536 + G*256 + B) * 0.1 m.
- * Checked 5 Nov 2026 at Parasnath: the decoded summit area reads about
- * 1,310–1,380 m against a published height of about 1,350 m.
+ * The height of the ground at a point, read from the same elevation tiles the 3D terrain is drawn from: our own FABDEM tiles over
+ * Jharkhand and its surroundings (trees and buildings taken out, data of 2011–2015), AWS Terrain Tiles elsewhere (lib/terrainTiles.ts).
+ * With VITE_BASEMAP_PROVIDER=maptiler, MapTiler Terrain RGB v2 (512 px, height = -10000 + (R*65536 + G*256 + B) * 0.1 m).
  */
 
-const Z = 12 // about 20 m per pixel at Jharkhand's latitude with 512 px tiles (MapTiler); AWS tiles are 256 px, so about 40 m
+const Z = 12 // about 35 m per pixel at Jharkhand's latitude with 256 px tiles
 const tiles = new Map<string, Promise<ImageData | null>>()
 
-/** MapTiler Terrain RGB (512 px) when that provider is chosen and a key is accepted; otherwise AWS Terrain Tiles ("terrarium", 256 px, no quota). */
-function source(): { size: number; url: (x: number, y: number) => string; decode: (r: number, g: number, b: number) => number } {
+/** MapTiler Terrain RGB when that provider is chosen and a key is accepted; otherwise the free tiles (Terrarium, 256 px, no quota),
+ *  with the global tile to fall back on if ours cannot be loaded. */
+function source(): { size: number; url: (x: number, y: number) => string; fallback?: (x: number, y: number) => string; decode: (r: number, g: number, b: number) => number } {
   const key = basemapProvider() === 'maptiler' ? maptilerKey() : null
   if (key) return { size: 512, url: (x, y) => `https://api.maptiler.com/tiles/terrain-rgb-v2/${Z}/${x}/${y}?key=${key}`, decode: (r, g, b) => -10000 + (r * 65536 + g * 256 + b) * 0.1 }
-  return { size: 256, url: (x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`, decode: (r, g, b) => r * 256 + g + b / 256 - 32768 }
+  return { size: 256, url: (x, y) => terrainTileUrl(Z, x, y), fallback: (x, y) => globalTileUrl(Z, x, y), decode: (r, g, b) => r * 256 + g + b / 256 - 32768 }
 }
 
 function loadTile(x: number, y: number): Promise<ImageData | null> {
-  const { size: SIZE, url } = source()
+  const { size: SIZE, url, fallback } = source()
   const id = `${SIZE}/${x}/${y}`
   let p = tiles.get(id)
   if (!p) {
@@ -39,7 +39,13 @@ function loadTile(x: number, y: number): Promise<ImageData | null> {
           resolve(null)
         }
       }
-      img.onerror = () => resolve(null)
+      const second = fallback && fallback(x, y) !== url(x, y) ? fallback(x, y) : null
+      let retried = false
+      img.onerror = () => {
+        if (!second || retried) return resolve(null)
+        retried = true
+        img.src = second
+      }
       img.src = url(x, y)
     })
     tiles.set(id, p)

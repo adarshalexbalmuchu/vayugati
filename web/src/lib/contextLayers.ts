@@ -58,9 +58,9 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Lights seen from space at night over 2025, from NASA\u2019s VIIRS satellite (Black Marble annual composite, about 460 m, moon and viewing angle corrected, linear colours from 0 to 60 nW/(cm2 sr), no cut-off of ours). It shows light, not industry or pollution: towns, mines, flares, fires and lit roads all glow.' },
   { key: 'satellite', label: 'Satellite imagery', on: false, note: 'Satellite imagery: Maxar through MapTiler when available, otherwise Esri World Imagery (also Maxar), about 1 m in most places; its date varies by place.' },
   { key: 'elevation', label: 'Elevation (colours)', on: false,
-    note: 'Height above sea level as colours: green low, then yellow and brown, pale high. For the whole state or, with a district open, stretched across that district\u2019s own range so its hills and valleys show; the legend gives the numbers. Surface height from AWS Terrain Tiles (SRTM and others, about 30 m, includes tree tops); the range comes from FABDEM. Click the map for the height at a point.' },
+    note: 'Height above sea level as colours: green low, then yellow and brown, pale high. For the whole state or, with a district open, stretched across that district\u2019s own range so its hills and valleys show; the legend gives the numbers. Height of the ground from FABDEM (University of Bristol), about 30 m, with trees and buildings taken out by its makers, as it was in 2011\u20132015: mine pits and dumps have changed since. Click the map for the height at a point.' },
   { key: 'relief', label: 'Shaded relief and contours', on: false,
-    note: 'Hill shading from AWS Terrain Tiles (SRTM and other open data, about 30 m grid, a surface model that includes tree tops), with contour lines every 10 to 100 m (from zoom 9) when MapTiler is available.' },
+    note: 'Hill shading from FABDEM (University of Bristol), about 30 m, the ground with trees and buildings taken out, as it was in 2011\u20132015. Contour lines every 10 to 100 m (from zoom 9), when MapTiler is available, come from MapTiler\u2019s own heights, so they can differ a little from the shading.' },
   { key: 'protected', label: 'Protected areas', on: false,
     note: 'The 11 wildlife sanctuaries and the national park of Jharkhand, from the India-WRIS list (Central Water Commission, Ministry of Jal Shakti), with notification year and notified area. Outlines are approximate and can differ from the notified area; click one to compare.' },
   { key: 'majorrivers', label: 'Major rivers (India-WRIS)', on: true,
@@ -205,8 +205,8 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   landcover: ['© ESA WorldCover 2021 (CC BY 4.0)'],
   nightlights: ['NASA Black Marble VNP46A4 (2025)'],
   satellite: ['Maxar imagery (via MapTiler or Esri)'], // the imagery source adds its own credit to the map as well
-  relief: ['AWS Terrain Tiles (SRTM and others)', 'MapTiler contours'],
-  elevation: ['AWS Terrain Tiles (SRTM and others)', 'FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0), for the colour range'],
+  relief: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'MapTiler contours'],
+  elevation: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'],
   protected: ['India-WRIS'],
   majorrivers: ['India-WRIS'],
   basins: ['India-WRIS'],
@@ -252,7 +252,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 /** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
 export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
   districts: 'Census 2011 and later open outlines',
-  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', water: '3 Nov 2026', groundwater: '2025 assessment',
+  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment',
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
   railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
   coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',

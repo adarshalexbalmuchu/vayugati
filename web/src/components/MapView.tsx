@@ -1187,7 +1187,7 @@ export default function MapView({
     // vegetation/land-use below. Delhi's relief is subtle (the Ridge) but
     // real and meteorologically relevant to local dispersion.
     const addTerrain = () => {
-      // AWS Terrain Tiles by default (no quota); MapTiler terrain only with VITE_BASEMAP_PROVIDER=maptiler. Zoom 12 holds all of a 30 m model's detail.
+      // The free terrain by default (no quota); MapTiler terrain only with VITE_BASEMAP_PROVIDER=maptiler. Zoom 12 holds all of a 30 m model's detail.
       if (!map.getSource(TERRAIN_SOURCE_ID)) map.addSource(TERRAIN_SOURCE_ID, demSourceSpec(12))
       // setTerrain() while an animation is in flight (pitch/bearing easeTo
       // and fitBounds below both run a 600ms animation on every mount,

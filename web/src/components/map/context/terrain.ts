@@ -1,6 +1,6 @@
 import { elevationStops } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
-import { SATELLITE_MAX_ZOOM, awsTerrainSource, basemapProvider, maptilerKey } from '../../../lib/basemaps'
+import { SATELLITE_MAX_ZOOM, basemapProvider, freeTerrainSource, maptilerKey } from '../../../lib/basemaps'
 import type { CityContextVisibility } from '../../../lib/contextLayers'
 import { alive, labelFont } from './geo'
 
@@ -32,13 +32,13 @@ export function lowEndDevice(): boolean {
 /** Elevation tiles. The model is about 30 m, which zoom 12 tiles already show in full (zoom 13 and 14 would be 4 and 16 times the
  *  requests for the same data); 9 is the coarse tiles Light 3D uses. */
 export function demSourceSpec(maxzoom = 12): maplibregl.RasterDEMSourceSpecification {
-  const key = basemapProvider() === 'maptiler' ? maptilerKey() : null // the free provider uses AWS terrain, which costs no quota
+  const key = basemapProvider() === 'maptiler' ? maptilerKey() : null // otherwise the free terrain, which costs no quota
   if (key) {
     // MapTiler Terrain RGB v2: a global 30 m-class elevation model.
     return { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 512, maxzoom }
   }
-  // AWS Open Data Terrain Tiles (SRTM and other public models): no key, no quota
-  return awsTerrainSource(maxzoom)
+  // our FABDEM tiles over Jharkhand, AWS Terrain Tiles elsewhere: no key, no quota
+  return freeTerrainSource(maxzoom)
 }
 
 export const SKY: maplibregl.SkySpecification = {
