@@ -7,12 +7,14 @@ import type { CityContextVisibility } from '../../lib/contextLayers'
 
 const AirScenePage = lazy(() => import('../../pages/AirScenePage'))
 
-export default function SlabStage({ query, onQuery, onBack, layers }: {
+export default function SlabStage({ query, onQuery, onBack, layers, onGround, groundAsk }: {
   /** null: no district is open and no circle drawn */
   query: string | null
   onQuery: (query: string) => void
   onBack: () => void
   layers: CityContextVisibility
+  onGround: (ground: string | null) => void
+  groundAsk: { mode: 'aerial' | 'colours' } | null
 }) {
   useEffect(() => {
     // Escape also goes back (not while typing: there it clears the box)
@@ -30,7 +32,7 @@ export default function SlabStage({ query, onQuery, onBack, layers }: {
         </div>
       ) : (
         <Suspense fallback={waiting}>
-          <AirScenePage embed={{ query, onQuery, onBack, layers }} />
+          <AirScenePage embed={{ query, onQuery, onBack, layers, onGround, groundAsk }} />
         </Suspense>
       )}
     </div>

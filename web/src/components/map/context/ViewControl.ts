@@ -1,4 +1,5 @@
 import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
+import { isSlabGroundKey, slabGroundAfter, slabGroundTicks } from '../../../lib/slabGround'
 import { exportMenu, type ExportItem } from './exportMenu'
 import { layerCard } from './layerCard'
 import { closeReport, showReport } from './report'
@@ -126,6 +127,9 @@ export class ViewControl implements maplibregl.IControl {
   /** New layout: the 3D model is shown in the map's place; the layers it can draw (the others are greyed). */
   private btnModel: HTMLButtonElement | null = null
   private modelKeys: ReadonlySet<string> | null = null
+  /** the ground picture the 3D view is showing, once it says; and how its two ticks ask for another */
+  private modelGround: string | null = null
+  onModelGround: ((mode: 'aerial' | 'colours') => void) | null = null
   onModel: ((on: boolean) => void) | null = null
   /** New layout: told where the district panel wants its water and descriptions (null: no district panel). */
   onProfileSlots: ((slots: ProfileSlots | null) => void) | null = null
@@ -232,8 +236,8 @@ export class ViewControl implements maplibregl.IControl {
   private updateNote(key: CityContextLayerKey) {
     const note = this.layerNotes[key]
     if (!note) return
-    if (this.modelKeys && !this.modelKeys.has(key)) {
-      note.textContent = 'not in 3D'
+    if (this.modelKeys && !this.modelKeys.has(key) && !(isSlabGroundKey(key) && this.modelGround != null)) {
+      note.textContent = key === 'relief' ? 'as 3D shape' : 'not in 3D' // in 3D the relief is the ground itself
       note.className = 'shrink-0 text-[10px] text-slate-400'
       return
     }
@@ -252,6 +256,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Sync the checkboxes with the current visibility. */
   setVisible(v: CityContextVisibility) {
     for (const [k, input] of Object.entries(this.layerInputs)) input.checked = v[k as CityContextLayerKey]
+    this.paintGroundTicks()
     if (this.satBox) this.satBox.checked = v.satellite
     if (this.on3D && this.selected) this.satellite = v.satellite
     this.renderLegend(v)
@@ -369,7 +374,11 @@ export class ViewControl implements maplibregl.IControl {
         const input = document.createElement('input')
         input.type = 'checkbox'
         input.className = 'h-3.5 w-3.5 shrink-0 accent-accent-500'
-        input.addEventListener('change', () => this.onChange({ [key]: input.checked }))
+        input.addEventListener('change', () => {
+          // in 3D the two ground ticks switch the 3D view's picture and leave the flat map as it was
+          if (this.modelKeys && isSlabGroundKey(key)) this.onModelGround?.(slabGroundAfter(key, input.checked))
+          else this.onChange({ [key]: input.checked })
+        })
         this.layerInputs[key] = input
         const sw = document.createElement('span')
         sw.className = 'h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-300'
@@ -1289,9 +1298,37 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** New layout: the picture the 3D view's ground is showing; null when there is no 3D view to ask. */
+  setModelGround(ground: string | null): void {
+    this.modelGround = ground
+    this.paintModelRows()
+  }
+
+  private paintGroundTicks(): void {
+    if (!this.modelKeys || this.modelGround == null) return
+    for (const [key, on] of Object.entries(slabGroundTicks(this.modelGround))) {
+      const input = this.layerInputs[key as CityContextLayerKey]
+      if (input) input.checked = on
+    }
+  }
+
+  /** Grey the switches the 3D view cannot use, and tick the ground picture it is showing. */
+  private paintModelRows(): void {
+    for (const [key, input] of Object.entries(this.layerInputs)) {
+      const off = this.modelKeys != null && !this.modelKeys.has(key) && !(isSlabGroundKey(key) && this.modelGround != null)
+      input.disabled = off
+      if (input.parentElement) input.parentElement.style.opacity = off ? '0.5' : ''
+      // back on the flat map the ticks are the map's own again
+      if (isSlabGroundKey(key) && (this.modelKeys == null || this.modelGround == null)) input.checked = this.wanted()[key]
+      this.updateNote(key as CityContextLayerKey)
+    }
+    this.paintGroundTicks()
+  }
+
   /** New layout: say whether the 3D model is on screen, and which layers it can draw: the other switches are greyed while it is. */
   setModel(drawable: ReadonlySet<string> | null): void {
     this.modelKeys = drawable
+    if (drawable == null) this.modelGround = null
     if (this.phone) document.documentElement.toggleAttribute('data-vg-model', drawable != null) // the 3D view has its own way back
     if (this.phone && drawable) {
       for (const id of ['area', 'layers'] as const) this.col?.drop(id)
@@ -1299,12 +1336,7 @@ export class ViewControl implements maplibregl.IControl {
     }
     // the 3D view carries its own sources: the map's strip would only stack a second one under it
     if (this.sourceBar) this.sourceBar.style.display = drawable ? 'none' : ''
-    for (const [key, input] of Object.entries(this.layerInputs)) {
-      const off = drawable != null && !drawable.has(key)
-      input.disabled = off
-      if (input.parentElement) input.parentElement.style.opacity = off ? '0.5' : ''
-      this.updateNote(key as CityContextLayerKey)
-    }
+    this.paintModelRows()
     this.sync3DButton()
     this.back?.set(this.somethingOpen())
   }

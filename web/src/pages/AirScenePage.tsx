@@ -230,6 +230,10 @@ export interface SlabEmbed {
   onBack: () => void
   /** the platform's layer switches: the ones this view can draw are drawn */
   layers: CityContextVisibility
+  /** told which picture the ground shows (null: no view any more), so the platform's satellite and elevation ticks can say so */
+  onGround?: (ground: string | null) => void
+  /** the platform asking for another ground picture (a new object each time) */
+  groundAsk?: { mode: 'aerial' | 'colours' } | null
 }
 
 export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
@@ -264,8 +268,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const [idx, setIdx] = useState(0)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [hover, setHover] = useState<Hover | null>(null)
-  // The aerial picture to begin with. 'sharp' is the Sentinel-2 picture where there is one, otherwise it is read as Landsat 2025.
-  const [ground, setGround] = useState(params.get('no2') ? 'sharp' : 'aerial')
+  // The aerial picture to begin with, or height colours if the map was showing those. 'sharp' is the Sentinel-2 picture where there is
+  // one, otherwise it is read as Landsat 2025.
+  const [ground, setGround] = useState(params.get('no2') ? 'sharp' : embed?.layers.elevation ? 'colours' : 'aerial')
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
   // NO2 is drawn on a satellite photograph, so asking for it leaves the aerial picture, and turning it off comes back to it
   const leftForNo2 = useRef(false)
@@ -301,6 +306,20 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   }, [areas, areaSlug, cLat, cLon, cKm, shapeParam])
   const hasSharp = data?.imagery.sharp ?? false
   const shownGround = ground === 'sharp' && !hasSharp ? '2025' : ground
+  const onGround = embed?.onGround
+  useEffect(() => {
+    onGround?.(shownGround)
+    return () => onGround?.(null)
+  }, [onGround, shownGround])
+  // only a new request counts: one already answered must not come back when the view is opened again
+  const answered = useRef(embed?.groundAsk)
+  useEffect(() => {
+    const ask = embed?.groundAsk
+    if (!ask || ask === answered.current) return
+    answered.current = ask
+    leftForNo2.current = false
+    setGround(ask.mode)
+  }, [embed?.groundAsk])
   const no2Years = shared?.no2.years.map((y) => y.key) ?? []
   const no2On = no2Year !== '' && no2Years.includes(no2Year) && shownGround !== 'colours' && shownGround !== 'aerial' // NO2 is drawn on the satellite photograph only
   const no2Note = shared?.no2.years.find((y) => y.key === no2Year)?.note

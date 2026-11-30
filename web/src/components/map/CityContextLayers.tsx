@@ -550,6 +550,17 @@ export default function CityContextLayers({
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   const modelOn = model != null
   useEffect(() => { controlRef.current?.setModel(modelOn ? new Set(DRAPE_KEYS) : null) }, [modelOn])
+  // the satellite and elevation ticks and the 3D view's ground picture, kept in step both ways (lib/slabGround.ts)
+  const [slabGround, setSlabGround] = useState<string | null>(null)
+  const [groundAsk, setGroundAsk] = useState<{ mode: 'aerial' | 'colours' } | null>(null)
+  // a request belongs to the view it was made for: it is dropped when the 3D view closes
+  if (!modelOn && groundAsk) setGroundAsk(null)
+  useEffect(() => {
+    const control = controlRef.current
+    if (!control) return
+    control.onModelGround = (mode) => setGroundAsk({ mode })
+    control.setModelGround(modelOn ? slabGround : null)
+  }, [modelOn, slabGround])
   // a circle or drawn shape in 3D has its own list on the right (a district's 3D view keeps the district's page)
   const areaQuery = model?.query ?? null
   useEffect(() => {
@@ -627,7 +638,7 @@ export default function CityContextLayers({
       column ? column.story : map.getContainer(),
     )}
     {column && model && map.getContainer().parentElement && createPortal(
-      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} />,
+      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} onGround={setSlabGround} groundAsk={groundAsk} />,
       map.getContainer().parentElement!,
     )}
     {profileSlots && createPortal(
