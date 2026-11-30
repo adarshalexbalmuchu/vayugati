@@ -9,7 +9,8 @@
   "mining_area_km2": "No official district-wise figure found",
   "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
   "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency, CC BY 4.0); class shares counted by Vayu Gati at 10 m over the district outline",
-  "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file"
+  "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file",
+  "sc_st_2011": "Census of India 2011, Primary Census Abstract (Office of the Registrar General & Census Commissioner)"
  },
  "districts": {
   "Bokaro": {
@@ -72,7 +73,9 @@
      "Safe": 8
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 299227,
+   "st_2011": 255626
   },
   "Chatra": {
    "area_km2": 3718,
@@ -115,7 +118,9 @@
      "Safe": 12
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 340553,
+   "st_2011": 45563
   },
   "Deoghar": {
    "area_km2": 2477,
@@ -152,7 +157,9 @@
      "Semi-Critical": 3
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 190036,
+   "st_2011": 180962
   },
   "Dhanbad": {
    "area_km2": 2040,
@@ -199,7 +206,9 @@
      "Not assessed": 1
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 437309,
+   "st_2011": 233119
   },
   "Dumka": {
    "area_km2": 3761,
@@ -235,7 +244,9 @@
      "Safe": 10
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 79614,
+   "st_2011": 571077
   },
   "Garhwa": {
    "area_km2": 4093,
@@ -272,7 +283,9 @@
      "Semi-Critical": 1
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 319946,
+   "st_2011": 205874
   },
   "Giridih": {
    "area_km2": 4962,
@@ -309,7 +322,9 @@
      "Semi-Critical": 1
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 325493,
+   "st_2011": 238188
   },
   "Godda": {
    "area_km2": 2266,
@@ -352,7 +367,9 @@
      "Safe": 9
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 115567,
+   "st_2011": 279208
   },
   "Gumla": {
    "area_km2": 5360,
@@ -388,7 +405,9 @@
      "Safe": 12
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 32459,
+   "st_2011": 706754
   },
   "Hazaribagh": {
    "area_km2": 4302,
@@ -425,7 +444,9 @@
      "Safe": 15
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 303515,
+   "st_2011": 121768
   },
   "Jamtara": {
    "area_km2": 1811,
@@ -461,7 +482,9 @@
      "Safe": 6
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 72885,
+   "st_2011": 240489
   },
   "Khunti": {
    "area_km2": 2535,
@@ -497,7 +520,9 @@
      "Safe": 6
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 24037,
+   "st_2011": 389626
   },
   "Kodarma": {
    "area_km2": 1656,
@@ -542,7 +567,9 @@
      "Critical": 1
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 109003,
+   "st_2011": 6903
   },
   "Latehar": {
    "area_km2": 4291,
@@ -578,7 +605,9 @@
      "Safe": 9
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 154910,
+   "st_2011": 331096
   },
   "Lohardaga": {
    "area_km2": 1502,
@@ -614,7 +643,9 @@
      "Safe": 7
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 15330,
+   "st_2011": 262734
   },
   "Pakur": {
    "area_km2": 1811,
@@ -650,7 +681,9 @@
      "Safe": 6
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 28469,
+   "st_2011": 379054
   },
   "Palamu": {
    "area_km2": 4393,
@@ -693,7 +726,9 @@
      "Safe": 21
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 536382,
+   "st_2011": 181208
   },
   "Pashchimi Singhbhum": {
    "area_km2": 7224,
@@ -729,7 +764,9 @@
      "Safe": 18
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 56986,
+   "st_2011": 1011296
   },
   "Purbi Singhbhum": {
    "area_km2": 3562,
@@ -785,7 +822,9 @@
      "Over Exploited": 2
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 111414,
+   "st_2011": 653923
   },
   "Ramgarh": {
    "area_km2": 1341,
@@ -836,7 +875,9 @@
      "Critical": 1
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 106356,
+   "st_2011": 201166
   },
   "Ranchi": {
    "area_km2": 5097,
@@ -874,7 +915,9 @@
      "Semi-Critical": 2
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 152943,
+   "st_2011": 1042016
   },
   "Sahibganj": {
    "area_km2": 2063,
@@ -911,7 +954,9 @@
      "Safe": 9
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 72341,
+   "st_2011": 308343
   },
   "Saraikela-Kharsawan": {
    "area_km2": 2657,
@@ -954,7 +999,9 @@
      "Safe": 9
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 56195,
+   "st_2011": 374642
   },
   "Simdega": {
    "area_km2": 3774,
@@ -990,7 +1037,9 @@
      "Safe": 10
     },
     "year": 2025
-   }
+   },
+   "sc_2011": 44674,
+   "st_2011": 424407
   }
  }
 }

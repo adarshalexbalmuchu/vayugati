@@ -1,5 +1,6 @@
 
 
+import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } from '../../../lib/casteTribe'
 import { mineralLabel } from '../../../lib/contextLayers'
 import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
@@ -202,6 +203,37 @@ export function loadVillageDetails(base: string): Promise<VillageDetails | null>
   return p
 }
 
+/** Fill a village's or town's Scheduled Tribe and Scheduled Caste counts when the file is in; the empty box goes if there are none. */
+export function attachCasteTribe(node: HTMLElement, base: string) {
+  const slot = node.querySelector<HTMLElement>('[data-caste-tribe]')
+  const key = slot ? parseCasteTribeSlot(slot.dataset.casteTribe ?? '') : null
+  if (!slot || !key) return
+  loadCasteTribe(base).then((doc) => {
+    const shown = slot.dataset.population ? Number(slot.dataset.population) : null
+    const rows = doc ? casteTribeRows(doc, key, shown) : []
+    if (!rows.length) { slot.remove(); return }
+    const box = document.createElement('div')
+    box.className = 'space-y-0.5'
+    for (const [k, v] of rows) {
+      const r = document.createElement('div')
+      r.className = 'flex items-baseline justify-between gap-3'
+      const a = document.createElement('span')
+      a.className = 'text-slate-500'
+      a.textContent = k
+      const b = document.createElement('span')
+      b.className = 'text-right font-medium text-slate-900'
+      b.textContent = v
+      r.append(a, b)
+      box.appendChild(r)
+    }
+    const from = document.createElement('p')
+    from.className = 'text-[10px] leading-snug text-slate-400'
+    from.textContent = 'These counts: Census of India 2011, Primary Census Abstract.'
+    box.appendChild(from)
+    slot.appendChild(box)
+  })
+}
+
 /** Fill the village popup's details section when the file is in. */
 export function attachVillageDetails(node: HTMLElement, base: string) {
   const slot = node.querySelector<HTMLElement>('[data-village-details]')
@@ -360,6 +392,13 @@ function cardNode(
   if (c.layerId === 'ctx-waterbodies') {
     const slot = mk('div', slotCls)
     slot.dataset.waterbodyBlock = blockKey(c.props.district, c.props.name)
+    body.appendChild(slot)
+  }
+  const people = casteTribeSlot(c.layerId, c.props)
+  if (people) {
+    const slot = mk('div', slotCls)
+    slot.dataset.casteTribe = people
+    slot.dataset.population = String(c.props.pop ?? '')
     body.appendChild(slot)
   }
   if (c.layerId === 'ctx-places-village') {
@@ -736,6 +775,13 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   if (layerId === 'ctx-waterbodies') {
     const slot = document.createElement('div')
     slot.dataset.waterbodyBlock = blockKey(props.district, props.name)
+    el.appendChild(slot)
+  }
+  const people = casteTribeSlot(layerId, props)
+  if (people) {
+    const slot = document.createElement('div')
+    slot.dataset.casteTribe = people
+    slot.dataset.population = String(props.pop ?? '')
     el.appendChild(slot)
   }
   if (layerId === 'ctx-places-village') {

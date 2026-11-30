@@ -172,6 +172,15 @@ but gives no arsenic sample count, so nothing is shown or said about it). **Chec
 agrees with CGWB's national report of 2025; two misprinted coordinates are corrected (see the script). **Unexplained:** that state
 sheet counts 381 samples, 15 over for fluoride and 66 for nitrate, more than the year book holds.
 
+## Scheduled Tribe and Scheduled Caste population (30 Nov 2026)
+
+Village and town popups, the district panel and pages, the CSV and the assistant's district figures, built by
+`ingest/scripts/jharkhand/caste_tribe.py` into `caste_tribe.json` and `district_profiles.json`. **Source:** Census of India 2011,
+Primary Census Abstract, one table per district (censusindia.gov.in catalogue 6537 to 6560), open without an account. **Licence:**
+Census terms to re-check with the others before a public or commercial launch. **Coverage:** 32,071 of 32,073 mapped villages by census
+code, 225 of 228 towns by population and name, all 24 districts (district totals equal Table A-02). Counts only: no shares, and no map
+coloured by share (that would be our own calculation; owner to decide).
+
 ## Suggested order
 
 1. **PMGSY roads, habitations and facilities** (verified open). Adds rural roads and, if complete enough, schools and health facilities

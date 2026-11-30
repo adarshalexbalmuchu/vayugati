@@ -372,6 +372,8 @@ function DistrictView({ g, slug, drawing }: { g: Geography; slug: string; drawin
           <DistrictSummary g={g} d={d} />
           {p && <Figures source="Census of India 2011 (today’s population is higher); India State of Forest Report 2023." items={[
             ...(p.population_2011 != null ? [{ label: 'People (2011)', value: number(p.population_2011) }] : []),
+            ...(p.st_2011 != null ? [{ label: 'Scheduled Tribe (2011)', value: number(p.st_2011) }] : []),
+            ...(p.sc_2011 != null ? [{ label: 'Scheduled Caste (2011)', value: number(p.sc_2011) }] : []),
             ...(p.area_km2 != null ? [{ label: 'Area', value: `${number(p.area_km2)} km²` }] : []),
             ...(p.forest_pct != null ? [{ label: 'Forest cover', value: `${p.forest_pct}%` }] : []),
           ]} />}

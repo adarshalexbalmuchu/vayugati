@@ -96,6 +96,8 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): Prof
   }
   tile('Area', num(p.area_km2, ' km²'), p.area_note ? 'sources differ, see Sources' : undefined)
   tile('Population (2011)', num(p.population_2011))
+  if (p.st_2011 != null) tile('Scheduled Tribe (2011)', num(p.st_2011))
+  if (p.sc_2011 != null) tile('Scheduled Caste (2011)', num(p.sc_2011))
   tile('Forest cover', p.forest_pct == null ? NA : `${p.forest_pct}%`, p.forest_km2 == null ? undefined : `${nf.format(Math.round(p.forest_km2))} km²`)
   tile('Built-up land (estimate)', p.landcover_pct?.['Built-up'] == null ? NA : `${nf1.format(p.landcover_pct['Built-up'])}%`, 'ESA WorldCover 2021, our count')
   panes.overview.appendChild(grid)

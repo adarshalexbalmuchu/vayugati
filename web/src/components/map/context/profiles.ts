@@ -7,6 +7,9 @@ export interface DistrictProfile {
   area_isfr_km2?: number | null
   area_note?: string | null
   population_2011: number | null
+  /** Scheduled Caste and Scheduled Tribe people, Census 2011 */
+  sc_2011?: number | null
+  st_2011?: number | null
   forest_km2: number | null
   forest_pct: number | null
   forest_very_dense_km2: number | null

@@ -62,3 +62,6 @@ data/jharkhand/sources/aws_terrain/
 
 # CGWB water quality books (about 4 MB each): ingest/scripts/jharkhand/water_quality.py downloads them again
 data/jharkhand/sources/cgwb/
+
+# Census 2011 village tables (about 15 MB): ingest/scripts/jharkhand/caste_tribe.py downloads them again
+data/jharkhand/sources/census_pca/

@@ -73,6 +73,8 @@ export function districtRows(name: string, doc: ProfilesDoc, g?: Geography | nul
     const s = doc.sources
     add('District', 'Area', p.area_km2, 'km2', s.area_km2)
     add('District', 'Population', p.population_2011, 'people', s.population_2011)
+    add('District', 'Scheduled Tribe people', p.st_2011, 'people', s.sc_st_2011)
+    add('District', 'Scheduled Caste people', p.sc_2011, 'people', s.sc_st_2011)
     add('Forest', 'Forest cover', p.forest_km2, 'km2', s.forest)
     add('Forest', 'Forest cover share of district', p.forest_pct, '%', s.forest)
     add('Forest', 'Very dense', p.forest_very_dense_km2, 'km2', s.forest)

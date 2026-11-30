@@ -59,11 +59,11 @@ PACK_DIR = _find_pack_dir()
 # our averages from a weather model did not hold up against district figures (29 Nov 2026). Counts of volunteer-mapped features, "people near sites" and the 5-day heat count are NOT here:
 # they are incomplete or too short to compare districts, and would mislead.
 FIELDS = (
-    "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
+    "area", "population", "st_population", "sc_population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
     "groundwater_stage",
 )
 FieldName = Literal[
-    "area", "population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
+    "area", "population", "st_population", "sc_population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
     "groundwater_stage",
 ]
 class SetLayersAction(BaseModel):

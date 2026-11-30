@@ -291,9 +291,15 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
               { value: p.forest_pct == null ? 'NA' : `${p.forest_pct}%`, label: 'forest' },
               { value: p.landcover_pct?.['Built-up'] == null ? 'NA' : `${nf.format(p.landcover_pct['Built-up'])}%`, label: 'built-up (estimate)' },
             ]} />
+            {p.st_2011 != null && p.sc_2011 != null && (
+              <Figures items={[
+                { value: int(p.st_2011), label: 'Scheduled Tribe (2011)' },
+                { value: int(p.sc_2011), label: 'Scheduled Caste (2011)' },
+              ]} />
+            )}
             <Towns base={base} district={name} picked={mine?.kind === 'town' ? mine.town : null} onPick={(town) => pickHighlight({ kind: 'town', district: name, town })} />
             {doc && <Standing doc={doc} field="population" name={name} title="People by district" />}
-            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
+            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS; Scheduled Tribe and Caste from the Primary Census Abstract · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
           </Section>
 
           <Section meta={META.air} onDownload={get(['Air and power'])}>

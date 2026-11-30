@@ -97,7 +97,7 @@ export const CONTEXT_LAYER_DEFS = [
   { key: 'dams', label: 'Large dams', on: false,
     note: 'Large dams in the National Register of Large Dams (Central Water Commission), via India-WRIS: height, year, reservoir size, purpose and owner. Smaller dams are not in the register.' },
   { key: 'places', label: 'Towns and villages (Census 2011)', on: true,
-    note: 'The 229 towns and 32,073 villages of the Census of India 2011, with population, households and area, as published in India-WRIS (Ministry of Jal Shakti). Villages appear from zoom 10. Points are village centres and approximate.' },
+    note: 'The 229 towns and 32,073 villages of the Census of India 2011, with population, households and area, as published in India-WRIS (Ministry of Jal Shakti). Villages appear from zoom 10. Points are village centres and approximate. Click one for its Scheduled Tribe and Scheduled Caste counts too (Primary Census Abstract 2011).' },
   { key: 'railways', label: 'Railways and stations', on: false,
     note: 'Railway lines, coal sidings and stations from OpenStreetMap (3 Nov 2026).' },
   { key: 'roads', label: 'Main roads', on: false,

@@ -12,6 +12,9 @@ export interface DistrictProfile {
   /** the area the forest report used, where it differs from area_km2 */
   area_isfr_km2?: number | null
   population_2011: number | null
+  /** Scheduled Caste and Scheduled Tribe people, Census 2011 */
+  sc_2011?: number | null
+  st_2011?: number | null
   forest_km2: number | null
   forest_pct: number | null
   elevation_median_m: number | null
@@ -29,7 +32,7 @@ export interface ProfilesDoc {
 }
 
 export type FactField =
-  | 'area' | 'population' | 'forest_pct' | 'forest_km2' | 'builtup_pct'
+  | 'area' | 'population' | 'st_population' | 'sc_population' | 'forest_pct' | 'forest_km2' | 'builtup_pct'
   | 'monitors_continuous' | 'monitors_manual' | 'monitors_planned'
   | 'groundwater_stage'
 
@@ -44,6 +47,7 @@ interface FieldDef {
 }
 
 const ISFR = 'Forest Survey of India, ISFR 2023'
+const PCA = 'Census of India 2011, Primary Census Abstract'
 const ESA = 'Estimate by Vayu Gati: share of ESA WorldCover 2021 pixels (satellite, 10 m), not an official figure'
 
 const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS'
@@ -51,6 +55,8 @@ const CGWB = 'Central Ground Water Board, Dynamic Ground Water Resources of Indi
 export const FIELD_DEFS: Record<FactField, FieldDef> = {
   area: { label: 'Area', unit: ' km²', get: (p) => p.area_km2, source: 'Survey of India area in ISFR 2023 (Kodarma, Hazaribagh: district website)' },
   population: { label: 'Population (2011)', unit: '', get: (p) => p.population_2011, source: 'Census of India 2011, Table A-02' },
+  st_population: { label: 'Scheduled Tribe people (2011)', unit: '', get: (p) => p.st_2011, source: PCA },
+  sc_population: { label: 'Scheduled Caste people (2011)', unit: '', get: (p) => p.sc_2011, source: PCA },
   forest_pct: { label: 'Forest cover', unit: '%', get: (p) => p.forest_pct, decimals: 1, source: ISFR },
   forest_km2: { label: 'Forest area', unit: ' km²', get: (p) => p.forest_km2, decimals: 0, source: ISFR },
   builtup_pct: { label: 'Built-up land (estimate)', unit: '%', get: (p) => p.landcover_pct?.['Built-up'], decimals: 1, source: ESA },
