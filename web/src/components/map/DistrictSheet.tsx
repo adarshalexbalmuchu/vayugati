@@ -370,6 +370,17 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
       )}
 
       {quotes.length > 0 && <Section meta={META.words}><Quotes quotes={quotes} /></Section>}
+
+      {p && (
+        <div data-district-export className="flex flex-wrap gap-2 px-4 py-4">
+          {([['report', 'Report (PDF)'], ['picture', 'Map picture']] as const).map(([what, label]) => (
+            <button key={what} type="button" data-district-take={what} onClick={() => window.dispatchEvent(new CustomEvent('vg:export', { detail: what }))}
+              className="focus-ring rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">{label}</button>
+          ))}
+          <button type="button" onClick={() => { if (doc) void downloadDistrictCsv(name, doc) }}
+            className="focus-ring rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">All figures (CSV)</button>
+        </div>
+      )}
     </div>
   )
 }

@@ -247,3 +247,11 @@ html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); 
   html[data-vg-layout="phone"] [data-header-bar] [data-tagline] { display: none; }
   html[data-vg-layout="phone"] [data-bar] { height: 44px; }
 }
+
+/* The district report prints on its own: the platform under it is left off the page. */
+@media print {
+  html[data-vg-report], html[data-vg-report] body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html[data-vg-report] body > *:not([data-vg-report-sheet]) { display: none !important; }
+  html[data-vg-report] [data-vg-report-sheet] { position: static !important; overflow: visible !important; }
+  [data-vg-report-sheet] * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

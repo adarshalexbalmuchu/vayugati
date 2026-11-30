@@ -59,13 +59,15 @@ const cell = (v: string | number) => {
 
 export type Topic = 'District' | 'Forest' | 'Land cover' | 'Air and power' | 'Ground water' | 'Water'
 
+export interface FigureRow { topic: Topic; item: string; value: string | number; unit: string; source: string }
+
 /** One row per figure, each carrying its source. With `topic` (or several), only those rows; with `g`, the district's rivers, dams and blocks too. */
-export function districtCsv(name: string, doc: ProfilesDoc, g?: Geography | null, topic?: Topic | Topic[]): string {
+export function districtRows(name: string, doc: ProfilesDoc, g?: Geography | null, topic?: Topic | Topic[]): FigureRow[] {
   const wanted = topic == null ? null : [topic].flat()
   const p = doc.districts[name]
-  const rows: (string | number)[][] = [['district', 'topic', 'item', 'value', 'unit', 'source']]
+  const rows: FigureRow[] = []
   const add = (about: Topic, item: string, value: string | number | null | undefined, unit: string, source = '') => {
-    if (value != null && (!wanted || wanted.includes(about))) rows.push([name, about, item, value, unit, source])
+    if (value != null && (!wanted || wanted.includes(about))) rows.push({ topic: about, item, value, unit, source })
   }
   if (p) {
     const s = doc.sources
@@ -92,6 +94,11 @@ export function districtCsv(name: string, doc: ProfilesDoc, g?: Geography | null
     for (const r of g.rivers.filter((r) => d.rivers.includes(r.slug))) add('Water', 'River', r.label, 'name', g.sources.rivers)
     for (const x of g.dams.filter((x) => d.dams.includes(x.slug))) add('Water', `Large dam, completed ${x.year ?? 'year not stated'}`, x.name, 'name', g.sources.dams)
   }
+  return rows
+}
+
+export function districtCsv(name: string, doc: ProfilesDoc, g?: Geography | null, topic?: Topic | Topic[]): string {
+  const rows = [['district', 'topic', 'item', 'value', 'unit', 'source'], ...districtRows(name, doc, g, topic).map((r) => [name, r.topic, r.item, r.value, r.unit, r.source])]
   return rows.map((r) => r.map(cell).join(',')).join('\r\n')
 }
 

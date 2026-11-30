@@ -1,4 +1,9 @@
 import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
+import { exportMenu, type ExportItem } from './exportMenu'
+import { closeReport, showReport } from './report'
+import { captureMap } from './capture'
+import { composePicture, trimTo, type KeyEntry } from '../../../lib/mapPicture'
+import { currentHighlight } from '../../../lib/mapHighlight'
 import { districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
@@ -19,7 +24,8 @@ import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
 import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
 import { sourcesMenu } from './sourcesMenu'
-import { downloadDistrictCsv } from '../../../lib/areaFigures'
+import { districtRows, downloadDistrictCsv } from '../../../lib/areaFigures'
+import { groundWaterColor, loadGeography } from '../../../lib/geography'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
@@ -95,7 +101,7 @@ export class ViewControl implements maplibregl.IControl {
   /** The new desktop layout: the left panel the controls moved into, and everything that must go when the map does. */
   private left: HTMLElement | null = null
   private moved: HTMLElement[] = []
-  private downloadBtn: HTMLButtonElement | null = null
+  private closeExport: (() => void) | null = null
   private btn2D: HTMLButtonElement | null = null
   private storySlot: HTMLDivElement | null = null
   /** New layout: each side panel's own tab, and whether it is closed. */
@@ -362,6 +368,7 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   onAdd(map: maplibregl.Map) {
+    window.addEventListener('vg:export', this.onExportAsked)
     this.map = map
     // One column: the layers card, with the legend box under it.
     const root = document.createElement('div')
@@ -771,11 +778,130 @@ export class ViewControl implements maplibregl.IControl {
     this.syncDock()
   }
 
+  /** The district page's own export buttons. */
+  private readonly onExportAsked = (e: Event) => {
+    const what = (e as CustomEvent<'picture' | 'report' | 'csv'>).detail
+    if (what === 'picture') void this.savePicture()
+    else if (what === 'report') void this.openReport()
+  }
+
   private paintAsk(): void {
     const b = this.askBtn
     if (!b) return
     b.setAttribute('aria-pressed', String(this.chatOpen))
     b.className = `focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${this.chatOpen ? 'border-accent-500 bg-accent-500 text-white hover:bg-accent-600' : 'border-accent-500 bg-white text-accent-700 hover:bg-accent-50'}`
+  }
+
+  /** What can be taken away from what is on screen. */
+  private exportItems(): ExportItem[] {
+    const name = this.selected
+    const items: ExportItem[] = [{
+      id: 'picture', label: 'Map picture',
+      note: this.modelKeys ? 'The flat map (not the 3D view) as a PNG, with its key and sources' : 'What is on the map, as a PNG with its key and sources',
+      run: () => void this.savePicture(),
+    }]
+    if (name && this.profiles) {
+      items.push(
+        { id: 'report', label: `${name} report`, note: 'The map and the district’s figures, to print or save as PDF', run: () => void this.openReport() },
+        { id: 'csv', label: `${name} figures`, note: 'A spreadsheet (CSV), each figure with its source', run: () => { if (this.profiles) void downloadDistrictCsv(name, this.profiles) } },
+      )
+    }
+    return items
+  }
+
+  private today(): string {
+    return new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+
+  /** The key to what is drawn now, for the picture. */
+  private keyEntries(): KeyEntry[] {
+    const v = this.wanted()
+    const key: KeyEntry[] = []
+    for (const def of CONTEXT_LAYER_DEFS) {
+      const k = def.key as CityContextLayerKey
+      if (!v[k]) continue
+      if (k === 'elevation') {
+        key.push({ shape: 'ramp', color: `linear-gradient(90deg, ${ELEVATION_COLORS.join(', ')})`, label: `Height above sea level, ${this.elevRange[0]} to ${this.elevRange[1]} m` })
+      } else if (k === 'landcover') {
+        for (const c of this.lcMeta?.classes ?? []) key.push({ shape: 'area', color: c.color, label: c.label })
+      } else key.push(...CONTEXT_LEGEND[k].filter((x) => !x.only3D || this.on3D))
+    }
+    const hl = currentHighlight()
+    if (hl && hl.district === this.selected) {
+      key.push(hl.kind === 'town'
+        ? { shape: 'ring', color: '#0F172A', label: hl.town }
+        : { shape: 'area', color: hl.kind === 'class' ? groundWaterColor(hl.category) : '#0F172A', label: hl.kind === 'class' ? `Ground water ${hl.category} blocks (CGWB, 2025)` : `${hl.block} block` })
+    }
+    return key
+  }
+
+  /** The map (and the left side of a before and after, where one is on) as a picture with title, key and sources. */
+  private async picture(titled = true): Promise<HTMLCanvasElement> {
+    const map = this.map
+    if (!alive(map)) throw new Error('There is no map')
+    const shot = await captureMap(map)
+    const sides = (this.yearView?.compare ?? this.compare)?.parts
+    let title = this.selected ? `${this.selected} district, Jharkhand` : 'Jharkhand'
+    if (sides?.clone) {
+      const left = await captureMap(sides.clone)
+      const g = shot.getContext('2d')
+      const at = Math.round(shot.width * sides.frac)
+      if (g && at > 0) {
+        g.drawImage(left, 0, 0, at * (left.width / shot.width), left.height, 0, 0, at, shot.height)
+        g.fillStyle = '#FFFFFF'
+        g.fillRect(at - 2, 0, 4, shot.height)
+      }
+      title += sides.frac >= 0.999 ? `: ${sides.left}` : sides.frac <= 0.001 ? `: ${sides.right}` : `: ${sides.left} (left) and ${sides.right} (right)`
+    }
+    // trim to the open district (or the state): the rest is blank, and a phone's map runs on under its panel
+    const ratio = shot.width / Math.max(map.getContainer().clientWidth, 1)
+    const open = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+    const [w, s, e, n] = open ? bboxOf(open.geometry) : this.pack.regionBounds
+    const corners = ([[w, s], [w, n], [e, s], [e, n]] as [number, number][]).map((c) => map.project(c))
+    const xs = corners.map((c) => c.x * ratio)
+    const ys = corners.map((c) => c.y * ratio)
+    const part = trimTo({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, shot.width, shot.height, 28 * ratio)
+    const trimmed = document.createElement('canvas')
+    trimmed.width = part.w
+    trimmed.height = part.h
+    trimmed.getContext('2d')?.drawImage(shot, part.x, part.y, part.w, part.h, 0, 0, part.w, part.h)
+    return composePicture({
+      map: trimmed,
+      cssWidth: part.w / ratio,
+      title: titled ? title : '', // inside the report the page already says it
+      subtitle: titled ? `Vayu Gati · made ${this.today()}` : '',
+      key: this.keyEntries(),
+      // the header's weather is not in the picture, so it is not credited there
+      sources: (this.sourceList?.textContent ?? '').split('·').map((x) => x.trim()).filter((x) => x && !x.startsWith('Header weather')).join(' · '),
+    })
+  }
+
+  async savePicture(): Promise<void> {
+    try {
+      const canvas = await this.picture()
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+      if (!blob) throw new Error('The picture could not be written')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `${[this.selected ?? 'jharkhand', 'map', new Date().toISOString().slice(0, 10)].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    } catch (err) {
+      console.warn('[export] picture', err)
+      window.alert('The map picture could not be made. Try again once the map has finished drawing.')
+    }
+  }
+
+  async openReport(): Promise<void> {
+    const name = this.selected
+    const doc = this.profiles
+    if (!name || !doc) return
+    const [g, picture] = await Promise.all([
+      loadGeography(this.pack.base).catch(() => null),
+      this.picture(false).then((c) => c.toDataURL('image/png')).catch((err) => { console.warn('[export] report picture', err); return null }),
+    ])
+    showReport({ title: `${name} district, Jharkhand`, made: this.today(), picture, rows: districtRows(name, doc, g), onClose: () => this.back?.set(this.somethingOpen()) })
+    this.back?.set(true)
   }
 
   /** The circle shown in 3D: what the map's layers hold inside it, in the right column; null puts it away. */
@@ -1039,10 +1165,9 @@ export class ViewControl implements maplibregl.IControl {
     this.askBtn = ask
     this.paintAsk()
     tools.push(ask)
-    const get = button(tool, 'Export', 'Download the open district’s figures (CSV), each with its source')
-    get.addEventListener('click', () => { if (this.selected && this.profiles) downloadDistrictCsv(this.selected, this.profiles) })
-    get.style.display = this.selected ? '' : 'none'
-    this.downloadBtn = get
+    const get = button(tool, 'Export', 'Take away a map picture, a district report or the figures')
+    get.setAttribute('data-export-button', '1')
+    this.closeExport = exportMenu(get, () => this.exportItems())
     const sources = button(tool, 'Sources', 'Where everything on screen comes from')
     this.closeSources = sourcesMenu(sources, {
       base: this.pack.base,
@@ -1241,6 +1366,10 @@ export class ViewControl implements maplibregl.IControl {
       this.sitingBtn.style.display = show
       areaBody.appendChild(this.sitingBtn)
     }
+    const picture = button(wide, 'Save map picture')
+    picture.setAttribute('data-save-picture', '1')
+    picture.addEventListener('click', () => void this.savePicture())
+    areaBody.appendChild(picture)
     area.appendChild(areaBody)
 
     const layers = page('layers', 'Layers', this.layerCount ?? undefined)
@@ -1351,7 +1480,8 @@ export class ViewControl implements maplibregl.IControl {
     const col = this.col
     if (!col || !this.phone) return
     const front = col.frontId
-    if (this.modelKeys) this.onModel?.(false)
+    if (closeReport()) { /* the report was on top */ }
+    else if (this.modelKeys) this.onModel?.(false)
     else if (col.chatShowing) this.onAsk?.(false)
     else if (this.phone.current === 'full') this.phone.setSize('half')
     else if (front === 'story') this.onStoryBack?.()
@@ -1812,7 +1942,6 @@ export class ViewControl implements maplibregl.IControl {
       this.slabLink.style.display = this.selected ? '' : 'none'
       if (this.selected) this.slabLink.href = `/air-scene?area=${districtSlug(this.selected)}`
     }
-    if (this.downloadBtn) this.downloadBtn.style.display = this.selected ? '' : 'none'
   }
 
   private inOpenDistrict(): (p: { lng: number; lat: number }) => boolean {
@@ -2341,6 +2470,9 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   onRemove() {
+    window.removeEventListener('vg:export', this.onExportAsked)
+    this.closeExport?.()
+    closeReport()
     setSelectedDistrict(null)
     window.removeEventListener('resize', this.onWinResize)
     this.panelsBtn?.remove()

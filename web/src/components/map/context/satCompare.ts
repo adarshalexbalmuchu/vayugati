@@ -221,6 +221,11 @@ export class SatCompare {
     return { box: bar, buttons }
   }
 
+  /** For a picture of the screen: the look-alike map (the left side), where the line is, and what each side is called. */
+  get parts(): { clone: maplibregl.Map | null; frac: number; left: string; right: string } {
+    return { clone: this.clone, frac: this.frac, left: this.leftTag.textContent ?? '', right: this.rightTag.textContent ?? '' }
+  }
+
   /** The middle of the part of the map that can be seen, as a share of the map's width. */
   private middle(): number {
     const w = this.map.getContainer().clientWidth
