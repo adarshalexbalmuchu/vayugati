@@ -496,5 +496,126 @@
   ],
   "dams": [],
   "note": "'It' is Ramtirtha village in Jagannathpur block."
+ },
+ {
+  "source": "Central Ground Water Board, ground water booklet for Deoghar district",
+  "quote": "The river Ajay and its tributaries control the drainage of the area. River Ajay originates from the hills of the Chotanagpur plateau at an elevation of 346.23m amsl.",
+  "url": "https://cgwb.gov.in/old_website/District_Profile/Jharkhand/Deogarh.pdf",
+  "updated": null,
+  "rivers": [
+   "Ajay"
+  ],
+  "dams": [],
+  "note": "'The area' is Deoghar district. 'amsl' means above mean sea level.",
+  "dated": "September 2013"
+ },
+ {
+  "source": "Jharkhand Forest Department, Chatra North division",
+  "quote": "Amanat:- The river starts its journey from the southernmost part of the division and drains into Palamu district.",
+  "url": "https://forest.jharkhand.gov.in/know-your-division_chatranorth.aspx",
+  "updated": null,
+  "rivers": [
+   "Amanat"
+  ],
+  "dams": [],
+  "note": "'The division' is the Chatra North forest division."
+ },
+ {
+  "source": "Central Ground Water Board, ground water booklet for Palamu district",
+  "quote": "The drainage of the district is mainly controlled by the river North Koel and its tributaries viz the Auranga and Amanat.",
+  "url": "https://cgwb.gov.in/old_website/District_Profile/Jharkhand/Palamu.pdf",
+  "updated": null,
+  "rivers": [
+   "Amanat"
+  ],
+  "dams": [],
+  "note": "'The district' is Palamu.",
+  "dated": "September 2013"
+ },
+ {
+  "source": "Banka district website (Bihar)",
+  "quote": "Chanan is the main river of the district.",
+  "url": "https://banka.nic.in/?p=1532",
+  "updated": "13.11.2023",
+  "rivers": [
+   "Chandan"
+  ],
+  "dams": [],
+  "note": "'The district' is Banka. The page spells the Chandan as Chanan."
+ },
+ {
+  "source": "Comptroller and Auditor General of India, audit report on water pollution in West Bengal",
+  "quote": "The Dwarka originates in Jharkhand, flows through Birbhum district and finally flows through Murshidabad district, where it joins the River Bhagirathi.",
+  "url": "https://cag.gov.in/uploads/download_audit_report/2025/Chapter-4_English-06a672c61d67fa8.80148807.pdf",
+  "updated": null,
+  "rivers": [
+   "Dwarka"
+  ],
+  "dams": []
+ },
+ {
+  "source": "Jharkhand Forest Department, Saranda division",
+  "quote": "The chief rivers from east to west are the Karo, Koina, Lailor, Tentri, Samta, Kalia and Pitidiri.",
+  "url": "https://forest.jharkhand.gov.in/know-your-division_saranda.aspx",
+  "updated": null,
+  "rivers": [
+   "karo-pashchimi-singhbhum"
+  ],
+  "dams": [],
+  "note": "These are rivers of the Saranda forest division."
+ },
+ {
+  "source": "Jharkhand Forest Department, Kolhan division",
+  "quote": "On the south-west rivers Karo and Koina forms the boundary between the Kolhan and Saranda Forest Division.",
+  "url": "https://forest.jharkhand.gov.in/know-your-division_kolhan.aspx",
+  "updated": null,
+  "rivers": [
+   "karo-pashchimi-singhbhum"
+  ],
+  "dams": []
+ },
+ {
+  "source": "Jamui district website (Bihar)",
+  "quote": "Kiul and Ulai River are the chief rivers of the district.",
+  "url": "https://jamui.nic.in/about-district/",
+  "updated": "15.03.2019",
+  "rivers": [
+   "Kiul"
+  ],
+  "dams": [],
+  "note": "'The district' is Jamui."
+ },
+ {
+  "source": "Central Ground Water Board, ground water booklet for Lakhisarai district (Bihar)",
+  "quote": "The Ganga flowing to the east touches the northern border while Kiul river flowing to the north almost bisects the district and joins the river Ganga in the north.",
+  "url": "https://cgwb.gov.in/old_website/District_Profile/Bihar/lakhisrai.pdf",
+  "updated": null,
+  "rivers": [
+   "Kiul"
+  ],
+  "dams": [],
+  "note": "'The district' is Lakhisarai.",
+  "dated": "September 2013"
+ },
+ {
+  "source": "Jharkhand Forest Department, Chatra North division",
+  "quote": "Six miles (10km) South of Gaya it unites with the river Mohane to form Phalgu.",
+  "url": "https://forest.jharkhand.gov.in/know-your-division_chatranorth.aspx",
+  "updated": null,
+  "rivers": [
+   "Mohana"
+  ],
+  "dams": [],
+  "note": "'It' is the Lilajan river. The page spells the Mohana as Mohane."
+ },
+ {
+  "source": "Jharkhand Forest Department, Chatra North division",
+  "quote": "Morhar:- This river takes its rise from Pratappur Range. This is one of the large tributaries of the river Punpun.",
+  "url": "https://forest.jharkhand.gov.in/know-your-division_chatranorth.aspx",
+  "updated": null,
+  "rivers": [
+   "Morhar"
+  ],
+  "dams": []
  }
 ]

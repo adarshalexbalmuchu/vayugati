@@ -158,15 +158,16 @@ export function DamList({ dams, title, current }: { dams: Dam[]; title: string; 
 export function Quotes({ quotes }: { quotes: Quote[] }) {
   if (quotes.length === 0) return <Section title="What district websites say"><Note>We have not found a description on a district website yet. Nothing is filled in from elsewhere.</Note></Section>
   return (
-    <Section title="What district websites say">
+    <Section title={quotes.some((q) => q.source) ? 'What official sources say' : 'What district websites say'}>
       <ul className="divide-y divide-slate-100">
         {quotes.map((q) => (
           <li key={q.id} className="py-2 first:pt-0 last:pb-0">
             <p>“{q.quote}”</p>
             {q.note && <Note>Note: {q.note}</Note>}
             <From>
-              <a href={q.url} target="_blank" rel="noreferrer" className="focus-ring underline underline-offset-2 hover:text-slate-700">{q.district} district website</a>
+              <a href={q.url} target="_blank" rel="noreferrer" className="focus-ring underline underline-offset-2 hover:text-slate-700">{q.source ?? `${q.district} district website`}</a>
               {q.updated ? `, page updated ${q.updated}` : ''}
+              {q.dated ? `, dated ${q.dated}` : ''}
             </From>
           </li>
         ))}
@@ -195,8 +196,8 @@ function River({ g, slug, drawing }: { g: Geography; slug: string; drawing?: Rea
             {r.sub_basin && <Note>Sub-basin: {r.sub_basin}</Note>}
           </Section>
           <Note>{r.quotes.length > 0
-            ? 'We have not checked any figure for how long the river is, where it starts or how much water it carries. The sentences quoted above are the district websites’ own, as written there.'
-            : 'We have no description from a district website for this river, and no official figure for how long it is, where it starts or how much water it carries.'}</Note>
+            ? 'We have not checked any figure for how long the river is, where it starts or how much water it carries. The sentences quoted above are their sources’ own, as written there.'
+            : 'We have no description from an official source for this river, and no official figure for how long it is, where it starts or how much water it carries.'}</Note>
         </>
       ) },
       { name: 'Dams', body: dams.length > 0

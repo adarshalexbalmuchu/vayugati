@@ -70,7 +70,7 @@ export const HI: Record<string, string> = {
   'India-WRIS. A mapped canal does not mean water is flowing in it.': 'India-WRIS। नक्शे पर नहर होने का मतलब यह नहीं कि उसमें पानी बह रहा है।',
   'Land cover · estimate': 'भूमि आवरण · अनुमान', Pie: 'वृत्त', Bar: 'पट्टी', 'Forest cover by district': 'ज़िलावार वन आवरण', 'Tree cover': 'वृक्ष आवरण', Cropland: 'खेती की भूमि', Grassland: 'घास भूमि',
   'Built-up': 'निर्मित', 'Permanent water': 'स्थायी जल', 'Bare / sparse vegetation': 'बंजर / विरल वनस्पति', Shrubland: 'झाड़ी भूमि', 'Herbaceous wetland': 'दलदली घास भूमि', 'by density': 'घनत्व के अनुसार',
-  'Very dense': 'अति सघन', 'Moderately dense': 'मध्यम सघन', Open: 'खुला', 'What district websites say': 'ज़िले की वेबसाइटें क्या कहती हैं', 'district website': 'ज़िला वेबसाइट', 'Note:': 'नोट:',
+  'Very dense': 'अति सघन', 'Moderately dense': 'मध्यम सघन', Open: 'खुला', 'What district websites say': 'ज़िले की वेबसाइटें क्या कहती हैं', 'What official sources say': 'सरकारी स्रोत क्या कहते हैं', 'district website': 'ज़िला वेबसाइट', 'Note:': 'नोट:',
   'Report (PDF)': 'रिपोर्ट (PDF)', 'Map picture': 'नक्शे की तस्वीर', 'All figures (CSV)': 'सभी आँकड़े (CSV)',
 
   // export and compare

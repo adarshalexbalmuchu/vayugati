@@ -4,8 +4,11 @@
     ingest/.venv/bin/python ingest/scripts/jharkhand/geography.py --offline DIR   # against pages already saved there
 
 Reads the platform's own map files (rivers, basins and canals from India-WRIS, dams from the National Register of Large Dams, ground water by
-block from CGWB 2025, protected areas from India-WRIS) and geography_quotes.json: sentences picked by hand from district administration
-websites, each with its page and the page's own date. A quote that is no longer on its page stops the build: nothing is written from memory.
+block from CGWB 2025, protected areas from India-WRIS) and geography_quotes.json: sentences picked by hand from government pages and
+documents, each with its address and its own date where it prints one. A quote with no "source" is from a Jharkhand district administration
+website and also shows on that district's page; a quote with a "source" (a CGWB booklet, a forest division page, an audit report, a district
+of a neighbouring state) names it and shows only on river pages. A quote that is no longer at its address stops the build: nothing is written
+from memory. PDF documents are read with pdftotext (poppler).
 Writes web/public/city-packs/jharkhand/geography.json.
 
 Relations are read from the map geometry and say so on the pages:
@@ -19,7 +22,10 @@ import html
 import json
 import math
 import re
+import ssl
+import subprocess
 import sys
+import urllib.error
 import urllib.request
 from datetime import date
 from html.parser import HTMLParser
@@ -34,6 +40,10 @@ MIN_AREA_KM2 = 1.0
 
 # Names that would mislead if shown bare. Each note states only what our own files or the quoted pages show.
 RIVER_LABELS = {"Koel": "Koel (South Koel)"}
+# Where an official notification states the districts of a protected area, it is used instead of our reading of the approximate outline.
+# Ministry of Environment, Forest and Climate Change, eco-sensitive zone notification of 2019: "situated in Latehar and Garhwa Districts".
+# (The Gumla villages it lists are in the zone around the sanctuary, not in the sanctuary.)
+PROTECTED_DISTRICTS = {"Palamau": ("Garhwa", "Latehar")}
 RIVER_NOTES = {
     "Koel": "The district websites quoted here call this river the South Koel.",
     "Brahmani": "This is the Brahmani that the map shows in Dumka and Pakur districts, in the Ganga basin. It is not the Brahmani of Odisha.",
@@ -44,17 +54,18 @@ RIVER_NOTES = {
 class _Text(HTMLParser):
     SKIP = {"script", "style", "nav", "header", "footer", "form", "select", "noscript"}
 
-    def __init__(self):
+    def __init__(self, skip=SKIP):
         super().__init__()
+        self.skip = skip
         self.depth = 0
         self.out: list[str] = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in self.SKIP:
+        if tag in self.skip:
             self.depth += 1
 
     def handle_endtag(self, tag):
-        if tag in self.SKIP and self.depth:
+        if tag in self.skip and self.depth:
             self.depth -= 1
 
     def handle_data(self, data):
@@ -66,14 +77,36 @@ def squash(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
-def page_text(raw: str) -> str:
-    parser = _Text()
+def page_text(raw: str, forms: bool = False) -> str:
+    """The words of a page, without its menus. `forms`: ASP.NET pages (.aspx) wrap everything in a form, so forms are read there."""
+    parser = _Text(_Text.SKIP - {"form"} if forms else _Text.SKIP)
     parser.feed(raw)
     return squash(html.unescape("".join(parser.out)))
 
 
+def document_text(url: str, raw: bytes) -> str:
+    if raw.startswith(b"%PDF"):
+        out = subprocess.run(["pdftotext", "-enc", "UTF-8", "-", "-"], input=raw, capture_output=True, check=True).stdout
+        return squash(out.decode("utf-8", errors="replace"))
+    return page_text(raw.decode("utf-8", errors="replace"), forms=url.split("?")[0].endswith(".aspx"))
+
+
 def quote_on_page(quote: str, text: str) -> bool:
     return squash(quote).rstrip(".") in text
+
+
+def fetch(url: str) -> bytes:
+    agent = "Mozilla/5.0 (compatible; geography-reader)"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": agent}), timeout=60) as response:
+            return response.read(20_000_000)
+    except urllib.error.URLError as error:
+        if not isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise
+        # cgwb.gov.in leaves out part of its certificate chain, which Python will not complete. curl does, with the system's own trust
+        # store; the certificate is still checked.
+        return subprocess.run(["curl", "--silent", "--show-error", "--fail", "--location", "--max-time", "120", "--user-agent", agent, url],
+                              capture_output=True, check=True).stdout
 
 
 def check_quotes(quotes: list[dict], offline: Path | None) -> list[dict]:
@@ -85,12 +118,10 @@ def check_quotes(quotes: list[dict], offline: Path | None) -> list[dict]:
             saved.update({url: name for url, name in got if not name.startswith("failed")})
     for url in sorted({q["url"] for q in quotes}):
         if offline:
-            raw = (offline / saved[url]).read_text(errors="replace")
+            raw = (offline / saved[url]).read_bytes()
         else:
-            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; geography-reader)"})
-            with urllib.request.urlopen(request, timeout=60) as response:
-                raw = response.read(2_000_000).decode("utf-8", errors="replace")
-        pages[url] = page_text(raw)
+            raw = fetch(url)
+        pages[url] = document_text(url, raw)
     return [q for q in quotes if not quote_on_page(q["quote"], pages[q["url"]])]
 
 
@@ -119,9 +150,10 @@ def river_entries(rivers: list[tuple[dict, list[str]]]) -> list[dict]:
 
 
 def rivers_for_quote(quote: dict, name: str, rivers: list[dict]) -> list[dict]:
-    """Which pages a quote about a river of this name belongs to: of two same-named rivers, the one in the quoting district."""
-    named = [r for r in rivers if r["name"] == name]
-    here = [r for r in named if quote["district"] in r["districts"]]
+    """Which pages a quote about a river of this name belongs to: of two same-named rivers, the one in the quoting district.
+    `name` may be a page's own slug, for a sentence that is clearly about one of the two."""
+    named = [r for r in rivers if r["slug"] == name] if any(r["slug"] == name for r in rivers) else [r for r in rivers if r["name"] == name]
+    here = [r for r in named if quote.get("district") in r["districts"]]
     return here if len(named) > 1 and here else named
 
 
@@ -172,7 +204,7 @@ def build(quotes: list[dict]) -> dict:
         r["quotes"] = [q["id"] for q in quotes if any(r in rivers_for_quote(q, n, rivers) for n in q["rivers"])]
     for d in dams:
         d["quotes"] = [q["id"] for q in quotes if d["name"] in q["dams"]]
-    unknown = {n for q in quotes for n in q["rivers"] if n not in {r["name"] for r in rivers}} | {n for q in quotes for n in q["dams"] if n not in {d["name"] for d in dams}}
+    unknown = {n for q in quotes for n in q["rivers"] if n not in {r["name"] for r in rivers} | {r["slug"] for r in rivers}} | {n for q in quotes for n in q["dams"] if n not in {d["name"] for d in dams}}
     if unknown:
         raise SystemExit(f"quotes name rivers or dams that are not in the map files: {sorted(unknown)}")
 
@@ -194,8 +226,8 @@ def build(quotes: list[dict]) -> dict:
         "canals": [{"project": p, "kinds": sorted(k)} for p, k in sorted(canals.get(name, {}).items())],
         "ground_water": sorted((ground_water(b) for b in blocks if b["district"] == name), key=lambda b: b["block"]),
         "protected": [{"name": p["name"], "category": p.get("category"), "year": p.get("year"), "notified_km2": p.get("notified_km2"), "tiger_reserve": p.get("tiger_reserve")}
-                      for p, g in protected if g.intersection(area).area >= MIN_AREA_KM2],
-        "quotes": [q["id"] for q in quotes if q["district"] == name],
+                      for p, g in protected if (name in PROTECTED_DISTRICTS[p["name"]] if p["name"] in PROTECTED_DISTRICTS else g.intersection(area).area >= MIN_AREA_KM2)],
+        "quotes": [q["id"] for q in quotes if q.get("district") == name and not q.get("source")],
     } for name, area in sorted(districts.items())]
 
     out_basins = []
@@ -214,11 +246,11 @@ def build(quotes: list[dict]) -> dict:
             "dams": "National Register of Large Dams (Central Water Commission), via India-WRIS",
             "canals": "India-WRIS: canals of water-resource projects",
             "ground_water": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS",
-            "protected": "India-WRIS list of protected areas",
-            "quotes": "District administration websites of the Government of Jharkhand, quoted as written",
+            "protected": "India-WRIS list of protected areas. Districts of the Palamau sanctuary as stated in the environment ministry's 2019 eco-sensitive zone notification",
+            "quotes": "District administration websites and other government pages and documents, each named under its sentence, quoted as written",
         },
         "rivers": rivers, "dams": dams, "districts": out_districts, "basins": out_basins,
-        "quotes": [{k: q[k] for k in ("id", "district", "quote", "url", "updated", "note") if k in q} for q in quotes],
+        "quotes": [{k: q[k] for k in ("id", "district", "source", "quote", "url", "updated", "dated", "note") if k in q} for q in quotes],
     }
 
 

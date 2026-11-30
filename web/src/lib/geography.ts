@@ -66,11 +66,16 @@ export interface Basin {
 }
 export interface Quote {
   id: number
-  district: string
+  /** the Jharkhand district whose website says it; absent for other sources */
+  district?: string
+  /** who says it, when it is not a Jharkhand district website */
+  source?: string
   quote: string
   url: string
   /** the page's own "last updated" date, as it prints it */
   updated: string | null
+  /** the date printed on a document */
+  dated?: string
   note?: string
 }
 export interface Geography {

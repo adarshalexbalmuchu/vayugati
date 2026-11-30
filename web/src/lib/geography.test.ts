@@ -12,7 +12,11 @@ const curated = JSON.parse(quotesRaw) as { quote: string; url: string }[]
 describe('geography data', () => {
   it('carries exactly the hand-picked quotes, each from a government website', () => {
     expect(g.quotes.map((q) => [q.quote, q.url])).toEqual(curated.map((q) => [q.quote, q.url]))
-    for (const q of g.quotes) expect(new URL(q.url).hostname.endsWith('.nic.in')).toBe(true)
+    for (const q of g.quotes) {
+      expect(new URL(q.url).hostname).toMatch(/\.(nic|gov)\.in$/)
+      // either a district website, or a source named in full
+      expect(Boolean(q.district) !== Boolean(q.source)).toBe(true)
+    }
   })
 
   it('links only to pages that exist, both ways', () => {
@@ -31,11 +35,22 @@ describe('geography data', () => {
     expect(g.districts).toHaveLength(24)
   })
 
-  it('keeps two rivers of one name apart and puts a district page quote with the river in that district', () => {
+  it('keeps two rivers of one name apart, each with its own sentences', () => {
     const karo = g.rivers.filter((r) => r.name === 'Karo')
     expect(karo).toHaveLength(2)
-    expect(karo.filter((r) => r.quotes.length > 0)).toHaveLength(1)
-    expect(karo.find((r) => r.quotes.length > 0)!.districts).toContain('Khunti')
+    const [north, south] = ['karo-khunti', 'karo-pashchimi-singhbhum'].map((s) => karo.find((r) => r.slug === s)!)
+    expect(quotesFor(g, north.quotes).map((q) => q.district)).toEqual(['Khunti'])
+    expect(quotesFor(g, south.quotes).every((q) => /Saranda|Kolhan/.test(q.source ?? ''))).toBe(true)
+    expect(south.quotes).toHaveLength(2)
+  })
+
+  it('has a sentence for every river, and shows only district websites on district pages', () => {
+    expect(g.rivers.filter((r) => r.quotes.length === 0)).toEqual([])
+    for (const d of g.districts) expect(quotesFor(g, d.quotes).every((q) => q.district === d.name && !q.source)).toBe(true)
+  })
+
+  it('lists the Palamau sanctuary under the districts its notification states', () => {
+    expect(g.districts.filter((d) => d.protected.some((p) => p.name === 'Palamau')).map((d) => d.name)).toEqual(['Garhwa', 'Latehar'])
   })
 
   it('stores no lengths or counts of our own on a river', () => {
