@@ -4,6 +4,8 @@ import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } f
 import { mineralLabel } from '../../../lib/contextLayers'
 import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
+import { WATER_TEST_NOTE } from '../../../lib/waterTests'
+import { waterChart } from './waterChart'
 import { subjectFor } from '../../../lib/geography'
 import { recordSubject } from '../../../lib/records'
 import { learnButton } from '../../../lib/learnBus'
@@ -394,6 +396,11 @@ function cardNode(
     slot.dataset.waterbodyBlock = blockKey(c.props.district, c.props.name)
     body.appendChild(slot)
   }
+  if (c.layerId === 'ctx-watertests') {
+    const chart = mk('div', slotCls)
+    chart.appendChild(waterChart(c.props))
+    body.appendChild(chart)
+  }
   const people = casteTribeSlot(c.layerId, c.props)
   if (people) {
     const slot = mk('div', slotCls)
@@ -421,18 +428,6 @@ function cardNode(
 }
 
 /** A map popup in the platform's design: type label, name in the serif face, a few rows, source in the footer. */
-/** The fluoride and nitrate of a tested well, as published: before and after the monsoon, each marked when over its limit. */
-export function waterTestRows(props: Record<string, unknown>): [string, string][] {
-  const out: [string, string][] = []
-  for (const [key, label, limit] of [['f', 'Fluoride', 1.5], ['no3', 'Nitrate', 45]] as const) {
-    for (const [season, when] of [['pre', 'before monsoon'], ['post', 'after monsoon']] as const) {
-      const v = props[`${season}_${key}`]
-      out.push([`${label}, ${when}`, v == null || v === '' ? 'not sampled' : `${Number(v)} mg/L${Number(v) > limit ? ', over' : ''}`])
-    }
-  }
-  return out
-}
-
 export function popupNode(props: Record<string, unknown>, layerId: string, district: string | null, basin: string | null = null, variant: 'popup' | 'card' = 'popup'): HTMLElement {
   // A mine or plant outline: with one site on or beside it, show that site's card; a mine outline with none gets the card of any traced outline.
   const mineLayer = OUTLINE_SITE_LAYER[layerId]
@@ -686,8 +681,8 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     title = String(props.name || 'Well')
     if (props.well) rows.push(['Well', String(props.well)])
     if (district) rows.push(['District', district])
-    rows.push(...waterTestRows(props))
-    note = 'Permissible limits for drinking water (BIS IS 10500): fluoride 1.5 mg/L, nitrate 45 mg/L. One sample each time, from this well only: it may differ today, and the next well may differ. Arsenic and iron are not in these results.'
+    // the values are drawn, not listed: waterChart, added below the rows
+    note = `${WATER_TEST_NOTE} Limits: permissible limits for drinking water, BIS IS 10500.`
     source = 'Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024.'
   } else if (layerId === 'ctx-monitors') {
     const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
@@ -776,6 +771,12 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     const slot = document.createElement('div')
     slot.dataset.waterbodyBlock = blockKey(props.district, props.name)
     el.appendChild(slot)
+  }
+  if (layerId === 'ctx-watertests') {
+    const chart = document.createElement('div')
+    chart.className = 'mt-2'
+    chart.appendChild(waterChart(props))
+    el.appendChild(chart)
   }
   const people = casteTribeSlot(layerId, props)
   if (people) {

@@ -58,3 +58,31 @@ def test_towns_are_matched_by_their_total_and_name():
     places = [{"kind": "town", "name": "Beta", "pop": 100, "district": "A"}, {"kind": "town", "name": "Gamma", "pop": 70, "district": "A"},
               {"kind": "town", "name": "Delta", "pop": 5, "district": "A"}, {"kind": "village", "name": "Gamma", "pop": 70}]
     assert c.town_keys(districts, places) == {"Beta|A": [100, 3, 4], "Gamma|A": [70, 5, 6]}
+
+
+def appendix(path, rows):
+    book = Workbook()
+    book.active.append(["Table  A-10 (Appendix)  DISTRICT WISE SCHEDULED CASTE POPULATION"])
+    for area, name, tru, people in rows:
+        book.active.append(["A10SC1", "20", area, "x", "001", name, tru, people])
+    book.save(path)
+    return path
+
+
+NAMED = [("00", "All Schedule Castes", "Total", 100), ("00", "Dhobi", "Total", 30), ("00", "Turi", "Total", 60), ("00", "Turi", "Rural", 60),
+         ("01", "All Schedule Castes", "Total", 100), ("01", "Dhobi", "Total", 30), ("01", "Turi", "Total", 60), ("01", "Nat", "Total", 0)]
+
+
+def test_named_groups_are_read_largest_first_and_matched_by_the_district_total(tmp_path):
+    areas = c.read_groups(appendix(tmp_path / "e.xlsx", NAMED), "All Schedule Castes")
+    assert areas["01"] == {"total": 100, "groups": [["Turi", 60], ["Dhobi", 30]]}
+    got = c.groups_by_district(areas, {"Ranchi": 100})
+    assert got == {"": [["Turi", 60], ["Dhobi", 30]], "Ranchi": [["Turi", 60], ["Dhobi", 30]]}
+    with pytest.raises(ValueError, match="does not match"):
+        c.groups_by_district(areas, {"Ranchi": 99})
+
+
+def test_named_groups_cannot_add_up_to_more_than_the_total(tmp_path):
+    bad = [("00", "All Schedule Castes", "Total", 50), ("00", "Turi", "Total", 60)]
+    with pytest.raises(ValueError, match="more than its total"):
+        c.read_groups(appendix(tmp_path / "f.xlsx", bad), "All Schedule Castes")

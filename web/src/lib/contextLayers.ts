@@ -38,6 +38,8 @@ export function populationClassLabel(i: number): string {
 /** Colours of the tested wells: by which of the two limits a sample was over (ingest/scripts/jharkhand/water_quality.py). */
 export const WATER_TEST_COLORS = { fluoride: '#D9480F', nitrate: '#7B2FBF', both: '#7F0D0D', none: '#A9D6F5' } as const
 
+export const waterTestColor = (over: unknown): string => WATER_TEST_COLORS[over as keyof typeof WATER_TEST_COLORS] ?? WATER_TEST_COLORS.none
+
 /** Minerals of the mines and quarries layer: the colour of an outline and its legend entry. `unknown` is a mine or quarry whose mineral no source states. */
 export const MINERAL_CLASSES = [
   { key: 'coal', label: 'Coal', color: '#3A3A3A' },

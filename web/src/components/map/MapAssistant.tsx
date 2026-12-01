@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, X } from 'lucide-react'
 import { answerMarks, type AnswerItem } from '../../lib/answerMarks'
+import { GROUPS_SOURCE, groupAnswer, type GroupAnswer } from '../../lib/communities'
 import { askAssistant, type AssistantAction, type AssistantTurn, type MapStateForAssistant } from '../../lib/jhAssistant'
 import { factsFor, fieldSource, FIELD_DEFS, rankDistricts, stateOverview, type FactRow, type FactField, type OverviewRow, type ProfilesDoc, type RankRow } from '../../lib/jhFacts'
 
@@ -30,6 +31,7 @@ type Card =
   | { kind: 'facts'; district: string; rows: FactRow[] }
   | { kind: 'rank'; field: FactField; order: 'desc' | 'asc'; rows: RankRow[] }
   | { kind: 'overview'; rows: OverviewRow[] }
+  | ({ kind: 'groups' } & GroupAnswer)
   | { kind: 'note'; text: string }
   | { kind: 'done'; text: string }
 
@@ -141,6 +143,13 @@ export default function MapAssistant({
         const rows = profiles ? factsFor(profiles, a.district, a.fields) : null
         cards.push(rows ? { kind: 'facts', district: a.district, rows } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })
         if (rows) seen.push({ type: 'facts', district: a.district })
+      } else if (a.type === 'communities') {
+        const answer = profiles ? groupAnswer(profiles, a) : 'The district data has not loaded yet. Please try again.'
+        if (typeof answer === 'string') cards.push({ kind: 'note', text: answer })
+        else {
+          for (const g of answer) cards.push({ kind: 'groups', ...g })
+          if (a.district) seen.push({ type: 'facts', district: a.district })
+        }
       } else if (a.type === 'rank') {
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
@@ -188,7 +197,7 @@ export default function MapAssistant({
     const cards = await execute(r.data.actions)
     // The model's wording carries no figures (enforced server-side); every number is in the cards below.
     const onlyNotes = r.data.actions.every((a) => a.type === 'unsupported')
-    const isData = (c: Card) => c.kind === 'facts' || c.kind === 'rank' || c.kind === 'overview'
+    const isData = (c: Card) => c.kind === 'facts' || c.kind === 'rank' || c.kind === 'overview' || c.kind === 'groups'
     const dataCards = sideResults ? cards.filter(isData) : []
     if (dataCards.length) setResults((rs) => [{ q: question, cards: dataCards }, ...rs].slice(0, 8))
     setMsgs((m) => [...m, { role: 'assistant', text: onlyNotes ? '' : r.data.reply, cards: sideResults ? cards.filter((c) => !isData(c)) : cards, moved: dataCards.length > 0 }])
@@ -311,6 +320,27 @@ function ResultCard({ card, onMap }: { card: Card; onMap: Pick<AssistantHandlers
             </div>
           ))}
         </dl>
+      </div>
+    )
+  }
+  if (card.kind === 'groups') {
+    const top = Math.max(...card.rows.map((r) => r.value), 1)
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white">
+        <p className="border-b border-slate-200 px-2.5 py-1.5 text-sm font-bold leading-tight text-slate-900">{card.title}</p>
+        <ul className="space-y-1.5 px-2.5 py-2">
+          {card.rows.map((r) => (
+            <li key={r.label}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-slate-600">{r.label}</span>
+                <span className="font-semibold tabular-nums text-slate-900">{r.value.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="h-1.5 bg-slate-100"><div className="h-1.5 bg-accent-500" style={{ width: `${(r.value / top) * 100}%` }} /></div>
+            </li>
+          ))}
+        </ul>
+        {card.note && <p className="px-2.5 pb-1.5 text-[10px] leading-snug text-slate-500">{card.note}</p>}
+        <p className="px-2.5 pb-2 text-[10px] leading-snug text-slate-400">{GROUPS_SOURCE}</p>
       </div>
     )
   }

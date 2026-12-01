@@ -62,9 +62,11 @@ FIELDS = (
     "area", "population", "st_population", "sc_population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
     "groundwater_stage",
 )
+# not ranked or listed like the others: they ask for each named Scheduled Tribe or Caste (CommunitiesAction)
+GROUP_FIELDS = ("st_groups", "sc_groups")
 FieldName = Literal[
     "area", "population", "st_population", "sc_population", "forest_pct", "forest_km2", "builtup_pct", "monitors_continuous", "monitors_manual", "monitors_planned",
-    "groundwater_stage",
+    "groundwater_stage", "st_groups", "sc_groups",
 ]
 class SetLayersAction(BaseModel):
     type: Literal["set_layers"]
@@ -95,8 +97,9 @@ class RankAction(BaseModel):
 
 class FactsAction(BaseModel):
     type: Literal["facts"]
-    district: str
+    district: str  # empty for the whole state, only with the named-group fields
     fields: list[FieldName] = Field(min_length=1, max_length=8)
+    group: str = ""  # one Scheduled Tribe or Caste by name, with the named-group fields
 
 
 class ZoomAction(BaseModel):
@@ -151,6 +154,23 @@ Action = SetLayersAction | GoToAction | RankAction | FactsAction | ZoomAction | 
 class AssistantResponse(BaseModel):
     reply: str
     actions: list[Action] = Field(min_length=1, max_length=MAX_ACTIONS)
+
+
+class CommunitiesAction(BaseModel):
+    """Census 2011 figures for named Scheduled Tribes and Scheduled Castes (the app reads every figure). With a district: its groups,
+    or the named one there. With a name and no district: the districts where that group has most people. With neither: the state.
+    Not part of the model's reply format: adding it there made the format too large for the model service to compile, and every
+    request failed (1 Dec 2026). The model asks through facts; validate() turns that into this."""
+    type: Literal["communities"] = "communities"
+    kind: str = ""  # "st", "sc" or either
+    district: str = ""
+    name: str = ""
+
+
+class AssistantReply(BaseModel):
+    """What the browser gets: the model's actions after checking, with named-group requests turned into their own action."""
+    reply: str
+    actions: list[Action | CommunitiesAction]
 
 
 class LayerRef(BaseModel):
@@ -437,6 +457,8 @@ def _names_other_district(reply: str, actions: list) -> bool:
     for a in actions:
         if isinstance(a, FactsAction):
             asked.add(a.district)
+        elif isinstance(a, CommunitiesAction) and a.district:
+            asked.add(a.district)
         elif isinstance(a, GoToAction) and a.name:
             (asked.add(a.name) if a.kind == "district" else places.append(a.name))
         elif isinstance(a, FollowWaterAction) and a.place:
@@ -453,6 +475,8 @@ def _default_reply(actions: list) -> str:
     for a in actions:
         if isinstance(a, RankAction):
             return "Ranking the districts on the checked data."
+        if isinstance(a, CommunitiesAction):
+            return "Showing the Census figures for the Scheduled Tribes and Scheduled Castes."
         if isinstance(a, FactsAction):
             return f"Showing facts for {a.district} from the checked data."
         if isinstance(a, OverviewAction):
@@ -468,8 +492,8 @@ def _default_reply(actions: list) -> str:
     return _NEUTRAL_REPLY
 
 
-def _unsupported(reason: str) -> AssistantResponse:
-    return AssistantResponse(reply=reason, actions=[UnsupportedAction(type="unsupported", reason=reason)])
+def _unsupported(reason: str) -> AssistantReply:
+    return AssistantReply(reply=reason, actions=[UnsupportedAction(type="unsupported", reason=reason)])
 
 
 # these have no stacking position or opacity of their own: the water tool draws itself, and the districts toggle carries the
@@ -524,7 +548,7 @@ def _validate_follow_water(a: FollowWaterAction) -> Action:
                              river_name=river["name"] if river else None, lng=lng, lat=lat)
 
 
-def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantResponse:
+def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantReply:
     out: list[Action] = []
     for a in parsed.actions:
         if isinstance(a, SetLayersAction):
@@ -559,9 +583,17 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
         elif isinstance(a, StyleLayersAction):
             out.append(_validate_style(a, layer_keys))
         elif isinstance(a, FactsAction):
-            d = resolve_district(a.district)
-            out.append(FactsAction(type="facts", district=d, fields=list(dict.fromkeys(a.fields))) if d else
-                       UnsupportedAction(type="unsupported", reason="I don't know that district."))
+            d = resolve_district(a.district) if a.district.strip() else ""
+            groups = [f for f in dict.fromkeys(a.fields) if f in GROUP_FIELDS]
+            plain = [f for f in dict.fromkeys(a.fields) if f not in GROUP_FIELDS]
+            if d is None or (not d and (plain or not groups)):
+                out.append(UnsupportedAction(type="unsupported", reason="I don't know that district."))
+                continue
+            if plain:
+                out.append(FactsAction(type="facts", district=d, fields=plain))
+            if groups:
+                kind = "" if len(groups) > 1 else groups[0].split("_")[0]
+                out.append(CommunitiesAction(kind=kind, district=d, name=a.group.strip()[:60]))
         elif isinstance(a, (RankAction, ZoomAction, OverviewAction)):
             out.append(a)
         else:
@@ -578,14 +610,14 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantRespon
         elif _names_other_district(reply, out):
             log.info("assistant reply named a district no action is about; replaced")
             reply = _default_reply(out)
-    return AssistantResponse(reply=reply, actions=out[:MAX_ACTIONS])
+    return AssistantReply(reply=reply, actions=out[:MAX_ACTIONS])
 
 
 # open_top moves the map and opens a profile, so it needs the user to have asked to see something.
 _WANTS_TO_SEE = re.compile(r"\b(show|open|take|go|fly|see|display|zoom|navigate|view|visit|there)\b", re.I)
 
 
-def enforce_open_top(resp: AssistantResponse, question: str) -> AssistantResponse:
+def enforce_open_top(resp: AssistantReply, question: str) -> AssistantReply:
     """Strip open_top unless the question asks to see/go somewhere (the model overused it)."""
     if _WANTS_TO_SEE.search(question):
         return resp
@@ -674,6 +706,16 @@ any point. For a named place use follow_water instead. Water questions: "where d
 Ramgarh" is follow_water(place Ramgarh, river Damodar). Do not answer water questions with set_layers alone. Layer guidance: coal is "coalmines" and "coalplants"; iron ore mines (Global Energy Monitor) are "ironmines"; steel plants (Global Energy Monitor) are "steelplants"; forest or tree cover loss over time (a play-and-scrub time-lapse, 2001 to 2025) is "forestloss" (it also has a Compare tab with Landsat satellite pictures of 2000, 2005, 2010, 2015, 2020 and 2025 side by side, so for "compare satellite pictures of 2000 and 2025" or "how did this place look in 2000" switch on "forestloss", go_to the place if one is named, and say in the reply, without writing any year, that its Compare tab has them); how surface water changed (permanent water in any two of the years 1990, 2000, 2005, 2010, 2015 and 2021, side by side) is "waterchange"; how lights at night changed (VIIRS, 2013 to 2021, two years side by side) is "lightschange"; how built-up area changed (GHSL, 1990 to 2020, two years side by side) is "builtchange"; how burn scars changed (MODIS burned area, 2005 to 2025, two years side by side) is "burnchange"; how nitrogen dioxide in the air (Sentinel-5P, 2019 to 2025, two years side by side) changed is "no2change"; how monsoon rain compares between two years (CHIRPS, June to September) is "rainchange"; where floods were mapped (Global Flood Database, 2000 to 2018) is "floodextent"; cement plants are "cementplants"; solar and hydro plants are "renewables"; fluoride, nitrate, drinking water or ground water quality is "watertests" (150 wells tested by CGWB in 2024; never say or imply that water anywhere is safe, that a place without a tested well is clean, or anything about arsenic or iron, which are not in these results); outlines of mines and quarries of any mineral are "mining"; brick kilns and yards are "brickyards" (partial, OpenStreetMap); likely pollution sources are mining, brickyards, steelplants, cementplants, coalmines, coalplants, \
 power, railways and roads; greenery is protected and landcover; people are \
 places.
+10. Caste and community: the only such figures on this map are the Census's Scheduled Caste and Scheduled Tribe counts: \
+totals (villages and towns when clicked; districts as sc_population and st_population) and, by district only, each named \
+Scheduled Tribe and Scheduled Caste. For the named ones use facts with fields st_groups (tribes) and/or sc_groups \
+(castes); group is one name in the Census spelling ("Santal", "Oraon", "Munda", "Ho", "Chamar") or empty; district is \
+empty for the whole state. A Scheduled Tribe is not a caste: never call it one or add the two together. The Census has \
+not published figures for any other caste or group, backward classes included: say that plainly with unsupported and do \
+not offer them. "What caste data is there?" or "all the castes" is facts(st_groups and sc_groups, district empty) with a \
+reply saying only the scheduled groups are published. "Which tribes live in Khunti" is facts(Khunti, st_groups); "where \
+are most Santals" is facts(st_groups, group Santal, district empty); "how many Oraon in Gumla" is facts(Gumla, \
+st_groups, group Oraon). There are no village figures for named groups.
 """
 
 
@@ -694,7 +736,7 @@ def _state_block(state: MapState | None, layers: list[LayerRef]) -> str:
 MODEL_ATTEMPTS = 2  # one retry when the model's reply is cut off or the API hiccups
 
 
-def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapState | None = None) -> AssistantResponse:
+def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapState | None = None) -> AssistantReply:
     client = _client()
     if client is None:
         log.warning("No ANTHROPIC_API_KEY set - assistant unavailable")

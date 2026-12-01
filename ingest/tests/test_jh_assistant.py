@@ -1,6 +1,7 @@
 """Validation tests for the Jharkhand map assistant (app/jh_assistant.py): the server-side gate that sits
 between Claude's structured output and the browser. No network: the model call itself is not exercised."""
 
+import json
 import sys
 import types
 from pathlib import Path
@@ -396,3 +397,25 @@ def test_bundled_copy_matches_the_web_copy():
         return
     for f in PACK_FILES:
         assert (BUNDLED / f).read_bytes() == (WEB_PACK / f).read_bytes(), f"ingest/app/jh_pack/{f} differs from the web copy; copy it over"
+
+
+def test_the_models_reply_format_does_not_grow_unnoticed():
+    """The model service compiles the reply format and rejects one that is too large: then EVERY question fails, and no other test
+    sees it, because they do not call the service. On 1 Dec 2026 one small extra action did that. This size is known to work. If you
+    change the format on purpose, ask the real assistant a question first, then raise the number."""
+    size = len(json.dumps(ja.AssistantResponse.model_json_schema()))
+    assert size <= 5853, f"the reply format grew to {size}: check a real question before accepting it"
+    assert "CommunitiesAction" not in json.dumps(ja.AssistantResponse.model_json_schema())
+
+
+def test_named_groups_are_asked_through_facts_and_sent_on_as_their_own_action():
+    ask = lambda **kw: ja.validate(resp("Showing them.", ja.FactsAction(type="facts", **kw)), LAYERS).actions
+    [a] = ask(district="Khunti", fields=["st_groups"])
+    assert (a.type, a.kind, a.district, a.name) == ("communities", "st", "Khunti", "")
+    [a] = ask(district="", fields=["st_groups", "sc_groups"], group="Santal")
+    assert (a.kind, a.district, a.name) == ("", "", "Santal")
+    plain, named = ask(district="Gumla", fields=["population", "sc_groups"])
+    assert (plain.type, plain.fields, named.type, named.kind) == ("facts", ["population"], "communities", "sc")
+    # without a district only the named groups can be shown
+    assert ask(district="", fields=["population"])[0].type == "unsupported"
+    assert ask(district="Nowhere", fields=["st_groups"])[0].type == "unsupported"

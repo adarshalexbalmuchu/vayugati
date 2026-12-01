@@ -83,6 +83,8 @@ export class LayerDrape {
       for (const id of [MASK_DISTRICT, MASK_STATE]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
       for (const id of ['ctx-coaloutlines-fill', 'ctx-coalboundaries-fill']) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-color', SLAB_COAL)
       for (const id of ['ctx-coaloutlines-line', 'ctx-coalboundaries-line']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', SLAB_COAL)
+      // tested wells are raised as pins that can be opened, so the map's flat dot is not painted as well
+      if (map.getLayer('ctx-watertests')) { map.setPaintProperty('ctx-watertests', 'circle-opacity', 0); map.setPaintProperty('ctx-watertests', 'circle-stroke-opacity', 0) }
       // the slab raises a cube for each mine with no outline, so the map's ring for it is not drawn as well
       if (map.getLayer('ctx-coalmines')) map.setPaintProperty('ctx-coalmines', 'circle-stroke-opacity', 0)
       return true

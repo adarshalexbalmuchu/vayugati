@@ -18,6 +18,8 @@ import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { slabLegend, slabSources, type LegendItem } from '../lib/airSceneLegend'
 import { loadLandcover } from '../components/map/context/pack'
 import { DRAPE_GROUPS, DRAPE_KEYS, LayerDrape, allOff } from '../lib/airSceneDrape'
+import { waterTestColor } from '../lib/contextLayers'
+import { waterChart } from '../components/map/context/waterChart'
 import { CONTEXT_LAYER_DEFS, CONTEXT_SWATCH, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
 import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, WindArrow, INK } from './airScenePanels'
 
@@ -75,6 +77,7 @@ interface Shared {
   leases: Geo
   landsat: LandsatIndex
   places: Geo
+  wells: Geo
   no2: No2Index
   /** Sentinel-2 pictures, by district (only the districts made so far) */
   sharp: Record<string, { bbox: [number, number, number, number]; pieces: { file: string; bbox: [number, number, number, number] }[] }>
@@ -97,7 +100,7 @@ interface ObjectArea { name: string; squares: string; bbox: [number, number, num
 const OBJECTS_AUTO_KM = 2
 
 async function loadShared(): Promise<Shared> {
-  const [mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp, sharpLight] = await Promise.all([
+  const [mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp, sharpLight, wells] = await Promise.all([
     getJson<Geo>(`${PACK}airmonitors.geojson`),
     getJson<Geo>(`${PACK}coalmines.geojson`),
     getJson<Geo>(`${PACK}majorrivers.geojson`),
@@ -110,8 +113,9 @@ async function loadShared(): Promise<Shared> {
     // two lists, because two Earth Engine runs (sharper key districts, lighter others) write to separate files; none made yet is fine
     getJson<{ districts: Shared['sharp'] }>(`${SCENE}sentinel2/index.json`).catch(() => ({ districts: {} })),
     getJson<{ districts: Shared['sharp'] }>(`${SCENE}sentinel2/index_b.json`).catch(() => ({ districts: {} })),
+    getJson<Geo>(`${PACK}waterquality.geojson`).catch((): Geo => ({ features: [] })),
   ])
-  return { mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp: { ...sharp.districts, ...sharpLight.districts } }
+  return { wells, mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp: { ...sharp.districts, ...sharpLight.districts } }
 }
 
 /** The outline of a district by name, as polygons of rings (first ring = edge, others = holes). */
@@ -187,6 +191,14 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
       lines: [`${p.kind === 'continuous' ? 'Continuous' : 'Manual'} station`, s(p.operator), `Position: tier ${s(p.tier)}`],
     })),
     mines: points({ ...sh.mines, features: sh.mines.features.filter((f) => !f.properties?.has_outline) }, (p) => ({ title: s(p.name), lines: [s(p.status), s(p.owner), `${s(p.mine_type)}, ${s(p.method)}`] })),
+    wells: sh.wells.features.map((f) => {
+      const [lng, lat] = f.geometry.coordinates as LonLat
+      const p = f.properties
+      return {
+        lng, lat, color: waterTestColor(p.over), title: `${s(p.name)}: well tested 2024`, well: p,
+        lines: ['Central Ground Water Board. This well only; not a safety test.'],
+      }
+    }),
     rivers: lines(sh.rivers),
     roads: lines(sh.roads),
     outline,
@@ -206,6 +218,13 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
       sh.no2,
     ),
   }
+}
+
+/** The same chart as the map's well card, in the 3D view's card. */
+function WellChart({ well }: { well: Record<string, unknown> }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { box.current?.replaceChildren(waterChart(well)) }, [well])
+  return <div ref={box} className="my-1.5 w-60" />
 }
 
 /** The small drawing in front of a legend line. */
@@ -419,6 +438,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     if (!e) return
     e.setVisible('mines', layers.coalmines)
     e.setVisible('monitors', layers.airmonitors)
+    e.setVisible('wells', layers.watertests)
     e.setVisible('places', layers.places)
     e.setVisible('lines', false)
     e.setVisible('leases', false)
@@ -1097,8 +1117,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       </div>
 
       {hover && (
-        <div className="pointer-events-none absolute z-20 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ ...cardStyle, left: hover.x + 14, top: hover.y + 14 }}>
+        <div className="pointer-events-none absolute z-20 max-w-xs rounded-lg px-2.5 py-1.5 text-xs shadow-card ring-1 ring-ink-900/5" style={{ ...cardStyle, left: `max(8px, min(${hover.x + 14}px, calc(100% - 250px)))`, top: hover.y + 14 }}>
           <p className="font-semibold">{hover.title}</p>
+          {hover.well && <WellChart well={hover.well} />}
           {hover.lines.map((l) => (
             <p key={l} style={{ color: MUTED }}>{l}</p>
           ))}

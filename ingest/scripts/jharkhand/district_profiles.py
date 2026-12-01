@@ -102,6 +102,9 @@ def main() -> None:
     # Scheduled Caste and Scheduled Tribe people (caste_tribe.py), kept when the profiles are rebuilt
     caste_path = WEB / "caste_tribe.json"
     caste = json.load(open(caste_path)) if caste_path.exists() else {"districts": {}}
+    # the named tribes and castes live only in the profiles: keep them from the previous file
+    old_path = WEB / "district_profiles.json"
+    old = json.load(open(old_path)) if old_path.exists() else {"districts": {}}
 
     profiles = {}
     for d in districts:
@@ -120,6 +123,7 @@ def main() -> None:
             "area_note": official[1] if official else None,
             "population_2011": census[name],
             **({"sc_2011": caste["districts"][name][1], "st_2011": caste["districts"][name][2]} if name in caste["districts"] else {}),
+            **{k: v for k, v in old["districts"].get(name, {}).items() if k in ("sc_groups", "st_groups")},
             "forest_km2": float(f["forest_total_km2"]),
             "forest_pct": float(f["forest_pct"]),
             "forest_very_dense_km2": float(f["vdf_km2"]),
@@ -140,12 +144,14 @@ def main() -> None:
               f"plants {len(in_plants)}")
 
     doc = {
+        **({"state_groups": old["state_groups"]} if "state_groups" in old else {}),
         "sources": {
             "area_km2": "Survey of India calculated area, in FSI India State of Forest Report 2023, Jharkhand Table 10.11.3 "
                         "(Kodarma and Hazaribagh: the district websites\' own figures, see the note on each)",
             "forest": "Forest Survey of India, India State of Forest Report 2023 (published Dec 2024), Jharkhand Table 10.11.3",
             "population_2011": "Census of India 2011, Table A-02 (Office of the Registrar General & Census Commissioner)",
             **({"sc_st_2011": caste["source"]} if "source" in caste else {}),
+            **({"sc_st_groups": old["sources"]["sc_st_groups"]} if "sc_st_groups" in old.get("sources", {}) else {}),
             "elevation": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), a bare-earth model (forests and buildings removed from Copernicus GLO-30) averaged to 90 m; "
                          "median and highest cell inside the district outline, computed by Vayu Gati. A 90 m grid averages away summits: checked against "
                          "published peaks, Parasnath (Giridih) 1,367 m against about 1,350-1,365 m, Lugu (Bokaro) 964 m against about 980 m",

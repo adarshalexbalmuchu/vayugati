@@ -15,6 +15,9 @@ export interface DistrictProfile {
   /** Scheduled Caste and Scheduled Tribe people, Census 2011 */
   sc_2011?: number | null
   st_2011?: number | null
+  /** named groups, [name, people], largest first (lib/communities.ts) */
+  sc_groups?: [string, number][]
+  st_groups?: [string, number][]
   forest_km2: number | null
   forest_pct: number | null
   elevation_median_m: number | null
@@ -28,6 +31,7 @@ export interface DistrictProfile {
 
 export interface ProfilesDoc {
   sources: Record<string, string>
+  state_groups?: { st: [string, number][]; sc: [string, number][] }
   districts: Record<string, DistrictProfile>
 }
 

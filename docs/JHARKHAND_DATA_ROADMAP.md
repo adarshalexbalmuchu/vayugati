@@ -180,6 +180,9 @@ Primary Census Abstract, one table per district (censusindia.gov.in catalogue 65
 Census terms to re-check with the others before a public or commercial launch. **Coverage:** 32,071 of 32,073 mapped villages by census
 code, 225 of 228 towns by population and name, all 24 districts (district totals equal Table A-02). Counts only: no shares, and no map
 coloured by share (that would be our own calculation; owner to decide).
+**Named groups (1 Dec 2026):** each Scheduled Caste (22) and Scheduled Tribe (32) by district, from the appendices to tables A-10 and
+A-11 (catalogue 42899 and 43019), in the district panel and the assistant. No village figures. No figures for any other caste: the
+Census has published none (Census 2027 is counting caste; population count due February 2027).
 
 ## Suggested order
 

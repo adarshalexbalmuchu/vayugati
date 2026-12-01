@@ -6,6 +6,7 @@ export type AssistantAction =
   | { type: 'go_to'; kind: 'state' | 'district' | 'place'; name?: string | null; lng?: number | null; lat?: number | null }
   | { type: 'rank'; field: FactField; order: 'desc' | 'asc'; limit: number; open_top?: boolean }
   | { type: 'facts'; district: string; fields: FactField[] }
+  | { type: 'communities'; kind?: 'st' | 'sc' | '' | null; district?: string | null; name?: string | null }
   | { type: 'zoom'; direction: 'in' | 'out' }
   | { type: 'overview' }
   | { type: 'style_layers'; items: { layer: string; opacity?: number | null; move?: 'top' | 'bottom' | 'up' | 'down' | 'above' | 'below' | null; relative_to?: string | null }[]; reset?: boolean }

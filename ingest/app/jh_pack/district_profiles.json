@@ -10,7 +10,8 @@
   "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
   "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency, CC BY 4.0); class shares counted by Vayu Gati at 10 m over the district outline",
   "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file",
-  "sc_st_2011": "Census of India 2011, Primary Census Abstract (Office of the Registrar General & Census Commissioner)"
+  "sc_st_2011": "Census of India 2011, Primary Census Abstract (Office of the Registrar General & Census Commissioner)",
+  "sc_st_groups": "Census of India 2011, appendices to Tables A-10 (Scheduled Castes) and A-11 (Scheduled Tribes)"
  },
  "districts": {
   "Bokaro": {
@@ -75,7 +76,227 @@
     "year": 2025
    },
    "sc_2011": 299227,
-   "st_2011": 255626
+   "st_2011": 255626,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     60552
+    ],
+    [
+     "Rajwar",
+     54927
+    ],
+    [
+     "Bauri",
+     45774
+    ],
+    [
+     "Turi",
+     27917
+    ],
+    [
+     "Dhobi",
+     23502
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     16214
+    ],
+    [
+     "Bhuiya",
+     14946
+    ],
+    [
+     "Dom, Dhangad",
+     14923
+    ],
+    [
+     "Ghasi",
+     11145
+    ],
+    [
+     "Bhogta",
+     10858
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     10581
+    ],
+    [
+     "Pasi",
+     2876
+    ],
+    [
+     "Musahar",
+     494
+    ],
+    [
+     "Pan, Sawasi",
+     427
+    ],
+    [
+     "Chaupal",
+     113
+    ],
+    [
+     "Dabgar",
+     47
+    ],
+    [
+     "Lalbegi",
+     40
+    ],
+    [
+     "Nat",
+     38
+    ],
+    [
+     "Bantar",
+     37
+    ],
+    [
+     "Halalkhor",
+     24
+    ],
+    [
+     "Kurariar",
+     23
+    ],
+    [
+     "Kanjar",
+     12
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     179241
+    ],
+    [
+     "Munda, Patar",
+     18231
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     11299
+    ],
+    [
+     "Karmali",
+     10808
+    ],
+    [
+     "Mahli",
+     8265
+    ],
+    [
+     "Kora, Mudi -Kora",
+     8238
+    ],
+    [
+     "Ho",
+     3924
+    ],
+    [
+     "Bedia",
+     2717
+    ],
+    [
+     "Gond",
+     1756
+    ],
+    [
+     "Lohra",
+     1754
+    ],
+    [
+     "Asur, Agaria",
+     1194
+    ],
+    [
+     "Bhumij",
+     1047
+    ],
+    [
+     "Kol",
+     735
+    ],
+    [
+     "Kharwar",
+     667
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     577
+    ],
+    [
+     "Chik Baraik",
+     338
+    ],
+    [
+     "Gorait",
+     325
+    ],
+    [
+     "Birhor",
+     305
+    ],
+    [
+     "Chero",
+     101
+    ],
+    [
+     "Savar",
+     79
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     58
+    ],
+    [
+     "Kisan, Nagesia",
+     53
+    ],
+    [
+     "Sauria Paharia",
+     40
+    ],
+    [
+     "Bathudi",
+     35
+    ],
+    [
+     "Kawar",
+     34
+    ],
+    [
+     "Parhaiya",
+     28
+    ],
+    [
+     "Binjhia",
+     18
+    ],
+    [
+     "Banjara",
+     17
+    ],
+    [
+     "Korwa",
+     16
+    ],
+    [
+     "Baiga",
+     15
+    ],
+    [
+     "Khond",
+     8
+    ],
+    [
+     "Birjia",
+     3
+    ]
+   ]
   },
   "Chatra": {
    "area_km2": 3718,
@@ -120,7 +341,183 @@
     "year": 2025
    },
    "sc_2011": 340553,
-   "st_2011": 45563
+   "st_2011": 45563,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     173045
+    ],
+    [
+     "Bhogta",
+     76319
+    ],
+    [
+     "Chamar, Mochi",
+     40021
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     21808
+    ],
+    [
+     "Dhobi",
+     7286
+    ],
+    [
+     "Turi",
+     6200
+    ],
+    [
+     "Pasi",
+     4978
+    ],
+    [
+     "Dom, Dhangad",
+     748
+    ],
+    [
+     "Ghasi",
+     676
+    ],
+    [
+     "Dabgar",
+     329
+    ],
+    [
+     "Musahar",
+     249
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     152
+    ],
+    [
+     "Rajwar",
+     60
+    ],
+    [
+     "Pan, Sawasi",
+     15
+    ],
+    [
+     "Nat",
+     12
+    ],
+    [
+     "Lalbegi",
+     11
+    ],
+    [
+     "Bantar",
+     7
+    ],
+    [
+     "Chaupal",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Oraon, Dhangar (Oraon)",
+     26993
+    ],
+    [
+     "Munda, Patar",
+     7901
+    ],
+    [
+     "Birhor",
+     2337
+    ],
+    [
+     "Kharwar",
+     1772
+    ],
+    [
+     "Lohra",
+     1575
+    ],
+    [
+     "Baiga",
+     1473
+    ],
+    [
+     "Karmali",
+     625
+    ],
+    [
+     "Parhaiya",
+     590
+    ],
+    [
+     "Santal",
+     173
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     165
+    ],
+    [
+     "Mahli",
+     114
+    ],
+    [
+     "Chero",
+     100
+    ],
+    [
+     "Banjara",
+     76
+    ],
+    [
+     "Gond",
+     54
+    ],
+    [
+     "Bedia",
+     35
+    ],
+    [
+     "Asur, Agaria",
+     33
+    ],
+    [
+     "Chik Baraik",
+     16
+    ],
+    [
+     "Ho",
+     15
+    ],
+    [
+     "Binjhia",
+     14
+    ],
+    [
+     "Bhumij",
+     10
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     8
+    ],
+    [
+     "Kora, Mudi -Kora",
+     7
+    ],
+    [
+     "Kol",
+     5
+    ],
+    [
+     "Birjia",
+     1
+    ],
+    [
+     "Savar",
+     1
+    ]
+   ]
   },
   "Deoghar": {
    "area_km2": 2477,
@@ -159,7 +556,203 @@
     "year": 2025
    },
    "sc_2011": 190036,
-   "st_2011": 180962
+   "st_2011": 180962,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     87341
+    ],
+    [
+     "Dom, Dhangad",
+     21811
+    ],
+    [
+     "Musahar",
+     16356
+    ],
+    [
+     "Pasi",
+     12154
+    ],
+    [
+     "Rajwar",
+     10345
+    ],
+    [
+     "Turi",
+     9186
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     8615
+    ],
+    [
+     "Dhobi",
+     6431
+    ],
+    [
+     "Bauri",
+     6289
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     2590
+    ],
+    [
+     "Bhuiya",
+     2250
+    ],
+    [
+     "Bhogta",
+     474
+    ],
+    [
+     "Dabgar",
+     92
+    ],
+    [
+     "Chaupal",
+     30
+    ],
+    [
+     "Pan, Sawasi",
+     30
+    ],
+    [
+     "Kanjar",
+     15
+    ],
+    [
+     "Lalbegi",
+     9
+    ],
+    [
+     "Halalkhor",
+     4
+    ],
+    [
+     "Bantar",
+     2
+    ],
+    [
+     "Kurariar",
+     2
+    ],
+    [
+     "Ghasi",
+     1
+    ],
+    [
+     "Nat",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     133576
+    ],
+    [
+     "Kol",
+     17618
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     12269
+    ],
+    [
+     "Mahli",
+     7558
+    ],
+    [
+     "Bhumij",
+     1217
+    ],
+    [
+     "Lohra",
+     778
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     339
+    ],
+    [
+     "Chero",
+     232
+    ],
+    [
+     "Sauria Paharia",
+     121
+    ],
+    [
+     "Kharwar",
+     103
+    ],
+    [
+     "Munda, Patar",
+     101
+    ],
+    [
+     "Gond",
+     86
+    ],
+    [
+     "Parhaiya",
+     63
+    ],
+    [
+     "Birhor",
+     40
+    ],
+    [
+     "Ho",
+     31
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     26
+    ],
+    [
+     "Karmali",
+     24
+    ],
+    [
+     "Kisan, Nagesia",
+     24
+    ],
+    [
+     "Asur, Agaria",
+     19
+    ],
+    [
+     "Chik Baraik",
+     14
+    ],
+    [
+     "Savar",
+     13
+    ],
+    [
+     "Bathudi",
+     9
+    ],
+    [
+     "Kawar",
+     9
+    ],
+    [
+     "Kora, Mudi -Kora",
+     9
+    ],
+    [
+     "Khond",
+     2
+    ],
+    [
+     "Bedia",
+     1
+    ]
+   ]
   },
   "Dhanbad": {
    "area_km2": 2040,
@@ -208,7 +801,223 @@
     "year": 2025
    },
    "sc_2011": 437309,
-   "st_2011": 233119
+   "st_2011": 233119,
+   "sc_groups": [
+    [
+     "Bauri",
+     85368
+    ],
+    [
+     "Chamar, Mochi",
+     75188
+    ],
+    [
+     "Bhuiya",
+     66387
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     58526
+    ],
+    [
+     "Rajwar",
+     38058
+    ],
+    [
+     "Dhobi",
+     26590
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     24261
+    ],
+    [
+     "Turi",
+     18856
+    ],
+    [
+     "Dom, Dhangad",
+     17253
+    ],
+    [
+     "Pasi",
+     9447
+    ],
+    [
+     "Musahar",
+     6019
+    ],
+    [
+     "Bhogta",
+     1557
+    ],
+    [
+     "Lalbegi",
+     629
+    ],
+    [
+     "Pan, Sawasi",
+     244
+    ],
+    [
+     "Halalkhor",
+     198
+    ],
+    [
+     "Ghasi",
+     153
+    ],
+    [
+     "Kanjar",
+     111
+    ],
+    [
+     "Nat",
+     76
+    ],
+    [
+     "Bantar",
+     69
+    ],
+    [
+     "Dabgar",
+     64
+    ],
+    [
+     "Chaupal",
+     24
+    ],
+    [
+     "Kurariar",
+     6
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     182173
+    ],
+    [
+     "Mahli",
+     10426
+    ],
+    [
+     "Kora, Mudi -Kora",
+     7542
+    ],
+    [
+     "Munda, Patar",
+     5378
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     5176
+    ],
+    [
+     "Kol",
+     3963
+    ],
+    [
+     "Ho",
+     1338
+    ],
+    [
+     "Bedia",
+     1293
+    ],
+    [
+     "Kharwar",
+     1276
+    ],
+    [
+     "Gond",
+     1057
+    ],
+    [
+     "Lohra",
+     751
+    ],
+    [
+     "Bhumij",
+     670
+    ],
+    [
+     "Birhor",
+     310
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     239
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     214
+    ],
+    [
+     "Chero",
+     135
+    ],
+    [
+     "Savar",
+     111
+    ],
+    [
+     "Gorait",
+     96
+    ],
+    [
+     "Bathudi",
+     89
+    ],
+    [
+     "Karmali",
+     83
+    ],
+    [
+     "Chik Baraik",
+     69
+    ],
+    [
+     "Banjara",
+     54
+    ],
+    [
+     "Asur, Agaria",
+     48
+    ],
+    [
+     "Kisan, Nagesia",
+     48
+    ],
+    [
+     "Baiga",
+     45
+    ],
+    [
+     "Korwa",
+     30
+    ],
+    [
+     "Kawar",
+     29
+    ],
+    [
+     "Sauria Paharia",
+     13
+    ],
+    [
+     "Parhaiya",
+     7
+    ],
+    [
+     "Binjhia",
+     6
+    ],
+    [
+     "Birjia",
+     3
+    ]
+   ]
   },
   "Dumka": {
    "area_km2": 3761,
@@ -246,7 +1055,187 @@
     "year": 2025
    },
    "sc_2011": 79614,
-   "st_2011": 571077
+   "st_2011": 571077,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     24159
+    ],
+    [
+     "Dom, Dhangad",
+     22536
+    ],
+    [
+     "Bhuiya",
+     7341
+    ],
+    [
+     "Bauri",
+     7171
+    ],
+    [
+     "Dhobi",
+     4541
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     2074
+    ],
+    [
+     "Rajwar",
+     1669
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     1407
+    ],
+    [
+     "Pasi",
+     859
+    ],
+    [
+     "Turi",
+     548
+    ],
+    [
+     "Musahar",
+     99
+    ],
+    [
+     "Pan, Sawasi",
+     16
+    ],
+    [
+     "Dabgar",
+     13
+    ],
+    [
+     "Kanjar",
+     2
+    ],
+    [
+     "Nat",
+     2
+    ],
+    [
+     "Bantar",
+     1
+    ],
+    [
+     "Bhogta",
+     1
+    ],
+    [
+     "Chaupal",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     481809
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     39534
+    ],
+    [
+     "Mahli",
+     12977
+    ],
+    [
+     "Kol",
+     6063
+    ],
+    [
+     "Lohra",
+     1803
+    ],
+    [
+     "Kora, Mudi -Kora",
+     983
+    ],
+    [
+     "Bhumij",
+     814
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     420
+    ],
+    [
+     "Savar",
+     210
+    ],
+    [
+     "Munda, Patar",
+     120
+    ],
+    [
+     "Kisan, Nagesia",
+     112
+    ],
+    [
+     "Kharwar",
+     84
+    ],
+    [
+     "Parhaiya",
+     66
+    ],
+    [
+     "Kawar",
+     59
+    ],
+    [
+     "Sauria Paharia",
+     57
+    ],
+    [
+     "Asur, Agaria",
+     51
+    ],
+    [
+     "Chero",
+     45
+    ],
+    [
+     "Gond",
+     39
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     38
+    ],
+    [
+     "Ho",
+     13
+    ],
+    [
+     "Karmali",
+     9
+    ],
+    [
+     "Chik Baraik",
+     7
+    ],
+    [
+     "Bathudi",
+     4
+    ],
+    [
+     "Bedia",
+     4
+    ],
+    [
+     "Birhor",
+     3
+    ],
+    [
+     "Khond",
+     2
+    ]
+   ]
   },
   "Garhwa": {
    "area_km2": 4093,
@@ -285,7 +1274,207 @@
     "year": 2025
    },
    "sc_2011": 319946,
-   "st_2011": 205874
+   "st_2011": 205874,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     112194
+    ],
+    [
+     "Bhuiya",
+     88035
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     60867
+    ],
+    [
+     "Dhobi",
+     23410
+    ],
+    [
+     "Rajwar",
+     22677
+    ],
+    [
+     "Turi",
+     2399
+    ],
+    [
+     "Ghasi",
+     2311
+    ],
+    [
+     "Pasi",
+     1865
+    ],
+    [
+     "Dabgar",
+     1772
+    ],
+    [
+     "Dom, Dhangad",
+     1121
+    ],
+    [
+     "Musahar",
+     645
+    ],
+    [
+     "Nat",
+     272
+    ],
+    [
+     "Bhogta",
+     127
+    ],
+    [
+     "Kurariar",
+     70
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     52
+    ],
+    [
+     "Halalkhor",
+     51
+    ],
+    [
+     "Chaupal",
+     49
+    ],
+    [
+     "Pan, Sawasi",
+     36
+    ],
+    [
+     "Lalbegi",
+     11
+    ],
+    [
+     "Kanjar",
+     4
+    ],
+    [
+     "Bauri",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Kharwar",
+     92033
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     55080
+    ],
+    [
+     "Korwa",
+     25268
+    ],
+    [
+     "Chero",
+     8081
+    ],
+    [
+     "Parhaiya",
+     6489
+    ],
+    [
+     "Gond",
+     5036
+    ],
+    [
+     "Kisan, Nagesia",
+     3743
+    ],
+    [
+     "Lohra",
+     3186
+    ],
+    [
+     "Munda, Patar",
+     2034
+    ],
+    [
+     "Asur, Agaria",
+     1584
+    ],
+    [
+     "Bedia",
+     547
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     420
+    ],
+    [
+     "Baiga",
+     229
+    ],
+    [
+     "Chik Baraik",
+     224
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     220
+    ],
+    [
+     "Birjia",
+     115
+    ],
+    [
+     "Mahli",
+     115
+    ],
+    [
+     "Santal",
+     53
+    ],
+    [
+     "Khond",
+     47
+    ],
+    [
+     "Kora, Mudi -Kora",
+     37
+    ],
+    [
+     "Banjara",
+     32
+    ],
+    [
+     "Bhumij",
+     24
+    ],
+    [
+     "Ho",
+     18
+    ],
+    [
+     "Binjhia",
+     11
+    ],
+    [
+     "Kawar",
+     6
+    ],
+    [
+     "Savar",
+     4
+    ],
+    [
+     "Gorait",
+     2
+    ],
+    [
+     "Karmali",
+     1
+    ]
+   ]
   },
   "Giridih": {
    "area_km2": 4962,
@@ -324,7 +1513,199 @@
     "year": 2025
    },
    "sc_2011": 325493,
-   "st_2011": 238188
+   "st_2011": 238188,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     152034
+    ],
+    [
+     "Turi",
+     60167
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     39214
+    ],
+    [
+     "Dhobi",
+     22656
+    ],
+    [
+     "Pasi",
+     12815
+    ],
+    [
+     "Bhuiya",
+     5337
+    ],
+    [
+     "Musahar",
+     5137
+    ],
+    [
+     "Dom, Dhangad",
+     4624
+    ],
+    [
+     "Bhogta",
+     4477
+    ],
+    [
+     "Rajwar",
+     3238
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     2359
+    ],
+    [
+     "Ghasi",
+     701
+    ],
+    [
+     "Bauri",
+     170
+    ],
+    [
+     "Dabgar",
+     60
+    ],
+    [
+     "Lalbegi",
+     37
+    ],
+    [
+     "Pan, Sawasi",
+     25
+    ],
+    [
+     "Nat",
+     22
+    ],
+    [
+     "Chaupal",
+     17
+    ],
+    [
+     "Halalkhor",
+     6
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     199131
+    ],
+    [
+     "Kol",
+     12213
+    ],
+    [
+     "Mahli",
+     4101
+    ],
+    [
+     "Kora, Mudi -Kora",
+     1350
+    ],
+    [
+     "Munda, Patar",
+     969
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     685
+    ],
+    [
+     "Kharwar",
+     557
+    ],
+    [
+     "Birhor",
+     554
+    ],
+    [
+     "Lohra",
+     287
+    ],
+    [
+     "Karmali",
+     241
+    ],
+    [
+     "Chero",
+     232
+    ],
+    [
+     "Bhumij",
+     211
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     173
+    ],
+    [
+     "Gond",
+     127
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     102
+    ],
+    [
+     "Asur, Agaria",
+     59
+    ],
+    [
+     "Kisan, Nagesia",
+     30
+    ],
+    [
+     "Banjara",
+     27
+    ],
+    [
+     "Ho",
+     21
+    ],
+    [
+     "Sauria Paharia",
+     21
+    ],
+    [
+     "Savar",
+     17
+    ],
+    [
+     "Chik Baraik",
+     14
+    ],
+    [
+     "Bedia",
+     8
+    ],
+    [
+     "Gorait",
+     8
+    ],
+    [
+     "Kawar",
+     6
+    ],
+    [
+     "Korwa",
+     6
+    ],
+    [
+     "Parhaiya",
+     2
+    ],
+    [
+     "Birjia",
+     1
+    ]
+   ]
   },
   "Godda": {
    "area_km2": 2266,
@@ -369,7 +1750,187 @@
     "year": 2025
    },
    "sc_2011": 115567,
-   "st_2011": 279208
+   "st_2011": 279208,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     45819
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     16937
+    ],
+    [
+     "Dom, Dhangad",
+     12716
+    ],
+    [
+     "Bhuiya",
+     10296
+    ],
+    [
+     "Musahar",
+     10155
+    ],
+    [
+     "Dhobi",
+     5910
+    ],
+    [
+     "Rajwar",
+     2841
+    ],
+    [
+     "Pasi",
+     1580
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     1452
+    ],
+    [
+     "Bauri",
+     1283
+    ],
+    [
+     "Turi",
+     1110
+    ],
+    [
+     "Nat",
+     86
+    ],
+    [
+     "Ghasi",
+     52
+    ],
+    [
+     "Pan, Sawasi",
+     48
+    ],
+    [
+     "Dabgar",
+     17
+    ],
+    [
+     "Kurariar",
+     3
+    ],
+    [
+     "Lalbegi",
+     3
+    ],
+    [
+     "Bhogta",
+     1
+    ],
+    [
+     "Chaupal",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     224068
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     16183
+    ],
+    [
+     "Sauria Paharia",
+     13688
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     8631
+    ],
+    [
+     "Lohra",
+     4501
+    ],
+    [
+     "Kora, Mudi -Kora",
+     2542
+    ],
+    [
+     "Mahli",
+     2283
+    ],
+    [
+     "Kol",
+     801
+    ],
+    [
+     "Bhumij",
+     234
+    ],
+    [
+     "Parhaiya",
+     138
+    ],
+    [
+     "Chero",
+     82
+    ],
+    [
+     "Kharwar",
+     81
+    ],
+    [
+     "Savar",
+     63
+    ],
+    [
+     "Gond",
+     41
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     39
+    ],
+    [
+     "Munda, Patar",
+     36
+    ],
+    [
+     "Kawar",
+     34
+    ],
+    [
+     "Bathudi",
+     11
+    ],
+    [
+     "Bedia",
+     6
+    ],
+    [
+     "Ho",
+     5
+    ],
+    [
+     "Asur, Agaria",
+     2
+    ],
+    [
+     "Chik Baraik",
+     1
+    ],
+    [
+     "Gorait",
+     1
+    ],
+    [
+     "Karmali",
+     1
+    ],
+    [
+     "Korwa",
+     1
+    ]
+   ]
   },
   "Gumla": {
    "area_km2": 5360,
@@ -407,7 +1968,215 @@
     "year": 2025
    },
    "sc_2011": 32459,
-   "st_2011": 706754
+   "st_2011": 706754,
+   "sc_groups": [
+    [
+     "Ghasi",
+     12588
+    ],
+    [
+     "Turi",
+     5456
+    ],
+    [
+     "Bhogta",
+     3868
+    ],
+    [
+     "Chamar, Mochi",
+     2712
+    ],
+    [
+     "Dhobi",
+     2330
+    ],
+    [
+     "Bhuiya",
+     1817
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     1335
+    ],
+    [
+     "Pan, Sawasi",
+     363
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     260
+    ],
+    [
+     "Dom, Dhangad",
+     237
+    ],
+    [
+     "Pasi",
+     121
+    ],
+    [
+     "Lalbegi",
+     53
+    ],
+    [
+     "Rajwar",
+     49
+    ],
+    [
+     "Musahar",
+     26
+    ],
+    [
+     "Chaupal",
+     18
+    ],
+    [
+     "Nat",
+     14
+    ],
+    [
+     "Kanjar",
+     10
+    ],
+    [
+     "Kurariar",
+     7
+    ],
+    [
+     "Bauri",
+     2
+    ],
+    [
+     "Halalkhor",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Oraon, Dhangar (Oraon)",
+     442659
+    ],
+    [
+     "Munda, Patar",
+     82695
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     64111
+    ],
+    [
+     "Lohra",
+     40755
+    ],
+    [
+     "Chik Baraik",
+     18192
+    ],
+    [
+     "Mahli",
+     14904
+    ],
+    [
+     "Asur, Agaria",
+     11396
+    ],
+    [
+     "Kisan, Nagesia",
+     10797
+    ],
+    [
+     "Kharwar",
+     7367
+    ],
+    [
+     "Korwa",
+     2930
+    ],
+    [
+     "Kawar",
+     1303
+    ],
+    [
+     "Birjia",
+     1267
+    ],
+    [
+     "Birhor",
+     696
+    ],
+    [
+     "Binjhia",
+     662
+    ],
+    [
+     "Baiga",
+     410
+    ],
+    [
+     "Santal",
+     374
+    ],
+    [
+     "Gond",
+     348
+    ],
+    [
+     "Kora, Mudi -Kora",
+     113
+    ],
+    [
+     "Savar",
+     104
+    ],
+    [
+     "Chero",
+     100
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     87
+    ],
+    [
+     "Parhaiya",
+     71
+    ],
+    [
+     "Ho",
+     57
+    ],
+    [
+     "Khond",
+     32
+    ],
+    [
+     "Gorait",
+     28
+    ],
+    [
+     "Karmali",
+     12
+    ],
+    [
+     "Bedia",
+     10
+    ],
+    [
+     "Bhumij",
+     10
+    ],
+    [
+     "Banjara",
+     5
+    ],
+    [
+     "Bathudi",
+     2
+    ],
+    [
+     "Kol",
+     1
+    ]
+   ]
   },
   "Hazaribagh": {
    "area_km2": 4302,
@@ -446,7 +2215,215 @@
     "year": 2025
    },
    "sc_2011": 303515,
-   "st_2011": 121768
+   "st_2011": 121768,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     117997
+    ],
+    [
+     "Chamar, Mochi",
+     82333
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     32612
+    ],
+    [
+     "Bhogta",
+     22610
+    ],
+    [
+     "Turi",
+     17097
+    ],
+    [
+     "Dhobi",
+     14150
+    ],
+    [
+     "Rajwar",
+     2626
+    ],
+    [
+     "Pasi",
+     2614
+    ],
+    [
+     "Dom, Dhangad",
+     1797
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     1630
+    ],
+    [
+     "Musahar",
+     1623
+    ],
+    [
+     "Ghasi",
+     1204
+    ],
+    [
+     "Dabgar",
+     439
+    ],
+    [
+     "Bauri",
+     59
+    ],
+    [
+     "Chaupal",
+     30
+    ],
+    [
+     "Lalbegi",
+     30
+    ],
+    [
+     "Pan, Sawasi",
+     20
+    ],
+    [
+     "Kurariar",
+     17
+    ],
+    [
+     "Nat",
+     12
+    ],
+    [
+     "Kanjar",
+     3
+    ],
+    [
+     "Halalkhor",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     59838
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     20288
+    ],
+    [
+     "Munda, Patar",
+     15619
+    ],
+    [
+     "Karmali",
+     7209
+    ],
+    [
+     "Bedia",
+     6753
+    ],
+    [
+     "Kharwar",
+     2321
+    ],
+    [
+     "Birhor",
+     2049
+    ],
+    [
+     "Lohra",
+     1811
+    ],
+    [
+     "Asur, Agaria",
+     1640
+    ],
+    [
+     "Mahli",
+     1042
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     327
+    ],
+    [
+     "Bhumij",
+     247
+    ],
+    [
+     "Kol",
+     210
+    ],
+    [
+     "Chero",
+     178
+    ],
+    [
+     "Ho",
+     146
+    ],
+    [
+     "Gorait",
+     125
+    ],
+    [
+     "Gond",
+     109
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     93
+    ],
+    [
+     "Chik Baraik",
+     85
+    ],
+    [
+     "Kora, Mudi -Kora",
+     42
+    ],
+    [
+     "Binjhia",
+     15
+    ],
+    [
+     "Kisan, Nagesia",
+     14
+    ],
+    [
+     "Khond",
+     12
+    ],
+    [
+     "Banjara",
+     8
+    ],
+    [
+     "Kawar",
+     7
+    ],
+    [
+     "Birjia",
+     6
+    ],
+    [
+     "Savar",
+     6
+    ],
+    [
+     "Korwa",
+     4
+    ],
+    [
+     "Sauria Paharia",
+     4
+    ],
+    [
+     "Bathudi",
+     1
+    ]
+   ]
   },
   "Jamtara": {
    "area_km2": 1811,
@@ -484,7 +2461,187 @@
     "year": 2025
    },
    "sc_2011": 72885,
-   "st_2011": 240489
+   "st_2011": 240489,
+   "sc_groups": [
+    [
+     "Bauri",
+     28177
+    ],
+    [
+     "Chamar, Mochi",
+     16120
+    ],
+    [
+     "Dom, Dhangad",
+     12302
+    ],
+    [
+     "Dhobi",
+     5380
+    ],
+    [
+     "Rajwar",
+     2513
+    ],
+    [
+     "Turi",
+     2307
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     1176
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     1175
+    ],
+    [
+     "Bhuiya",
+     785
+    ],
+    [
+     "Pasi",
+     643
+    ],
+    [
+     "Musahar",
+     598
+    ],
+    [
+     "Pan, Sawasi",
+     11
+    ],
+    [
+     "Kanjar",
+     10
+    ],
+    [
+     "Ghasi",
+     7
+    ],
+    [
+     "Bantar",
+     5
+    ],
+    [
+     "Dabgar",
+     5
+    ],
+    [
+     "Halalkhor",
+     3
+    ],
+    [
+     "Bhogta",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     213320
+    ],
+    [
+     "Mahli",
+     7464
+    ],
+    [
+     "Kol",
+     5256
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     5014
+    ],
+    [
+     "Kora, Mudi -Kora",
+     1155
+    ],
+    [
+     "Bhumij",
+     456
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     444
+    ],
+    [
+     "Lohra",
+     116
+    ],
+    [
+     "Sauria Paharia",
+     82
+    ],
+    [
+     "Savar",
+     56
+    ],
+    [
+     "Munda, Patar",
+     40
+    ],
+    [
+     "Kharwar",
+     35
+    ],
+    [
+     "Parhaiya",
+     30
+    ],
+    [
+     "Gond",
+     26
+    ],
+    [
+     "Bathudi",
+     24
+    ],
+    [
+     "Birhor",
+     18
+    ],
+    [
+     "Ho",
+     17
+    ],
+    [
+     "Bedia",
+     14
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     11
+    ],
+    [
+     "Asur, Agaria",
+     8
+    ],
+    [
+     "Chik Baraik",
+     8
+    ],
+    [
+     "Karmali",
+     7
+    ],
+    [
+     "Chero",
+     3
+    ],
+    [
+     "Khond",
+     3
+    ],
+    [
+     "Baiga",
+     2
+    ],
+    [
+     "Kisan, Nagesia",
+     2
+    ]
+   ]
   },
   "Khunti": {
    "area_km2": 2535,
@@ -522,7 +2679,195 @@
     "year": 2025
    },
    "sc_2011": 24037,
-   "st_2011": 389626
+   "st_2011": 389626,
+   "sc_groups": [
+    [
+     "Ghasi",
+     7781
+    ],
+    [
+     "Pan, Sawasi",
+     5097
+    ],
+    [
+     "Bhogta",
+     4525
+    ],
+    [
+     "Turi",
+     1616
+    ],
+    [
+     "Dhobi",
+     1184
+    ],
+    [
+     "Dom, Dhangad",
+     808
+    ],
+    [
+     "Chamar, Mochi",
+     630
+    ],
+    [
+     "Bhuiya",
+     460
+    ],
+    [
+     "Musahar",
+     102
+    ],
+    [
+     "Kurariar",
+     99
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     94
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     85
+    ],
+    [
+     "Pasi",
+     42
+    ],
+    [
+     "Rajwar",
+     21
+    ],
+    [
+     "Bauri",
+     20
+    ],
+    [
+     "Lalbegi",
+     16
+    ],
+    [
+     "Chaupal",
+     2
+    ],
+    [
+     "Halalkhor",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Munda, Patar",
+     325958
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     33202
+    ],
+    [
+     "Lohra",
+     15000
+    ],
+    [
+     "Chik Baraik",
+     2538
+    ],
+    [
+     "Mahli",
+     1803
+    ],
+    [
+     "Binjhia",
+     666
+    ],
+    [
+     "Santal",
+     476
+    ],
+    [
+     "Bedia",
+     355
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     316
+    ],
+    [
+     "Kharwar",
+     297
+    ],
+    [
+     "Kora, Mudi -Kora",
+     270
+    ],
+    [
+     "Gorait",
+     159
+    ],
+    [
+     "Ho",
+     110
+    ],
+    [
+     "Sauria Paharia",
+     82
+    ],
+    [
+     "Kisan, Nagesia",
+     68
+    ],
+    [
+     "Birhor",
+     56
+    ],
+    [
+     "Asur, Agaria",
+     55
+    ],
+    [
+     "Karmali",
+     18
+    ],
+    [
+     "Gond",
+     17
+    ],
+    [
+     "Birjia",
+     13
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     13
+    ],
+    [
+     "Korwa",
+     12
+    ],
+    [
+     "Savar",
+     7
+    ],
+    [
+     "Bhumij",
+     6
+    ],
+    [
+     "Banjara",
+     3
+    ],
+    [
+     "Chero",
+     2
+    ],
+    [
+     "Khond",
+     1
+    ],
+    [
+     "Kol",
+     1
+    ]
+   ]
   },
   "Kodarma": {
    "area_km2": 1656,
@@ -569,7 +2914,195 @@
     "year": 2025
    },
    "sc_2011": 109003,
-   "st_2011": 6903
+   "st_2011": 6903,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     42230
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     17349
+    ],
+    [
+     "Dhobi",
+     11559
+    ],
+    [
+     "Bhuiya",
+     9402
+    ],
+    [
+     "Turi",
+     9107
+    ],
+    [
+     "Rajwar",
+     6963
+    ],
+    [
+     "Pasi",
+     5601
+    ],
+    [
+     "Musahar",
+     3577
+    ],
+    [
+     "Dom, Dhangad",
+     931
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     115
+    ],
+    [
+     "Dabgar",
+     103
+    ],
+    [
+     "Bhogta",
+     98
+    ],
+    [
+     "Bantar",
+     23
+    ],
+    [
+     "Chaupal",
+     18
+    ],
+    [
+     "Pan, Sawasi",
+     13
+    ],
+    [
+     "Halalkhor",
+     2
+    ],
+    [
+     "Ghasi",
+     1
+    ],
+    [
+     "Lalbegi",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     3383
+    ],
+    [
+     "Birhor",
+     1321
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     456
+    ],
+    [
+     "Munda, Patar",
+     435
+    ],
+    [
+     "Kharwar",
+     204
+    ],
+    [
+     "Gorait",
+     152
+    ],
+    [
+     "Asur, Agaria",
+     145
+    ],
+    [
+     "Banjara",
+     88
+    ],
+    [
+     "Bedia",
+     82
+    ],
+    [
+     "Mahli",
+     75
+    ],
+    [
+     "Chero",
+     58
+    ],
+    [
+     "Binjhia",
+     36
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     18
+    ],
+    [
+     "Kora, Mudi -Kora",
+     15
+    ],
+    [
+     "Chik Baraik",
+     14
+    ],
+    [
+     "Lohra",
+     13
+    ],
+    [
+     "Bhumij",
+     12
+    ],
+    [
+     "Karmali",
+     12
+    ],
+    [
+     "Savar",
+     10
+    ],
+    [
+     "Birjia",
+     8
+    ],
+    [
+     "Gond",
+     8
+    ],
+    [
+     "Sauria Paharia",
+     7
+    ],
+    [
+     "Ho",
+     6
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     4
+    ],
+    [
+     "Kisan, Nagesia",
+     3
+    ],
+    [
+     "Kol",
+     3
+    ],
+    [
+     "Kawar",
+     2
+    ],
+    [
+     "Parhaiya",
+     2
+    ]
+   ]
   },
   "Latehar": {
    "area_km2": 4291,
@@ -607,7 +3140,215 @@
     "year": 2025
    },
    "sc_2011": 154910,
-   "st_2011": 331096
+   "st_2011": 331096,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     57389
+    ],
+    [
+     "Bhogta",
+     50165
+    ],
+    [
+     "Chamar, Mochi",
+     22622
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     7230
+    ],
+    [
+     "Turi",
+     5444
+    ],
+    [
+     "Ghasi",
+     4976
+    ],
+    [
+     "Dhobi",
+     3212
+    ],
+    [
+     "Pasi",
+     576
+    ],
+    [
+     "Dom, Dhangad",
+     442
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     209
+    ],
+    [
+     "Rajwar",
+     71
+    ],
+    [
+     "Lalbegi",
+     58
+    ],
+    [
+     "Musahar",
+     39
+    ],
+    [
+     "Dabgar",
+     22
+    ],
+    [
+     "Kurariar",
+     20
+    ],
+    [
+     "Halalkhor",
+     11
+    ],
+    [
+     "Pan, Sawasi",
+     8
+    ],
+    [
+     "Kanjar",
+     6
+    ],
+    [
+     "Nat",
+     6
+    ],
+    [
+     "Chaupal",
+     3
+    ],
+    [
+     "Bauri",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Oraon, Dhangar (Oraon)",
+     159408
+    ],
+    [
+     "Kharwar",
+     72287
+    ],
+    [
+     "Chero",
+     23215
+    ],
+    [
+     "Munda, Patar",
+     18826
+    ],
+    [
+     "Lohra",
+     18028
+    ],
+    [
+     "Kisan, Nagesia",
+     13191
+    ],
+    [
+     "Parhaiya",
+     6954
+    ],
+    [
+     "Birjia",
+     4124
+    ],
+    [
+     "Korwa",
+     2733
+    ],
+    [
+     "Asur, Agaria",
+     2096
+    ],
+    [
+     "Mahli",
+     1479
+    ],
+    [
+     "Chik Baraik",
+     1329
+    ],
+    [
+     "Kol",
+     527
+    ],
+    [
+     "Kawar",
+     526
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     393
+    ],
+    [
+     "Birhor",
+     192
+    ],
+    [
+     "Santal",
+     134
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     69
+    ],
+    [
+     "Kora, Mudi -Kora",
+     52
+    ],
+    [
+     "Baiga",
+     30
+    ],
+    [
+     "Banjara",
+     29
+    ],
+    [
+     "Bhumij",
+     29
+    ],
+    [
+     "Khond",
+     27
+    ],
+    [
+     "Gond",
+     25
+    ],
+    [
+     "Binjhia",
+     21
+    ],
+    [
+     "Ho",
+     16
+    ],
+    [
+     "Karmali",
+     7
+    ],
+    [
+     "Savar",
+     5
+    ],
+    [
+     "Bedia",
+     2
+    ],
+    [
+     "Gorait",
+     1
+    ]
+   ]
   },
   "Lohardaga": {
    "area_km2": 1502,
@@ -645,7 +3386,183 @@
     "year": 2025
    },
    "sc_2011": 15330,
-   "st_2011": 262734
+   "st_2011": 262734,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     6267
+    ],
+    [
+     "Dhobi",
+     2113
+    ],
+    [
+     "Turi",
+     1824
+    ],
+    [
+     "Ghasi",
+     1739
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     1176
+    ],
+    [
+     "Bhuiya",
+     614
+    ],
+    [
+     "Bhogta",
+     560
+    ],
+    [
+     "Pasi",
+     200
+    ],
+    [
+     "Pan, Sawasi",
+     72
+    ],
+    [
+     "Rajwar",
+     65
+    ],
+    [
+     "Dom, Dhangad",
+     61
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     23
+    ],
+    [
+     "Kurariar",
+     18
+    ],
+    [
+     "Lalbegi",
+     17
+    ],
+    [
+     "Nat",
+     8
+    ],
+    [
+     "Dabgar",
+     3
+    ],
+    [
+     "Musahar",
+     3
+    ],
+    [
+     "Chaupal",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Oraon, Dhangar (Oraon)",
+     208967
+    ],
+    [
+     "Lohra",
+     13842
+    ],
+    [
+     "Mahli",
+     10385
+    ],
+    [
+     "Munda, Patar",
+     9824
+    ],
+    [
+     "Kharwar",
+     8340
+    ],
+    [
+     "Kisan, Nagesia",
+     6315
+    ],
+    [
+     "Asur, Agaria",
+     2004
+    ],
+    [
+     "Chik Baraik",
+     631
+    ],
+    [
+     "Birjia",
+     584
+    ],
+    [
+     "Parhaiya",
+     402
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     198
+    ],
+    [
+     "Birhor",
+     117
+    ],
+    [
+     "Santal",
+     73
+    ],
+    [
+     "Chero",
+     59
+    ],
+    [
+     "Gorait",
+     19
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     19
+    ],
+    [
+     "Ho",
+     14
+    ],
+    [
+     "Bhumij",
+     13
+    ],
+    [
+     "Binjhia",
+     9
+    ],
+    [
+     "Khond",
+     9
+    ],
+    [
+     "Kora, Mudi -Kora",
+     8
+    ],
+    [
+     "Gond",
+     3
+    ],
+    [
+     "Savar",
+     3
+    ],
+    [
+     "Bedia",
+     2
+    ],
+    [
+     "Korwa",
+     1
+    ]
+   ]
   },
   "Pakur": {
    "area_km2": 1811,
@@ -683,7 +3600,191 @@
     "year": 2025
    },
    "sc_2011": 28469,
-   "st_2011": 379054
+   "st_2011": 379054,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     8371
+    ],
+    [
+     "Dom, Dhangad",
+     4972
+    ],
+    [
+     "Bhuiya",
+     3566
+    ],
+    [
+     "Turi",
+     2628
+    ],
+    [
+     "Rajwar",
+     2072
+    ],
+    [
+     "Dhobi",
+     1534
+    ],
+    [
+     "Bauri",
+     1392
+    ],
+    [
+     "Musahar",
+     1051
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     886
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     385
+    ],
+    [
+     "Pasi",
+     158
+    ],
+    [
+     "Kanjar",
+     93
+    ],
+    [
+     "Pan, Sawasi",
+     25
+    ],
+    [
+     "Kurariar",
+     12
+    ],
+    [
+     "Dabgar",
+     4
+    ],
+    [
+     "Bantar",
+     2
+    ],
+    [
+     "Chaupal",
+     1
+    ],
+    [
+     "Halalkhor",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     317992
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     38120
+    ],
+    [
+     "Sauria Paharia",
+     10875
+    ],
+    [
+     "Mahli",
+     4446
+    ],
+    [
+     "Kora, Mudi -Kora",
+     2394
+    ],
+    [
+     "Lohra",
+     1664
+    ],
+    [
+     "Kol",
+     320
+    ],
+    [
+     "Bhumij",
+     266
+    ],
+    [
+     "Parhaiya",
+     125
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     121
+    ],
+    [
+     "Kisan, Nagesia",
+     112
+    ],
+    [
+     "Kharwar",
+     108
+    ],
+    [
+     "Savar",
+     104
+    ],
+    [
+     "Gond",
+     77
+    ],
+    [
+     "Munda, Patar",
+     65
+    ],
+    [
+     "Baiga",
+     54
+    ],
+    [
+     "Gorait",
+     45
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     36
+    ],
+    [
+     "Chero",
+     13
+    ],
+    [
+     "Kawar",
+     9
+    ],
+    [
+     "Karmali",
+     8
+    ],
+    [
+     "Ho",
+     7
+    ],
+    [
+     "Korwa",
+     5
+    ],
+    [
+     "Asur, Agaria",
+     3
+    ],
+    [
+     "Bathudi",
+     2
+    ],
+    [
+     "Bedia",
+     1
+    ],
+    [
+     "Birhor",
+     1
+    ]
+   ]
   },
   "Palamu": {
    "area_km2": 4393,
@@ -728,7 +3829,207 @@
     "year": 2025
    },
    "sc_2011": 536382,
-   "st_2011": 181208
+   "st_2011": 181208,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     194816
+    ],
+    [
+     "Chamar, Mochi",
+     157806
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     103478
+    ],
+    [
+     "Rajwar",
+     27108
+    ],
+    [
+     "Dhobi",
+     21999
+    ],
+    [
+     "Pasi",
+     9235
+    ],
+    [
+     "Dom, Dhangad",
+     2694
+    ],
+    [
+     "Turi",
+     2081
+    ],
+    [
+     "Dabgar",
+     1249
+    ],
+    [
+     "Musahar",
+     1249
+    ],
+    [
+     "Bhogta",
+     1117
+    ],
+    [
+     "Ghasi",
+     426
+    ],
+    [
+     "Nat",
+     404
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     324
+    ],
+    [
+     "Halalkhor",
+     152
+    ],
+    [
+     "Kurariar",
+     73
+    ],
+    [
+     "Chaupal",
+     66
+    ],
+    [
+     "Pan, Sawasi",
+     35
+    ],
+    [
+     "Kanjar",
+     24
+    ],
+    [
+     "Bauri",
+     6
+    ],
+    [
+     "Lalbegi",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Chero",
+     62346
+    ],
+    [
+     "Kharwar",
+     47483
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     44720
+    ],
+    [
+     "Parhaiya",
+     10330
+    ],
+    [
+     "Munda, Patar",
+     4386
+    ],
+    [
+     "Korwa",
+     3397
+    ],
+    [
+     "Lohra",
+     1463
+    ],
+    [
+     "Baiga",
+     1167
+    ],
+    [
+     "Asur, Agaria",
+     447
+    ],
+    [
+     "Santal",
+     303
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     247
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     198
+    ],
+    [
+     "Mahli",
+     162
+    ],
+    [
+     "Bedia",
+     111
+    ],
+    [
+     "Gond",
+     46
+    ],
+    [
+     "Kisan, Nagesia",
+     44
+    ],
+    [
+     "Kora, Mudi -Kora",
+     28
+    ],
+    [
+     "Chik Baraik",
+     25
+    ],
+    [
+     "Ho",
+     25
+    ],
+    [
+     "Bhumij",
+     24
+    ],
+    [
+     "Birjia",
+     16
+    ],
+    [
+     "Binjhia",
+     14
+    ],
+    [
+     "Kol",
+     13
+    ],
+    [
+     "Khond",
+     11
+    ],
+    [
+     "Kawar",
+     10
+    ],
+    [
+     "Birhor",
+     4
+    ],
+    [
+     "Savar",
+     3
+    ],
+    [
+     "Sauria Paharia",
+     1
+    ]
+   ]
   },
   "Pashchimi Singhbhum": {
    "area_km2": 7224,
@@ -766,7 +4067,219 @@
     "year": 2025
    },
    "sc_2011": 56986,
-   "st_2011": 1011296
+   "st_2011": 1011296,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     20389
+    ],
+    [
+     "Ghasi",
+     12019
+    ],
+    [
+     "Pan, Sawasi",
+     7621
+    ],
+    [
+     "Dhobi",
+     3814
+    ],
+    [
+     "Dom, Dhangad",
+     3699
+    ],
+    [
+     "Chamar, Mochi",
+     2847
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     981
+    ],
+    [
+     "Bhogta",
+     727
+    ],
+    [
+     "Turi",
+     649
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     371
+    ],
+    [
+     "Pasi",
+     321
+    ],
+    [
+     "Lalbegi",
+     100
+    ],
+    [
+     "Rajwar",
+     55
+    ],
+    [
+     "Musahar",
+     46
+    ],
+    [
+     "Nat",
+     41
+    ],
+    [
+     "Kanjar",
+     39
+    ],
+    [
+     "Bauri",
+     37
+    ],
+    [
+     "Kurariar",
+     19
+    ],
+    [
+     "Chaupal",
+     10
+    ],
+    [
+     "Halalkhor",
+     9
+    ],
+    [
+     "Dabgar",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Ho",
+     773930
+    ],
+    [
+     "Munda, Patar",
+     140127
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     32364
+    ],
+    [
+     "Santal",
+     15147
+    ],
+    [
+     "Gond",
+     13742
+    ],
+    [
+     "Bhumij",
+     10684
+    ],
+    [
+     "Mahli",
+     4404
+    ],
+    [
+     "Lohra",
+     3277
+    ],
+    [
+     "Kora, Mudi -Kora",
+     1953
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     912
+    ],
+    [
+     "Chik Baraik",
+     771
+    ],
+    [
+     "Birhor",
+     553
+    ],
+    [
+     "Kol",
+     503
+    ],
+    [
+     "Savar",
+     140
+    ],
+    [
+     "Gorait",
+     79
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     77
+    ],
+    [
+     "Kisan, Nagesia",
+     76
+    ],
+    [
+     "Asur, Agaria",
+     65
+    ],
+    [
+     "Bedia",
+     65
+    ],
+    [
+     "Korwa",
+     65
+    ],
+    [
+     "Karmali",
+     60
+    ],
+    [
+     "Kharwar",
+     36
+    ],
+    [
+     "Kawar",
+     35
+    ],
+    [
+     "Binjhia",
+     25
+    ],
+    [
+     "Bathudi",
+     8
+    ],
+    [
+     "Chero",
+     8
+    ],
+    [
+     "Sauria Paharia",
+     6
+    ],
+    [
+     "Parhaiya",
+     3
+    ],
+    [
+     "Banjara",
+     2
+    ],
+    [
+     "Birjia",
+     2
+    ],
+    [
+     "Baiga",
+     1
+    ]
+   ]
   },
   "Purbi Singhbhum": {
    "area_km2": 3562,
@@ -824,7 +4337,227 @@
     "year": 2025
    },
    "sc_2011": 111414,
-   "st_2011": 653923
+   "st_2011": 653923,
+   "sc_groups": [
+    [
+     "Ghasi",
+     24724
+    ],
+    [
+     "Dhobi",
+     21870
+    ],
+    [
+     "Bhuiya",
+     16043
+    ],
+    [
+     "Dom, Dhangad",
+     14805
+    ],
+    [
+     "Chamar, Mochi",
+     12790
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     5526
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     3558
+    ],
+    [
+     "Bauri",
+     2519
+    ],
+    [
+     "Pasi",
+     1451
+    ],
+    [
+     "Pan, Sawasi",
+     1307
+    ],
+    [
+     "Rajwar",
+     1279
+    ],
+    [
+     "Turi",
+     618
+    ],
+    [
+     "Musahar",
+     140
+    ],
+    [
+     "Bhogta",
+     135
+    ],
+    [
+     "Chaupal",
+     123
+    ],
+    [
+     "Kurariar",
+     73
+    ],
+    [
+     "Nat",
+     65
+    ],
+    [
+     "Lalbegi",
+     55
+    ],
+    [
+     "Bantar",
+     44
+    ],
+    [
+     "Dabgar",
+     32
+    ],
+    [
+     "Halalkhor",
+     29
+    ],
+    [
+     "Kanjar",
+     26
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     344264
+    ],
+    [
+     "Bhumij",
+     124748
+    ],
+    [
+     "Ho",
+     56912
+    ],
+    [
+     "Munda, Patar",
+     54047
+    ],
+    [
+     "Mahli",
+     13507
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     12282
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     10928
+    ],
+    [
+     "Savar",
+     8117
+    ],
+    [
+     "Lohra",
+     5566
+    ],
+    [
+     "Gond",
+     4071
+    ],
+    [
+     "Bathudi",
+     3250
+    ],
+    [
+     "Kol",
+     2989
+    ],
+    [
+     "Kora, Mudi -Kora",
+     2387
+    ],
+    [
+     "Gorait",
+     640
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     566
+    ],
+    [
+     "Chik Baraik",
+     471
+    ],
+    [
+     "Kharwar",
+     354
+    ],
+    [
+     "Birhor",
+     343
+    ],
+    [
+     "Karmali",
+     236
+    ],
+    [
+     "Kisan, Nagesia",
+     185
+    ],
+    [
+     "Korwa",
+     176
+    ],
+    [
+     "Bedia",
+     156
+    ],
+    [
+     "Sauria Paharia",
+     136
+    ],
+    [
+     "Kawar",
+     108
+    ],
+    [
+     "Baiga",
+     59
+    ],
+    [
+     "Chero",
+     47
+    ],
+    [
+     "Birjia",
+     41
+    ],
+    [
+     "Binjhia",
+     39
+    ],
+    [
+     "Parhaiya",
+     25
+    ],
+    [
+     "Asur, Agaria",
+     22
+    ],
+    [
+     "Khond",
+     11
+    ],
+    [
+     "Banjara",
+     7
+    ]
+   ]
   },
   "Ramgarh": {
    "area_km2": 1341,
@@ -877,7 +4610,223 @@
     "year": 2025
    },
    "sc_2011": 106356,
-   "st_2011": 201166
+   "st_2011": 201166,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     21298
+    ],
+    [
+     "Bhuiya",
+     18192
+    ],
+    [
+     "Ghasi",
+     14316
+    ],
+    [
+     "Bhogta",
+     11527
+    ],
+    [
+     "Rajwar",
+     8228
+    ],
+    [
+     "Turi",
+     8066
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     7686
+    ],
+    [
+     "Dhobi",
+     6949
+    ],
+    [
+     "Dom, Dhangad",
+     6070
+    ],
+    [
+     "Bauri",
+     1080
+    ],
+    [
+     "Pasi",
+     757
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     500
+    ],
+    [
+     "Musahar",
+     369
+    ],
+    [
+     "Pan, Sawasi",
+     121
+    ],
+    [
+     "Lalbegi",
+     40
+    ],
+    [
+     "Chaupal",
+     30
+    ],
+    [
+     "Nat",
+     28
+    ],
+    [
+     "Kanjar",
+     22
+    ],
+    [
+     "Dabgar",
+     19
+    ],
+    [
+     "Kurariar",
+     17
+    ],
+    [
+     "Halalkhor",
+     13
+    ],
+    [
+     "Bantar",
+     5
+    ]
+   ],
+   "st_groups": [
+    [
+     "Munda, Patar",
+     51777
+    ],
+    [
+     "Bedia",
+     48885
+    ],
+    [
+     "Santal",
+     35976
+    ],
+    [
+     "Karmali",
+     35322
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     17182
+    ],
+    [
+     "Mahli",
+     3299
+    ],
+    [
+     "Lohra",
+     1492
+    ],
+    [
+     "Asur, Agaria",
+     1412
+    ],
+    [
+     "Kharwar",
+     1218
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     967
+    ],
+    [
+     "Birhor",
+     590
+    ],
+    [
+     "Chik Baraik",
+     441
+    ],
+    [
+     "Ho",
+     314
+    ],
+    [
+     "Gond",
+     310
+    ],
+    [
+     "Kol",
+     198
+    ],
+    [
+     "Chero",
+     105
+    ],
+    [
+     "Bhumij",
+     72
+    ],
+    [
+     "Gorait",
+     46
+    ],
+    [
+     "Savar",
+     40
+    ],
+    [
+     "Kawar",
+     36
+    ],
+    [
+     "Kora, Mudi -Kora",
+     35
+    ],
+    [
+     "Kisan, Nagesia",
+     24
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     24
+    ],
+    [
+     "Sauria Paharia",
+     20
+    ],
+    [
+     "Birjia",
+     17
+    ],
+    [
+     "Banjara",
+     16
+    ],
+    [
+     "Bathudi",
+     14
+    ],
+    [
+     "Parhaiya",
+     13
+    ],
+    [
+     "Binjhia",
+     5
+    ],
+    [
+     "Khond",
+     1
+    ],
+    [
+     "Korwa",
+     1
+    ]
+   ]
   },
   "Ranchi": {
    "area_km2": 5097,
@@ -917,7 +4866,227 @@
     "year": 2025
    },
    "sc_2011": 152943,
-   "st_2011": 1042016
+   "st_2011": 1042016,
+   "sc_groups": [
+    [
+     "Ghasi",
+     35178
+    ],
+    [
+     "Dhobi",
+     21275
+    ],
+    [
+     "Bhogta",
+     20451
+    ],
+    [
+     "Chamar, Mochi",
+     18290
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     10470
+    ],
+    [
+     "Pan, Sawasi",
+     9518
+    ],
+    [
+     "Dom, Dhangad",
+     8326
+    ],
+    [
+     "Bhuiya",
+     5844
+    ],
+    [
+     "Turi",
+     3387
+    ],
+    [
+     "Rajwar",
+     3106
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     2278
+    ],
+    [
+     "Pasi",
+     1992
+    ],
+    [
+     "Bauri",
+     688
+    ],
+    [
+     "Nat",
+     179
+    ],
+    [
+     "Musahar",
+     161
+    ],
+    [
+     "Lalbegi",
+     98
+    ],
+    [
+     "Dabgar",
+     75
+    ],
+    [
+     "Chaupal",
+     71
+    ],
+    [
+     "Halalkhor",
+     65
+    ],
+    [
+     "Bantar",
+     54
+    ],
+    [
+     "Kurariar",
+     52
+    ],
+    [
+     "Kanjar",
+     18
+    ]
+   ],
+   "st_groups": [
+    [
+     "Oraon, Dhangar (Oraon)",
+     530287
+    ],
+    [
+     "Munda, Patar",
+     300210
+    ],
+    [
+     "Lohra",
+     71798
+    ],
+    [
+     "Bedia",
+     38609
+    ],
+    [
+     "Mahli",
+     31764
+    ],
+    [
+     "Karmali",
+     9412
+    ],
+    [
+     "Chik Baraik",
+     9288
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     7880
+    ],
+    [
+     "Santal",
+     5479
+    ],
+    [
+     "Gorait",
+     3030
+    ],
+    [
+     "Ho",
+     2176
+    ],
+    [
+     "Binjhia",
+     2128
+    ],
+    [
+     "Kharwar",
+     1428
+    ],
+    [
+     "Gond",
+     923
+    ],
+    [
+     "Birhor",
+     791
+    ],
+    [
+     "Kol",
+     487
+    ],
+    [
+     "Kora, Mudi -Kora",
+     348
+    ],
+    [
+     "Chero",
+     313
+    ],
+    [
+     "Bhumij",
+     213
+    ],
+    [
+     "Kisan, Nagesia",
+     195
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     177
+    ],
+    [
+     "Banjara",
+     123
+    ],
+    [
+     "Asur, Agaria",
+     109
+    ],
+    [
+     "Birjia",
+     49
+    ],
+    [
+     "Sauria Paharia",
+     44
+    ],
+    [
+     "Savar",
+     33
+    ],
+    [
+     "Korwa",
+     32
+    ],
+    [
+     "Kawar",
+     28
+    ],
+    [
+     "Parhaiya",
+     17
+    ],
+    [
+     "Baiga",
+     16
+    ],
+    [
+     "Khond",
+     11
+    ],
+    [
+     "Bathudi",
+     3
+    ]
+   ]
   },
   "Sahibganj": {
    "area_km2": 2063,
@@ -956,7 +5125,211 @@
     "year": 2025
    },
    "sc_2011": 72341,
-   "st_2011": 308343
+   "st_2011": 308343,
+   "sc_groups": [
+    [
+     "Chamar, Mochi",
+     13268
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     11332
+    ],
+    [
+     "Rajwar",
+     8024
+    ],
+    [
+     "Dhobi",
+     7335
+    ],
+    [
+     "Turi",
+     6454
+    ],
+    [
+     "Bauri",
+     5520
+    ],
+    [
+     "Musahar",
+     4866
+    ],
+    [
+     "Dom, Dhangad",
+     4196
+    ],
+    [
+     "Bhuiya",
+     3221
+    ],
+    [
+     "Pasi",
+     1619
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     1528
+    ],
+    [
+     "Kurariar",
+     958
+    ],
+    [
+     "Ghasi",
+     111
+    ],
+    [
+     "Bhogta",
+     103
+    ],
+    [
+     "Bantar",
+     90
+    ],
+    [
+     "Pan, Sawasi",
+     69
+    ],
+    [
+     "Dabgar",
+     20
+    ],
+    [
+     "Nat",
+     8
+    ],
+    [
+     "Halalkhor",
+     6
+    ],
+    [
+     "Lalbegi",
+     6
+    ],
+    [
+     "Kanjar",
+     3
+    ],
+    [
+     "Chaupal",
+     2
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     227575
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     21409
+    ],
+    [
+     "Sauria Paharia",
+     21004
+    ],
+    [
+     "Kharwar",
+     10431
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     9635
+    ],
+    [
+     "Mahli",
+     3544
+    ],
+    [
+     "Munda, Patar",
+     2817
+    ],
+    [
+     "Lohra",
+     1618
+    ],
+    [
+     "Kisan, Nagesia",
+     1322
+    ],
+    [
+     "Gond",
+     1082
+    ],
+    [
+     "Bhumij",
+     387
+    ],
+    [
+     "Parhaiya",
+     219
+    ],
+    [
+     "Kora, Mudi -Kora",
+     136
+    ],
+    [
+     "Gorait",
+     67
+    ],
+    [
+     "Chero",
+     63
+    ],
+    [
+     "Savar",
+     58
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     50
+    ],
+    [
+     "Kol",
+     34
+    ],
+    [
+     "Karmali",
+     20
+    ],
+    [
+     "Bedia",
+     19
+    ],
+    [
+     "Asur, Agaria",
+     17
+    ],
+    [
+     "Korwa",
+     17
+    ],
+    [
+     "Ho",
+     10
+    ],
+    [
+     "Chik Baraik",
+     7
+    ],
+    [
+     "Bathudi",
+     6
+    ],
+    [
+     "Baiga",
+     4
+    ],
+    [
+     "Khond",
+     3
+    ],
+    [
+     "Birhor",
+     1
+    ]
+   ]
   },
   "Saraikela-Kharsawan": {
    "area_km2": 2657,
@@ -1001,7 +5374,223 @@
     "year": 2025
    },
    "sc_2011": 56195,
-   "st_2011": 374642
+   "st_2011": 374642,
+   "sc_groups": [
+    [
+     "Bhuiya",
+     20026
+    ],
+    [
+     "Ghasi",
+     10436
+    ],
+    [
+     "Dom, Dhangad",
+     8759
+    ],
+    [
+     "Dhobi",
+     5219
+    ],
+    [
+     "Chamar, Mochi",
+     2969
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     956
+    ],
+    [
+     "Pan, Sawasi",
+     875
+    ],
+    [
+     "Bauri",
+     798
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     410
+    ],
+    [
+     "Rajwar",
+     311
+    ],
+    [
+     "Pasi",
+     246
+    ],
+    [
+     "Musahar",
+     85
+    ],
+    [
+     "Turi",
+     32
+    ],
+    [
+     "Bhogta",
+     26
+    ],
+    [
+     "Nat",
+     12
+    ],
+    [
+     "Chaupal",
+     11
+    ],
+    [
+     "Bantar",
+     10
+    ],
+    [
+     "Dabgar",
+     10
+    ],
+    [
+     "Kanjar",
+     6
+    ],
+    [
+     "Kurariar",
+     4
+    ],
+    [
+     "Lalbegi",
+     4
+    ],
+    [
+     "Halalkhor",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Santal",
+     129867
+    ],
+    [
+     "Ho",
+     89145
+    ],
+    [
+     "Bhumij",
+     67970
+    ],
+    [
+     "Munda, Patar",
+     44985
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     10528
+    ],
+    [
+     "Mahli",
+     7038
+    ],
+    [
+     "Kora, Mudi -Kora",
+     2984
+    ],
+    [
+     "Lohra",
+     2571
+    ],
+    [
+     "Kol",
+     1644
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     997
+    ],
+    [
+     "Savar",
+     501
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     491
+    ],
+    [
+     "Bedia",
+     468
+    ],
+    [
+     "Korwa",
+     348
+    ],
+    [
+     "Gond",
+     218
+    ],
+    [
+     "Birhor",
+     131
+    ],
+    [
+     "Gorait",
+     92
+    ],
+    [
+     "Kharwar",
+     45
+    ],
+    [
+     "Kisan, Nagesia",
+     43
+    ],
+    [
+     "Chik Baraik",
+     40
+    ],
+    [
+     "Karmali",
+     30
+    ],
+    [
+     "Binjhia",
+     25
+    ],
+    [
+     "Sauria Paharia",
+     19
+    ],
+    [
+     "Chero",
+     16
+    ],
+    [
+     "Baiga",
+     14
+    ],
+    [
+     "Khond",
+     13
+    ],
+    [
+     "Asur, Agaria",
+     12
+    ],
+    [
+     "Parhaiya",
+     11
+    ],
+    [
+     "Birjia",
+     8
+    ],
+    [
+     "Bathudi",
+     5
+    ],
+    [
+     "Kawar",
+     2
+    ]
+   ]
   },
   "Simdega": {
    "area_km2": 3774,
@@ -1039,7 +5628,429 @@
     "year": 2025
    },
    "sc_2011": 44674,
-   "st_2011": 424407
+   "st_2011": 424407,
+   "sc_groups": [
+    [
+     "Bhogta",
+     13725
+    ],
+    [
+     "Ghasi",
+     9975
+    ],
+    [
+     "Bhuiya",
+     9953
+    ],
+    [
+     "Turi",
+     5195
+    ],
+    [
+     "Dom, Dhangad",
+     2221
+    ],
+    [
+     "Dhobi",
+     1437
+    ],
+    [
+     "Chamar, Mochi",
+     646
+    ],
+    [
+     "Pan, Sawasi",
+     463
+    ],
+    [
+     "Dusadh, Dhari, Dharhi",
+     267
+    ],
+    [
+     "Pasi",
+     207
+    ],
+    [
+     "Hari, Mehtar, Bhangi",
+     58
+    ],
+    [
+     "Lalbegi",
+     20
+    ],
+    [
+     "Rajwar",
+     14
+    ],
+    [
+     "Chaupal",
+     9
+    ],
+    [
+     "Musahar",
+     7
+    ],
+    [
+     "Bantar",
+     4
+    ],
+    [
+     "Kurariar",
+     2
+    ],
+    [
+     "Bauri",
+     1
+    ],
+    [
+     "Dabgar",
+     1
+    ],
+    [
+     "Kanjar",
+     1
+    ]
+   ],
+   "st_groups": [
+    [
+     "Munda, Patar",
+     142640
+    ],
+    [
+     "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+     107893
+    ],
+    [
+     "Oraon, Dhangar (Oraon)",
+     85452
+    ],
+    [
+     "Gond",
+     24475
+    ],
+    [
+     "Lohra",
+     22577
+    ],
+    [
+     "Chik Baraik",
+     19640
+    ],
+    [
+     "Binjhia",
+     10710
+    ],
+    [
+     "Kawar",
+     5902
+    ],
+    [
+     "Mahli",
+     1508
+    ],
+    [
+     "Kisan, Nagesia",
+     864
+    ],
+    [
+     "Korwa",
+     564
+    ],
+    [
+     "Kharwar",
+     447
+    ],
+    [
+     "Birhor",
+     314
+    ],
+    [
+     "Santal",
+     298
+    ],
+    [
+     "Kora, Mudi -Kora",
+     158
+    ],
+    [
+     "Bhumij",
+     84
+    ],
+    [
+     "Baiga",
+     63
+    ],
+    [
+     "Gorait",
+     58
+    ],
+    [
+     "Chero",
+     41
+    ],
+    [
+     "Ho",
+     39
+    ],
+    [
+     "Asur, Agaria",
+     38
+    ],
+    [
+     "Khond",
+     28
+    ],
+    [
+     "Mal Paharia, Kumarbhag Paharia",
+     22
+    ],
+    [
+     "Bedia",
+     18
+    ],
+    [
+     "Birjia",
+     18
+    ],
+    [
+     "Karmali",
+     9
+    ],
+    [
+     "Savar",
+     3
+    ],
+    [
+     "Sauria Paharia",
+     2
+    ],
+    [
+     "Bathudi",
+     1
+    ]
+   ]
   }
+ },
+ "state_groups": {
+  "sc": [
+   [
+    "Chamar, Mochi",
+    1008507
+   ],
+   [
+    "Bhuiya",
+    848151
+   ],
+   [
+    "Dusadh, Dhari, Dharhi",
+    424330
+   ],
+   [
+    "Dhobi",
+    251686
+   ],
+   [
+    "Bhogta",
+    223453
+   ],
+   [
+    "Turi",
+    198344
+   ],
+   [
+    "Rajwar",
+    196320
+   ],
+   [
+    "Bauri",
+    186356
+   ],
+   [
+    "Dom, Dhangad",
+    168052
+   ],
+   [
+    "Ghasi",
+    150520
+   ],
+   [
+    "Pasi",
+    72357
+   ],
+   [
+    "Hari, Mehtar, Bhangi",
+    58242
+   ],
+   [
+    "Musahar",
+    53096
+   ],
+   [
+    "Pan, Sawasi",
+    26459
+   ],
+   [
+    "Dabgar",
+    4378
+   ],
+   [
+    "Kurariar",
+    1475
+   ],
+   [
+    "Nat",
+    1286
+   ],
+   [
+    "Lalbegi",
+    1240
+   ],
+   [
+    "Chaupal",
+    632
+   ],
+   [
+    "Halalkhor",
+    580
+   ],
+   [
+    "Kanjar",
+    405
+   ],
+   [
+    "Bantar",
+    353
+   ]
+  ],
+  "st": [
+   [
+    "Santal",
+    2754723
+   ],
+   [
+    "Oraon, Dhangar (Oraon)",
+    1716618
+   ],
+   [
+    "Munda, Patar",
+    1229221
+   ],
+   [
+    "Ho",
+    928289
+   ],
+   [
+    "Kharwar",
+    248974
+   ],
+   [
+    "Lohra",
+    216226
+   ],
+   [
+    "Bhumij",
+    209448
+   ],
+   [
+    "Kharia, Dhelki Kharia, Dudh Kharia, Hill Kharia",
+    196135
+   ],
+   [
+    "Mahli",
+    152663
+   ],
+   [
+    "Mal Paharia, Kumarbhag Paharia",
+    135797
+   ],
+   [
+    "Bedia",
+    100161
+   ],
+   [
+    "Chero",
+    95575
+   ],
+   [
+    "Karmali",
+    64154
+   ],
+   [
+    "Chik Baraik",
+    54163
+   ],
+   [
+    "Gond",
+    53676
+   ],
+   [
+    "Kol",
+    53584
+   ],
+   [
+    "Sauria Paharia",
+    46222
+   ],
+   [
+    "Kisan, Nagesia",
+    37265
+   ],
+   [
+    "Korwa",
+    35606
+   ],
+   [
+    "Kora, Mudi -Kora",
+    32786
+   ],
+   [
+    "Parhaiya",
+    25585
+   ],
+   [
+    "Asur, Agaria",
+    22459
+   ],
+   [
+    "Binjhia",
+    14404
+   ],
+   [
+    "Birhor",
+    10726
+   ],
+   [
+    "Savar",
+    9688
+   ],
+   [
+    "Kawar",
+    8145
+   ],
+   [
+    "Birjia",
+    6276
+   ],
+   [
+    "Gorait",
+    4973
+   ],
+   [
+    "Baiga",
+    3582
+   ],
+   [
+    "Bathudi",
+    3464
+   ],
+   [
+    "Banjara",
+    487
+   ],
+   [
+    "Khond",
+    221
+   ]
+  ]
  }
 }

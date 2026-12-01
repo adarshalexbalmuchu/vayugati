@@ -59,7 +59,7 @@ export function slabLegend(i: LegendInput): LegendSection[] {
         : CONTEXT_LEGEND[k]
             // on the slab, coal outlines are drawn bright and mines without one are cubes (listed under "Raised on the slab"), not rings
             .filter((s) => !s.only3D && !(k === 'coalmines' && s.shape === 'ring'))
-            .map((s) => ({ shape: s.shape, color: k === 'coalmines' ? SLAB_COAL : s.color, label: s.label }))
+            .map((s) => ({ shape: k === 'watertests' ? ('pin' as const) : s.shape, color: k === 'coalmines' ? SLAB_COAL : s.color, label: s.label }))
     if (items.length > 0) out.push({ title: label, items })
   }
 

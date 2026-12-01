@@ -39,12 +39,17 @@ export interface PointFeature {
   title: string
   lines: string[]
   kind?: string
+  color?: string
+  /** a tested well's values, drawn as a chart in its card */
+  well?: Record<string, unknown>
 }
 
 export interface EngineData {
   grid: TerrainGrid
   monitors: PointFeature[]
   mines: PointFeature[]
+  /** wells tested for fluoride and nitrate, each with the colour of its class */
+  wells?: PointFeature[]
   rivers: LonLat[][]
   roads: LonLat[][]
   /** lines drawn along the edge of the area (not cut to it) */
@@ -71,13 +76,18 @@ export interface EngineData {
 export interface ObjectSquares { index: SquareIndex; base: string }
 
 export interface Hover {
+  well?: Record<string, unknown>
   title: string
   lines: string[]
   x: number
   y: number
 }
 
-export type LayerKey = 'wind' | 'mines' | 'monitors' | 'lines' | 'leases' | 'places'
+/** the most a marker's head may take on screen, as a radius */
+const MARKER_PIXELS = 9
+const WELL_RADIUS = 500
+
+export type LayerKey = 'wind' | 'mines' | 'wells' | 'monitors' | 'lines' | 'leases' | 'places'
 
 /** What "Follow water" draws: the start, the downstream path, stretches of very flat ground on it, and the catchment as a picture of the whole box (north at the top). */
 export interface WaterDraw {
@@ -141,6 +151,8 @@ export class AirSceneEngine {
   /** pins and cubes are drawn for a whole district; in a smaller area they shrink with it (1 at 60 km across and above) */
   private markerScale = 1
   private monitors: Marker[] = []
+  private wells: Marker[] = []
+  private markerAt = new THREE.Vector3()
   private mines: Marker[] = []
   private towns: { label: CSS2DObject; x: number; z: number }[] = []
   private townsGroup = new THREE.Group()
@@ -495,6 +507,24 @@ export class AirSceneEngine {
       head.userData.info = m
       this.monitors.push({ mesh: head, x, z, halfH: 1800 * s, info: m, label })
     }
+    // tested wells: a short pin with a white rim, so that a dark red head still shows on a dark picture
+    const wellGeo = new THREE.SphereGeometry(WELL_RADIUS * s, 16, 12)
+    const stemGeo = new THREE.CylinderGeometry(80 * s, 80 * s, 1100 * s, 8)
+    const rim = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.BackSide })
+    for (const m of this.data.wells ?? []) {
+      if (!this.inside(m.lng, m.lat)) continue
+      const { x, z } = toScene(g.meta, m.lng, m.lat)
+      const head = new THREE.Mesh(wellGeo, new THREE.MeshBasicMaterial({ color: m.color }))
+      const edge = new THREE.Mesh(wellGeo, rim)
+      edge.scale.setScalar(1.22)
+      const stem = new THREE.Mesh(stemGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 }))
+      stem.position.y = -(550 + WELL_RADIUS) * s
+      head.add(edge, stem)
+      head.userData.info = m
+      this.markersGroup.add(head)
+      this.pickables.push(head)
+      this.wells.push({ mesh: head, x, z, halfH: (1100 + WELL_RADIUS) * s, info: m })
+    }
     const mineGeo = new THREE.BoxGeometry(420 * s, 420 * s, 420 * s)
     for (const m of this.data.mines) {
       if (!this.inside(m.lng, m.lat)) continue
@@ -782,6 +812,10 @@ export class AirSceneEngine {
       m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + (m.halfH + 420 * this.markerScale) * this.pinScale, m.z)
     }
     for (const m of this.mines) m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH, m.z)
+    for (const m of this.wells) {
+      m.mesh.scale.setScalar(this.pinScale)
+      m.mesh.position.set(m.x, heightAt(g, m.x, m.z) * this.exag + m.halfH * this.pinScale, m.z)
+    }
     for (const t of this.towns) t.label.position.set(t.x, heightAt(g, t.x, t.z) * this.exag + 250, t.z)
     if (this.waterPin) this.waterPin.mesh.position.set(this.waterPin.x, heightAt(g, this.waterPin.x, this.waterPin.z) * this.exag + this.waterPin.r, this.waterPin.z)
   }
@@ -792,6 +826,7 @@ export class AirSceneEngine {
       this.windOn = on
       this.smoke.visible = on
     } else if (key === 'mines') this.mines.forEach((m) => (m.mesh.visible = on))
+    else if (key === 'wells') this.wells.forEach((m) => (m.mesh.visible = on))
     else if (key === 'monitors') {
       this.monitorsOn = on
       this.monitors.forEach((m) => { m.mesh.visible = on; if (m.label) m.label.visible = on && this.labelsShown })
@@ -881,11 +916,32 @@ export class AirSceneEngine {
       this.objects?.update(t.x, t.z, distance, this.camera.position)
       if (this.groundMode === 'aerial') this.sharp?.update(t.x, t.z, distance)
     }
+    this.sizeMarkers()
     this.renderer.render(this.scene, this.camera)
     this.labels.render(this.scene, this.camera)
   }
 
   private monitorsOn = true
+
+  /** A pin or a cube is sized for the whole area; seen from close by it would fill the screen. Each one is held to MARKER_PIXELS. */
+  private sizeMarkers(): void {
+    const g = this.data.grid
+    const height = this.renderer.domElement.clientHeight || 1
+    // metres on screen per pixel, for each metre of distance from the camera
+    const perMetre = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / height
+    const fit = (m: Marker, usual: number, radius: number) => {
+      const most = (MARKER_PIXELS * perMetre * this.camera.position.distanceTo(m.mesh.getWorldPosition(this.markerAt))) / (radius * this.markerScale)
+      return Math.min(usual, most)
+    }
+    const place = (m: Marker, scale: number, lift: number) => {
+      if (Math.abs(scale - m.mesh.scale.x) < 0.02 * m.mesh.scale.x) return
+      m.mesh.scale.setScalar(scale)
+      m.mesh.position.y = heightAt(g, m.x, m.z) * this.exag + lift * scale
+    }
+    for (const m of this.wells) if (m.mesh.visible) place(m, fit(m, 1, WELL_RADIUS), m.halfH)
+    for (const m of this.monitors) if (m.mesh.visible) place(m, fit(m, this.pinScale, 420), m.halfH + 420 * this.markerScale)
+    for (const m of this.mines) if (m.mesh.visible) place(m, fit(m, 1, 300), m.halfH)
+  }
 
   /** Close up (buildings or the aerial picture) the view runs from the whole area down to one street: pins and the nearest drawn distance follow. */
   private fitToDistance(distance: number): void {
@@ -1039,8 +1095,12 @@ export class AirSceneEngine {
   private onPointerUp = (e: PointerEvent): void => {
     const d = this.pressed
     this.pressed = null
-    if (!d || !this.pickCb || e.button !== 0) return
+    if (!d || e.button !== 0) return
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 600) return
+    if (!this.pickCb) {
+      if (e.pointerType !== 'mouse') this.onPointerMove(e)
+      return
+    }
     const r = this.renderer.domElement.getBoundingClientRect()
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     this.ray.setFromCamera(this.pointer, this.camera)
@@ -1203,10 +1263,11 @@ export class AirSceneEngine {
     this.ray.setFromCamera(this.pointer, this.camera)
     const hit = this.ray.intersectObjects(this.pickables.filter((o) => o.visible), false)[0]
     const info = hit?.object.userData.info as PointFeature | undefined
-    this.onHover(info ? { title: info.title, lines: info.lines, x: e.clientX - r.left, y: e.clientY - r.top } : null)
+    this.onHover(info ? { title: info.title, lines: info.lines, well: info.well, x: e.clientX - r.left, y: e.clientY - r.top } : null)
   }
 
-  private onPointerLeave = (): void => this.onHover(null)
+  // a finger "leaves" as soon as it is lifted, which must not close what its tap just opened
+  private onPointerLeave = (e: PointerEvent): void => { if (e.pointerType !== 'touch') this.onHover(null) }
 
   dispose(): void {
     this.disposed = true

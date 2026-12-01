@@ -4,6 +4,7 @@
  * name jumps to them. Type and thin rules carry the order: no icons or tinted boxes (the owner found them generic).
  * Figures are shown as published; the data is lib/areaFigures.ts and lib/geography.ts.
  */
+import { GROUPS_NOTE, groupsOf, type GroupKind } from '../../lib/communities'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
 import { districtCharts, downloadDistrictCsv, type Chart, type ChartPart, type Topic } from '../../lib/areaFigures'
@@ -215,6 +216,38 @@ function Towns({ base, district, picked, onPick }: { base: string; district: str
   )
 }
 
+/** The district's named Scheduled Tribes or Castes: the largest few, the rest on asking. */
+function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) {
+  const [kind, setKind] = useState<GroupKind>('st')
+  const [all, setAll] = useState(false)
+  const list = groupsOf(doc, district, kind)
+  if (!groupsOf(doc, district, 'st').length && !groupsOf(doc, district, 'sc').length) return null
+  const shown = all ? list : list.slice(0, 6)
+  return (
+    <div data-communities>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <Sub>By name, 2011</Sub>
+        <Toggle value={kind} options={[['st', 'Tribes'], ['sc', 'Castes']]} onChange={(v) => { setKind(v); setAll(false) }} />
+      </div>
+      <ul className="space-y-1.5">
+        {shown.map(([label, people]) => (
+          <li key={label} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2">
+            <span className="truncate" title={label}>{label}</span>
+            <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(people / list[0][1]) * 100}%`, background: BAR }} /></span>
+            <span className="text-right font-semibold tabular-nums text-slate-900">{int(people)}</span>
+          </li>
+        ))}
+      </ul>
+      {list.length > 6 && (
+        <button type="button" onClick={() => setAll(!all)} className="focus-ring mt-1.5 rounded text-[11px] font-semibold text-accent-600 hover:underline">
+          {all ? 'Show the largest only' : `Show all ${list.length} ${kind === 'st' ? 'tribes' : 'castes'}`}
+        </button>
+      )}
+      <p className="mt-1.5 text-[11px] leading-snug text-slate-500">{GROUPS_NOTE}</p>
+    </div>
+  )
+}
+
 // ---- the sheet --------------------------------------------------------------------------------------------------------------
 
 export default function DistrictSheet({ g, name, base, onClose }: { g: Geography | null; name: string; base: string; onClose: () => void }) {
@@ -297,9 +330,10 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
                 { value: int(p.sc_2011), label: 'Scheduled Caste (2011)' },
               ]} />
             )}
+            {doc && <Communities key={name} doc={doc} district={name} />}
             <Towns base={base} district={name} picked={mine?.kind === 'town' ? mine.town : null} onPick={(town) => pickHighlight({ kind: 'town', district: name, town })} />
             {doc && <Standing doc={doc} field="population" name={name} title="People by district" />}
-            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS; Scheduled Tribe and Caste from the Primary Census Abstract · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
+            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS; Scheduled Tribe and Caste from the Primary Census Abstract, their names from the appendices to Tables A-10 and A-11 · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
           </Section>
 
           <Section meta={META.air} onDownload={get(['Air and power'])}>
