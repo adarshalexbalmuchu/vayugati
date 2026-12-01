@@ -20,7 +20,7 @@ export function waterChart(props: Record<string, unknown>, opts: { note?: boolea
     part.appendChild(head)
     const at = `${(g.limit / g.max) * 100}%`
     for (const t of g.tests) {
-      const row = el('div', 'grid grid-cols-[6.4rem_1fr_3.2rem] items-center gap-2')
+      const row = el('div', 'grid grid-cols-[6.4rem_1fr_3.8rem] items-center gap-2')
       const track = el('div', 'relative h-5')
       const base = el('div', 'absolute inset-x-0 top-1 h-3 bg-slate-100')
       track.appendChild(base)
@@ -34,7 +34,7 @@ export function waterChart(props: Record<string, unknown>, opts: { note?: boolea
       const limit = el('div', 'absolute inset-y-0 border-l-2 border-dashed border-slate-700')
       limit.style.left = at
       track.appendChild(limit)
-      const value = el('span', `text-right text-[12px] tabular-nums ${t.over ? 'font-bold' : 'font-medium'}`, t.value == null ? 'not tested' : String(t.value))
+      const value = el('span', `whitespace-nowrap text-right text-[12px] tabular-nums ${t.over ? 'font-bold' : 'font-medium'}`, t.value == null ? 'not tested' : String(t.value))
       value.style.color = t.over ? g.colour : '#0f172a'
       row.append(el('span', 'whitespace-nowrap text-[11px] text-slate-600', t.when), track, value)
       part.appendChild(row)

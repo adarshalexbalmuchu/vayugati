@@ -4,6 +4,7 @@
  * name jumps to them. Type and thin rules carry the order: no icons or tinted boxes (the owner found them generic).
  * Figures are shown as published; the data is lib/areaFigures.ts and lib/geography.ts.
  */
+import { ringSlices } from '../../lib/donut'
 import { GROUPS_NOTE, groupsOf, type GroupKind } from '../../lib/communities'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
@@ -128,18 +129,16 @@ function Split({ chart, counts }: { chart: Chart; counts?: boolean }) {
 
 function Donut({ chart }: { chart: Chart }) {
   const total = chart.parts.reduce((a, p) => a + p.value, 0)
-  const R = 38
-  const round = 2 * Math.PI * R
   const top = chart.parts[0]
-  const arcs = chart.parts.map((p, i) => ({ ...p, len: total ? (p.value / total) * round : 0, at: total ? (chart.parts.slice(0, i).reduce((a, x) => a + x.value, 0) / total) * round : 0 }))
+  const slices = total ? ringSlices(chart.parts.map((p) => p.value)) : []
   return (
     <div className="relative mx-auto h-40 w-40">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`}>
-        {arcs.filter((a) => a.len > 0).map((a) => (
-          <circle key={a.label} cx={50} cy={50} r={R} fill="none" stroke={a.color} strokeWidth={16} strokeDasharray={`${a.len} ${round - a.len}`} strokeDashoffset={-a.at}>
-            <title>{`${a.label}: ${a.shown}`}</title>
-          </circle>
-        ))}
+      <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`}>
+        {chart.parts.map((p, i) => (slices[i] ? (
+          <path key={p.label} d={slices[i]!} fill={p.color}>
+            <title>{`${p.label}: ${p.shown}`}</title>
+          </path>
+        ) : null))}
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
         <span className="text-lg font-bold leading-none tabular-nums text-slate-900">{top.shown}</span>
@@ -202,7 +201,7 @@ function Towns({ base, district, picked, onPick }: { base: string; district: str
       <Sub>Largest towns, 2011</Sub>
       <ul className="space-y-1.5">
         {towns.map((t) => (
-          <li key={t.name}>
+          <li key={`${t.name}|${t.pop}`}> {/* the Census lists two towns of one name in some districts */}
             <button type="button" data-town={t.name} aria-pressed={picked === t.name} onClick={() => onPick(t.name)} title="Show this town on the map"
               className={`focus-ring grid w-full grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2 rounded text-left ${picked === t.name ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
               <span className="truncate" title={t.name}>{t.name}</span>

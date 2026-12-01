@@ -252,7 +252,12 @@ html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); 
 @media print {
   html[data-vg-report], html[data-vg-report] body { height: auto !important; overflow: visible !important; background: #fff !important; }
   html[data-vg-report] body > *:not([data-vg-report-sheet]) { display: none !important; }
-  html[data-vg-report] [data-vg-report-sheet] { position: static !important; overflow: visible !important; }
+  html[data-vg-report] [data-vg-report-sheet] { position: static !important; overflow: visible !important; display: block !important; }
+  /* the pages are laid out already: print each on its own sheet, at its own size */
+  html[data-vg-report] [data-report-pages] { zoom: 1 !important; display: block !important; width: auto !important; margin: 0 !important; }
+  html[data-vg-report] [data-report-page] { break-after: page; margin: 0 auto; }
+  html[data-vg-report] [data-report-page]:last-child { break-after: auto; }
+  @page { size: A4; margin: 0; }
   [data-vg-report-sheet] * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

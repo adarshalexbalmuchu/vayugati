@@ -27,7 +27,8 @@ import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
 import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
 import { sourcesMenu } from './sourcesMenu'
-import { districtRows, downloadDistrictCsv } from '../../../lib/areaFigures'
+import { downloadDistrictCsv } from '../../../lib/areaFigures'
+import { reportSections } from '../../../lib/reportModel'
 import { groundWaterColor, loadGeography } from '../../../lib/geography'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
 import * as maplibregl from '../../../lib/maplibre'
@@ -37,7 +38,7 @@ import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, type LegendSymbol } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
-import { type ContextPack, EMPTY_FC, type LandcoverMeta, type PackData, loadLandcover } from './pack'
+import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
 import { attachCircleDrag, type CircleDragHooks } from './circleDrag'
 import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setElevationRange, updateElevationColors } from './terrain'
@@ -945,11 +946,13 @@ export class ViewControl implements maplibregl.IControl {
     const name = this.selected
     const doc = this.profiles
     if (!name || !doc) return
-    const [g, picture] = await Promise.all([
+    const [g, picture, wells] = await Promise.all([
       loadGeography(this.pack.base).catch(() => null),
       this.picture(false).then((c) => c.toDataURL('image/png')).catch((err) => { console.warn('[export] report picture', err); return null }),
+      fetch(`${this.pack.base}/${FILES.watertests}`).then((r) => (r.ok ? r.json() : null))
+        .then((d: { features?: { properties: Record<string, unknown> }[] } | null) => d?.features?.map((f) => f.properties) ?? []).catch(() => []),
     ])
-    showReport({ title: `${name} district, Jharkhand`, made: this.today(), picture, rows: districtRows(name, doc, g), onClose: () => this.back?.set(this.somethingOpen()) })
+    showReport({ title: `${name} district, Jharkhand`, made: this.today(), picture, sections: reportSections(name, doc, g, wells), onClose: () => this.back?.set(this.somethingOpen()) })
     this.back?.set(true)
   }
 
