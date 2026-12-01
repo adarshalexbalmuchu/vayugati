@@ -13,10 +13,22 @@ export function exportMenu(button: HTMLButtonElement, items: () => ExportItem[])
     box = null
     button.setAttribute('aria-expanded', 'false')
     document.removeEventListener('pointerdown', outside, true)
-    window.removeEventListener('keydown', escape, true)
+    window.removeEventListener('keydown', keys, true)
   }
   const outside = (e: Event) => { if (box && !box.contains(e.target as Node) && e.target !== button) close() }
-  const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close() } }
+  const entries = () => [...(box?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])]
+  // the keys of a menu button: arrows, Home and End move among the entries, Escape and Tab close it
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); button.focus(); return }
+    if (e.key === 'Tab') { close(); button.focus(); return } // the focus then moves on from the button
+    const list = entries()
+    const at = list.indexOf(document.activeElement as HTMLButtonElement)
+    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? (at < 0 ? -1 : at - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? -1 : null
+    if (to == null || !list.length) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    list[(to + list.length) % list.length].focus()
+  }
   const open = () => {
     box = document.createElement('div')
     box.className = 'fixed z-[60] w-72 rounded-lg border border-slate-200 bg-white p-1.5 shadow-card-lg'
@@ -44,10 +56,12 @@ export function exportMenu(button: HTMLButtonElement, items: () => ExportItem[])
     document.body.appendChild(box)
     button.setAttribute('aria-expanded', 'true')
     document.addEventListener('pointerdown', outside, true)
-    window.addEventListener('keydown', escape, true)
+    window.addEventListener('keydown', keys, true)
+    entries()[0]?.focus()
   }
   button.setAttribute('aria-haspopup', 'menu')
   button.setAttribute('aria-expanded', 'false')
   button.addEventListener('click', () => (box ? close() : open()))
+  button.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && !box) { e.preventDefault(); open() } })
   return close
 }
