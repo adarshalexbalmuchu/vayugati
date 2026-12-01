@@ -17,7 +17,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import anomaly_detection, attribution, vayutrace_attribution
 from . import classify as classify_mod
@@ -60,11 +60,13 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 def _require_ingest_key(x_ingest_key: str = Header(alias="X-Ingest-Key", default="")) -> None:
     """FastAPI dependency — gates every mutating endpoint. /health is public.
 
-    When INGEST_API_KEY is unset (local dev), the check is skipped so local
-    curl/test usage doesn't require the header. In staging/production the key
-    must be set or the service refuses to start (see require_env below)."""
+    With no INGEST_API_KEY set the endpoints are closed. For work on a developer's own computer only, INGEST_ALLOW_NO_KEY=true
+    with ENVIRONMENT=local opens them. A staging or production service with Delhi on refuses to start without a key
+    (config.require_env)."""
     if not config.INGEST_API_KEY:
-        return  # local/dev: key not configured, allow all
+        if config.INGEST_ALLOW_NO_KEY and config.ENVIRONMENT == "local":
+            return
+        raise HTTPException(status_code=503, detail="This endpoint is closed: no ingest key is configured")
     if not x_ingest_key or not secrets.compare_digest(x_ingest_key, config.INGEST_API_KEY):
         raise HTTPException(status_code=403, detail="Invalid or missing X-Ingest-Key")
 
@@ -639,6 +641,20 @@ app.add_middleware(
 )
 
 
+# a question with the whole layer list is about 20 KB; Hindi text takes about three bytes a letter
+MAX_ASK_BYTES = 120_000
+
+
+@app.middleware("http")
+async def _bounded_ask(request: Request, call_next):
+    """Refuse an oversized question before reading it. A browser always states the length of what it sends."""
+    if request.method == "POST" and request.url.path == "/jharkhand/ask":
+        length = request.headers.get("content-length", "")
+        if not length.isdigit() or int(length) > MAX_ASK_BYTES:
+            return JSONResponse(status_code=413, content={"detail": "That request is too large."})
+    return await call_next(request)
+
+
 # what answers while Delhi is switched off; every other path is Delhi's
 OPEN_WITHOUT_DELHI = {"/health", "/jharkhand/ask"}
 
@@ -856,6 +872,13 @@ class JhAssistantRequest(BaseModel):
     history: list[jh_assistant_mod.Turn] = Field(default_factory=list, max_length=12)
     layers: list[jh_assistant_mod.LayerRef] = Field(default_factory=list, max_length=100)  # the map had 39 layers when the cap was 40: room to grow
     state: jh_assistant_mod.MapState | None = None
+
+    @field_validator("layers")
+    @classmethod
+    def _bounded_layer_text(cls, layers):
+        if sum(len(x.label) + len(x.note) for x in layers) > jh_assistant_mod.MAX_LAYER_TEXT:
+            raise ValueError("too much layer text")
+        return layers
 
 
 @app.post("/jharkhand/ask")

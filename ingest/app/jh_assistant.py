@@ -20,7 +20,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
@@ -173,15 +173,20 @@ class AssistantReply(BaseModel):
     actions: list[Action | CommunitiesAction]
 
 
+# Everything a caller sends is bounded: it all goes into the model's input, which is paid for by the length.
+LayerKey = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+MAX_LAYER_TEXT = 32_000  # all layer names and notes together; the map sends about half of this
+
+
 class LayerRef(BaseModel):
-    key: str = Field(max_length=40)
+    key: LayerKey
     label: str = Field(max_length=120)
     note: str = Field(default="", max_length=500)  # what the layer shows and where it comes from
 
 
 class MapState(BaseModel):
     """What the viewer is looking at right now (sent by the browser with each message)."""
-    layers_on: list[str] = Field(default_factory=list, max_length=100)
+    layers_on: list[LayerKey] = Field(default_factory=list, max_length=100)
     district: str | None = Field(default=None, max_length=60)
     zoom: float | None = None
     view3d: bool = False
@@ -727,9 +732,11 @@ def _state_block(state: MapState | None, layers: list[LayerRef]) -> str:
     if state is None:
         return ""
     labels = {l.key: l.label for l in layers}
-    on = ", ".join(labels.get(k, k) for k in state.layers_on) or "none"
+    # only layers the caller also described, and only a district that exists: nothing else typed in goes into the prompt
+    on = ", ".join(dict.fromkeys(labels[k] for k in state.layers_on if k in labels)) or "none"
+    district = resolve_district(state.district) if state.district else None
     zoom = "unknown" if state.zoom is None else ("the whole state" if state.zoom < 8 else "a district" if state.zoom < 10.5 else "close up")
-    return (f"\nOn screen now: layers on: {on}. Open district: {state.district or 'none (state view)'}. "
+    return (f"\nOn screen now: layers on: {on}. Open district: {district or 'none (state view)'}. "
             f"View: {zoom}{', tilted 3D' if state.view3d else ''}.\n")
 
 

@@ -74,6 +74,8 @@ ALLOWED_ORIGINS = [
 # etc.) require this key in the X-Ingest-Key header. /health is public.
 # Generate with: python -c "import secrets; print(secrets.token_hex(32))"
 INGEST_API_KEY = os.getenv("INGEST_API_KEY", "")
+# opens the protected endpoints without a key, on a developer's own computer only (ENVIRONMENT=local)
+INGEST_ALLOW_NO_KEY = os.getenv("INGEST_ALLOW_NO_KEY", "false").strip().lower() in ("1", "true", "yes", "on")
 
 # Sentry DSN for error tracking — optional. When set, every unhandled
 # exception in ingest, forecast, classify, and anomaly detection is reported.
@@ -89,6 +91,9 @@ def require_env() -> None:
         ]
         if not val
     ]
+    # the protected endpoints exist only while Delhi is on: then a deployed service must have a key
+    if DELHI_ENABLED and ENVIRONMENT != "local" and not INGEST_API_KEY:
+        missing.append("INGEST_API_KEY")
     # OPENAQ_API_KEY is now optional — it only runs as a fallback for stations
     # that CPCB's name-match doesn't cover. A deployment with only
     # DATA_GOV_API_KEY is fully functional; OPENAQ_API_KEY is kept for

@@ -28,6 +28,12 @@ describe('Jharkhand layer legend', () => {
     }
   })
 
+  it('sends the assistant keys and text within the limits its server sets (ingest/app/jh_assistant.py)', () => {
+    for (const d of CONTEXT_LAYER_DEFS) expect(d.key).toMatch(/^[A-Za-z0-9_-]{1,40}$/)
+    const text = CONTEXT_LAYER_DEFS.reduce((n, d) => n + d.label.length + d.note.length, 0)
+    expect(text).toBeLessThan(28_000) // the server refuses over 32,000: raise both together
+  })
+
   it('keeps every layer note within what the assistant service accepts (500 characters)', () => {
     for (const d of CONTEXT_LAYER_DEFS) expect(d.note.length, d.key).toBeLessThanOrEqual(500)
   })
