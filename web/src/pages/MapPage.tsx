@@ -24,6 +24,7 @@ import SelectedWardBoundaryPanel, { type WardBoundaryDetail, type WardBoundarySt
 import SelectedWardPanel from '../components/map/SelectedWardPanel'
 import ToolResultsPanel from '../components/map/ToolResultsPanel'
 import { DEFAULT_BASEMAP_MODE, maptilerKey, resolveStyleUrl, type BasemapMode } from '../lib/basemaps'
+import { useBasemapReady } from '../lib/useBasemapReady'
 import {
   fetchAllForecasts,
   fetchAqiForecastsNear,
@@ -238,6 +239,7 @@ export default function MapPage() {
   const { cityId, cityCode, map: city } = useCity()
   const cityBounds = city.bounds
   const [basemap, setBasemap] = useState<BasemapMode>(DEFAULT_BASEMAP_MODE)
+  const basemapReady = useBasemapReady()
   // Map-first city (Jharkhand): no air-quality readings yet, so the Delhi
   // air-quality tools (pollutant bar, Ask/GeoAI, ward and station panels,
   // legend) are hidden and the air-quality layers start off.
@@ -1329,46 +1331,50 @@ export default function MapPage() {
         ) : (
           <>
             <div className="relative min-h-0 flex-1">
-              <MapView
-                markers={mapFirst ? [] : allMarkers}
-                center={city.center}
-                zoom={city.defaultZoom}
-                styleUrl={resolveStyleUrl(basemap)}
-                showScaleBar
-                onMarkerClick={handleMarkerClick}
-                fitBoundsTo={fitBoundsTo}
-                // Map-first city: the database's ward cells (Dhanbad's old grid) and Delhi-style markers are not drawn.
-                wardBoundaries={mapFirst ? EMPTY_WARD_COLLECTION : wardBoundaryCollection}
-                showWardBoundaries={!mapFirst && layers.wardBoundaries && wardBoundariesAvailable}
-                selectedBoundaryId={selection?.kind === 'wardBoundary' ? selection.id : null}
-                onBoundaryClick={handleBoundaryClick}
-                selectedMarkerId={selection?.kind === 'station' ? `station-${selection.id}` : null}
-                incidentGeoJSON={incidentGeoJSON}
-                onIncidentClick={handleIncidentClick}
-                onClusterSelect={handleClusterSelect}
-                selectedIncidentId={selection?.kind === 'incident' ? selection.id : null}
-                dataQualityMode={viewMode === 'data_quality'}
-                show3D={layers.aqiExtrusion && wardBoundariesAvailable}
-                windGeoJSON={windGeoJSON}
-                showWind={layers.windFlow && windGeoJSON.features.length > 0}
-                showBuildings3D={layers.buildings3D && maptilerKey() != null}
-                showAqiHeatmap={layers.aqiHeatmap && stationHeatmapGeoJSON.features.length > 0}
-                stationHeatmapGeoJSON={stationHeatmapGeoJSON}
-                showVegetation3D={layers.vegetation3D && maptilerKey() != null}
-                showLandUse={layers.landUse && maptilerKey() != null}
-                contextLayers={contextLayers}
-                onContextLayersChange={(patch) =>
-                  setLayers((prev) => ({
-                    ...prev,
-                    ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [ctxPanelKey(k as CityContextLayerKey), v])),
-                  }))
-                }
-                selectionKey={selectionKey}
-                selectedIncidentCoords={selectedIncidentCoords}
-                activeToolKind={activeTool.kind}
-                onToolClick={handleToolClick}
-                toolGeoJSON={toolGeoJSON}
-              />
+              {basemapReady ? (
+                <MapView
+                  markers={mapFirst ? [] : allMarkers}
+                  center={city.center}
+                  zoom={city.defaultZoom}
+                  styleUrl={resolveStyleUrl(basemap)}
+                  showScaleBar
+                  onMarkerClick={handleMarkerClick}
+                  fitBoundsTo={fitBoundsTo}
+                  // Map-first city: the database's ward cells (Dhanbad's old grid) and Delhi-style markers are not drawn.
+                  wardBoundaries={mapFirst ? EMPTY_WARD_COLLECTION : wardBoundaryCollection}
+                  showWardBoundaries={!mapFirst && layers.wardBoundaries && wardBoundariesAvailable}
+                  selectedBoundaryId={selection?.kind === 'wardBoundary' ? selection.id : null}
+                  onBoundaryClick={handleBoundaryClick}
+                  selectedMarkerId={selection?.kind === 'station' ? `station-${selection.id}` : null}
+                  incidentGeoJSON={incidentGeoJSON}
+                  onIncidentClick={handleIncidentClick}
+                  onClusterSelect={handleClusterSelect}
+                  selectedIncidentId={selection?.kind === 'incident' ? selection.id : null}
+                  dataQualityMode={viewMode === 'data_quality'}
+                  show3D={layers.aqiExtrusion && wardBoundariesAvailable}
+                  windGeoJSON={windGeoJSON}
+                  showWind={layers.windFlow && windGeoJSON.features.length > 0}
+                  showBuildings3D={layers.buildings3D && maptilerKey() != null}
+                  showAqiHeatmap={layers.aqiHeatmap && stationHeatmapGeoJSON.features.length > 0}
+                  stationHeatmapGeoJSON={stationHeatmapGeoJSON}
+                  showVegetation3D={layers.vegetation3D && maptilerKey() != null}
+                  showLandUse={layers.landUse && maptilerKey() != null}
+                  contextLayers={contextLayers}
+                  onContextLayersChange={(patch) =>
+                    setLayers((prev) => ({
+                      ...prev,
+                      ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [ctxPanelKey(k as CityContextLayerKey), v])),
+                    }))
+                  }
+                  selectionKey={selectionKey}
+                  selectedIncidentCoords={selectedIncidentCoords}
+                  activeToolKind={activeTool.kind}
+                  onToolClick={handleToolClick}
+                  toolGeoJSON={toolGeoJSON}
+                />
+              ) : (
+                <p className="flex h-full items-center justify-center text-sm text-slate-500">Loading the map…</p>
+              )}
               {/* Sept 2026: Layers/Legend triggers moved into the header
                   (see headerContent above); their panels still float here,
                   top-3 now (not top-24) since there's no toolbar pill left

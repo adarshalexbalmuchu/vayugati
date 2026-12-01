@@ -23,6 +23,7 @@ import {
 } from '../lib/overviewRules'
 import { useAsync } from '../lib/useAsync'
 import { useCity } from '../lib/city'
+import { useBasemapReady } from '../lib/useBasemapReady'
 
 /**
  * Overview — the commander's daily City Command Dashboard (launch UI pass).
@@ -56,10 +57,15 @@ const noWard = () => {}
 /** The Jharkhand map. It shows none of Delhi's air-quality figures, so it asks the database for none of them. */
 function MapDashboard() {
   const [layout] = useState(layoutMode)
+  const basemapReady = useBasemapReady() // the header and page draw at once; the map waits for the provider's key
   return (
     <AppShell subtitle="Overview" headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <OverviewChoroplethMap wards={[]} selectedWardId={null} onSelectWard={noWard} reviewCount={0} openReportCount={0} coverage={null} showViewControl hideAqiOverlays />
+        {basemapReady ? (
+          <OverviewChoroplethMap wards={[]} selectedWardId={null} onSelectWard={noWard} reviewCount={0} openReportCount={0} coverage={null} showViewControl hideAqiOverlays />
+        ) : (
+          <p className="flex h-full items-center justify-center text-sm text-slate-500">Loading the map…</p>
+        )}
       </div>
     </AppShell>
   )

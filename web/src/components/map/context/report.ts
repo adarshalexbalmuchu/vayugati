@@ -350,12 +350,19 @@ export function showReport(o: {
     fit()
   }
 
+  // the report is a dialog over everything: the page behind it takes no keys or clicks until it closes
+  const before = document.activeElement
+  let held: Element[] = []
   const close = () => {
     open = null
+    held.forEach((n) => n.removeAttribute('inert'))
     sheet.remove()
     delete document.documentElement.dataset.vgReport
     window.removeEventListener('keydown', escape, true)
     window.removeEventListener('resize', fit)
+    // back to what opened it; a menu entry is gone by now, so its button then
+    const back = before instanceof HTMLElement && before.isConnected && before !== document.body ? before : document.querySelector<HTMLElement>('[data-export-button]')
+    back?.focus()
     o.onClose?.()
   }
   const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close() } }
@@ -395,6 +402,7 @@ export function showReport(o: {
       sections = o.sections(say)
       panel()
       build()
+      side.querySelector<HTMLElement>('[data-report-lang]')?.focus() // the panel was drawn again: stay where the reader was
     }, 'flex pt-3')
     language.select.setAttribute('data-report-lang', '1')
     list.append(language.row, el('p', 'pt-3 text-[11px] font-bold uppercase tracking-widest text-slate-500', say('What goes in')))
@@ -417,4 +425,8 @@ export function showReport(o: {
   open = close
   panel()
   build()
+  sheet.setAttribute('aria-modal', 'true')
+  held = [...document.body.children].filter((n) => n !== sheet && !n.hasAttribute('inert'))
+  held.forEach((n) => n.setAttribute('inert', ''))
+  side.querySelector<HTMLElement>('[data-report-print]')?.focus()
 }

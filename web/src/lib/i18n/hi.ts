@@ -91,7 +91,7 @@ export const HI: Record<string, string> = {
   Overview: 'सार', Dams: 'बाँध', 'Districts it runs in or along': 'किन ज़िलों में या उनकी सीमा पर बहती है', 'Its canals on the map': 'नक्शे पर इसकी नहरें', 'What this map layer covers': 'इस परत में क्या शामिल है',
 
   // tested wells: the card, the colour key and the 3D view
-  Source: 'स्रोत',
+  'Loading the map…': 'नक्शा लोड हो रहा है…', Source: 'स्रोत',
   Fluoride: 'फ्लोराइड',
   Nitrate: 'नाइट्रेट',
   'Before monsoon': 'मानसून से पहले',

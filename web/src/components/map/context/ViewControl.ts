@@ -29,6 +29,7 @@ import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profil
 import { sourcesMenu } from './sourcesMenu'
 import { downloadDistrictCsv } from '../../../lib/areaFigures'
 import { storedLang } from '../../../lib/i18n/translate'
+import { placeTownLabels, type Town } from './edgeLabels'
 import { reportSections } from '../../../lib/reportModel'
 import { groundWaterColor, loadGeography } from '../../../lib/geography'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -2914,6 +2915,32 @@ export class ViewControl implements maplibregl.IControl {
     map.setFilter(DISTRICT_SELECTED, ['==', ['get', 'name'], this.selected ?? ''])
     ;(map.getSource(MASK_DISTRICT) as maplibregl.GeoJSONSource | undefined)?.setData(f ? maskOutside(f.geometry) : EMPTY_FC)
     this.syncMask()
+    this.watchTownLabels(map)
+    this.placeTownLabels()
+  }
+
+  private towns: Town[] | null = null
+  private labelledMap: maplibregl.Map | null = null
+
+  /** Town names are placed again whenever the view has moved (see edgeLabels.ts). */
+  private watchTownLabels(map: maplibregl.Map) {
+    if (this.labelledMap === map) return
+    this.labelledMap = map
+    map.on('moveend', () => this.placeTownLabels())
+    void fetch(`${this.pack.base}/${FILES.places}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { features?: { geometry: { coordinates: [number, number] }; properties: { kind: string; name: string; pop?: number } }[] } | null) => {
+        this.towns = d?.features?.filter((x) => x.properties.kind !== 'village').map((x) => ({ name: x.properties.name, pop: x.properties.pop ?? 0, city: x.properties.kind === 'city', at: x.geometry.coordinates })) ?? null
+        this.placeTownLabels()
+      })
+      .catch(() => {}) // without the list the names stay below their dots
+  }
+
+  private placeTownLabels() {
+    const map = this.map
+    if (!alive(map) || !this.towns) return
+    const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+    placeTownLabels(map, this.towns, f?.geometry ?? null)
   }
 
   /** With a district open, everything outside it is covered: every layer shows inside that district only. While water is

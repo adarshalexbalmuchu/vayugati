@@ -108,6 +108,13 @@ async function keyAccepted(key: string): Promise<boolean | null> {
   }
 }
 
+let choosing: Promise<void> | null = null
+/** The key check, started once; the map waits for this, the rest of the app does not. */
+export function maptilerKeyReady(): Promise<void> {
+  return (choosing ??= chooseMaptilerKey())
+}
+export const maptilerKeyChosen = (): boolean => activeKey !== undefined
+
 /** Run once before the app draws its first map. Uses the first key MapTiler accepts, so when the main key hits its monthly
  *  quota the backup takes over; when every key is refused the map falls back to the keyless basemap instead of going blank.
  *  Checked once per browser tab session (one small request). A key that fails only mid-session is picked up on the next load. */

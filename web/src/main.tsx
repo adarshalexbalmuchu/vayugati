@@ -2,16 +2,16 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
-import { chooseMaptilerKey } from './lib/basemaps'
+import { maptilerKeyReady } from './lib/basemaps'
 
-// Pick the MapTiler key MapTiler still accepts (main, then backup) before the first map is drawn; never blocks for more than a few seconds.
-chooseMaptilerKey().finally(() => {
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  )
-})
+// Start picking the MapTiler key MapTiler still accepts (main, then backup). The app is drawn at once; only the map waits for the answer.
+void maptilerKeyReady()
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+)
 
 // PWA installability only (Phase 12) - see public/sw.js's own comment for
 // exactly what this does and doesn't provide. Skipped in dev: a service
