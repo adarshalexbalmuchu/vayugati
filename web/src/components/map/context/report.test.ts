@@ -3,6 +3,10 @@ import geographyRaw from '../../../../public/city-packs/jharkhand/geography.json
 import profilesRaw from '../../../../public/city-packs/jharkhand/district_profiles.json?raw'
 import wellsRaw from '../../../../public/city-packs/jharkhand/waterquality.geojson?raw'
 import type { Geography } from '../../../lib/geography'
+import { HI } from '../../../lib/i18n/hi'
+import { sayIn, type Say } from '../../../lib/i18n/say'
+import { WATER_TEST_NOTE } from '../../../lib/waterTests'
+import { CHART_NAMES } from './report'
 import { CHART_ROWS, reportSections } from '../../../lib/reportModel'
 import type { ProfilesDoc } from './profiles'
 
@@ -36,6 +40,24 @@ describe('the district report', () => {
     const section = reportSections('Chatra', doc, geography, wells).find((s) => s.id === 'wells')!
     expect(section.table!.rows).toHaveLength(wells.filter((w) => w.district === 'Chatra').length)
     expect(JSON.stringify(section.table!.rows)).toContain('(over)')
+  })
+
+  it('has Hindi for every word of its own, and keeps names, figures and sources as published', () => {
+    const asked = new Set<string>()
+    const spy: Say = (text, values) => { asked.add(text); return sayIn('hi')(text, values) }
+    for (const name of Object.keys(doc.districts)) reportSections(name, doc, geography, wells, spy)
+    expect([...asked].filter((k) => !HI[k])).toEqual([])
+    // the words the page itself says, and those of the well charts
+    const own = ['{district} district, Jharkhand', 'Made {date}. Figures are as published by their sources, which are named under each section.', 'Map of {title}',
+      'Source: {sources}', '{title} (continued)', 'Page {n} of {of}', 'Chart for {title}', 'Print or save as PDF', 'Close', 'What goes in', 'Map picture', 'Table', 'Preview',
+      'Fit the screen', 'One page across', 'Two pages across', ...Object.values(CHART_NAMES), 'Fluoride', 'Nitrate', 'Before monsoon', 'After monsoon', 'not tested',
+      'limit {n} mg/L', 'Over the limit in both tests', 'Over the limit before the monsoon', 'Over the limit after the monsoon', 'Within the limit in both tests',
+      'Within the limit in the one test', 'Not sampled', WATER_TEST_NOTE]
+    expect(own.filter((k) => !HI[k])).toEqual([])
+    const ranchi = reportSections('Ranchi', doc, geography, wells, sayIn('hi'))
+    expect(ranchi.find((s) => s.id === 'glance')!.title).toBe('एक नज़र में')
+    expect(ranchi.find((s) => s.id === 'st')!.table!.rows[0][0]).toBe(doc.districts.Ranchi.st_groups![0][0])
+    expect(ranchi.find((s) => s.id === 'st')!.sources[0]).toContain('Census of India 2011')
   })
 
   it('leaves out what a district does not have', () => {

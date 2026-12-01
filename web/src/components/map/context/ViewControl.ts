@@ -28,6 +28,7 @@ import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard,
 import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
 import { sourcesMenu } from './sourcesMenu'
 import { downloadDistrictCsv } from '../../../lib/areaFigures'
+import { storedLang } from '../../../lib/i18n/translate'
 import { reportSections } from '../../../lib/reportModel'
 import { groundWaterColor, loadGeography } from '../../../lib/geography'
 import { ELEVATION_COLORS, elevationRangeOf, type ElevationRanges } from '../../../lib/elevationScale'
@@ -952,7 +953,7 @@ export class ViewControl implements maplibregl.IControl {
       fetch(`${this.pack.base}/${FILES.watertests}`).then((r) => (r.ok ? r.json() : null))
         .then((d: { features?: { properties: Record<string, unknown> }[] } | null) => d?.features?.map((f) => f.properties) ?? []).catch(() => []),
     ])
-    showReport({ title: `${name} district, Jharkhand`, made: this.today(), picture, sections: reportSections(name, doc, g, wells), onClose: () => this.back?.set(this.somethingOpen()) })
+    showReport({ district: name, picture, lang: storedLang(), sections: (say) => reportSections(name, doc, g, wells, say), onClose: () => this.back?.set(this.somethingOpen()) })
     this.back?.set(true)
   }
 

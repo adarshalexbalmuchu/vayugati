@@ -1,9 +1,13 @@
 /**
  * The district report, shown as the pages it will print: choices in a column on the left, A4 pages beside it, two across where there is
- * room. The reader picks what goes in (each section, its chart's kind, its table) and the pages are laid out again. "Print or save as
- * PDF" uses the browser's own printing, which prints those pages only (index.css).
+ * room. The reader picks the language and what goes in (each section, its chart's kind, its table) and the pages are laid out again.
+ * Hindi words come from lib/i18n/hi.ts; names, figures and sources stay as published. "Print or save as PDF" uses the browser's own
+ * printing, which prints those pages only (index.css).
  */
 import { ringSlices } from '../../../lib/donut'
+import { DISTRICTS_HI } from '../../../lib/i18n/hi'
+import { sayIn, type Say } from '../../../lib/i18n/say'
+import type { Lang } from '../../../lib/i18n/translate'
 import { paginate, type PageItem } from '../../../lib/paginate'
 import type { ChartKind, ReportCell, ReportSection } from '../../../lib/reportModel'
 import { waterChart } from './waterChart'
@@ -80,7 +84,7 @@ function pieChart(chart: Chart): HTMLElement {
 }
 
 /** The chart as blocks that may fall on different pages. */
-function chartBlocks(chart: Chart, kind: ChartKind): HTMLElement[] {
+function chartBlocks(chart: Chart, kind: ChartKind, say: Say): HTMLElement[] {
   if (kind === 'pie') return [pieChart(chart)]
   if (kind === 'wells') {
     const wells = chart.wells ?? []
@@ -89,7 +93,7 @@ function chartBlocks(chart: Chart, kind: ChartKind): HTMLElement[] {
       const pair = el('div', 'grid grid-cols-2 gap-6 pb-3')
       for (const w of wells.slice(i, i + 2)) {
         const one = el('div', 'border-t border-slate-300 pt-2')
-        one.append(el('p', 'mb-1 text-[13px] font-bold text-slate-900', String(w.name)), waterChart(w))
+        one.append(el('p', 'mb-1 text-[13px] font-bold text-slate-900', String(w.name)), waterChart(w, { say }))
         pair.appendChild(one)
       }
       out.push(pair)
@@ -149,9 +153,9 @@ const wrap = (node: HTMLElement, cls = '') => {
   return box
 }
 
-function sectionBlocks(s: ReportSection, choice: SectionChoice): Block[] {
+function sectionBlocks(s: ReportSection, choice: SectionChoice, say: Say): Block[] {
   const id = s.id
-  const more = { section: id, contHeight: 40, continued: () => wrap(heading(`${s.title} (continued)`), 'pb-2') }
+  const more = { section: id, contHeight: 40, continued: () => wrap(heading(say('{title} (continued)', { title: s.title })), 'pb-2') }
   const title = wrap(heading(s.title), 'pb-2 pt-5')
   title.setAttribute('data-report-section', id)
   const out: Block[] = [{ height: 0, keepWithNext: true, node: title, ...more }]
@@ -166,7 +170,7 @@ function sectionBlocks(s: ReportSection, choice: SectionChoice): Block[] {
     add(grid, 'pb-1')
   }
   if (s.chart && choice.chart !== 'none') {
-    for (const node of chartBlocks(s.chart, choice.chart)) {
+    for (const node of chartBlocks(s.chart, choice.chart, say)) {
       const box = wrap(node)
       box.setAttribute('data-report-chart', choice.chart)
       out.push({ height: 0, node: box, ...more })
@@ -182,7 +186,7 @@ function sectionBlocks(s: ReportSection, choice: SectionChoice): Block[] {
   // the notes and the source stay with the end of what they speak of, so that none of them starts a page alone
   const stay = () => { out[out.length - 1].keepWithNext = true }
   for (const note of s.notes ?? []) { stay(); add(el('p', 'text-[11px] leading-snug text-slate-600', note), 'pt-2') }
-  if (s.sources.length) { stay(); add(el('p', 'text-[10px] leading-snug text-slate-500', `Source: ${[...new Set(s.sources)].join(' · ')}`), 'pt-1') }
+  if (s.sources.length) { stay(); add(el('p', 'text-[10px] leading-snug text-slate-500', say('Source: {sources}', { sources: [...new Set(s.sources)].join(' · ') })), 'pt-1') }
   return out
 }
 
@@ -212,7 +216,7 @@ function measure(blocks: Block[]): void {
   bench.remove()
 }
 
-function pageNode(blocks: Block[], indexes: number[], started: Set<string>, title: string, number: number, of: number): HTMLElement {
+function pageNode(blocks: Block[], indexes: number[], started: Set<string>, title: string, number: number, of: number, say: Say): HTMLElement {
   const page = el('section', 'relative overflow-hidden bg-white text-slate-800 shadow-card-lg print:shadow-none')
   page.setAttribute('data-report-page', String(number))
   page.style.cssText = `width:${PAGE.width}px;height:${PAGE.height}px;padding:${PAGE.top}px ${PAGE.side}px ${PAGE.bottom}px`
@@ -235,7 +239,7 @@ function pageNode(blocks: Block[], indexes: number[], started: Set<string>, titl
   })
   const foot = el('p', 'absolute bottom-5 flex justify-between border-t border-slate-200 pt-1.5 text-[10px] text-slate-500')
   foot.style.cssText = `left:${PAGE.side}px;right:${PAGE.side}px`
-  foot.append(el('span', '', `Vayu Gati · ${title}`), el('span', '', `Page ${number} of ${of}`))
+  foot.append(el('span', '', `Vayu Gati · ${title}`), el('span', '', say('Page {n} of {of}', { n: number, of })))
   page.appendChild(foot)
   return page
 }
@@ -251,17 +255,17 @@ function tick(label: string, checked: boolean, changed: (on: boolean) => void, c
 }
 
 /** One section's choices in the left column. */
-function choiceNode(s: ReportSection, choice: SectionChoice, changed: () => void): HTMLElement {
+function choiceNode(s: ReportSection, choice: SectionChoice, changed: () => void, say: Say): HTMLElement {
   const box = el('div', 'border-b border-slate-200 py-2')
   box.setAttribute('data-report-choice', s.id)
-  const more = el('div', 'mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-slate-600')
+  const more = el('div', `mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-slate-600 ${choice.include ? '' : 'hidden'}`)
   box.appendChild(tick(s.title, choice.include, (on) => { choice.include = on; more.classList.toggle('hidden', !on); changed() }, 'items-start font-semibold text-slate-900'))
   if (s.chart) {
     const select = el('select', 'focus-ring rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs text-slate-800')
     select.setAttribute('data-report-kind', s.id)
-    select.setAttribute('aria-label', `Chart for ${s.title}`)
+    select.setAttribute('aria-label', say('Chart for {title}', { title: s.title }))
     for (const k of [...s.chart.kinds, 'none' as const]) {
-      const option = el('option', '', CHART_NAMES[k])
+      const option = el('option', '', say(CHART_NAMES[k]))
       option.value = k
       select.appendChild(option)
     }
@@ -269,7 +273,7 @@ function choiceNode(s: ReportSection, choice: SectionChoice, changed: () => void
     select.addEventListener('change', () => { choice.chart = select.value as ChartKind | 'none'; changed() })
     more.appendChild(select)
   }
-  if (s.table) more.appendChild(tick('Table', choice.table, (on) => { choice.table = on; changed() }))
+  if (s.table) more.appendChild(tick(say('Table'), choice.table, (on) => { choice.table = on; changed() }))
   if (more.childElementCount) box.appendChild(more)
   return box
 }
@@ -282,15 +286,24 @@ export function closeReport(): boolean {
   return true
 }
 
-export function showReport(o: { title: string; made: string; picture: string | null; sections: ReportSection[]; onClose?: () => void }): void {
+export function showReport(o: {
+  district: string
+  picture: string | null
+  lang: Lang
+  /** the sections, written in the language asked for */
+  sections: (say: Say) => ReportSection[]
+  onClose?: () => void
+}): void {
   closeReport()
   const sheet = el('div', 'fixed inset-0 z-[80] flex flex-col bg-white text-slate-800 md:flex-row')
   sheet.setAttribute('data-vg-report-sheet', '1')
-  sheet.setAttribute('data-no-translate', '1') // the report is in English throughout, not half and half
+  sheet.setAttribute('data-no-translate', '1') // the report has its own language choice
   sheet.setAttribute('role', 'dialog')
-  sheet.setAttribute('aria-label', `Report: ${o.title}`)
 
-  const choices = new Map(o.sections.map((s) => [s.id, firstChoice(s)]))
+  let lang = o.lang
+  let say = sayIn(lang)
+  let sections = o.sections(say)
+  const choices = new Map(sections.map((s) => [s.id, firstChoice(s)]))
   let withMap = o.picture != null
   let across: 'auto' | 1 | 2 = 'auto'
   const view = el('div', 'min-h-0 flex-1 overflow-auto bg-slate-200 p-4 print:overflow-visible print:bg-white print:p-0')
@@ -306,29 +319,34 @@ export function showReport(o: { title: string; made: string; picture: string | n
     pages.style.zoom = String(Math.min(1, (room - (columns - 1) * 24) / (columns * PAGE.width)))
   }
 
+  const titleNow = () => say('{district} district, Jharkhand', { district: lang === 'hi' ? (DISTRICTS_HI[o.district] ?? o.district) : o.district })
+
   const build = () => {
+    const title = titleNow()
+    const made = new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
     const cover = el('div', 'pb-1')
     cover.append(
       el('p', 'text-[11px] font-bold uppercase tracking-widest text-slate-500', 'Vayu Gati'),
-      el('h1', 'mt-1 text-[26px] font-bold leading-tight text-slate-900', o.title),
-      el('p', 'mt-1 text-[11px] text-slate-500', `Made ${o.made}. Figures are as published by their sources, which are named under each section.`),
+      el('h1', 'mt-1 text-[26px] font-bold leading-tight text-slate-900', title),
+      el('p', 'mt-1 text-[11px] text-slate-500', say('Made {date}. Figures are as published by their sources, which are named under each section.', { date: made })),
     )
     const blocks: Block[] = [{ height: 0, node: wrap(cover) }]
-    const included = o.sections.filter((s) => choices.get(s.id)!.include)
+    const included = sections.filter((s) => choices.get(s.id)!.include)
     // the headline figures come before the map, so that the first page reads on its own
-    const first = included.filter((s) => s.figures)
-    for (const s of first) blocks.push(...sectionBlocks(s, choices.get(s.id)!))
+    for (const s of included.filter((x) => x.figures)) blocks.push(...sectionBlocks(s, choices.get(s.id)!, say))
     if (o.picture && withMap) {
       const img = el('img', 'h-[560px] w-full object-contain')
       img.src = o.picture
-      img.alt = `Map of ${o.title}`
+      img.alt = say('Map of {title}', { title })
       blocks.push({ height: 0, node: wrap(img, 'pt-4') })
     }
-    for (const s of included.filter((x) => !x.figures)) blocks.push(...sectionBlocks(s, choices.get(s.id)!))
+    for (const s of included.filter((x) => !x.figures)) blocks.push(...sectionBlocks(s, choices.get(s.id)!, say))
     measure(blocks)
     const laid = paginate(blocks, CAPACITY)
     const started = new Set<string>()
-    pages.replaceChildren(...laid.map((indexes, i) => pageNode(blocks, indexes, started, o.title, i + 1, laid.length)))
+    pages.replaceChildren(...laid.map((indexes, i) => pageNode(blocks, indexes, started, title, i + 1, laid.length, say)))
+    pages.lang = lang
+    sheet.setAttribute('aria-label', title)
     fit()
   }
 
@@ -342,35 +360,54 @@ export function showReport(o: { title: string; made: string; picture: string | n
   }
   const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close() } }
   const button = (cls: string, text: string, run: () => void) => {
-    const b = el('button', `focus-ring h-10 rounded-md px-4 text-sm font-semibold ${cls}`, text)
+    const b = el('button', `focus-ring min-h-10 rounded-md px-4 text-sm font-semibold ${cls}`, text)
     b.type = 'button'
     b.addEventListener('click', run)
     return b
   }
+  const pickOne = (label: string, options: [string, string][], value: string, changed: (v: string) => void, cls: string) => {
+    const row = el('label', `items-center justify-between gap-2 text-slate-700 ${cls}`)
+    const select = el('select', 'focus-ring rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs text-slate-800')
+    for (const [v, text] of options) {
+      const option = el('option', '', text)
+      option.value = v
+      select.appendChild(option)
+    }
+    select.value = value
+    select.addEventListener('change', () => changed(select.value))
+    row.append(document.createTextNode(label), select)
+    return { row, select }
+  }
 
   const side = el('aside', 'flex max-h-[45%] w-full shrink-0 flex-col border-b border-slate-200 bg-white text-xs md:max-h-none md:w-72 md:border-b-0 md:border-r print:hidden')
-  const top = el('div', 'flex gap-2 border-b border-slate-200 p-3')
-  const print = button('flex-1 bg-accent-500 text-white hover:bg-accent-600', 'Print or save as PDF', () => window.print())
-  print.setAttribute('data-report-print', '1')
-  const shut = button('border border-slate-300 text-slate-800 hover:bg-slate-50', 'Close', close)
-  shut.setAttribute('data-report-close', '1')
-  top.append(print, shut)
-  const list = el('div', 'min-h-0 flex-1 overflow-y-auto px-3 pb-3')
-  list.appendChild(el('p', 'pt-3 text-[11px] font-bold uppercase tracking-widest text-slate-500', 'What goes in'))
-  if (o.picture) list.appendChild(tick('Map picture', true, (on) => { withMap = on; build() }, 'border-b border-slate-200 py-2 font-semibold text-slate-900'))
-  for (const s of o.sections) list.appendChild(choiceNode(s, choices.get(s.id)!, build))
-  const view2 = el('label', 'mt-3 hidden items-center justify-between gap-2 text-slate-700 md:flex')
-  const how = el('select', 'focus-ring rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs text-slate-800')
-  how.setAttribute('data-report-across', '1')
-  for (const [value, label] of [['auto', 'Fit the screen'], ['1', 'One page across'], ['2', 'Two pages across']]) {
-    const option = el('option', '', label)
-    option.value = value
-    how.appendChild(option)
+  /** The choices, written in the report's language: drawn again when it changes. What was picked stays picked. */
+  const panel = () => {
+    const top = el('div', 'flex gap-2 border-b border-slate-200 p-3')
+    const print = button('flex-1 bg-accent-500 text-white hover:bg-accent-600', say('Print or save as PDF'), () => window.print())
+    print.setAttribute('data-report-print', '1')
+    const shut = button('border border-slate-300 text-slate-800 hover:bg-slate-50', say('Close'), close)
+    shut.setAttribute('data-report-close', '1')
+    top.append(print, shut)
+    const list = el('div', 'min-h-0 flex-1 overflow-y-auto px-3 pb-3')
+    const language = pickOne('भाषा / Language', [['en', 'English'], ['hi', 'हिन्दी']], lang, (v) => {
+      lang = v === 'hi' ? 'hi' : 'en'
+      say = sayIn(lang)
+      sections = o.sections(say)
+      panel()
+      build()
+    }, 'flex pt-3')
+    language.select.setAttribute('data-report-lang', '1')
+    list.append(language.row, el('p', 'pt-3 text-[11px] font-bold uppercase tracking-widest text-slate-500', say('What goes in')))
+    if (o.picture) list.appendChild(tick(say('Map picture'), withMap, (on) => { withMap = on; build() }, 'border-b border-slate-200 py-2 font-semibold text-slate-900'))
+    for (const s of sections) list.appendChild(choiceNode(s, choices.get(s.id)!, build, say))
+    const preview = pickOne(say('Preview'), [['auto', say('Fit the screen')], ['1', say('One page across')], ['2', say('Two pages across')]], String(across), (v) => {
+      across = v === 'auto' ? 'auto' : (Number(v) as 1 | 2)
+      fit()
+    }, 'mt-3 hidden md:flex')
+    preview.select.setAttribute('data-report-across', '1')
+    list.appendChild(preview.row)
+    side.replaceChildren(top, list)
   }
-  how.addEventListener('change', () => { across = how.value === 'auto' ? 'auto' : (Number(how.value) as 1 | 2); fit() })
-  view2.append(document.createTextNode('Preview'), how)
-  list.appendChild(view2)
-  side.append(top, list)
 
   sheet.append(side, view)
   document.body.appendChild(sheet)
@@ -378,5 +415,6 @@ export function showReport(o: { title: string; made: string; picture: string | n
   window.addEventListener('keydown', escape, true)
   window.addEventListener('resize', fit)
   open = close
+  panel()
   build()
 }
