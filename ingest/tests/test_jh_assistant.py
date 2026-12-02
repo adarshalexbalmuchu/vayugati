@@ -336,13 +336,15 @@ def test_style_layers_reply_with_digits_is_replaced():
 class _FakeMessages:
     """Stands in for client.messages: fails the first `fail` times (a cut-off reply, as in the log of 9 Nov 2026), then answers."""
     def __init__(self, fail, answer):
-        self.fail, self.answer, self.calls = fail, answer, 0
+        self.fail, self.answer, self.calls, self.last = fail, answer, 0, {}
 
     def parse(self, **kw):
         self.calls += 1
+        self.last = kw
         if self.calls <= self.fail:
             ja.AssistantResponse.model_validate_json('{"reply":"I cannot measure the pollution of Jamshedpur with')  # raises ValidationError
-        return types.SimpleNamespace(stop_reason="end_turn", parsed_output=self.answer)
+        usage = types.SimpleNamespace(input_tokens=20, output_tokens=50, cache_read_input_tokens=9000, cache_creation_input_tokens=0)
+        return types.SimpleNamespace(stop_reason="end_turn", parsed_output=self.answer, usage=usage)
 
 
 def _fake_client(monkeypatch, fail):
@@ -356,6 +358,23 @@ def test_a_cut_off_reply_is_retried_once(monkeypatch):
     r = ja.ask("show mines", [], [ja.LayerRef(key="mines", label="Mines")])
     assert msgs.calls == 2
     assert r.actions[0].type == "set_layers"
+
+
+def test_the_start_of_the_prompt_is_the_same_for_every_question_and_cached(monkeypatch):
+    """Instructions, layer list and river names come first and are cached; the screen state and the question come last. If the question
+    or the state crept into the cached part, the cache would never be reused and every question would pay for ~14,000 tokens again."""
+    msgs = _fake_client(monkeypatch, fail=0)
+    layers = [ja.LayerRef(key="mines", label="Mines", note="Where mines are")]
+    ja.ask("show mines in Ranchi", [], layers, ja.MapState(layers_on=["mines"], district="Ranchi", zoom=8))
+    first = msgs.last
+    ja.ask("zoom in please", [], layers, ja.MapState(layers_on=[], district=None, zoom=12))
+    second = msgs.last
+    assert first["system"] == second["system"]
+    assert first["system"][-1]["cache_control"]["type"] == "ephemeral"
+    assert "mines: Mines" in first["system"][-1]["text"]
+    assert "show mines in Ranchi" in first["messages"][-1]["content"] and "show mines in Ranchi" not in str(first["system"])
+    assert first["output_config"] == {"effort": "low"}
+    assert ja.STATS["cache_read_tokens"] >= 18000  # the usage numbers are counted for /health
 
 
 def test_two_cut_off_replies_give_an_honest_message_not_a_crash(monkeypatch):

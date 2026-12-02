@@ -680,7 +680,7 @@ def health():
     system_health_summary() the command-centre System Health screen reads.
     HEAD is accepted so load-balancers that probe with HEAD don't get 405."""
     if not config.DELHI_ENABLED:
-        return JSONResponse(content={"status": "ok", "delhi": "off", "code_commit": _CODE_COMMIT}, headers={"Cache-Control": "no-store"})
+        return JSONResponse(content={"status": "ok", "delhi": "off", "code_commit": _CODE_COMMIT, "assistant": dict(jh_assistant_mod.STATS)}, headers={"Cache-Control": "no-store"})
     result = compute_health()
     result["code_commit"] = _CODE_COMMIT  # which code this process loaded: compare with `git rev-parse --short HEAD` to spot a stale service
     result["last_run"] = _last_run

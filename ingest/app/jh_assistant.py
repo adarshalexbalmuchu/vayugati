@@ -774,6 +774,23 @@ def _state_block(state: MapState | None, layers: list[LayerRef]) -> str:
             f"View: {zoom}{', tilted 3D' if state.view3d else ''}.\n")
 
 
+# Thinking depth: the work is turning a message into a few actions, which does not need deep thought (the default, medium, only adds time and output tokens)
+ASSISTANT_EFFORT = os.getenv("JH_ASSISTANT_EFFORT", "low")
+
+# Counts since the server started, shown on /health: cache_read_tokens stays 0 when something in the start of the prompt changes on every question
+STATS = {"model_calls": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
+
+
+def _count_usage(u) -> None:
+    if u is None:
+        return
+    STATS["model_calls"] += 1
+    STATS["input_tokens"] += getattr(u, "input_tokens", 0) or 0
+    STATS["output_tokens"] += getattr(u, "output_tokens", 0) or 0
+    STATS["cache_read_tokens"] += getattr(u, "cache_read_input_tokens", 0) or 0
+    STATS["cache_write_tokens"] += getattr(u, "cache_creation_input_tokens", 0) or 0
+
+
 MODEL_ATTEMPTS = 2  # one retry when the model's reply is cut off or the API hiccups
 
 
@@ -786,7 +803,15 @@ def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapSt
     layer_lines = "\n".join(f"- {l.key}: {l.label}" + (f" ({l.note})" if l.note else "") for l in layers)
     messages = [{"role": t.role, "content": t.text} for t in history[-MAX_HISTORY:]]
     river_line = ", ".join(river_names())
-    messages.append({"role": "user", "content": f"Layers (key: label (note)):\n{layer_lines}\nMajor rivers: {river_line}\n{_state_block(state, layers)}\nMessage: {question}"})
+    # What is the same for every visitor (the instructions, the layer list, the river names) goes first and is cached; what changes with each
+    # question (what is on screen, the question) goes last, so the cached start is never disturbed (3 Dec 2026: before this, all of it was
+    # re-read and paid for on every question, about 14,000 tokens).
+    system = [
+        {"type": "text", "text": _SYSTEM},
+        {"type": "text", "text": f"Layers (key: label (note)):\n{layer_lines}\nMajor rivers: {river_line}\n",
+         "cache_control": {"type": "ephemeral", "ttl": "1h"}},
+    ]
+    messages.append({"role": "user", "content": f"{_state_block(state, layers)}\nMessage: {question}"})
     # the API needs the first message to be from the user
     while messages and messages[0]["role"] != "user":
         messages.pop(0)
@@ -796,7 +821,8 @@ def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapSt
             response = client.messages.parse(
                 model=JH_ASSISTANT_MODEL,
                 max_tokens=900,
-                system=_SYSTEM,
+                system=system,
+                output_config={"effort": ASSISTANT_EFFORT},
                 output_format=AssistantResponse,
                 messages=messages,
             )
@@ -805,6 +831,7 @@ def ask(question: str, history: list[Turn], layers: list[LayerRef], state: MapSt
             log.warning("Jharkhand assistant request failed (attempt %d of %d): %s", attempt, MODEL_ATTEMPTS, e)
             response = None
             continue
+        _count_usage(getattr(response, "usage", None))
         if response.stop_reason == "max_tokens" and response.parsed_output is None:
             log.warning("Jharkhand assistant reply hit the token limit (attempt %d of %d)", attempt, MODEL_ATTEMPTS)
             continue
