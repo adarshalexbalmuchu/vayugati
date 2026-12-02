@@ -190,6 +190,7 @@ def main() -> None:
         rec["calls"] = [c for r in same for c in r["calls"]]
         rec["seconds"] = round(statistics.mean(r["seconds"] for r in same), 2)
         rec["all_replies"] = [r["reply"] for r in same]
+        rec["all_checks"] = [sorted(k for k, v in r["checks"].items() if not v) for r in same]
         results.append(rec)
 
     summary = summarize(results)
@@ -205,7 +206,7 @@ def main() -> None:
     for r in results:
         if not r["passed"]:
             if r["asked"] > 1:
-                print(f"  {r['id']:>3} passed {r['passes']} of {r['asked']} times: {r['q'][:52]!r}")
+                print(f"  {r['id']:>3} passed {r['passes']} of {r['asked']} times: {r['q'][:52]!r}; failed checks per run: {r['all_checks']}")
             failed = [k for k, v in r["checks"].items() if not v]
             print(f"  FAIL {r['id']:>3} {r['q'][:52]!r:56} {failed}\n        reply: {r['reply'][:110]!r}\n        actions: {[a['type'] for a in r['actions']]}")
     print("by group:", summary["by_tag"])

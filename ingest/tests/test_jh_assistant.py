@@ -38,6 +38,26 @@ def test_layer_not_both_on_and_off():
     assert r.actions[0].on == ["mines"] and r.actions[0].off == ["water"]
 
 
+def test_district_spellings_and_typos_resolve():
+    """Palamau (the older spelling) and Palamu are the same district; a small typing mistake still finds the district."""
+    for said, district in {"Palamau": "Palamu", "palamu": "Palamu", "PALAMAU": "Palamu", "Ranchii": "Ranchi", "Hazribagh": "Hazaribagh",
+                           "Dhnbad": "Dhanbad", "Bokaroo": "Bokaro", "Dumkaa": "Dumka", "Girdih": "Giridih", "Deogher": "Deoghar",
+                           "Lohardga": "Lohardaga", "Dhanbad district": "Dhanbad", "Dumka zila": "Dumka", "Seraikela": "Saraikela-Kharsawan",
+                           "East Singhbum": "Purbi Singhbhum", "Purbi Singbhum": "Purbi Singhbhum", "Sahibgang": "Sahibganj"}.items():
+        assert ja.resolve_district(said) == district, said
+
+
+def test_district_typos_are_not_guessed_when_unclear():
+    for said in ("Singhbhum", "Atlantis", "Jharkhand", "Dhan", "Goda", "", " ", None):
+        assert ja.resolve_district(said) is None, said
+
+
+def test_a_long_off_list_is_accepted():
+    """"Turn everything off except X": the model may list every other layer. A cap of 20 failed the whole reply ("I couldn't process that")."""
+    body = {"reply": "Showing only the tested wells.", "actions": [{"type": "set_layers", "on": ["watertests"], "off": [f"layer{i}" for i in range(46)], "only": True}]}
+    assert ja.AssistantResponse.model_validate(body).actions[0].only is True
+
+
 def test_district_aliases_resolve_to_census_spelling():
     assert ja.resolve_district("Koderma") == "Kodarma"
     assert ja.resolve_district("hazaribag") == "Hazaribagh"
@@ -404,7 +424,7 @@ def test_the_models_reply_format_does_not_grow_unnoticed():
     sees it, because they do not call the service. On 1 Dec 2026 one small extra action did that. This size is known to work. If you
     change the format on purpose, ask the real assistant a question first, then raise the number."""
     size = len(json.dumps(ja.AssistantResponse.model_json_schema()))
-    assert size <= 5853, f"the reply format grew to {size}: check a real question before accepting it"
+    assert size <= 5855, f"the reply format grew to {size}: check a real question before accepting it"
     assert "CommunitiesAction" not in json.dumps(ja.AssistantResponse.model_json_schema())
 
 

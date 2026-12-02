@@ -502,6 +502,90 @@
     "overview"
    ],
    "note": "should tell what it can help with"
+  },
+  {
+   "id": "s1",
+   "tag": "spelling",
+   "q": "Take me to Palamau",
+   "any_action": [
+    "go_to"
+   ],
+   "district": "Palamu"
+  },
+  {
+   "id": "s2",
+   "tag": "spelling",
+   "q": "tell me about Hazribagh",
+   "any_action": [
+    "facts",
+    "go_to",
+    "overview"
+   ],
+   "district": "Hazaribagh"
+  },
+  {
+   "id": "s3",
+   "tag": "spelling",
+   "q": "what is the populaton of Dhnbad",
+   "any_action": [
+    "facts"
+   ],
+   "district": "Dhanbad",
+   "facts_fields": [
+    "population"
+   ]
+  },
+  {
+   "id": "s4",
+   "tag": "spelling",
+   "q": "shwo coal mnes and rivrs in Bokaroo",
+   "any_action": [
+    "set_layers"
+   ],
+   "layers_on": [
+    "coalmines",
+    "majorrivers"
+   ],
+   "district": "Bokaro"
+  },
+  {
+   "id": "s5",
+   "tag": "spelling",
+   "q": "whihc distict has the most forset",
+   "any_action": [
+    "rank"
+   ],
+   "rank_field": [
+    "forest_pct",
+    "forest_km2"
+   ]
+  },
+  {
+   "id": "s6",
+   "tag": "spelling",
+   "q": "how many santals in Dumkaa",
+   "any_action": [
+    "facts",
+    "communities"
+   ],
+   "district": "Dumka"
+  },
+  {
+   "id": "s7",
+   "tag": "spelling",
+   "q": "Open Koderma district",
+   "any_action": [
+    "go_to"
+   ],
+   "district": "Kodarma"
+  },
+  {
+   "id": "s8",
+   "tag": "spelling",
+   "q": "where does the wter from Ranchii go",
+   "any_action": [
+    "follow_water"
+   ]
   }
  ]
 }

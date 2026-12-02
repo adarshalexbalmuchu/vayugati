@@ -70,8 +70,8 @@ FieldName = Literal[
 ]
 class SetLayersAction(BaseModel):
     type: Literal["set_layers"]
-    on: list[str] = Field(default_factory=list, max_length=20)
-    off: list[str] = Field(default_factory=list, max_length=20)
+    on: list[str] = Field(default_factory=list, max_length=100)
+    off: list[str] = Field(default_factory=list, max_length=100)  # was 20: "turn everything off except X" made the model list every layer and the reply failed
     only: bool = False  # true: switch everything else off
 
 
@@ -237,22 +237,52 @@ def places() -> list[dict]:
     return _places_cache
 
 
-DISTRICT_ALIASES = {"east singhbhum": "Purbi Singhbhum", "west singhbhum": "Pashchimi Singhbhum", "singhbhum east": "Purbi Singhbhum",
-                    "singhbhum west": "Pashchimi Singhbhum", "seraikela": "Saraikela-Kharsawan", "saraikela": "Saraikela-Kharsawan",
-                    "seraikela kharsawan": "Saraikela-Kharsawan", "koderma": "Kodarma", "hazaribag": "Hazaribagh", "sahebganj": "Sahibganj",
-                    "pakaur": "Pakur"}
+DISTRICT_ALIASES = {
+    # other spellings people use (the Census, older maps, newspapers, how the name sounds); the value is the Census spelling used on the map
+    "east singhbhum": "Purbi Singhbhum", "west singhbhum": "Pashchimi Singhbhum", "singhbhum east": "Purbi Singhbhum",
+    "singhbhum west": "Pashchimi Singhbhum", "purba singhbhum": "Purbi Singhbhum", "purab singhbhum": "Purbi Singhbhum",
+    "purbi singhbum": "Purbi Singhbhum", "paschim singhbhum": "Pashchimi Singhbhum", "pashchim singhbhum": "Pashchimi Singhbhum",
+    "paschimi singhbhum": "Pashchimi Singhbhum", "pashchimi singbhum": "Pashchimi Singhbhum",
+    "seraikela": "Saraikela-Kharsawan", "saraikela": "Saraikela-Kharsawan", "seraikela kharsawan": "Saraikela-Kharsawan",
+    "saraikela kharsawan": "Saraikela-Kharsawan", "seraikella": "Saraikela-Kharsawan", "kharsawan": "Saraikela-Kharsawan",
+    "koderma": "Kodarma", "hazaribag": "Hazaribagh", "sahebganj": "Sahibganj", "sahibgunj": "Sahibganj",
+    "pakaur": "Pakur", "palamau": "Palamu", "palamow": "Palamu",
+    "deogarh": "Deoghar", "giridh": "Giridih", "lohardagga": "Lohardaga", "lohrdaga": "Lohardaga",
+    "khunty": "Khunti", "dhanbaad": "Dhanbad", "garwa": "Garhwa",
+    "letehar": "Latehar", "simdeg": "Simdega", "jamtada": "Jamtara",
+}
+_DISTRICT_WORD = re.compile(r"\s+(district|zila|jila|ji la)$")
 
 
 def resolve_district(name: str | None) -> str | None:
+    """The map's district a name means: the Census spelling, a known other spelling, or a clear typo of one (Ranchii, Hazribagh, Dhnbad).
+    A typo is accepted only when one district is clearly the closest, so a wrong guess is rare; anything else is None."""
     if not name:
         return None
-    n = _norm(name)
+    n = _DISTRICT_WORD.sub("", _norm(name))
+    if not n:
+        return None
     names = district_names()
     exact = [d for d in names if _norm(d) == n]
     if exact:
         return exact[0]
     a = DISTRICT_ALIASES.get(n)
-    return a if a in names else None
+    if a in names:
+        return a
+    if len(n) < 5:
+        return None  # too short to tell a typo from another word
+    import difflib
+    known = {_norm(d): d for d in names} | {k: v for k, v in DISTRICT_ALIASES.items() if v in names}
+    cutoff = 0.84 if len(n) < 8 else 0.8
+    close = difflib.get_close_matches(n, list(known), n=3, cutoff=cutoff)
+    if not close:
+        return None
+    best = known[close[0]]
+    # another district almost as close means the typo is ambiguous
+    for other in close[1:]:
+        if known[other] != best and difflib.SequenceMatcher(None, n, close[0]).ratio() - difflib.SequenceMatcher(None, n, other).ratio() < 0.06:
+            return None
+    return best
 
 
 _rivers_cache: list[dict] | None = None
@@ -640,7 +670,8 @@ with layers for boundaries, imagery, land cover, protected areas, water, towns, 
 satellite heat detections, and a profile for every district.
 
 Turn the user's message (and the short conversation so far) into up to {MAX_ACTIONS} actions from this fixed set:
-- set_layers: turn map layers on or off by key (from the list you are given). Use only=true to show just those layers.
+- set_layers: turn map layers on or off by key (from the list you are given). Use only=true to show just those layers: for \
+"turn everything off except X" or "show only X" send on=[X], only=true and leave off empty (never list every other layer).
 - go_to: fly to the whole state, a district (kind "district", name one of the 24), or a named place \
 (kind "place", the name as people write it, e.g. "Jhumri Tilaiya"). Many place names are shared by several villages: when the user names a \
 district with the place ("Jharia near Dhanbad", "Barhi in Hazaribagh"), always set in_district to that district. Coalfields (Jharia, Bokaro, \
@@ -648,7 +679,9 @@ Karanpura, Ramgarh, Giridih, Auranga, Daltonganj) are places you can go to by na
 - facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. builtup_pct is an estimate from satellite land cover: \
 say "estimate" when you quote it; it is not an official figure. Rainfall and wind figures by district, heights, tree cover, cropland \
 and water shares are not offered: say so if asked. Rank only on numeric fields.
-- rank: rank all districts by one field (desc/asc, limit up to 10). open_top defaults to FALSE: a plain question \
+- rank: rank all districts by one field (desc/asc, limit up to 10). Questions of the kind "where is X most/least ...", \
+"which district has the highest/lowest ..." are rank questions even when a map layer exists for X: rank first (a layer may be switched on as well). \
+Ground water over-use is the field groundwater_stage (desc). open_top defaults to FALSE: a plain question \
 ("which district has the most forest?") only ranks and must not move the map. Set open_top=true only when the \
 user explicitly asks to see or go to the winner ("show it", "take me there", "open it").
 - zoom: zoom the map in or out one step (direction in/out).
@@ -682,7 +715,8 @@ power plants, heat detections, roads, railways).
 3. Do not claim causes or health effects. Do not guess. If a request is ambiguous, pick the most reasonable \
 reading and say what you chose.
 4. District names: use the Census spelling (Purbi Singhbhum, Pashchimi Singhbhum, Saraikela-Kharsawan, \
-Kodarma, Hazaribagh, Sahibganj ...).
+Kodarma, Hazaribagh, Sahibganj ...). People misspell names ("Palamau", "Hazribagh", "Dhnbad"): read the name the way \
+they most likely meant it and pass it on; the app also matches other spellings. Never refuse because of a spelling mistake.
 5. Combine actions when natural: e.g. "show coal mines and rivers in Hazaribagh" is go_to(district Hazaribagh) then \
 set_layers(on coalmines, majorrivers). "Which district has the most forest?" is rank(forest_km2 desc). "Tell me about \
 Ranchi" is go_to(district) plus facts(area, population, forest_pct, forest_km2).
