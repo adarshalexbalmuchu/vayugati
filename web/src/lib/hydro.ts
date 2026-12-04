@@ -64,9 +64,10 @@ export function accKm2(g: HydroGrid, r: number, c: number): number {
   return b === 0 ? 0 : 2 ** (b / 10) * cellAreaKm2(g, r)
 }
 
-/** Move a click onto the stream next to it (the cell with the largest drainage within `radius` cells), if there is one. */
-export function snapToStream(g: HydroGrid, r: number, c: number, radius = 6): { r: number; c: number; snapped: boolean } {
-  let best = g.acc[r * g.meta.ncol + c]
+/** Move a click onto the stream next to it (the cell with the largest drainage within `radius` cells), if there is one. With `allowed`,
+ *  only cells it accepts are chosen (a trace must not start across the state edge from where it was asked for). */
+export function snapToStream(g: HydroGrid, r: number, c: number, radius = 6, allowed?: (r: number, c: number) => boolean): { r: number; c: number; snapped: boolean } {
+  let best = allowed && !allowed(r, c) ? -1 : g.acc[r * g.meta.ncol + c]
   let br = r
   let bc = c
   for (let dr = -radius; dr <= radius; dr++) {
@@ -75,7 +76,7 @@ export function snapToStream(g: HydroGrid, r: number, c: number, radius = 6): { 
       const cc = c + dc
       if (rr < 0 || rr >= g.meta.nrow || cc < 0 || cc >= g.meta.ncol || dr * dr + dc * dc > radius * radius) continue
       const v = g.acc[rr * g.meta.ncol + cc]
-      if (v > best) {
+      if (v > best && (!allowed || allowed(rr, cc))) {
         best = v
         br = rr
         bc = cc

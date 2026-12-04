@@ -62,6 +62,17 @@ describe('snapToStream', () => {
     expect(s).toEqual({ r: 3, c: 2, snapped: true })
   })
 
+  it('never moves a click to a stream it is not allowed to choose, such as one across the state edge', () => {
+    const inside = (_r: number, c: number) => c < 2 // the stream in column 2 lies outside
+    const s = snapToStream(valley('sink'), 3, 0, 3, inside)
+    expect(s.c).toBeLessThan(2)
+  })
+
+  it('moves a click whose own cell is just outside to the nearest allowed ground', () => {
+    const s = snapToStream(valley('sink'), 3, 0, 3, (_r, c) => c !== 0)
+    expect(s.c).not.toBe(0)
+  })
+
   it('leaves a click alone when no stream is near', () => {
     const g = valley('sink')
     g.acc.fill(0)

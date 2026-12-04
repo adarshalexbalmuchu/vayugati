@@ -2663,7 +2663,8 @@ export class ViewControl implements maplibregl.IControl {
     }
     row('Land draining to this point', `${r.areaIsLowerBound ? 'at least ' : ''}${fmt(r.areaKm2)} km² of land`)
     const ending: Record<WaterResult['end'], string> = {
-      'leaves-state': `${fmt(r.pathKm)} km, then it leaves Jharkhand`,
+      // a point at the very edge: say so rather than print a bare zero
+      'leaves-state': r.pathKm < 0.1 ? 'out of Jharkhand at once: this point is at the state\u2019s edge' : `${fmt(r.pathKm)} km, then it leaves Jharkhand`,
       sink: `${fmt(r.pathKm)} km, to a low point with no outlet in the data`,
       edge: `${fmt(r.pathKm)} km, to the edge of the mapped area`,
       limit: `${fmt(r.pathKm)} km (path cut short)`,
@@ -2686,7 +2687,7 @@ export class ViewControl implements maplibregl.IControl {
     if (r.snapped) {
       const n = document.createElement('p')
       n.className = 'mt-1 text-[10px] text-slate-400'
-      n.textContent = 'Your click was moved to the stream beside it.'
+      n.textContent = `Your ${this.phone ? 'tap' : 'click'} was moved to the stream beside it.`
       panel.appendChild(n)
     }
     // Ground water is not part of the flow estimate: show what the CGWB data says here, apart from it, when it has loaded.

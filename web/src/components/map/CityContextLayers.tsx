@@ -254,7 +254,7 @@ export default function CityContextLayers({
       if (!ctrl) return
       ctrl.setWaterStatus('Tracing the water (the first time this loads about 10 MB of terrain data)…')
       const look = {
-        inState: (x: number, y: number) => polygonAt(data?.state, x, y) != null,
+        inState: (x: number, y: number) => !data?.state || polygonAt(data.state, x, y) != null, // not loaded yet: nothing is ruled out
         district: (x: number, y: number) => districtAt(data?.districts, x, y),
         basin: (x: number, y: number) => basinAt(data?.basins, x, y),
       }

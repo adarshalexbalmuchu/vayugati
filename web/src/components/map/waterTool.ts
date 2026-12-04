@@ -182,7 +182,11 @@ export async function followWater(
   // Snap to the stream within about 12 screen pixels of the click (so a click that just misses a river still finds it),
   // between 3 and 25 cells (270 m to 2.2 km).
   const metresPerPixel = (78271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom()
-  const s = snapToStream(grid, cell.r, cell.c, snapRadiusCells ?? Math.max(3, Math.min(25, Math.round((12 * metresPerPixel) / 90))))
+  // The point asked about must be in Jharkhand, and so must the stream it is moved to: a bigger stream just across the edge would
+  // otherwise be chosen, and the answer would start outside the state ("0.0 km, then it leaves Jharkhand").
+  if (!look.inState(lng, lat)) return { error: 'That point is outside Jharkhand. Choose a point inside the state.' }
+  const inside = (r: number, c: number) => { const p = lngLatOf(grid, r, c); return look.inState(p[0], p[1]) }
+  const s = snapToStream(grid, cell.r, cell.c, snapRadiusCells ?? Math.max(3, Math.min(25, Math.round((12 * metresPerPixel) / 90))), inside)
   const up = upstreamOf(grid, s.r, s.c)
   const down = followDownstream(grid, s.r, s.c)
   const start = lngLatOf(grid, s.r, s.c)
