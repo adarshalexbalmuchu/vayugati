@@ -108,6 +108,12 @@ The outside-state fix is for the flat map's tracing only. The 3D view traces sep
 ## Open from the 5 Dec design review
 Opening a key scrolls the Layers title and search away; search results sit below unrelated active layers; "rain" also matches the group "Imagery and terrain"; the colour key is tall; the rainfall note lists every year.
 
+## Visual pass at 360x740, 390x844 and 740x360, 5 Dec 2026: first two fixed (local)
+- Layers and Area: title and Close fixed while the page scrolls.
+- 3D Options sideways: a full-height column at the right with Close; the district panel waits and returns.
+- The 3D "tap" wording now follows the phone layout too (it showed "Click" where only the window size was phone-like).
+Still open: district panels have much before the information; layer search leaves the active layers above the results (and the earlier search points); Ask opens nearly full height when empty; the 3D water text is dense; some secondary actions stay English in Hindi.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

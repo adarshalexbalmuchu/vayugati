@@ -264,6 +264,20 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const params = useMemo(() => (query != null ? new URLSearchParams(query) : urlParams), [query, urlParams])
   const setParams = (next: Record<string, string>) => (embed ? embed.onQuery(new URLSearchParams(next).toString()) : setUrlParams(next))
   const [more, setMore] = useState(false) // inside the platform: the rest of the 3D settings
+  const heldSideways = () => typeof window !== 'undefined' && window.innerHeight < 500 && window.innerWidth > window.innerHeight * 1.25
+  const [sideways, setSideways] = useState(heldSideways)
+  useEffect(() => {
+    const turned = () => setSideways(heldSideways())
+    window.addEventListener('resize', turned)
+    return () => window.removeEventListener('resize', turned)
+  }, [])
+  const inPlatform = embed != null
+  useEffect(() => {
+    const root = document.documentElement
+    if (!(inPlatform && more && sideways) || root.dataset.vgLayout !== 'phone') return
+    root.dataset.vgSlabOptions = '1' // the district panel waits, and the view takes its width
+    return () => { delete root.dataset.vgSlabOptions }
+  }, [inPlatform, more, sideways])
   // A phone's first 3D view: one line on the gestures (they are not written anywhere a finger would look), shown for a few seconds, once.
   const [gestureHint, setGestureHint] = useState(() => {
     if (!embed || !isPhone()) return false
@@ -656,6 +670,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const glass = 'rounded-lg bg-white/70 p-1.5 shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)] backdrop-blur-lg'
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
+  const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
   const waterBlock = (
     <>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
@@ -671,7 +686,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
           {!waterResult && !waterBusy && !waterError && (
             <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
-              {followOn ? `${isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${isPhone() ? 'tap' : 'click'} the ground inside this area.`}
+              {followOn ? `${narrow || isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${narrow || isPhone() ? 'tap' : 'click'} the ground inside this area.`}
             </p>
           )}
           {waterResult && (
@@ -686,7 +701,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
                 </p>
               )}
               {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
-              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your {isPhone() ? 'tap' : 'click'} was moved onto the stream next to it.</p>}
+              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your {narrow || isPhone() ? 'tap' : 'click'} was moved onto the stream next to it.</p>}
               <p className="mt-1.5" style={{ color: MUTED }}>
                 Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
                 {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}
@@ -825,7 +840,6 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     </>
   )
   // on a phone the bar holds only what fits on one line; the height of the hills and "Reset" are under More
-  const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
   const barButton = 'focus-ring h-8 shrink-0 whitespace-nowrap rounded-md border px-2 text-xs font-semibold'
   const barToggle = (on: boolean) => `${barButton} ${on ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`
   const panel = 'pointer-events-auto w-72 rounded-lg bg-white/95 p-2.5 text-slate-800 shadow-card ring-1 ring-ink-900/5'
@@ -836,7 +850,30 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         </label>
   )
   /** Inside the platform: one bar over the view instead of the page's own panels. */
+  // a phone held sideways has no height for a card under the bar: the settings stand at the right, the full height of the view, and the
+  // district panel waits (index.css, data-vg-slab-options)
+  const sideOptions = narrow && more && sideways
+  const optionsBody = (
+    <>
+            {/* the controls first: a short screen shows only the top of this card, and the long notes can wait */}
+            <div className="grid grid-cols-3 gap-1">
+              <PanelButton aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoomBy(0.65)}>+</PanelButton>
+              <PanelButton aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
+              <PanelButton title="Look straight down" onClick={() => engine.current?.topView()}>Top</PanelButton>
+            </div>
+            {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
+            <p className="mt-2 text-xs leading-snug" style={{ color: MUTED }}>{narrow || isPhone() ? 'Drag to move · pinch to zoom · two fingers up or down to tilt' : 'Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt'}</p>
+{radiusBlock}
+            {objectsBlock}
+            {no2Block}
+            <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
+              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : area?.ring ? 'The outline you drew; not an administrative boundary.' : 'The district edge from the Vayu Gati map layer.'}
+              {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
+            </p>
+    </>
+  )
   const bar = (
+    <>
     <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-6.5rem)] flex-col items-start gap-2">
       <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
         <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={shownGround}
@@ -860,30 +897,24 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       {groundNote && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-amber-700 shadow-card">{groundNote}</p>}
       {/* the legend opens over this corner: the cards wait while it is up */}
       <div className={`flex min-h-0 flex-col items-start gap-2 overflow-y-auto ${legendOpen ? 'hidden' : ''}`}>
-        {more && (
-          <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>
-            {/* the controls first: a short screen shows only the top of this card, and the long notes can wait */}
-            <div className="grid grid-cols-3 gap-1">
-              <PanelButton aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoomBy(0.65)}>+</PanelButton>
-              <PanelButton aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
-              <PanelButton title="Look straight down" onClick={() => engine.current?.topView()}>Top</PanelButton>
-            </div>
-            {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
-            <p className="mt-2 text-xs leading-snug" style={{ color: MUTED }}>{narrow || isPhone() ? 'Drag to move · pinch to zoom · two fingers up or down to tilt' : 'Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt'}</p>
-{radiusBlock}
-            {objectsBlock}
-            {no2Block}
-            <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
-              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : area?.ring ? 'The outline you drew; not an administrative boundary.' : 'The district edge from the Vayu Gati map layer.'}
-              {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
-            </p>
-          </div>
+        {more && !sideOptions && (
+          <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>{optionsBody}</div>
         )}
         {/* a phone: these cards are capped so the ground they describe stays in view */}
         {(followOn || waterResult) && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
         {windOn && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
       </div>
     </div>
+    {sideOptions && (
+      <div data-slab-options className="absolute bottom-2 right-2 top-2 z-30 w-72 overflow-y-auto overscroll-contain rounded-lg bg-white/95 p-2.5 text-slate-800 shadow-card ring-1 ring-ink-900/5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-sm font-bold">Options</p>
+          <button type="button" onClick={() => setMore(false)} className="focus-ring min-h-11 px-2 text-sm font-semibold text-accent-700">Close</button>
+        </div>
+        {optionsBody}
+      </div>
+    )}
+    </>
   )
 
   return (

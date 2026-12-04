@@ -241,6 +241,9 @@ html[data-vg-layout="phone"][data-vg-sheet="full"] :is([data-legend], [data-phon
 html[data-vg-layout="phone"] [data-phone-view] { right: calc(0.5rem + var(--vg-sheet-w, 0px)); }
 html[data-vg-layout="phone"] .maplibregl-ctrl-bottom-right { right: var(--vg-sheet-w, 0px); }
 html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); }
+/* 3D settings on a phone held sideways stand where the district panel was: the panel waits and the view takes the width */
+html[data-vg-layout="phone"][data-vg-slab-options] { --vg-sheet-w: 0px !important; }
+html[data-vg-layout="phone"][data-vg-slab-options] [data-phone-sheet] { display: none !important; }
 @media (max-height: 500px) {
   html[data-vg-layout="phone"] [data-header-bar] { height: 2.25rem; }
   html[data-vg-layout="phone"] [data-header-bar] > button:first-child img { height: 1.75rem; width: 3rem; }
