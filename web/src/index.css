@@ -245,7 +245,7 @@ html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); 
 html[data-vg-layout="phone"][data-vg-slab-options] { --vg-sheet-w: 0px !important; }
 html[data-vg-layout="phone"][data-vg-slab-options] [data-phone-sheet] { display: none !important; }
 @media (max-height: 500px) {
-  html[data-vg-layout="phone"] [data-header-bar] { height: 2.25rem; }
+  html[data-vg-layout="phone"] [data-header-bar] { height: 2.75rem; } /* a finger needs 44 px */
   html[data-vg-layout="phone"] [data-header-bar] > button:first-child img { height: 1.75rem; width: 3rem; }
   html[data-vg-layout="phone"] [data-header-bar] [data-tagline] { display: none; }
   html[data-vg-layout="phone"] [data-bar] { height: 44px; }
