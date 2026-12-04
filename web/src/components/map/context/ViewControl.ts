@@ -250,6 +250,10 @@ export class ViewControl implements maplibregl.IControl {
   /** Phone: how many layers are on, written on the Layers button. */
   private barCount: HTMLSpanElement | null = null
   private activeDrawn = ''
+  private activeSummary: HTMLButtonElement | null = null
+  private searchBox: HTMLInputElement | null = null
+  private quickRow: HTMLElement | null = null
+  private showActiveInSearch = false
   private recent: CityContextLayerKey[] = []
   private onOpenArea = () => { if (this.phone && this.col?.frontId !== 'area') this.pressBar('area') }
   private legendLabel: HTMLSpanElement | null = null
@@ -407,7 +411,7 @@ export class ViewControl implements maplibregl.IControl {
     noMatch.className = 'hidden px-2.5 pb-2 text-sm text-slate-600'
     noMatch.textContent = 'No layer has that word. Try a shorter one.'
     inner.append(search, noMatch)
-    const found: { sec: HTMLDetailsElement; wasOpen: boolean; rows: { line: HTMLElement; hay: string }[] }[] = []
+    const found: { sec: HTMLDetailsElement; wasOpen: boolean; rows: { line: HTMLElement; own: string; group: string }[] }[] = []
     this.groupUi = []
     const defs = new Map(CONTEXT_LAYER_DEFS.map((d) => [d.key as CityContextLayerKey, d]))
     for (const g of CONTEXT_GROUPS) {
@@ -428,7 +432,7 @@ export class ViewControl implements maplibregl.IControl {
       gs.append(chev, gl, dots, gcount)
       sec.appendChild(gs)
       this.groupUi.push({ keys: [...g.keys], count: gcount, dots })
-      const rowsHere: { line: HTMLElement; hay: string }[] = []
+      const rowsHere: { line: HTMLElement; own: string; group: string }[] = []
       found.push({ sec, wasOpen: sec.open, rows: rowsHere })
       const list = document.createElement('div')
       list.className = 'px-1.5 pb-1.5'
@@ -473,7 +477,7 @@ export class ViewControl implements maplibregl.IControl {
         about.addEventListener('click', () => this.toggleLayerCard(key, line, about))
         line.append(row, about)
         list.appendChild(line)
-        rowsHere.push({ line, hay: `${d.label} ${g.label} ${key} ${SEARCH_WORDS[key] ?? ''}`.toLowerCase() })
+        rowsHere.push({ line, own: `${d.label} ${key} ${SEARCH_WORDS[key] ?? ''}`.toLowerCase(), group: g.label.toLowerCase() })
       }
       sec.appendChild(list)
       inner.appendChild(sec)
@@ -489,11 +493,16 @@ export class ViewControl implements maplibregl.IControl {
         return
       }
       if (!searching) { searching = true; for (const f of found) f.wasOpen = f.sec.open }
+      // a word is matched at the start of a word ("rain" is not in "terrain"); a layer's own name and words come first, and the group's
+      // name is only looked at when no layer matches by itself
+      const starts = words.map((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+      const has = (text: string) => starts.every((re) => re.test(text))
+      const byOwn = found.some((f) => f.rows.some((r) => has(r.own)))
       let any = false
       for (const f of found) {
         let here = 0
         for (const r of f.rows) {
-          const hit = words.every((w) => r.hay.includes(w))
+          const hit = has(byOwn ? r.own : `${r.own} ${r.group}`)
           r.line.style.display = hit ? '' : 'none'
           if (hit) here++
         }
@@ -1724,6 +1733,16 @@ export class ViewControl implements maplibregl.IControl {
     inner.insertBefore(search, quick)
     if (noMatch) inner.insertBefore(noMatch, quick)
     inner.insertBefore(this.activeList, quick)
+    // while searching, what is on the map shrinks to one line, so the matches come straight under the box
+    const summary = document.createElement('button')
+    summary.type = 'button'
+    summary.setAttribute('data-active-summary', '1')
+    summary.className = 'focus-ring flex min-h-11 w-full items-center border-b border-slate-200 text-left text-sm font-semibold text-accent-700'
+    summary.addEventListener('click', () => { this.showActiveInSearch = !this.showActiveInSearch; this.paintSearching() })
+    inner.insertBefore(summary, this.activeList)
+    this.activeSummary = summary
+    this.searchBox = search
+    search.addEventListener('input', () => { this.showActiveInSearch = false; this.paintSearching() })
     quick.className = 'mt-3 flex items-center justify-between gap-3 border-b border-slate-300 text-sm'
     const all = document.createElement('h3')
     all.className = 'flex-1 text-sm font-bold text-slate-900'
@@ -1746,8 +1765,24 @@ export class ViewControl implements maplibregl.IControl {
         text.appendChild(detail)
       }
     }
+    this.quickRow = quick
     this.activeDrawn = ''
     this.renderActive(this.wanted())
+    this.paintSearching()
+  }
+
+  /** The Layers page while a word is being searched for: matches first; the layers on the map behind one line. */
+  private paintSearching(): void {
+    const summary = this.activeSummary
+    const list = this.activeList
+    if (!summary || !list) return
+    const searching = (this.searchBox?.value.trim() ?? '') !== ''
+    const on = Object.values(this.wanted()).filter(Boolean).length
+    summary.style.display = searching ? '' : 'none'
+    summary.textContent = this.showActiveInSearch ? 'Hide the layers on the map' : `Show the ${on} on the map`
+    summary.setAttribute('aria-expanded', String(this.showActiveInSearch))
+    list.style.display = searching && !this.showActiveInSearch ? 'none' : ''
+    if (this.quickRow) this.quickRow.style.display = searching ? 'none' : ''
   }
 
   /** The layers that are on, the one switched on last first (the Layers page and the header read them in this order). */
@@ -1761,6 +1796,7 @@ export class ViewControl implements maplibregl.IControl {
   private renderActive(v: CityContextVisibility): void {
     const box = this.activeList
     if (!box) return
+    this.paintSearching()
     const on = this.newestFirst(v).map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)!)
     const drawn = `${on.map((d) => d.key).join()}|${this.suspended.join()}`
     if (drawn === this.activeDrawn) return // redrawing would close an open settings card

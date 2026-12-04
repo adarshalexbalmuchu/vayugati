@@ -28,6 +28,8 @@ const known = (text: string): string | null => HI[text] ?? district(text) ?? hal
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
+  [/^Show the (\d+) on the map$/, (m) => `नक्शे पर की ${m[1]} परतें दिखाएँ`],
+  [/^Hide the layers on the map$/, () => 'नक्शे पर की परतें छिपाएँ'],
   [/^Whole Jharkhand$/, () => 'पूरा झारखंड'],
   [/^Tell me about (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} के बारे में बताइए` : null)],
   [/^Show coal mines and rivers in (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} में कोयला खदानें और नदियाँ दिखाएँ` : null)],
