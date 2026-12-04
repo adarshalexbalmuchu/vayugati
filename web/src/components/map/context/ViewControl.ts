@@ -2646,7 +2646,7 @@ export class ViewControl implements maplibregl.IControl {
     panel.appendChild(this.waterClose())
     const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : n >= 10 ? n.toFixed(0) : n.toFixed(1))
     const head = document.createElement('p')
-    head.className = 'mb-1 pr-5 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+    head.className = 'mb-1 pr-12 text-[10px] font-semibold uppercase tracking-widest text-slate-500 max-sm:flex max-sm:min-h-10 max-sm:items-center'
     head.textContent = 'Surface flow from this point'
     panel.appendChild(head)
     const row = (k: string, v: string) => {
