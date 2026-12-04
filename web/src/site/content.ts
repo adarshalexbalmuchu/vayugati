@@ -8,8 +8,24 @@ export const CAPABILITIES = [
     body: 'Published figures shown as charts, with each source named and the table free to download.',
   },
   {
+    title: 'Ask the map',
+    body: 'Ask a question in plain words and the map shows what you asked about. The panel can be read in English or Hindi.',
+  },
+  {
+    title: 'Compare districts',
+    body: 'Set the 24 districts side by side on a published figure.',
+  },
+  {
     title: 'Change you can see',
-    body: 'Satellite pictures from different years, set side by side over the same ground.',
+    body: 'Satellite pictures from 2000 to 2025, five years apart, set side by side over the same ground.',
+  },
+  {
+    title: 'Follow the water',
+    body: 'Ask where a place’s water goes and the map traces its path and the land that drains to it: an estimate from the shape of the land.',
+  },
+  {
+    title: 'Your own area',
+    body: 'Draw a circle, a box or a free shape and open it in 3D with what is mapped inside it.',
   },
   {
     title: 'The land in 3D',
@@ -18,80 +34,95 @@ export const CAPABILITIES = [
 ]
 
 export const LEVERS = [
-  { title: 'Calibrated measurement', body: 'Six pollutants measured at neighbourhood scale, checked against reference stations.' },
-  { title: 'Quality assurance', body: 'Every sensor checked, ours and the government’s.' },
-  { title: 'Local evidence', body: 'Where and when the air is worst, with honest uncertainty.' },
-  { title: 'A route to action', body: 'Decisions agreed with officials in advance, and the air measured before and after.' },
+  { title: 'Calibrated measurement', body: 'Our monitor is designed to measure six pollutants at neighbourhood scale and to be checked against reference stations.' },
+  { title: 'Quality assurance', body: 'We plan to check every sensor for faults, ours and the government’s.' },
+  { title: 'Local evidence', body: 'The aim is to show where and when the air is worst, with honest uncertainty.' },
+  { title: 'A route to action', body: 'We want decisions agreed with officials in advance, and the air measured before and after.' },
 ]
 
-export const SOURCES = [
-  {
-    label: 'CSE, Status of air quality monitoring in India (2023)',
+// every outside figure on the site comes from one of these; `short` is what the line under a section shows
+export const SOURCE = {
+  cse: {
+    short: 'CSE, 2023',
+    label: 'CSE, Status of air quality monitoring in India (2023; network as of December 2022)',
     href: 'https://www.cseindia.org/Note-AQM-Network-analysis.pdf',
   },
-  {
-    label: 'EPIC, Air Quality Life Index: India Fact Sheet 2025',
+  epic: {
+    short: 'EPIC, 2025',
+    label: 'EPIC, Air Quality Life Index: India Fact Sheet 2025 (2023 data)',
     href: 'https://aqli.epic.uchicago.edu/files/India%20FactSheet_2025_GlobalWV.pdf',
   },
-  {
-    label: 'CREA, Tracing the Hazy Air 2026: Progress Report on NCAP (January 2026)',
+  crea: {
+    short: 'CREA, 2026',
+    label: 'CREA, Tracing the Hazy Air 2026: Progress Report on NCAP (January 2026; satellite estimates for 2019 to 2024, leaving out 2020)',
     href: 'https://energyandcleanair.org/wp/wp-content/uploads/2026/01/CREA_Tracing-the-Hazy-Air-2026_-Progress-Report-on-National-Clean-Air-Programme-NCAP.pdf',
   },
-  {
+  niti: {
+    short: 'NITI Aayog, 2023',
     label: 'NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023',
     href: 'https://www.niti.gov.in/sites/default/files/2023-08/India-National-Multidimentional-Poverty-Index-2023.pdf',
   },
-  {
+  namp: {
+    short: 'CPCB station list, 2024',
     label: 'CPCB, Ambient Air Quality Monitoring Network (Manual) under NAMP, as on 19 November 2024',
-    href: 'https://cpcb.gov.in/uploads/Stations_NAMP.pdf',
+    href: 'https://cpcb.gov.in/backend/storage/medias/0zzTuw7Y100qqHJumsDa.pdf',
   },
-  {
+  bulletin: {
+    short: 'CPCB daily bulletins',
     label: 'CPCB, National Air Quality Index daily bulletins, September to October 2026',
     href: 'https://cpcb.nic.in/upload/Downloads/AQI_Bulletin_20261027.pdf',
   },
-  { label: 'Vayu Gati analysis of CPCB real-time data via OpenAQ (Feb 2025 to Sep 2026)', href: 'https://openaq.org' },
-  {
+  own: {
+    short: 'our checks of CPCB data via OpenAQ',
+    label: 'Vayu Gati’s own checks of CPCB real-time data shared through OpenAQ (method note not yet published)',
+    href: 'https://openaq.org',
+  },
+  quality: {
+    short: 'peer-reviewed study, 2024',
+    label: 'Urgent issues regarding real-time air quality monitoring data in India: unveiling solutions and implications for policy and health (2024)',
+    href: 'https://www.sciencedirect.com/science/article/pii/S2590162124000753',
+  },
+  tender: {
+    short: 'JSPCB tender, 2025',
     label: 'JSPCB, Tender for 15 continuous air-quality monitoring stations (December 2025)',
     href: 'https://my.jspcb.org.in/upload/file/CAAQMS%20Final%20Tender%20doc..pdf',
   },
-  {
-    label: 'MoEF&CC (2022), as compiled by CSPS India, Air Quality Monitoring Measures in India',
-    href: 'https://cspsindia.org/air-quality-monitoring-measures-in-india',
-  },
-  {
+  mongabay: {
+    short: 'Mongabay India, 2019',
     label: 'Mongabay India, The burning coalfields of Jharia belch poison for local residents (2019)',
     href: 'https://india.mongabay.com/2019/10/the-burning-coalfields-of-jharia-belch-poison-for-local-residents/',
   },
-  {
-    label: 'The Week, Cabinet clears revised Jharia Master Plan (June 2025)',
-    href: 'https://www.theweek.in/news/india/2025/06/25/jharia-s-burning-belly-gets-a-fresh-lifeline-cabinet-clears-revised-rs-5-940-cr-rehabilitation-plan.html',
+  fires: {
+    short: 'Ministry of Coal, 2025',
+    label: 'Ministry of Coal, Rajya Sabha Unstarred Question 60, answered 21 July 2025',
+    href: 'https://sansad.in/getFile/annex/268/AU60_R2R7Gn.pdf?source=pqars',
   },
-  {
-    label: 'Suresh et al., Real-time air quality monitoring with low-cost sensors in a Jharia surface mine (Sustainability, 2025)',
-    href: 'https://ideas.repec.org/a/gam/jsusta/v17y2025i3p1301-d1584416.html',
-  },
-  {
-    label: 'PIB (MoEF&CC), Allocation of funds to 131 cities under NCAP (2023)',
+  pib: {
+    short: 'PIB, December 2023',
+    label: 'PIB (MoEF&CC), Allocation of funds to 131 cities under NCAP (December 2023)',
     href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1989207',
   },
-  {
+  ngt: {
+    short: 'tribunal filing, 2023',
     label: 'Government of Jharkhand, report to the National Green Tribunal in O.A. 687 of 2023',
     href: 'https://www.greentribunal.gov.in/sites/default/files/news_updates/REPORT%20BY%20GOVT.%20OF%20JHARKHAND%20IN%20OA%20NO.687%20of%202023%20AIR%20QUALITY%20INDEX%20IN%20VARIOUS%20CITIES.pdf',
   },
-  {
-    label: 'CSTEP, Why NCAP must identify emerging air pollution hotspots (Deccan Herald, October 2026)',
-    href: 'https://www.deccanherald.com/opinion/call-for-preemptive-action-why-ncap-must-identify-emerging-air-pollution-hotspots-before-it-is-too-late-4184485',
-  },
-  { label: 'Breathe London, About the network', href: 'https://breathelondon.org/about' },
-  {
+  london: { short: 'Breathe London', label: 'Breathe London, About the network', href: 'https://breathelondon.org/about' },
+  rivm: {
+    short: 'RIVM, 2025',
     label: 'RIVM, Eight years of Samen Meten: 4,000 sensors (February 2025)',
     href: 'https://www.rivm.nl/nieuws/opbrengst-van-acht-jaar-samen-meten-4000-sensoren-en-7-miljard-metingen',
   },
-  {
+  beijing: {
+    short: 'China’s environment ministry, 2017',
     label: 'Ministry of Ecology and Environment, China, on Beijing’s micro-monitoring stations (2017)',
     href: 'https://www.mee.gov.cn/gkml/hbb/jytafw/201709/t20170928_422694.htm',
   },
-]
+}
+
+export type SourceId = keyof typeof SOURCE
+
+export const SOURCES = Object.values(SOURCE)
 
 export const SITUATIONS = [
   {
@@ -114,8 +145,8 @@ export const SITUATIONS = [
 export const PHASES = [
   {
     label: 'First',
-    title: 'Starting in Dhanbad–Jharia',
-    body: 'We are building a small, solar-powered monitor that measures six pollutants: PM2.5, PM10, NO₂, O₃, SO₂ and CO. After testing it beside government reference stations, we will place twelve across the coalfield: near mines, haul roads, schools and the town centre. Every reading will be public.',
+    title: 'A proposed pilot in Dhanbad–Jharia',
+    body: 'We are designing a solar-powered monitor to measure six pollutants: PM2.5, PM10, NO₂, O₃, SO₂ and CO. After testing it beside government reference stations, we plan to place twelve across the coalfield: near mines, haul roads, schools and the town centre. Every reading will be public.',
   },
   {
     label: 'Next',

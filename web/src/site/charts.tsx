@@ -87,24 +87,24 @@ export function Pm25Chart() {
 const LOOP = [
   {
     title: 'Few monitors nearby',
-    body: '88% of towns and cities have none',
+    body: 'only 12% of towns and cities had one in 2022',
     note: 'Where Vayu Gati comes in: trusted local data where it is thin',
-    fig: { to: 88, prefix: '', suffix: '%', caption: 'of towns and cities have no monitor' },
+    fig: { to: 12, prefix: '', suffix: '%', caption: 'of towns and cities had a monitor (2022)' },
   },
   {
     title: 'Little known about the air',
     body: 'where or when it is worst',
-    fig: { to: 1, prefix: '<', suffix: '%', caption: 'of Jharkhand within 2 km of a live monitor' },
+    fig: { to: 1, prefix: '<', suffix: '%', caption: 'of Jharkhand within 2 km of a live monitor (2022)' },
   },
   {
     title: 'No daily warning',
     body: 'even the official index goes quiet',
-    fig: { to: 11, prefix: '', suffix: ' days', caption: 'in Sept 2026 with no index for Jharkhand' },
+    fig: { to: 11, prefix: '', suffix: ' days', caption: 'in Sept 2026 with no index for Jharkhand, in our review' },
   },
   {
     title: 'Left out of national plans',
     body: 'most polluted towns are not covered',
-    fig: { to: 1720, prefix: '', suffix: '', caption: 'polluted towns outside the national programme' },
+    fig: { to: 67, prefix: '', suffix: '', caption: 'of 1,787 persistently polluted towns are in the national programme' },
   },
 ]
 
@@ -473,7 +473,7 @@ export function DistanceCards() {
       <div className="mt-14">
         <div data-bracket className="h-3 w-full border-x-2 border-b-2 border-accent-500" />
         <div data-bracket-text className="mt-4 text-center">
-          <p className="text-2xl font-semibold text-accent-700 sm:text-3xl">Vayu Gati in every case</p>
+          <p className="text-2xl font-semibold text-accent-700 sm:text-3xl">What we aim for in every case</p>
           <p className="mx-auto mt-2 max-w-2xl leading-relaxed text-slate-600">
             Calibrated sensors, automatic quality checks, and public maps that say what is measured, what is estimated and what is missing.
           </p>

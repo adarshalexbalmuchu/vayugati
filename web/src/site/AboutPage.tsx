@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { DELIVERABLES, FOUNDER, PHASES, SITUATIONS } from './content'
-import { BTN_PRIMARY, Band, Em, H2, Lead, PageHero, Stat, TEXT_LINK } from './ui'
+import { BTN_PRIMARY, Band, Cite, Em, H2, Lead, PageHero, Stat, TEXT_LINK } from './ui'
 
 export default function AboutPage() {
   return (
@@ -27,9 +27,10 @@ export default function AboutPage() {
             </Lead>
           </div>
           <div className="grid gap-10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            <Stat value="2" label="places in Jharkhand with an official daily air-quality index, September–October 2026" />
-            <Stat value="18%" label="of NO₂ monitor-days lost to stuck analysers across the Indo-Gangetic plain" />
-            <Stat value="12%" label="of India’s 4,041 statutory towns have any air-quality monitor" />
+            <Stat value="2" label="places in Jharkhand in the daily air-quality index, in our review of September–October 2026" />
+            <Stat value="47%" label="of Indians lived more than 50 km from an air-quality monitor at the end of 2022" />
+            <Stat value="12%" label="of India’s 4,041 statutory towns had any air-quality monitor at the end of 2022" />
+            <Cite ids={['bulletin', 'cse']} className="sm:col-span-3 lg:col-span-1 xl:col-span-3" />
           </div>
         </div>
       </Band>
@@ -47,6 +48,7 @@ export default function AboutPage() {
             </div>
           ))}
         </div>
+        <Cite ids={['cse']} className="mt-6" />
       </Band>
 
       <Band tone="ink">
@@ -55,8 +57,8 @@ export default function AboutPage() {
         </H2>
         <Lead className="mt-5 max-w-2xl">
           Dhanbad–Jharia is a hard place to measure air: mines, haul roads, fires and homes sit side by side, and the few
-          government stations report patchily. Our monitors add to the government&rsquo;s stations; they do not replace
-          them.
+          government stations report patchily. Our monitors are meant to add to the government&rsquo;s stations, not to
+          replace them.
         </Lead>
         <div className="mt-12 grid gap-8 md:grid-cols-2">
           {PHASES.map((p) => (
@@ -67,6 +69,9 @@ export default function AboutPage() {
             </div>
           ))}
         </div>
+        <Link to="/node" className={`${TEXT_LINK} mt-8 !text-sky-300`}>
+          See the monitor we are designing →
+        </Link>
       </Band>
 
       <Band tone="white">

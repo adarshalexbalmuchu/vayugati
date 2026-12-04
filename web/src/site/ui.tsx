@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { SOURCE, type SourceId } from './content'
 
 export function useInView<T extends HTMLElement>() {
   const ref = useRef<T>(null)
@@ -86,6 +87,24 @@ export function Stat({ value, label }: { value: string; label: string }) {
       </div>
       <p className="mt-3 max-w-[16rem] text-sm leading-snug opacity-70">{label}</p>
     </div>
+  )
+}
+
+/** The sources behind the figures above, as links. */
+export function Cite({ ids, className = '' }: { ids: SourceId[]; className?: string }) {
+  return (
+    <p className={`text-xs leading-relaxed opacity-70 ${className}`}>
+      {ids.length > 1 ? 'Sources: ' : 'Source: '}
+      {ids.map((id, i) => (
+        <Fragment key={id}>
+          {i > 0 && '; '}
+          <a href={SOURCE[id].href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-100">
+            {SOURCE[id].short}
+          </a>
+        </Fragment>
+      ))}
+      .
+    </p>
   )
 }
 

@@ -6,13 +6,13 @@ import { DistanceCards, Pm25Chart, TrapLoop } from './charts'
 import { CAPABILITIES, LEVERS } from './content'
 import { JharkhandMap, JharkhandMapCaption } from './maps'
 import { Words, ScrubText, ScrollTrigger, gsap, useGsap } from './motion'
-import { BTN_PRIMARY, Band, Container, Em, H2, Lead, TEXT_LINK } from './ui'
+import { BTN_PRIMARY, Band, Cite, Container, Em, H2, Lead, TEXT_LINK } from './ui'
 
 const STATS = [
-  { prefix: '', to: 12, suffix: '%', label: "of India's 4,041 towns and cities have any air-quality monitor", tone: 'bg-white text-ink-900' },
-  { prefix: '', to: 3.6, suffix: '', label: 'years of life the average person in Jharkhand loses to air above the WHO guideline', tone: 'bg-sky-200 text-ink-900' },
-  { prefix: '<', to: 1, suffix: '%', label: "of Jharkhand's people live within 2 km of a real-time monitor", tone: 'bg-ink-100 text-ink-900' },
-  { prefix: '', to: 2, suffix: '', label: 'places in Jharkhand with an official daily air-quality index, September–October 2026', tone: 'bg-ink-900 text-cream' },
+  { prefix: '', to: 12, suffix: '%', label: "of India's 4,041 towns and cities had any air-quality monitor at the end of 2022", tone: 'bg-white text-ink-900' },
+  { prefix: '', to: 3.6, suffix: '', label: 'years of life the average person in Jharkhand loses to air above the WHO guideline, on 2023 levels', tone: 'bg-sky-200 text-ink-900' },
+  { prefix: '<', to: 1, suffix: '%', label: "of Jharkhand's people lived within 2 km of a real-time monitor at the end of 2022", tone: 'bg-ink-100 text-ink-900' },
+  { prefix: '', to: 2, suffix: '', label: 'places in Jharkhand in the daily air-quality index, in our review of September–October 2026', tone: 'bg-ink-900 text-cream' },
 ]
 
 export default function SiteHome() {
@@ -268,8 +268,8 @@ export default function SiteHome() {
             </h1>
             <Lead className="mt-6 max-w-2xl">
               <span data-hero-fade className="block">
-                Most of India&rsquo;s towns have no air-quality monitor, and where monitors exist their data is often
-                patchy. Vayu Gati is building monitors that measure the air neighbourhood by neighbourhood, checked
+                Most of India&rsquo;s towns have no air-quality monitor, and where monitors exist their data can be
+                patchy. Vayu Gati is designing monitors to measure the air neighbourhood by neighbourhood, to be checked
                 against government stations and open to everyone, starting in Jharkhand.
               </span>
             </Lead>
@@ -319,6 +319,7 @@ export default function SiteHome() {
               </div>
             </div>
           ))}
+          <Cite ids={['cse', 'epic', 'bulletin']} className="mt-6" />
         </Container>
       </section>
 
@@ -327,7 +328,7 @@ export default function SiteHome() {
           <div className="min-w-0 lg:col-span-5">
             <H2>Most towns have <Em>no monitor at all.</Em></H2>
             <p className="mt-6 text-lg leading-relaxed text-cream/75">
-              All 1.4 billion Indians breathe air above the World Health Organization&rsquo;s guideline. Yet
+              All 1.4 billion Indians live where particle pollution is above the World Health Organization&rsquo;s guideline. Yet
               air-quality monitors, and the attention that comes with them, are concentrated in a few large cities.
             </p>
             <p className="mt-4 leading-relaxed text-cream/65">
@@ -358,15 +359,16 @@ export default function SiteHome() {
               A daily index for two places. <Em>Both in Dhanbad.</Em>
             </p>
             <p className="mt-4 leading-relaxed text-slate-600">
-              From 1 September to 28 October 2026, India&rsquo;s daily air-quality index covered only two places in
-              the whole state, Jorapokhar and Dhanbad city. On 34 of those 58 days it was Jorapokhar alone, and on 12
-              days there was no index for Jharkhand at all. Ranchi, the capital, did not appear.
-              Jharkhand&rsquo;s 10 manual stations collect samples by hand, and their results are not published daily.
+              In our preliminary review of the daily bulletins from 1 September to 28 October 2026, only two places in
+              the whole state appeared, Jorapokhar and Dhanbad city. On 34 of those 58 days it was Jorapokhar alone, and
+              on 12 days there was no index for Jharkhand at all. Ranchi, the capital, did not appear.
+              Jharkhand&rsquo;s 10 manual stations collect samples by hand, and their results are not in the daily index.
             </p>
             <p className="mt-4 leading-relaxed text-slate-600">
-              The state pollution control board plans 15 new stations elsewhere in Jharkhand; none is in Dhanbad
-              district.
+              In December 2025 the state pollution control board invited bids for 15 new stations. Dhanbad district was
+              not among the listed sites, which the tender says may change.
             </p>
+            <Cite ids={['bulletin', 'namp', 'tender']} className="mt-4" />
           </div>
         </div>
         <JharkhandMapCaption />
@@ -379,17 +381,19 @@ export default function SiteHome() {
             </p>
             <ul className="mt-6 space-y-2 text-slate-700">
               <li>The average person loses 3.6 years of life to air above the WHO guideline.</li>
-              <li>33 towns breached the national standard in every year assessed from 2019 to 2024.</li>
+              <li>33 towns breached the national standard in every year assessed from 2019 to 2024 (2020 left out).</li>
             </ul>
             <div className="mt-8">
               <p className="text-sm font-medium text-slate-500">Dhanbad–Jharia coalfield</p>
               <p className="mt-1 text-lg">
-                <span className="font-semibold">27 surface fires</span> still burning in 2025.
+                <span className="font-semibold">Surface fire at 18 places</span>, about 1.53 sq km, in the 2024–25
+                survey.
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                Underground coal fires have burned here since 1916. Mines, coal-haul roads and homes sit side by side,
-                so what a family breathes depends on which street it lives on.
+                Fires underground here were first reported in 1916. Mines, coal-haul roads and homes sit side by side, so
+                what a family breathes can differ from one street to the next.
               </p>
+              <Cite ids={['epic', 'crea', 'fires', 'mongabay']} className="mt-4" />
             </div>
           </div>
           <div className="rounded-xl border border-ink-900/10 bg-white p-6 sm:p-8">
@@ -411,6 +415,7 @@ export default function SiteHome() {
         <div className="mt-12">
           <DistanceCards />
         </div>
+        <Cite ids={['cse']} className="mt-4" />
 
         <blockquote className="mt-20 max-w-3xl text-2xl font-semibold leading-snug tracking-[-0.015em] sm:text-3xl">
           <ScrubText
@@ -429,6 +434,9 @@ export default function SiteHome() {
             </div>
           ))}
         </div>
+        <Link to="/node" className={`${TEXT_LINK} mt-10`}>
+          See the monitor we are designing <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
       </Band>
 
       <Band tone="cream" id="built">
