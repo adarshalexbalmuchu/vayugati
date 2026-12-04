@@ -28,7 +28,7 @@ const known = (text: string): string | null => HI[text] ?? district(text) ?? hal
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
-  [/^(\d+) put away$/, (m) => `${m[1]} हटाई गईं`],
+  [/^(\d+) hidden for now$/, (m) => `${m[1]} अभी छिपी`],
   [/^Whole Jharkhand$/, () => 'पूरा झारखंड'],
   [/^Tell me about (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} के बारे में बताइए` : null)],
   [/^Show coal mines and rivers in (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} में कोयला खदानें और नदियाँ दिखाएँ` : null)],

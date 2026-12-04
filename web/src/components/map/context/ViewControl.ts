@@ -273,7 +273,7 @@ export class ViewControl implements maplibregl.IControl {
     const note = this.layerNotes[key]
     if (!note) return
     if (this.suspended.includes(key)) {
-      note.textContent = 'put away'
+      note.textContent = 'hidden for now'
       note.className = 'shrink-0 text-[10px] font-semibold text-slate-600'
       return
     }
@@ -1802,7 +1802,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!this.suspended.length) return
     const head = document.createElement('h3')
     head.className = 'mt-3 border-b border-slate-300 pb-1 text-sm font-bold text-slate-900'
-    head.textContent = 'Put away while comparing'
+    head.textContent = 'Temporarily hidden during comparison'
     const why = document.createElement('p')
     why.className = 'py-1 text-xs text-slate-600'
     why.textContent = 'These come back when you close the comparison.'
@@ -2355,7 +2355,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!note) return
     const names = this.suspended.map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)?.label ?? k)
     note.style.display = names.length ? '' : 'none'
-    note.textContent = `Switched off while this view is on: ${names.join(', ')}. They come back when you close it.`
+    note.textContent = `Temporarily hidden during comparison: ${names.join(', ')}. They come back when you close it.`
   }
 
   /** The open district's outline, or null for the whole state. */
