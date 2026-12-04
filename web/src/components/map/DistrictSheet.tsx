@@ -307,7 +307,7 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
   return (
     <div ref={root} data-district-sheet className="-mx-2.5 -mt-2.5 -mb-2.5 bg-white">
       <header className="sticky -top-2.5 z-10 border-b border-slate-300 bg-white px-4 pt-3 [html[data-vg-layout=phone]_&]:pt-0.5">
-        <div className="flex items-start gap-3 [html[data-vg-layout=phone]_&]:items-center [html[data-vg-layout=phone]_&]:gap-1">
+        <div className="flex items-start gap-3 [html[data-vg-layout=phone]_&]:items-center [html[data-vg-layout=phone]_&]:gap-2">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold leading-tight text-slate-900 [html[data-vg-layout=phone]_&]:text-xl">{name}</h1>
             {p?.area_km2 != null && <p className="text-xs tabular-nums text-slate-500">District · {int(p.area_km2)} km²</p>}

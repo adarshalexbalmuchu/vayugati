@@ -120,6 +120,13 @@ Still open: district panels have much before the information; layer search leave
 - District page on a phone: smaller header, "Save" beside the close button instead of its own line. The first figure sits about 199 px below the panel top upright (was 273) and 170 sideways (was 244).
 Still open: Ask opens nearly full height when empty; the 3D water text is dense; some secondary actions stay English in Hindi.
 
+## 5 Dec, later still: empty chat, 3D water text, two checks (local)
+- Checked: on the district page the first figures and their labels are visible at 390x844, 360x640 and 740x360 in English and Hindi for six districts with long and short names; Save keeps clear of the name (17 px or more) and now 8 px from Close. The Hindi search line fits on one line.
+- Ask opens at half height with the three examples first; tapping the box, coming back to a conversation, or an answer made to be read gives it the full height; an answer that changes the map keeps it at half.
+- 3D water on a phone: larger instruction; method and limitations behind "How this works, and what it leaves out".
+- At the lowest panel height a district shows only its name (tabs and a heading were cut in half under it).
+Still open: secondary actions in English in Hindi (3D water and Save among them); in landscape only two of the three examples show without scrolling.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
