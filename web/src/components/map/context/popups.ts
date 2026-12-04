@@ -473,7 +473,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.height_m != null && props.height_m !== '') rows.push(['Height', `${props.height_m} m`])
     if (props.storage_mcm != null && props.storage_mcm !== '') rows.push(['Reservoir capacity', `${props.storage_mcm} million m³`])
     if (props.year) rows.push(['Completed', String(props.year)])
-    if (props.purpose) rows.push(['Purpose', String(props.purpose)])
+    if (props.purpose) rows.push(['Used for', String(props.purpose).split(' / ').join(', ')])
     if (props.owner) rows.push(['Managed by', plainOwner(String(props.owner))])
     note = 'Large dams only; smaller dams are not in the register.'
     source = `National Register of Large Dams (Central Water Commission), via India-WRIS${props.nrld ? `; register no. ${props.nrld}` : ''}.`

@@ -1,9 +1,11 @@
 /**
- * The small card under a layer in the list: what its colours mean, who it comes from, its date, how see-through it is drawn, and the
- * layer's full note. Everything on it is the layer's own published wording (lib/contextLayers.ts).
+ * The small card under a layer in the list, in reading order: what its colours mean, what it shows, what it cannot tell, who it comes from
+ * and its date, how see-through it is drawn, and the rest of its note. Everything on it is the layer's own published wording
+ * (lib/contextLayers.ts). Where the layer's sections have not been assigned by hand (lib/noteParts.ts) the note stays whole.
  */
 import { CONTEXT_LAYER_DEFS, CONTEXT_SOURCES, LAYER_DATES, type CityContextLayerKey } from '../../../lib/contextLayers'
 import { OPACITY_MIN } from '../../../lib/layerStack'
+import { noteParts } from '../../../lib/noteParts'
 
 const el = (tag: string, cls: string, text?: string) => {
   const n = document.createElement(tag)
@@ -32,6 +34,15 @@ export function layerCard(key: CityContextLayerKey, o: {
     p.append(el('span', 'font-semibold text-slate-800', `${label}: `), document.createTextNode(text))
     return p
   }
+  const group = (title: string, texts: string[]) => {
+    const box = el('div', 'space-y-1')
+    box.appendChild(el('p', 'font-semibold text-slate-800', title))
+    for (const t of texts) box.appendChild(el('p', '', t))
+    return box
+  }
+  const parts = def ? noteParts(key, def.note) : null
+  if (parts?.shows) card.appendChild(group('What it shows', [parts.shows]))
+  if (parts?.limits.length) card.appendChild(group('Limits', parts.limits))
   card.append(line('Source', CONTEXT_SOURCES[key].join('; ')), line('Date', LAYER_DATES[key] ?? 'not stated by the source'))
 
   const slide = el('label', 'flex items-center gap-2')
@@ -51,9 +62,12 @@ export function layerCard(key: CityContextLayerKey, o: {
   slide.append(el('span', 'shrink-0 font-semibold text-slate-800', 'Opacity'), input, shown)
   card.appendChild(slide)
   if (!o.on) card.appendChild(el('p', 'text-slate-500', 'Switch the layer on to see it.'))
-  if (def) {
+  const rest = parts ? parts.read : def ? [def.note] : []
+  if (rest.length) {
     const more = el('details', '') as HTMLDetailsElement
-    more.append(el('summary', 'focus-ring cursor-pointer font-semibold text-accent-600', 'About this layer'), el('p', 'mt-1', def.note))
+    const body = el('div', 'mt-1 space-y-1')
+    for (const t of rest) body.appendChild(el('p', '', t))
+    more.append(el('summary', 'focus-ring cursor-pointer py-3 font-semibold text-accent-600 sm:py-0', parts ? 'How to read it' : 'About this layer'), body)
     card.appendChild(more)
   }
   return card

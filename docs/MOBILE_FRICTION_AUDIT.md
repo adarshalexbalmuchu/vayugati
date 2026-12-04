@@ -84,6 +84,14 @@ Not done from that review: reordering the district and feature pages (identity, 
 The wording is now "Temporarily hidden during comparison". The assistant case was checked afterwards with one live question during a year comparison
 ("turn off the coal mines and turn on the railways"): both held after the comparison closed. Tested on an emulated phone; the map smoke test passes (its legend check now allows the count on the button, added 4 Dec).
 
+## Status, seventh and eighth batches (5 Dec 2026)
+- Panel sizing (8d861a5): at half height a short page takes only what it needs; Compare districts opens at half with the shading in view; 3D water and wind cards are capped on phones (checked in code only).
+- Long text: a layer's card reads key, What it shows, Limits, Source and Date, Opacity, then How to read it, for the layers whose sections were assigned by hand
+  (tested wells, satellite nitrogen dioxide, rainfall, air monitors, water monitoring sites, ground water; `web/src/lib/noteParts.ts`). Every other layer keeps its note whole under "About this layer".
+  No sentence is sorted by guesswork (an earlier version sorted by words such as "not" and was dropped before release). One semicolon in the nitrogen dioxide note became a full stop.
+  Dam uses read as a list ("Used for").
+Not done: reordering the district and feature pages; the long river and dam stories.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
