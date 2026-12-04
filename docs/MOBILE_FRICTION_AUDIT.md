@@ -25,6 +25,21 @@ Done and checked (tsc, 887 unit tests, lint, build, the phone smoke test, and an
 - G1: "Live air monitors" renamed "Continuous air monitors (CPCB list)" (Hindi too).
 Still open from the suggested first batch: 3 (blank sheet after fold-away / tap-the-map), 28 (home page clip at 360 px, canal rows), 27 (header and footer link sizes), legend text and closing, hint for Follow water in Layers.
 
+## Status, second batch (4 Dec 2026, committed on air-scene, not pushed)
+Done and checked (tsc, 887 unit tests, lint, build, phone smoke test, emulated phone runs):
+- 12: the Layers page has a search box (name, note, group, key); matching groups open, others hide; clearing restores the list.
+- 13: the Area page has "Find a town or district" (towns from the map's own list, districts with the usual other spellings: Palamau, Koderma, Seraikela, West/East Singhbhum, Sahebganj…).
+- 14: Follow water is offered in Layers on phones ("Follow water (then tap the map)"); the panel steps to peek so the map can be tapped, and back to half to show the answer.
+- 5: Compare uses one drop-down for the figure (no pills), and opens at full height so the ranking shows at once.
+- 17: the before/after view lists what it switched off ("They come back when you close it").
+- 19: 3D "More" is now "Options"; touch wording for gestures; a one-time 3D hint on phones ("Drag to move, pinch to zoom, two fingers up or down to tilt").
+- 21 (part): the land-cover picture (about 1 MB) is fetched when that layer is first switched on, not at start-up.
+- 26: legend and key text 11-12 px on phones; the legend closes on a map tap and on Back.
+- 27: phone nav links on the public pages and "Back to top" are 44 px tall.
+- 28 (part): long fact rows (canals) wrap; canal names no longer show the "_" from the data.
+- 29: a "Save or print this page" link near the top of the district page jumps to the export buttons.
+Not done: 3 (blank sheet cases, only partly addressed through the water-tap flow), 4 (district sheet height), 12 (plain layer names), 24 (Hindi Ask panel, needs a Hindi reader), 25 (water card length), 28 (home page clip at 360 px), 30 (card jargon), 21 (3D towns file 6.27 MB), 20 (3D name pile-up), the home page hero and footer wording about air, and the owner calls (pills and tinted tiles; the "Estimate by Vayu Gati" row).
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

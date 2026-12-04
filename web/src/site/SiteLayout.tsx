@@ -144,7 +144,7 @@ export default function SiteLayout() {
               </Link>
             </div>
             <nav
-              className="flex items-center gap-5 overflow-x-auto pb-3 pr-3 text-sm md:hidden"
+              className="-mt-1 flex items-center gap-5 overflow-x-auto pr-3 text-sm md:hidden"
               aria-label="Primary mobile"
             >
               {NAV.map((item) => (
@@ -152,7 +152,7 @@ export default function SiteLayout() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    isActive ? 'font-medium text-slate-900' : 'text-slate-700'
+                    `inline-flex min-h-11 items-center ${isActive ? 'font-medium text-slate-900' : 'text-slate-700'}`
                   }
                 >
                   {item.label}

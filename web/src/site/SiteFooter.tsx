@@ -133,7 +133,7 @@ export function SiteFooter({ nav, signedIn }: { nav: { to: string; label: string
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0 })}
-            className="inline-flex items-center gap-2 transition hover:text-sky-300"
+            className="inline-flex min-h-11 items-center gap-2 transition hover:text-sky-300"
           >
             Back to top <ArrowUp className="h-4 w-4" aria-hidden />
           </button>

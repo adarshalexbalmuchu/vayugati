@@ -72,14 +72,13 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
         </button>
       </header>
 
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Figure to compare">
-        {COMPARE_FIELDS.map((f) => (
-          <button key={f.field} type="button" onClick={() => setField(f.field)} aria-pressed={f.field === field}
-            className={`focus-ring rounded-full border px-2 py-1 text-[11px] font-semibold ${f.field === field ? 'border-accent-500 bg-accent-500 text-white' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
-            {f.short}
-          </button>
-        ))}
-      </div>
+      <label className="block">
+        <span className="sr-only">Figure to compare</span>
+        <select value={field} onChange={(e) => setField(e.target.value as FactField)}
+          className="focus-ring h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 sm:h-8">
+          {COMPARE_FIELDS.map((f) => <option key={f.field} value={f.field}>{f.short}</option>)}
+        </select>
+      </label>
 
       <p className="font-medium leading-snug text-slate-900">{c.label}</p>
       {chosen.none && c.zeros > 0 && (

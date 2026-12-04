@@ -64,7 +64,8 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   const font = labelFont(map)
   // Rasters first (bottom): land cover, night lights.
   if (landcover) {
-    map.addSource('ctx-landcover', { type: 'image', url: `${base}/landcover_2021.png`, coordinates: landcover.coordinates })
+    // The picture is about 1 MB: it is fetched when the layer is first switched on (ViewControl.setVisible), not at start-up.
+    map.addSource('ctx-landcover', { type: 'image', url: visible.landcover ? `${base}/landcover_2021.png` : BLANK_PNG, coordinates: landcover.coordinates })
     map.addLayer({ id: 'ctx-landcover', type: 'raster', source: 'ctx-landcover', layout: { visibility: vis('landcover') },
       paint: { 'raster-opacity': 0.5, 'raster-resampling': 'nearest' } })
   }
@@ -398,6 +399,9 @@ export function removeAll(map: maplibregl.Map) {
 
 // ---- layers added the first time they are switched on (so the start-up download stays small) -------------------------------------
 //   the PMGSY facilities, and the images made from open rasters (surface water and night lights)
+
+/** A one-pixel transparent picture, held in place of a picture that has not been asked for yet. */
+export const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
 const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-nightlights']
 const RASTER_SPLIT_ZOOM = 10.5

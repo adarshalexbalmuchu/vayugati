@@ -316,6 +316,13 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
       {!p && <p className="px-4 py-3 text-xs text-slate-500">{doc ? 'No figures for this district.' : 'Loading…'}</p>}
 
       {p && (
+        <div className="px-4 pt-1">
+          <button type="button" onClick={() => root.current?.querySelector('[data-district-export]')?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
+            className="focus-ring min-h-11 text-xs font-semibold text-accent-700 hover:underline">Save or print this page ↓</button>
+        </div>
+      )}
+
+      {p && (
         <>
           <Section meta={META.people} onDownload={get(['District', 'Forest', 'Land cover'])}>
             <Figures items={[
@@ -380,7 +387,7 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
           </div>
           <div>
             <Sub>Projects with canals</Sub>
-            {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+            {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project.replace(/_/g, ' ')}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
             <From>India-WRIS. A mapped canal does not mean water is flowing in it.</From>
           </div>
         </Section>

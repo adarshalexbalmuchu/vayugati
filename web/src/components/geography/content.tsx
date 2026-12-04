@@ -61,8 +61,8 @@ function Section({ title, source, children }: { title?: string; source?: string;
 /** A name on the left, what is said of it on the right. */
 export const Fact = ({ name, value }: { name: ReactNode; value: ReactNode }) => (
   <li className="flex items-baseline justify-between gap-4 px-2.5 py-1.5">
-    <span className="shrink-0 text-xs text-slate-600">{name}</span>
-    <span className="text-right text-xs font-semibold text-slate-900">{value}</span>
+    <span className="min-w-0 flex-[1_1_50%] break-words text-xs text-slate-600">{name}</span>
+    <span className="min-w-0 flex-[1_1_40%] break-words text-right text-xs font-semibold text-slate-900">{value}</span>
   </li>
 )
 
@@ -343,7 +343,7 @@ function DistrictDams({ g, d }: { g: Geography; d: DistrictFacts }) {
     <>
       {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <Section title="Large dams" source="National Register of Large Dams."><p>The register lists no large dam in this district. Smaller dams are not in the register.</p></Section>}
       <Section title="Projects with canals here" source="India-WRIS. A mapped canal does not mean water is flowing in it.">
-        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project.replace(/_/g, ' ')}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
       </Section>
     </>
   )

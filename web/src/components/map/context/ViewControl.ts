@@ -224,6 +224,9 @@ export class ViewControl implements maplibregl.IControl {
   private groupUi: { keys: CityContextLayerKey[]; count: HTMLSpanElement; dots: HTMLSpanElement }[] = []
   private layersDetails: HTMLDetailsElement | null = null
   private legendList: HTMLDivElement | null = null
+  /** Puts the legend away; true when it was open. */
+  private legendClose: (() => boolean) | null = null
+  private legendOpen = false
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
   private sourceList: HTMLSpanElement | null = null
@@ -265,6 +268,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Sync the checkboxes with the current visibility. */
   setVisible(v: CityContextVisibility) {
     for (const [k, input] of Object.entries(this.layerInputs)) input.checked = v[k as CityContextLayerKey]
+    this.loadLandcoverPicture(v)
     this.paintGroundTicks()
     if (this.satBox) this.satBox.checked = v.satellite
     if (this.on3D && this.selected) this.satellite = v.satellite
@@ -353,6 +357,18 @@ export class ViewControl implements maplibregl.IControl {
     qbtn('Defaults', () => ({ ...DEFAULT_CONTEXT_VISIBLE }))
     qbtn('All off', () => all(false))
     inner.appendChild(quick)
+    // Search: the list has about 46 layers in ten groups; typing a word shows only the layers whose name, note or key has it.
+    const search = document.createElement('input')
+    search.type = 'search'
+    search.placeholder = 'Search layers: forest, mines, rain…'
+    search.setAttribute('aria-label', 'Search the layers')
+    search.autocomplete = 'off'
+    search.className = 'focus-ring mx-2.5 mb-1.5 h-11 w-[calc(100%-1.25rem)] rounded-md border border-slate-300 bg-white px-2.5 text-base text-slate-900 placeholder:text-slate-500 sm:h-8 sm:text-sm'
+    const noMatch = document.createElement('p')
+    noMatch.className = 'hidden px-2.5 pb-2 text-sm text-slate-600'
+    noMatch.textContent = 'No layer has that word. Try a shorter one.'
+    inner.append(search, noMatch)
+    const found: { sec: HTMLDetailsElement; wasOpen: boolean; rows: { line: HTMLElement; hay: string }[] }[] = []
     this.groupUi = []
     const defs = new Map(CONTEXT_LAYER_DEFS.map((d) => [d.key as CityContextLayerKey, d]))
     for (const g of CONTEXT_GROUPS) {
@@ -373,6 +389,8 @@ export class ViewControl implements maplibregl.IControl {
       gs.append(chev, gl, dots, gcount)
       sec.appendChild(gs)
       this.groupUi.push({ keys: [...g.keys], count: gcount, dots })
+      const rowsHere: { line: HTMLElement; hay: string }[] = []
+      found.push({ sec, wasOpen: sec.open, rows: rowsHere })
       const list = document.createElement('div')
       list.className = 'px-1.5 pb-1.5'
       for (const key of g.keys) {
@@ -416,10 +434,36 @@ export class ViewControl implements maplibregl.IControl {
         about.addEventListener('click', () => this.toggleLayerCard(key, line, about))
         line.append(row, about)
         list.appendChild(line)
+        rowsHere.push({ line, hay: `${d.label} ${d.note} ${g.label} ${key}`.toLowerCase() })
       }
       sec.appendChild(list)
       inner.appendChild(sec)
     }
+    let searching = false
+    search.addEventListener('input', () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+      if (!words.length) {
+        // back to the list as it was
+        for (const f of found) { f.sec.style.display = ''; f.sec.open = f.wasOpen; for (const r of f.rows) r.line.style.display = '' }
+        noMatch.classList.add('hidden')
+        searching = false
+        return
+      }
+      if (!searching) { searching = true; for (const f of found) f.wasOpen = f.sec.open }
+      let any = false
+      for (const f of found) {
+        let here = 0
+        for (const r of f.rows) {
+          const hit = words.every((w) => r.hay.includes(w))
+          r.line.style.display = hit ? '' : 'none'
+          if (hit) here++
+        }
+        f.sec.style.display = here ? '' : 'none'
+        f.sec.open = here > 0
+        if (here) any = true
+      }
+      noMatch.classList.toggle('hidden', any)
+    })
     wrap.appendChild(inner)
     this.setVisible(this.wanted())
     return wrap
@@ -719,12 +763,17 @@ export class ViewControl implements maplibregl.IControl {
     lc.style.display = 'none'
     lbody.append(this.legendList, lc)
     lpanel.appendChild(lbody)
-    lbtn.addEventListener('click', () => {
-      const open = lpanel.style.display === 'none'
+    const showLegend = (open: boolean) => {
+      this.legendOpen = open
+      this.back?.set(this.somethingOpen()) // the phone's Back button closes the legend while it is open
       lpanel.style.display = open ? '' : 'none'
       lbtn.setAttribute('aria-expanded', String(open))
       lchev.classList.toggle('rotate-180', !open)
-    })
+    }
+    lbtn.addEventListener('click', () => showLegend(lpanel.style.display === 'none'))
+    // on a phone the open legend can fill the map: a tap on the map puts it away, and so does Back
+    this.legendClose = () => { if (lpanel.style.display !== 'none') { showLegend(false); return true } return false }
+    map.on('click', () => { if (window.innerWidth < 768) this.legendClose?.() })
     // column-reverse: the button (first) stays at the bottom, the panel (second) is above it
     legend.append(lbtn, lpanel)
     map.getContainer().appendChild(legend)
@@ -1420,6 +1469,7 @@ export class ViewControl implements maplibregl.IControl {
     const area = page('area', 'Area')
     this.left = area // from here on the controls are "docked": one page at a time, the district as a page of its own
     const areaBody = make('div', 'space-y-2')
+    areaBody.appendChild(this.placeFinder())
     if (this.select) {
       this.select.className = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-base font-semibold text-slate-900'
       areaBody.appendChild(this.select)
@@ -1443,8 +1493,9 @@ export class ViewControl implements maplibregl.IControl {
     if (this.layersDetails) {
       this.layersDetails.open = true
       layers.appendChild(this.layersDetails)
-      const flow = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')
-      if (flow) flow.style.display = 'none'
+      // Follow water is offered here too (it was hidden): ticking it asks for a tap on the map
+      const flowText = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')?.querySelector<HTMLElement>('span.flex-1')
+      if (flowText) flowText.textContent = 'Follow water (then tap the map)'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none'
     }
@@ -1531,6 +1582,68 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** A box to find a town or a district by name (the usual other spellings of the districts work too). */
+  private placeFinder(): HTMLElement {
+    const ALT: Record<string, string> = {
+      palamau: 'palamu', koderma: 'kodarma', seraikela: 'saraikela-kharsawan', saraikela: 'saraikela-kharsawan', kharsawan: 'saraikela-kharsawan',
+      'west singhbhum': 'pashchimi singhbhum', 'paschim singhbhum': 'pashchimi singhbhum', 'pashchim singhbhum': 'pashchimi singhbhum',
+      'east singhbhum': 'purbi singhbhum', 'purba singhbhum': 'purbi singhbhum', sahebganj: 'sahibganj', pakaur: 'pakur', hazaribag: 'hazaribagh',
+    }
+    const box = document.createElement('div')
+    const input = document.createElement('input')
+    input.type = 'search'
+    input.placeholder = 'Find a town or district'
+    input.autocomplete = 'off'
+    input.setAttribute('aria-label', 'Find a town or district')
+    input.className = 'focus-ring h-11 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base text-slate-900 placeholder:text-slate-500'
+    const list = document.createElement('ul')
+    list.className = 'mt-1 divide-y divide-slate-100 border-t border-slate-200'
+    box.append(input, list)
+    const row = (title: string, kind: string, go: () => void) => {
+      const li = document.createElement('li')
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'focus-ring flex min-h-11 w-full items-baseline justify-between gap-3 text-left text-sm'
+      const a = document.createElement('span')
+      a.className = 'font-semibold text-slate-900'
+      a.textContent = title
+      const k = document.createElement('span')
+      k.className = 'text-xs text-slate-500'
+      k.textContent = kind
+      b.append(a, k)
+      b.addEventListener('click', () => { go(); input.value = ''; list.replaceChildren() })
+      li.appendChild(b)
+      list.appendChild(li)
+    }
+    input.addEventListener('input', () => {
+      list.replaceChildren()
+      const q = input.value.trim().toLowerCase().replace(/\s+/g, ' ')
+      if (q.length < 2) return
+      const alt = Object.entries(ALT).filter(([k]) => k.startsWith(q) || q.startsWith(k)).map(([, v]) => v)
+      const names = this.districts.map((d) => String(d.properties?.name))
+      const districts = names.filter((n) => n.toLowerCase().includes(q) || alt.includes(n.toLowerCase())).slice(0, 4)
+      const towns = (this.towns ?? []).filter((t) => t.name.toLowerCase().includes(q))
+        .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || b.pop - a.pop).slice(0, 6)
+      for (const n of districts) row(n, 'district', () => { this.selectDistrict(n); this.col?.drop('area') })
+      for (const t of towns) {
+        row(t.name, t.city ? 'city' : 'town', () => {
+          const map = this.map
+          if (!alive(map)) return
+          this.selectDistrict(null, false)
+          this.col?.drop('area')
+          map.flyTo({ center: t.at, zoom: 11.5, pitch: 0, bearing: 0, duration: 1200, padding: framePadding(map.getContainer().clientHeight) ?? undefined })
+        })
+      }
+      if (!list.childElementCount) {
+        const none = document.createElement('li')
+        none.className = 'py-2 text-sm text-slate-600'
+        none.textContent = 'Nothing by that name. Try a shorter spelling.'
+        list.appendChild(none)
+      }
+    })
+    return box
+  }
+
   /** A first visit: one plain line on what to do, until the visitor does something (it is not shown again). */
   private showFirstHint(stage: HTMLElement): void {
     const map = this.map
@@ -1595,7 +1708,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** Whether there is something over the map for the phone's Back button to close. */
   private somethingOpen(): boolean {
-    return this.modelKeys != null || this.yearView != null || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
+    return this.modelKeys != null || this.yearView != null || (this.phone != null && this.legendOpen) || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
   }
 
   /** The phone's Back button: one step back, the topmost thing first. */
@@ -1604,6 +1717,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!col || !this.phone) return
     const front = col.frontId
     if (closeReport()) { /* the report was on top */ }
+    else if (this.legendClose?.()) { /* the legend was open over the map */ }
     else if (this.yearView && this.yearClose) this.yearClose()
     else if (this.modelKeys) this.onModel?.(false)
     else if (col.chatShowing) this.onAsk?.(false)
@@ -1631,6 +1745,7 @@ export class ViewControl implements maplibregl.IControl {
     if (front !== this.phoneFront) {
       this.phoneFront = front
       if (front === 'ask') sheet.setSize('full')
+      else if (front === 'compare' && !this.modelKeys) sheet.setSize('full') // the ranking is what is read; drop the panel to see the shading
       else if (front != null && !this.modelKeys) sheet.setSize('half')
     }
     for (const [key, b] of Object.entries(this.phoneBar)) {
@@ -1774,7 +1889,9 @@ export class ViewControl implements maplibregl.IControl {
       map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 9.5), duration: 1200 })
       map.once('moveend', () => this.waterTrace?.(lng, lat, 14))
     } else {
-      this.setWaterStatus('Click a point on the map. You will see the area whose water reaches it, and the path the water takes from it.')
+      this.setWaterStatus('Tap a point on the map. You will see the area whose water reaches it, and the path the water takes from it.')
+      // a phone: the panel must leave the map free to tap (a chat that asked for this is stepped down to half)
+      if (this.phone) this.phone.setSize(this.col?.chatShowing ? 'half' : 'peek')
     }
   }
 
@@ -1899,6 +2016,14 @@ export class ViewControl implements maplibregl.IControl {
       })
       this.yearView = view
       this.yearClose = () => this.onChange({ [want]: false })
+      if (this.suspended.length) {
+        // say what was put away for this view (it comes back when the view is closed)
+        const names = this.suspended.map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)?.label ?? k)
+        const away = document.createElement('p')
+        away.className = 'px-3 pb-2 text-xs leading-snug text-slate-600'
+        away.textContent = `Switched off while this view is on: ${names.join(', ')}. They come back when you close it.`
+        view.bar.root.appendChild(away)
+      }
       this.dockable('view', view.bar.root, map.getContainer())
       // the phone's panel comes up over the lower (or right) part of the map: move what was in view into what is left
       if (this.phone) window.setTimeout(() => { if (alive(map) && this.yearView === view) map.panBy([sheetCoverSide() / 2, sheetCover() / 2], { duration: 400 }) }, 450)
@@ -2317,6 +2442,7 @@ export class ViewControl implements maplibregl.IControl {
       (r.areaIsLowerBound ? '; the catchment also continues beyond the mapped area' : '') + '. Elevation: FABDEM (University of Bristol, CC BY-NC-SA 4.0). River names and basins: India-WRIS.'
     panel.appendChild(note)
     panel.style.display = ''
+    if (this.phone && this.phone.current === 'peek') this.phone.setSize('half') // the answer is read in the panel
     this.renderSources(this.wanted())
   }
 
@@ -2606,20 +2732,20 @@ export class ViewControl implements maplibregl.IControl {
     const box = document.createElement('div')
     box.className = 'space-y-0.5'
     const t = document.createElement('p')
-    t.className = 'text-[9px] font-medium text-slate-700'
+    t.className = 'text-[9px] font-medium text-slate-700 max-sm:text-xs'
     t.textContent = `Height above sea level: ${this.selected ?? 'whole Jharkhand'}`
     const bar = document.createElement('div')
     bar.className = 'h-2 w-full rounded-[2px]'
     bar.style.background = `linear-gradient(90deg, ${ELEVATION_COLORS.join(', ')})`
     const nums = document.createElement('div')
-    nums.className = 'flex justify-between text-[9px] tabular-nums text-slate-600'
+    nums.className = 'flex justify-between text-[9px] tabular-nums text-slate-600 max-sm:text-[11px]'
     for (const v of [lo, Math.round((lo + hi) / 2 / 10) * 10, hi]) {
       const x = document.createElement('span')
       x.textContent = `${v} m`
       nums.appendChild(x)
     }
     const note = document.createElement('p')
-    note.className = 'text-[8px] leading-tight text-slate-400'
+    note.className = 'text-[8px] leading-tight text-slate-500 max-sm:text-[11px]'
     note.textContent = 'Height of the ground; the colours stretch across this area.'
     box.append(t, bar, nums, note)
     return box
@@ -2707,7 +2833,7 @@ export class ViewControl implements maplibregl.IControl {
   /** One line of a colour key: the mark and what it means. */
   private keyRow(s: LegendSymbol): HTMLElement {
     const row = document.createElement('div')
-    row.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
+    row.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700 max-sm:text-xs'
     const sw = document.createElement('span')
     sw.className = 'flex h-2.5 w-4 shrink-0 items-center justify-center'
     const mark = document.createElement('span')
@@ -2799,6 +2925,16 @@ export class ViewControl implements maplibregl.IControl {
     list.title = all.join(', ')
   }
 
+  /** The land-cover picture is about 1 MB: it is fetched the first time that layer is switched on. */
+  private loadLandcoverPicture(v: CityContextVisibility) {
+    const map = this.map
+    if (!v.landcover || !this.lcMeta || !alive(map)) return
+    const src = map.getSource('ctx-landcover') as (maplibregl.ImageSource & { url?: string }) | undefined
+    const url = `${this.pack.base}/landcover_2021.png`
+    if (!src || typeof src.updateImage !== 'function' || src.url === url) return
+    src.updateImage({ url, coordinates: this.lcMeta.coordinates })
+  }
+
   /** Land-cover colour key, shown while that layer is on. */
   refreshLegend() {
     const box = this.lcLegend
@@ -2808,14 +2944,14 @@ export class ViewControl implements maplibregl.IControl {
     box.className = 'border-t border-slate-200 pt-1.5'
     if (!on || box.childElementCount) return
     const t = document.createElement('p')
-    t.className = 'mb-1 text-[8px] font-bold uppercase tracking-widest text-slate-500'
+    t.className = 'mb-1 text-[8px] font-bold uppercase tracking-widest text-slate-500 max-sm:text-[11px]'
     t.textContent = 'Land cover (ESA, 2021)'
     box.appendChild(t)
     const grid = document.createElement('div')
     grid.className = 'grid grid-cols-1 gap-y-[3px]'
     for (const c of this.lcMeta!.classes) {
       const r = document.createElement('div')
-      r.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700'
+      r.className = 'flex items-center gap-1.5 text-[9px] font-medium text-slate-700 max-sm:text-xs'
       const sw = document.createElement('span')
       sw.className = 'inline-block h-2.5 w-3 shrink-0 rounded-[2px]'
       sw.style.background = c.color

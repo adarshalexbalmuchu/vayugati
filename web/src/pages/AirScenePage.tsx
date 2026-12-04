@@ -263,6 +263,16 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const params = useMemo(() => (query != null ? new URLSearchParams(query) : urlParams), [query, urlParams])
   const setParams = (next: Record<string, string>) => (embed ? embed.onQuery(new URLSearchParams(next).toString()) : setUrlParams(next))
   const [more, setMore] = useState(false) // inside the platform: the rest of the 3D settings
+  // A phone's first 3D view: one line on the gestures (they are not written anywhere a finger would look), shown for a few seconds, once.
+  const [gestureHint, setGestureHint] = useState(() => {
+    if (!embed || !isPhone()) return false
+    try { return localStorage.getItem('vg-3d-hint') !== '1' } catch { return true }
+  })
+  useEffect(() => {
+    if (!gestureHint) return
+    const t = window.setTimeout(() => { setGestureHint(false); try { localStorage.setItem('vg-3d-hint', '1') } catch { /* nothing to remember it in */ } }, 8000)
+    return () => window.clearTimeout(t)
+  }, [gestureHint])
   const [shared, setShared] = useState<Shared | null>(null)
   const [areas, setAreas] = useState<AreaInfo[]>([])
   const [data, setData] = useState<EngineData | null>(null)
@@ -839,7 +849,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         <button type="button" aria-pressed={followOn} className={barToggle(followOn)} title="Follow water: then click the ground to see where it runs" onClick={() => setFollowOn(!followOn)}>Water</button>
         <button type="button" aria-pressed={windOn} className={barToggle(windOn)} onClick={() => setWindOn(!windOn)}>Wind</button>
         {!narrow && <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>}
-        <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => setMore(!more)}>More</button>
+        <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => setMore(!more)}>Options</button>
       </div>
       <div className="flex max-w-full items-center gap-2">
         <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
@@ -864,7 +874,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               <PanelButton aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
               <PanelButton title="Look straight down" onClick={() => engine.current?.topView()}>Top</PanelButton>
             </div>
-            <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt</p>
+            <p className="mt-2 text-xs leading-snug" style={{ color: MUTED }}>{narrow || isPhone() ? 'Drag to move · pinch to zoom · two fingers up or down to tilt' : 'Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt'}</p>
           </div>
         )}
         {(followOn || waterResult) && <div className={panel}>{waterBlock}</div>}
@@ -884,6 +894,11 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
 
       {embed && data && <p className="pointer-events-none absolute bottom-14 right-3 z-10 rounded bg-slate-950/60 px-2 py-1 text-[11px] text-slate-200">Sides are a drawing, not real rock</p>}
 
+      {embed && gestureHint && (
+        <p role="note" className="pointer-events-none absolute inset-x-3 bottom-3 z-20 rounded-md bg-white/95 px-3 py-2 text-sm font-medium text-slate-800 shadow-card">
+          Drag to move, pinch to zoom, two fingers up or down to tilt.
+        </p>
+      )}
       {embed ? bar : (
       <>
       <div className="absolute left-3 right-3 top-3 z-20 flex gap-2 min-[900px]:hidden">
