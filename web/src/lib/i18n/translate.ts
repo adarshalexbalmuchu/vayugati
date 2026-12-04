@@ -14,6 +14,7 @@ const known = (text: string): string | null => HI[text] ?? district(text)
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
+  [/^Legend \((\d+)\)$/, (m) => `${HI.Legend ?? 'Legend'} (${m[1]})`],
   [/^Show all (\d+) (tribes|castes)$/, (m) => `सभी ${m[1]} ${m[2] === 'tribes' ? 'जनजातियाँ' : 'जातियाँ'} दिखाएँ`],
   [/^limit ([\d.]+) mg\/L$/, (m) => `सीमा ${m[1]} mg/L`],
   [/^(.+): well tested 2024$/, (m) => `${m[1]}: 2024 में जाँचा गया कुआँ`],

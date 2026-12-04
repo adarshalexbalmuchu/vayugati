@@ -228,6 +228,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Puts the legend away; true when it was open. */
   private legendClose: (() => boolean) | null = null
   private legendOpen = false
+  private legendLabel: HTMLSpanElement | null = null
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
   private sourceList: HTMLSpanElement | null = null
@@ -749,6 +750,7 @@ export class ViewControl implements maplibregl.IControl {
     lbtn.title = 'Show or hide the legend'
     const lst = document.createElement('span')
     lst.textContent = 'Legend'
+    this.legendLabel = lst
     // the arrow points up while the panel is closed (it opens upward) and down while it is open
     const lchev = chevronIcon('h-3 w-3 shrink-0 text-slate-500 transition-transform rotate-180')
     lbtn.append(lst, lchev)
@@ -2876,27 +2878,43 @@ export class ViewControl implements maplibregl.IControl {
     return row
   }
 
+  /** The layers explained in the legend, newest first (a layer switched on now goes to the top, where it is seen). */
+  private legendKeys: CityContextLayerKey[] = []
+
   private renderLegend(v: CityContextVisibility) {
     const box = this.legendList
     if (!box) return
     box.replaceChildren()
-    let any = false
-    for (const def of CONTEXT_LAYER_DEFS) {
-      if (!v[def.key as CityContextLayerKey]) continue
-      if (def.key === 'elevation') {
-        any = true
+    const on = CONTEXT_LAYER_DEFS.map((d) => d.key as CityContextLayerKey).filter((k) => v[k] && k !== 'landcover') // land cover has its own box
+    const added = on.filter((k) => !this.legendKeys.includes(k))
+    this.legendKeys = [...added, ...this.legendKeys.filter((k) => on.includes(k))]
+    for (const key of this.legendKeys) {
+      const def = CONTEXT_LAYER_DEFS.find((d) => d.key === key)
+      if (!def) continue
+      if (key === 'elevation') {
         box.appendChild(this.elevationLegend())
         continue
       }
-      const symbols = CONTEXT_LEGEND[def.key as CityContextLayerKey]
-      if (!symbols.length) continue
-      any = true
-      for (const s of symbols.filter((x) => !x.only3D || this.on3D)) {
-        box.appendChild(this.keyRow(s))
+      // the layer's name over its key, so each key can be told from the next (and a layer can be found in a long legend)
+      const head = document.createElement('p')
+      head.className = 'pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 max-sm:text-[11px]'
+      head.textContent = def.label.replace(/\s*\(.*\)\s*$/, '')
+      box.appendChild(head)
+      const symbols = CONTEXT_LEGEND[key].filter((x) => !x.only3D || this.on3D)
+      if (!symbols.length) {
+        const none = document.createElement('p')
+        none.className = 'text-[9px] text-slate-600 max-sm:text-xs'
+        none.textContent = 'A picture: there is no colour key.'
+        box.appendChild(none)
+        continue
       }
+      for (const s of symbols) box.appendChild(this.keyRow(s))
     }
+    // the button says how many layers are explained; a new layer is shown from the top of the list
+    if (this.legendLabel) this.legendLabel.textContent = this.legendKeys.length ? `Legend (${this.legendKeys.length})` : 'Legend'
+    if (added.length && this.legendKeys.length > added.length) box.parentElement?.scrollTo({ top: 0 })
     // nothing to explain: hide the box
-    if (this.legendWrap) this.legendWrap.style.display = any || v.landcover ? '' : 'none'
+    if (this.legendWrap) this.legendWrap.style.display = this.legendKeys.length || v.landcover ? '' : 'none'
   }
 
   /** The credits the map's own tile sources ask for (basemap, satellite, night lights, terrain), read from the sources of
