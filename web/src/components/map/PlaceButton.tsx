@@ -17,7 +17,7 @@ export default function PlaceButton() {
   if (!place || document.documentElement.dataset.vgLayout !== 'phone') return null
   return (
     <button type="button" data-place aria-haspopup="dialog" onClick={() => window.dispatchEvent(new CustomEvent('vg:open-area'))}
-      className="focus-ring flex h-11 max-w-full items-center gap-1 rounded-md border border-slate-300 bg-white/90 px-2.5 text-left">
+      className="focus-ring flex h-11 [@media(max-height:500px)]:h-9 max-w-full items-center gap-1 rounded-md border border-slate-300 bg-white/90 px-2.5 text-left">
       <span className="line-clamp-2 min-w-0 text-[15px] font-bold leading-[1.15] text-slate-900">{place.district ?? `Whole ${place.region}`}</span>
       <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-slate-600" />
     </button>

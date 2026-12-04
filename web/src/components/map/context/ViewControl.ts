@@ -359,6 +359,7 @@ export class ViewControl implements maplibregl.IControl {
     this.openCard = { key, card, button }
     if (this.phone) {
       this.phone.setSize('full') // its key, source and slider need the room
+      line.style.scrollMarginTop = '2.5rem' // clear of the page's title, which stays at the top
       window.setTimeout(() => line.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60)
     }
   }
@@ -1496,7 +1497,9 @@ export class ViewControl implements maplibregl.IControl {
     const wide = 'focus-ring h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800'
     const page = (id: 'area' | 'layers', title: string, extra?: HTMLElement) => {
       const box = make('div', 'text-sm text-slate-700')
-      const head = make('div', 'flex items-center gap-3')
+      // the title and Close stay put while a long page (a layer's key, say) scrolls under them
+      const head = make('div', 'sticky -top-2.5 z-10 -mx-2.5 flex items-center gap-3 border-b border-slate-200 bg-white px-2.5')
+      head.setAttribute('data-page-head', id)
       const close = button('focus-ring -mr-2 flex h-11 w-11 items-center justify-center text-2xl leading-none text-slate-500', '×', `Close ${title.toLowerCase()}`)
       close.addEventListener('click', () => this.dropPage(id))
       head.append(make('h2', 'text-lg font-bold text-slate-900', title), ...(extra ? [extra] : []), make('span', 'flex-1'), close)
