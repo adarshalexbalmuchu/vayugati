@@ -75,6 +75,14 @@ Still open: selected place and active layer names kept visible inside tools; tim
 - The sources list opens over a dimmed backdrop; the strip no longer grows behind it.
 Not done from that review: reordering the district and feature pages (identity, information, detail, sources), breaking long dam and layer text into "what it shows / how to read / limits / source", compact panels for short results and 3D settings, keeping the composition when moving between comparing districts and years.
 
+## Status, sixth batch (5 Dec 2026): layer choices kept through comparisons
+- A comparison of years, or of satellite pictures in the tree-loss view, still puts other layers away, and restores them when it closes. Order and opacity are untouched.
+- Choices made during the comparison now stand: switching a layer on or off, "All off", "Defaults", or "Leave off" on a put-away layer are not undone (assistant requests too).
+- What is put away is listed on the Layers page (with "Leave off"), counted in the phone header, noted on the comparison card and marked "put away" beside its tick.
+- Mines that the tree-loss view switched on by itself are switched off again when it closes, unless the visitor chose about them.
+- Comparing districts changes no layer.
+Tested on an emulated phone; the map smoke test passes (its legend check now allows the count on the button, added 4 Dec).
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

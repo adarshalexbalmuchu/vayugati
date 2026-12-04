@@ -188,6 +188,11 @@ export class ViewControl implements maplibregl.IControl {
   /** Layers put aside while a comparison is open, and who asked (the comparison of satellite pictures or of surface water). */
   private suspended: CityContextLayerKey[] = []
   private suspendOwners = new Set<string>()
+  /** The tree-loss view, or its picture comparison, switched the mines on itself: they are off again when it ends, unless the visitor chose. */
+  private minesAdded = false
+  private minesAddedByPictures = false
+  /** Under the open comparison card: what it put away. */
+  private awayNote: HTMLParagraphElement | null = null
   /** The open "compare two years" view (surface water, night lights, built-up area): its topic, data, card, look-alike map and the year on the main map. */
   private yearView: YearView | null = null
   /** Puts the open year view (time-lapse, before and after) away: what the phone's Back button does first. */
@@ -267,6 +272,11 @@ export class ViewControl implements maplibregl.IControl {
   private updateNote(key: CityContextLayerKey) {
     const note = this.layerNotes[key]
     if (!note) return
+    if (this.suspended.includes(key)) {
+      note.textContent = 'put away'
+      note.className = 'shrink-0 text-[10px] font-semibold text-slate-600'
+      return
+    }
     if (this.modelKeys && !this.modelKeys.has(key) && !(isSlabGroundKey(key) && this.modelGround != null)) {
       note.textContent = key === 'relief' ? 'as 3D shape' : 'not in 3D' // in 3D the relief is the ground itself
       note.className = 'shrink-0 text-[10px] text-slate-400'
@@ -290,6 +300,7 @@ export class ViewControl implements maplibregl.IControl {
     this.loadLandcoverPicture(v)
     this.renderActive(v)
     this.announceComposition(v)
+    this.paintAwayNote()
     this.paintGroundTicks()
     if (this.satBox) this.satBox.checked = v.satellite
     if (this.on3D && this.selected) this.satellite = v.satellite
@@ -375,7 +386,7 @@ export class ViewControl implements maplibregl.IControl {
       b.type = 'button'
       b.textContent = label
       b.className = 'focus-ring rounded px-1.5 py-1.5 font-medium text-accent-600 hover:underline'
-      b.addEventListener('click', () => this.onChange(patch()))
+      b.addEventListener('click', () => this.userChange(patch()))
       quick.appendChild(b)
     }
     const all = (on: boolean) => Object.fromEntries(CONTEXT_LAYER_DEFS.map((d) => [d.key, on])) as CityContextVisibility
@@ -429,7 +440,7 @@ export class ViewControl implements maplibregl.IControl {
         input.addEventListener('change', () => {
           // in 3D the two ground ticks switch the 3D view's picture and leave the flat map as it was
           if (this.modelKeys && isSlabGroundKey(key)) this.onModelGround?.(slabGroundAfter(key, input.checked))
-          else this.onChange({ [key]: input.checked })
+          else this.userChange({ [key]: input.checked })
         })
         this.layerInputs[key] = input
         const sw = document.createElement('span')
@@ -739,7 +750,7 @@ export class ViewControl implements maplibregl.IControl {
     sat.checked = this.satellite
     sat.className = 'h-4 w-4 accent-accent-500'
     // The same switch as "Satellite imagery" in the layer card: one state, shown in both places.
-    sat.addEventListener('change', () => this.onChange({ satellite: sat.checked }))
+    sat.addEventListener('change', () => this.userChange({ satellite: sat.checked }))
     this.satBox = sat
     satRow.append(satText, sat)
     // Light 3D for slow computers: coarser terrain, no hillshade or contour lines, standard pixel density.
@@ -1737,7 +1748,7 @@ export class ViewControl implements maplibregl.IControl {
     const box = this.activeList
     if (!box) return
     const on = this.newestFirst(v).map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)!)
-    const drawn = on.map((d) => d.key).join()
+    const drawn = `${on.map((d) => d.key).join()}|${this.suspended.join()}`
     if (drawn === this.activeDrawn) return // redrawing would close an open settings card
     this.activeDrawn = drawn
     if (this.openCard && box.contains(this.openCard.card)) this.openCard = null
@@ -1779,8 +1790,41 @@ export class ViewControl implements maplibregl.IControl {
       off.className = 'focus-ring min-h-11 shrink-0 px-2 text-sm font-semibold text-slate-600'
       off.textContent = 'Off'
       off.setAttribute('aria-label', `Switch off ${d.label}`)
-      off.addEventListener('click', () => this.onChange({ [key]: false }))
+      off.addEventListener('click', () => this.userChange({ [key]: false }))
       line.append(sw, text, set, off)
+      box.appendChild(line)
+    }
+    this.renderPutAway(box)
+  }
+
+  /** The layers a comparison put away: they come back when it closes, unless the visitor leaves one off. */
+  private renderPutAway(box: HTMLElement): void {
+    if (!this.suspended.length) return
+    const head = document.createElement('h3')
+    head.className = 'mt-3 border-b border-slate-300 pb-1 text-sm font-bold text-slate-900'
+    head.textContent = 'Put away while comparing'
+    const why = document.createElement('p')
+    why.className = 'py-1 text-xs text-slate-600'
+    why.textContent = 'These come back when you close the comparison.'
+    box.append(head, why)
+    for (const key of this.suspended) {
+      const parts = labelParts(CONTEXT_LAYER_DEFS.find((d) => d.key === key)?.label ?? key)
+      const line = document.createElement('div')
+      line.className = 'flex min-h-11 items-center gap-2 border-b border-slate-100'
+      line.setAttribute('data-away-row', key)
+      const name = document.createElement('span')
+      name.className = 'min-w-0 flex-1 text-sm text-slate-700'
+      name.textContent = parts.name
+      const leave = document.createElement('button')
+      leave.type = 'button'
+      leave.className = 'focus-ring min-h-11 shrink-0 px-2 text-sm font-semibold text-slate-600'
+      leave.textContent = 'Leave off'
+      leave.setAttribute('aria-label', `Do not bring back ${parts.name}`)
+      leave.addEventListener('click', () => {
+        this.userChose({ [key]: false })
+        this.setVisible(this.wanted())
+      })
+      line.append(name, leave)
       box.appendChild(line)
     }
   }
@@ -1793,7 +1837,7 @@ export class ViewControl implements maplibregl.IControl {
       const years = p.detail.match(/(19|20)\d\d(\s*[–-]\s*(19|20)\d\d)?/)?.[0]
       return { name: p.name, years: years ?? '' }
     })
-    window.dispatchEvent(new CustomEvent('vg:composition', { detail: { district: this.selected, region: this.pack.regionLabel, layers } }))
+    window.dispatchEvent(new CustomEvent('vg:composition', { detail: { district: this.selected, region: this.pack.regionLabel, layers, away: this.suspended.length } }))
   }
 
   /** The whole sources list as a card over the map (phone): one credit to a line, with a button to close it. */
@@ -2123,6 +2167,10 @@ export class ViewControl implements maplibregl.IControl {
       this.timeBar?.destroy()
       this.timeBar = null
       this.setTimeMode('loss', 0)
+      if (this.minesAdded) {
+        this.minesAdded = false
+        this.onChange({ mining: false })
+      }
       return
     }
     if (this.timeBar || this.timeLoading || !alive(map)) return
@@ -2142,14 +2190,17 @@ export class ViewControl implements maplibregl.IControl {
         onCompareYears: (l, r) => { this.compare?.setYears(l, r); showPic(this.map, r) },
         onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
-        toggleMines: () => this.onChange({ mining: !this.wanted().mining }),
+        toggleMines: () => this.userChange({ mining: !this.wanted().mining }),
         onClose: () => this.onChange({ forestloss: false }),
       })
       this.dockable('view', bar.root, map.getContainer())
       this.timeBar = bar
       setForestView(map, 'all')
       // the mines are the point of looking at tree cover loss, so they are on from the start (the bar's button hides them)
-      if (!this.wanted().mining) this.onChange({ mining: true })
+      if (!this.wanted().mining) {
+        this.minesAdded = true
+        this.onChange({ mining: true })
+      }
       if (!this.timeAutoplayed && !TimeBar.reducedMotion) {
         this.timeAutoplayed = true
         bar.play()
@@ -2215,14 +2266,10 @@ export class ViewControl implements maplibregl.IControl {
       })
       this.yearView = view
       this.yearClose = () => this.onChange({ [want]: false })
-      if (this.suspended.length) {
-        // say what was put away for this view (it comes back when the view is closed)
-        const names = this.suspended.map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)?.label ?? k)
-        const away = document.createElement('p')
-        away.className = 'px-3 pb-2 text-xs leading-snug text-slate-600'
-        away.textContent = `Switched off while this view is on: ${names.join(', ')}. They come back when you close it.`
-        view.bar.root.appendChild(away)
-      }
+      this.awayNote = document.createElement('p')
+      this.awayNote.className = 'px-3 pb-2 text-xs leading-snug text-slate-600'
+      view.bar.root.appendChild(this.awayNote)
+      this.paintAwayNote()
       this.dockable('view', view.bar.root, map.getContainer())
       // the phone's panel comes up over the lower (or right) part of the map: move what was in view into what is left
       if (this.phone) window.setTimeout(() => { if (alive(map) && this.yearView === view) map.panBy([sheetCoverSide() / 2, sheetCover() / 2], { duration: 400 }) }, 450)
@@ -2238,6 +2285,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!y) return
     this.yearView = null
     this.yearClose = null
+    this.awayNote = null
     y.bar.destroy()
     y.compare.destroy()
     removeYearScene(this.map, y.topic)
@@ -2252,12 +2300,19 @@ export class ViewControl implements maplibregl.IControl {
     showPic(map, mode === 'compare' ? rightPic : null)
     if (mode === 'compare') {
       this.suspendOverlays('forest', ['mining'])
-      if (!this.wanted().mining) this.onChange({ mining: true })
+      if (!this.wanted().mining) {
+        this.minesAddedByPictures = true
+        this.onChange({ mining: true })
+      }
       if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: rightPic, right: rightPic, mines: true })
     } else {
       this.compare?.destroy()
       this.compare = null
       this.restoreOverlays('forest')
+      if (this.minesAddedByPictures) {
+        this.minesAddedByPictures = false
+        this.onChange({ mining: false })
+      }
     }
   }
 
@@ -2278,6 +2333,29 @@ export class ViewControl implements maplibregl.IControl {
     const keys = this.suspended
     this.suspended = []
     if (keys.length) this.onChange(Object.fromEntries(keys.map((k) => [k, true])))
+  }
+
+  /** A change the visitor made (a tick, "Off", "All off", a request to the assistant). It stands: closing a comparison must not undo it. */
+  userChose(patch: Partial<CityContextVisibility>): void {
+    this.suspended = this.suspended.filter((k) => !(k in patch))
+    if ('mining' in patch) {
+      this.minesAdded = false
+      this.minesAddedByPictures = false
+    }
+  }
+
+  private userChange(patch: Partial<CityContextVisibility>): void {
+    this.userChose(patch)
+    this.onChange(patch)
+  }
+
+  /** The comparison card says what it put away (kept up to date: the visitor may take some of it back, or leave it off). */
+  private paintAwayNote(): void {
+    const note = this.awayNote
+    if (!note) return
+    const names = this.suspended.map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)?.label ?? k)
+    note.style.display = names.length ? '' : 'none'
+    note.textContent = `Switched off while this view is on: ${names.join(', ')}. They come back when you close it.`
   }
 
   /** The open district's outline, or null for the whole state. */

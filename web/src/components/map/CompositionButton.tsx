@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 
-interface Composition { district: string | null; region: string; layers: { name: string; years: string }[] }
+interface Composition { district: string | null; region: string; layers: { name: string; years: string }[]; away?: number }
 
 export default function CompositionButton() {
   const [c, setC] = useState<Composition | null>(null)
@@ -21,6 +21,7 @@ export default function CompositionButton() {
       className="focus-ring block min-h-11 w-full rounded-md border border-slate-300 bg-white/90 px-2 py-0.5 text-left">
       <span className="block truncate text-[13px] font-bold leading-tight text-slate-900">{c.district ?? `Whole ${c.region}`}</span>
       <span className="block truncate text-[11px] leading-tight text-slate-600">
+        {(c.away ?? 0) > 0 && <span><span>{`${c.away} put away`}</span> · </span>}
         {shown.length === 0 && <span>No layers on</span>}
         {shown.map((l, i) => (
           <span key={l.name}>{i > 0 && ', '}<span>{l.name}</span>{l.years && <span data-no-translate> {l.years}</span>}</span>

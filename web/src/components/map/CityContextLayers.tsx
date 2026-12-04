@@ -669,7 +669,7 @@ export default function CityContextLayers({
       layers={CONTEXT_LAYER_DEFS.map((d) => ({ key: d.key, label: d.label, note: d.note }))}
       profiles={factsDoc}
       handlers={{
-        setLayers: (patch) => changeRef.current(patch as Partial<CityContextVisibility>),
+        setLayers: (patch) => { controlRef.current?.userChose(patch as Partial<CityContextVisibility>); changeRef.current(patch as Partial<CityContextVisibility>) },
         goDistrict: (name) => controlRef.current?.selectDistrict(name, true, true),
         goPlace: (lng, lat, _name, zoom = 11.5) => {
           setModel(null) // the answer is on the map
