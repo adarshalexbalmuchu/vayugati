@@ -38,7 +38,7 @@ const META = {
 function Section({ meta, onDownload, children }: { meta: Meta; onDownload?: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(true)
   return (
-    <section data-section={meta.id} aria-label={meta.title} className="scroll-mt-24 border-b border-slate-200 px-4 py-4">
+    <section data-section={meta.id} aria-label={meta.title} className="scroll-mt-24 border-b border-slate-200 px-4 py-4 [html[data-vg-layout=phone]_&]:py-2.5">
       <div className="flex items-baseline gap-2">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="focus-ring flex min-w-0 flex-1 items-baseline gap-2 text-left">
           <h2 className="truncate text-[15px] font-bold text-slate-900">{meta.title}</h2>
@@ -306,16 +306,21 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
 
   return (
     <div ref={root} data-district-sheet className="-mx-2.5 -mt-2.5 -mb-2.5 bg-white">
-      <header className="sticky -top-2.5 z-10 border-b border-slate-300 bg-white px-4 pt-3">
-        <div className="flex items-start gap-3">
+      <header className="sticky -top-2.5 z-10 border-b border-slate-300 bg-white px-4 pt-3 [html[data-vg-layout=phone]_&]:pt-0.5">
+        <div className="flex items-start gap-3 [html[data-vg-layout=phone]_&]:items-center [html[data-vg-layout=phone]_&]:gap-1">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold leading-tight text-slate-900">{name}</h1>
+            <h1 className="text-2xl font-bold leading-tight text-slate-900 [html[data-vg-layout=phone]_&]:text-xl">{name}</h1>
             {p?.area_km2 != null && <p className="text-xs tabular-nums text-slate-500">District · {int(p.area_km2)} km²</p>}
           </div>
+          {/* saving is a second thought: it stands by the close button and does not take a line before the information */}
+          {p && (
+            <button type="button" data-save-jump aria-label="Save or print this page" onClick={() => root.current?.querySelector('[data-district-export]')?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
+              className="focus-ring min-h-11 shrink-0 px-1.5 text-xs font-semibold text-accent-700 hover:underline">Save</button>
+          )}
           <button type="button" onClick={() => { forgetOpenedFromCompare(); onClose() }} aria-label="Close the district and go back to the whole state" title="Close (back to the whole state)"
-            className="focus-ring text-xl leading-none text-slate-500 hover:text-slate-900">×</button>
+            className="focus-ring text-xl leading-none text-slate-500 hover:text-slate-900 [html[data-vg-layout=phone]_&]:h-11 [html[data-vg-layout=phone]_&]:w-11">×</button>
         </div>
-        <nav aria-label="Jump to a section" className="mt-2 flex">
+        <nav aria-label="Jump to a section" className="mt-2 flex [html[data-vg-layout=phone]_&]:mt-0">
           {shown.map((m) => (
             <button key={m.id} type="button" onClick={() => jump(m.id)} data-jump={m.id} aria-current={m.id === at ? 'true' : undefined}
               className={`focus-ring min-h-11 flex-1 border-b-2 pb-2 text-xs font-semibold ${m.id === at ? 'border-accent-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
@@ -334,13 +339,6 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
           </button>
         </div>
       )}
-      {p && (
-        <div className="px-4 pt-1">
-          <button type="button" onClick={() => root.current?.querySelector('[data-district-export]')?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
-            className="focus-ring min-h-11 text-xs font-semibold text-accent-700 hover:underline">Save or print this page ↓</button>
-        </div>
-      )}
-
       {p && (
         <>
           <Section meta={META.people} onDownload={get(['District', 'Forest', 'Land cover'])}>

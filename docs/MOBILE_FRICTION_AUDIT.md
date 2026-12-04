@@ -114,6 +114,12 @@ Opening a key scrolls the Layers title and search away; search results sit below
 - The 3D "tap" wording now follows the phone layout too (it showed "Click" where only the window size was phone-like).
 Still open: district panels have much before the information; layer search leaves the active layers above the results (and the earlier search points); Ask opens nearly full height when empty; the 3D water text is dense; some secondary actions stay English in Hindi.
 
+## 5 Dec, later: landscape tap area, search results first, shorter district header (local)
+- Sideways, the header is 44 px so the place button has a 44 px tap area (the box drawn is 36 px).
+- Searching Layers: matches come under the box (about 97 px, was 270); "rain" finds only the rainfall layer.
+- District page on a phone: smaller header, "Save" beside the close button instead of its own line. The first figure sits about 199 px below the panel top upright (was 273) and 170 sideways (was 244).
+Still open: Ask opens nearly full height when empty; the 3D water text is dense; some secondary actions stay English in Hindi.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
