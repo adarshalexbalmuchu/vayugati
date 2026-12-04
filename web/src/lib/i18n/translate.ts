@@ -28,6 +28,8 @@ const known = (text: string): string | null => HI[text] ?? district(text) ?? hal
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
+  [/^Yearly mean, (\d{4})$/, (m) => `वार्षिक औसत, ${m[1]}`],
+  [/^(.+) district website$/, (m) => (district(m[1]) ? `${district(m[1])} ज़िले की वेबसाइट` : null)],
   [/^Show the (\d+) on the map$/, (m) => `नक्शे पर की ${m[1]} परतें दिखाएँ`],
   [/^Hide the layers on the map$/, () => 'नक्शे पर की परतें छिपाएँ'],
   [/^Whole Jharkhand$/, () => 'पूरा झारखंड'],
@@ -103,8 +105,18 @@ export function translatePage(root: HTMLElement = document.body): () => void {
     texts.set(n, { en, hi })
     n.nodeValue = hi
   }
+  // a box's grey words are an attribute, not text
+  const boxes = new Map<HTMLInputElement, string>()
+  const placeholder = (el: Element) => {
+    if (!(el instanceof HTMLInputElement) || !el.placeholder || boxes.has(el) || left(el)) return
+    const hi = toHindi(el.placeholder)
+    if (hi == null) return
+    boxes.set(el, el.placeholder)
+    el.placeholder = hi
+  }
   const walk = (from: Node) => {
     if (from.nodeType === Node.TEXT_NODE) return text(from as Text)
+    if (from instanceof Element) { placeholder(from); from.querySelectorAll('input[placeholder]').forEach(placeholder) }
     const it = document.createTreeWalker(from, NodeFilter.SHOW_TEXT)
     for (let n = it.nextNode(); n; n = it.nextNode()) text(n as Text)
   }
@@ -119,6 +131,7 @@ export function translatePage(root: HTMLElement = document.body): () => void {
   document.documentElement.lang = 'hi'
   return () => {
     watch.disconnect()
+    for (const [el, en] of boxes) el.placeholder = en
     const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     for (let n = it.nextNode(); n; n = it.nextNode()) {
       const had = texts.get(n as Text)

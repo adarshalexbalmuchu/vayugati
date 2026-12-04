@@ -765,7 +765,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
             >
               <option value="">Off</option>
               {no2Years.slice().reverse().map((y) => (
-                <option key={y} value={y}>Yearly mean, {y}</option>
+                <option key={y} value={y}>{`Yearly mean, ${y}`}</option>
               ))}
             </select>
           </label>
@@ -851,7 +851,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const panel = 'pointer-events-auto w-72 rounded-lg bg-white/95 p-2.5 text-slate-800 shadow-card ring-1 ring-ink-900/5'
   const hills = (
         <label className="flex shrink-0 items-center gap-1 px-1 font-semibold">
-          <span className="w-14 tabular-nums">Hills ×{exag}</span>
+          <span className="w-14 tabular-nums">{`Hills ×${exag}`}</span>
           <input aria-label="Vertical stretch of the terrain" className="w-14" style={{ accentColor: ACCENT }} type="range" min={1} max={8} step={0.5} value={exag} onChange={(e) => setExag(Number(e.target.value))} />
         </label>
   )
@@ -886,7 +886,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           onChange={(e) => { leftForNo2.current = false; setGround(e.target.value) }}>
           <option value="aerial">Aerial picture</option>
           {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
-          {YEARS.slice().reverse().map((y) => <option key={y} value={y}>Satellite, {y}{hasSharp && y === '2025' ? ' (Landsat)' : ''}</option>)}
+          {YEARS.slice().reverse().map((y) => <option key={y} value={y}>{`Satellite, ${y}${hasSharp && y === '2025' ? ' (Landsat)' : ''}`}</option>)}
           <option value="colours">Colours by height</option>
         </select>
         {!narrow && hills}
@@ -1090,7 +1090,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
             <option value="aerial">Aerial picture</option>
             {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
             {YEARS.slice().reverse().map((y) => (
-              <option key={y} value={y}>Satellite, {y}{hasSharp && y === '2025' ? ' (Landsat)' : ''}</option>
+              <option key={y} value={y}>{`Satellite, ${y}${hasSharp && y === '2025' ? ' (Landsat)' : ''}`}</option>
             ))}
             <option value="colours">Colours by height</option>
           </select>

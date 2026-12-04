@@ -195,6 +195,18 @@ export const HI: Record<string, string> = {
   'On the map': 'नक्शे पर', 'All layers': 'सभी परतें', 'Key': 'संकेत', 'Nothing is switched on': 'कुछ भी चालू नहीं है', 'Compare years': 'वर्षों की तुलना', 'More examples': 'और उदाहरण',
   'Temporarily hidden during comparison': 'तुलना के दौरान कुछ देर के लिए छिपाई गई', 'These come back when you close the comparison.': 'तुलना बंद करने पर ये वापस आ जाएँगी।', 'Leave off': 'बंद रहने दें', 'hidden for now': 'अभी छिपी',
   'What it shows': 'यह क्या दिखाता है', 'Limits': 'सीमाएँ (क्या नहीं बताता)', 'How to read it': 'इसे कैसे पढ़ें',
+  // remaining actions on the phone (5 Dec 2026); a Hindi reader should check them
+  'Show details': 'विवरण दिखाएँ',
+  'Save': 'सहेजें',
+  'Options': 'विकल्प',
+  'Follow water': 'पानी का रास्ता देखें',
+  'then tap the map': 'फिर नक्शे पर टैप करें',
+  'How this works, and what it leaves out': 'यह कैसे काम करता है, और क्या छोड़ता है',
+  'Figure to compare': 'तुलना का आँकड़ा',
+  'Satellite NO₂ on the ground': 'ज़मीन पर उपग्रह NO₂',
+  'Search layers: forest, mines, rain…': 'परत खोजें (अंग्रेज़ी शब्द): forest, mines, rain…',
+  'Find a town or district': 'कस्बा या जिला खोजें (अंग्रेज़ी में)',
+  'Tap a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.': 'इलाके के अंदर किसी जगह पर टैप करें: जहाँ से पानी वहाँ पहुँचता है वह इलाका रंगा जाता है, और पानी के नीचे बहने का रास्ता खींचा जाता है।',
   // the assistant's panel (words written here, not the model's replies); a Hindi reader should check them
   'Map assistant': 'नक्शा सहायक',
   'Start again': 'फिर से शुरू करें',
