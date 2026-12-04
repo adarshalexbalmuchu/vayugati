@@ -537,20 +537,22 @@ export class AirSceneEngine {
     }
   }
 
-  /** The biggest towns inside the area, named on the ground. */
+  /** The biggest towns inside the area, named on the ground. Up to this many are made; the ones that would lie on a bigger town's name are
+   *  left out at every frame (thinTownLabels), so zooming in names more of them. */
   private buildTowns(g: TerrainGrid): void {
     this.scene.add(this.townsGroup)
     const inside = this.data.places.filter((p) => this.inside(p.lng, p.lat)).sort((a, b) => b.pop - a.pop)
     const placed: { x: number; z: number }[] = []
+    const most = typeof window !== 'undefined' && window.innerWidth < 768 ? 45 : 120
     for (const p of inside) {
-      if (placed.length >= 10) break
+      if (placed.length >= most) break
       const { x, z } = toScene(g.meta, p.lng, p.lat)
-      // a town within about 6 km (less in a small area) of a bigger one that is already named would only pile its name on top of it
-      if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < 6000 * this.markerScale)) continue
+      // two points of the same place (a town and its ward) are one name
+      if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < 300 * this.markerScale)) continue
       placed.push({ x, z })
       const el = document.createElement('div')
       el.textContent = p.name
-      el.style.cssText = `font:${p.pop > 250000 ? 700 : 600} ${p.pop > 250000 ? 13 : 11}px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;white-space:nowrap;letter-spacing:.02em`
+      el.style.cssText = `font:${p.pop > 250000 ? 700 : p.pop > 20000 ? 600 : 500} ${p.pop > 250000 ? 13 : p.pop > 20000 ? 11 : 10}px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;white-space:nowrap;letter-spacing:.02em`
       const label = new CSS2DObject(el)
       this.townsGroup.add(label)
       this.towns.push({ label, x, z })

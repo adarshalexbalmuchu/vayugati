@@ -204,8 +204,9 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
     outline,
     polygons,
     leases: lines(sh.leases),
+    // towns and villages: the 3D view names the largest ones it has room for (villages are dots on the ground picture, and had no names)
     places: sh.places.features
-      .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town')
+      .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town' || f.properties.kind === 'village')
       .map((f) => {
         const [lng, lat] = f.geometry.coordinates as LonLat
         return { lng, lat, name: String(f.properties.name), pop: Number(f.properties.pop) || 0 }
