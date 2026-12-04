@@ -122,11 +122,11 @@ export function DataTable({
   return (
     <div>
       <div className="overflow-x-auto rounded-lg border border-ink-900/10 bg-white">
-        <table className="w-full min-w-[520px] text-left text-sm">
+        <table className="w-full text-left text-sm sm:min-w-[520px]">
           <thead>
             <tr className="border-b border-ink-900/10 text-slate-500">
               {head.map((h, i) => (
-                <th key={i} scope="col" className="px-5 py-3 font-medium">
+                <th key={i} scope="col" className="px-3 py-3 font-medium sm:px-5">
                   {h}
                 </th>
               ))}
@@ -136,7 +136,7 @@ export function DataTable({
             {rows.map((row, r) => (
               <tr key={r} className={boldLastRow && r === rows.length - 1 ? 'font-semibold' : ''}>
                 {row.map((cell, c) => (
-                  <td key={c} className={`px-5 py-3.5 ${c === 0 ? 'font-medium text-ink-900' : 'text-slate-700'}`}>
+                  <td key={c} className={`px-3 py-3.5 sm:px-5 ${c === 0 ? 'font-medium text-ink-900' : 'text-slate-700'}`}>
                     {cell}
                   </td>
                 ))}

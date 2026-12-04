@@ -116,6 +116,8 @@ export class ViewControl implements maplibregl.IControl {
   private closeSources: (() => void) | null = null
   /** Phone layout: the pull-up panel, its bottom bar and its two own pages. */
   private phone: PhoneSheet | null = null
+  /** How much of the map the phone's panel covered when the view was last settled (see settleUnderSheet). */
+  private sheetCovered = { h: 0, w: 0 }
   private phoneBar: Partial<Record<'area' | 'layers' | 'compare' | 'ask', HTMLButtonElement>> = {}
   private pages: Partial<Record<'area' | 'layers', HTMLElement>> = {}
   private phoneFront: string | null = null
@@ -175,6 +177,10 @@ export class ViewControl implements maplibregl.IControl {
   private suspendOwners = new Set<string>()
   /** The open "compare two years" view (surface water, night lights, built-up area): its topic, data, card, look-alike map and the year on the main map. */
   private yearView: YearView | null = null
+  /** Puts the open year view (time-lapse, before and after) away: what the phone's Back button does first. */
+  private yearClose: (() => void) | null = null
+  /** Takes the first-visit hint away (set while it is showing). */
+  private hintDone: (() => void) | null = null
   private yearLoading = false
   private timeAutoplayed = false
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
@@ -728,9 +734,9 @@ export class ViewControl implements maplibregl.IControl {
     // Sources strip along the bottom edge: one line, the sources of the layers that are on. The map's own controls
     // and the floating buttons sit above it.
     const bar = document.createElement('div')
-    bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'
+    bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 max-sm:text-xs max-sm:leading-4 backdrop-blur-sm'
     const bl = document.createElement('span')
-    bl.className = 'shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500'
+    bl.className = 'shrink-0 text-[9px] font-bold uppercase tracking-widest text-slate-500 max-sm:text-[11px]'
     bl.textContent = 'Sources'
     const list = document.createElement('span')
     // On a phone the strip shows two lines; a tap shows all of it.
@@ -1459,6 +1465,8 @@ export class ViewControl implements maplibregl.IControl {
     this.btn3D = button('', 'Tilt') // not offered here (two fingers tilt the map), but the shared code paints it
 
     this.phone = new PhoneSheet(stage)
+    this.phone.onChange = () => this.settleUnderSheet()
+    this.showFirstHint(stage)
     this.col = new SideColumn(this.phone.body, () => {}, true)
     this.side = this.phone.body
     this.col.setSingle()
@@ -1500,8 +1508,62 @@ export class ViewControl implements maplibregl.IControl {
     return { story: this.storySlot }
   }
 
+  /** The phone's panel came, went or changed height: keep what is in view out from under it. A view that shows the whole state (or the
+   *  whole open district) is fitted again into the space that is left; a view the visitor has zoomed in on is only moved the same way
+   *  the free space moved. Nothing is done while the map is already moving (another framing is under way and used the panel's size). */
+  private settleUnderSheet(): void {
+    const map = this.map
+    if (!alive(map) || !this.phone || this.modelKeys) return
+    const h = sheetCover()
+    const w = sheetCoverSide()
+    const dh = h - this.sheetCovered.h
+    const dw = w - this.sheetCovered.w
+    this.sheetCovered = { h, w }
+    if ((!dh && !dw) || map.isMoving()) return
+    const geometry = this.selectedGeometry()
+    const [bw, bs, be, bn] = geometry ? bboxOf(geometry) : this.pack.regionBounds
+    const padding = framePadding(map.getContainer().clientHeight)
+    const fitted = padding ? map.cameraForBounds([[bw, bs], [be, bn]], { padding, maxZoom: geometry ? 11 : 8 }) : undefined
+    if (fitted && fitted.zoom != null && fitted.center && Math.abs(map.getZoom() - fitted.zoom) <= 1.2) {
+      map.easeTo({ center: fitted.center, zoom: fitted.zoom, pitch: 0, bearing: 0, duration: 400 })
+    } else {
+      map.panBy([dw / 2, dh / 2], { duration: 400 })
+    }
+  }
+
+  /** A first visit: one plain line on what to do, until the visitor does something (it is not shown again). */
+  private showFirstHint(stage: HTMLElement): void {
+    const map = this.map
+    try { if (localStorage.getItem('vg-first-hint') === '1') return } catch { /* storage is off: show it each time */ }
+    if (!alive(map)) return
+    const note = document.createElement('p')
+    note.setAttribute('data-first-hint', '1')
+    note.className = 'pointer-events-none absolute inset-x-3 bottom-3 z-[44] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-md'
+    note.textContent = 'Tap a town or a district on the map, or use the buttons below.'
+    stage.appendChild(note)
+    const timer = window.setTimeout(() => this.hintDone?.(), 15000)
+    this.hintDone = () => {
+      this.hintDone = null
+      window.clearTimeout(timer)
+      note.remove()
+      if (alive(map)) { map.off('click', onTouch); map.off('dragstart', onTouch); map.off('zoomstart', onTouch) }
+      try { localStorage.setItem('vg-first-hint', '1') } catch { /* nothing to remember it in */ }
+    }
+    // only the visitor's own touches count: the map zooms by itself when it starts
+    const onTouch = (e?: { originalEvent?: unknown }) => { if (!e?.originalEvent) return; this.hintDone?.() }
+    map.on('click', onTouch)
+    map.on('dragstart', onTouch)
+    map.on('zoomstart', onTouch)
+  }
+
+  /** On a phone: step a full-height chat down to half, so what an answer did to the map can be seen. */
+  revealMap(): void {
+    if (this.phone && this.col?.chatShowing && this.phone.current === 'full') this.phone.setSize('half')
+  }
+
   /** One of the four buttons: open its page, or put it away if it is the one showing. */
   private pressBar(key: 'area' | 'layers' | 'compare' | 'ask'): void {
+    this.hintDone?.()
     const col = this.col
     if (!col || !this.phone) return
     const asking = col.chatShowing
@@ -1533,7 +1595,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** Whether there is something over the map for the phone's Back button to close. */
   private somethingOpen(): boolean {
-    return this.modelKeys != null || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
+    return this.modelKeys != null || this.yearView != null || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
   }
 
   /** The phone's Back button: one step back, the topmost thing first. */
@@ -1542,6 +1604,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!col || !this.phone) return
     const front = col.frontId
     if (closeReport()) { /* the report was on top */ }
+    else if (this.yearView && this.yearClose) this.yearClose()
     else if (this.modelKeys) this.onModel?.(false)
     else if (col.chatShowing) this.onAsk?.(false)
     else if (this.phone.current === 'full') this.phone.setSize('half')
@@ -1657,7 +1720,7 @@ export class ViewControl implements maplibregl.IControl {
     const c = map.getContainer()
     if (footer) {
       if (bar.parentElement !== footer) footer.appendChild(bar)
-      bar.className = 'flex w-full items-start gap-2 border-t border-slate-200/70 bg-white px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600'
+      bar.className = 'flex w-full items-start gap-2 border-t border-slate-200/70 bg-white px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 max-sm:text-xs max-sm:leading-4'
       this.barObserver?.disconnect()
       // The map ends above the strip, so nothing on the map needs to clear it.
       c.style.setProperty('--src-bar-h', '0px')
@@ -1668,7 +1731,7 @@ export class ViewControl implements maplibregl.IControl {
       if (this.toolbar) this.toolbar.style.bottom = typeof window !== 'undefined' && window.innerWidth < 768 ? '7rem' : '0.75rem'
     } else if (bar.parentElement !== c) {
       c.appendChild(bar)
-      bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 backdrop-blur-sm'
+      bar.className = 'absolute inset-x-0 bottom-0 z-10 flex items-start gap-2 border-t border-slate-200/70 bg-white/85 px-2.5 py-[3px] text-[10px] leading-[14px] text-slate-600 max-sm:text-xs max-sm:leading-4 backdrop-blur-sm'
       this.barObserver?.observe(bar)
     }
   }
@@ -1835,6 +1898,7 @@ export class ViewControl implements maplibregl.IControl {
         ],
       })
       this.yearView = view
+      this.yearClose = () => this.onChange({ [want]: false })
       this.dockable('view', view.bar.root, map.getContainer())
       // the phone's panel comes up over the lower (or right) part of the map: move what was in view into what is left
       if (this.phone) window.setTimeout(() => { if (alive(map) && this.yearView === view) map.panBy([sheetCoverSide() / 2, sheetCover() / 2], { duration: 400 }) }, 450)
@@ -1849,6 +1913,7 @@ export class ViewControl implements maplibregl.IControl {
     const y = this.yearView
     if (!y) return
     this.yearView = null
+    this.yearClose = null
     y.bar.destroy()
     y.compare.destroy()
     removeYearScene(this.map, y.topic)

@@ -24,6 +24,8 @@ export interface AssistantHandlers {
   followWater: (lng: number | null, lat: number | null) => void
   /** Change how layers are drawn (opacity, order); returns a sentence per change made. */
   styleLayers: (items: Extract<AssistantAction, { type: 'style_layers' }>['items'], reset: boolean) => string[]
+  /** On a phone: let go of the full-height chat so the map the answer changes can be seen. */
+  revealMap?: () => void
 }
 
 
@@ -57,13 +59,13 @@ function MapSparkIcon({ className }: { className?: string }) {
 }
 
 const SUGGESTIONS = [
+  'Where does the water from Bokaro go?',
   'Show coal mines and rivers in Hazaribagh',
   'Which district has the most forest?',
   'Tell me about Ranchi',
   'Likely pollution sources around Bokaro',
   'Where is ground water most over-used?',
   'Take me to Jhumri Tilaiya',
-  'Where does the water from Bokaro go?',
 ]
 
 const label = (key: string, layers: { key: string; label: string }[]) => layers.find((l) => l.key === key)?.label ?? key
@@ -73,6 +75,7 @@ export default function MapAssistant({
   slot,
   docked = false,
   launcher = true,
+  phone = false,
   resultsSlot,
   open,
   onOpenChange,
@@ -88,6 +91,8 @@ export default function MapAssistant({
   docked?: boolean
   /** Whether a button on the map opens the chat; the desktop and phone layouts have their own in the header or the bar. */
   launcher?: boolean
+  /** The phone layout: one panel over the map, even when the phone is held sideways (and so is 768 px or more wide). */
+  phone?: boolean
   /** The left card's answers section; on wide screens the data cards render here instead of in the chat. */
   resultsSlot: HTMLElement | null
   open: boolean
@@ -101,7 +106,7 @@ export default function MapAssistant({
   const [busy, setBusy] = useState(false)
   // Answers (rankings, facts, overview) go to the left card on wide screens; the chat keeps the conversation.
   const [results, setResults] = useState<{ q: string; cards: Card[] }[]>([])
-  const wide = typeof window !== 'undefined' && window.innerWidth >= 768
+  const wide = !phone && typeof window !== 'undefined' && window.innerWidth >= 768
   const sideResults = wide && resultsSlot != null
   // Show or hide the Answers section and fold the layers away, directly on the card's DOM, so it does not depend on
   // a reference held in another component.
@@ -118,13 +123,28 @@ export default function MapAssistant({
     } else if (layersEl) layersEl.open = true
   }, [results.length, sideResults, resultsSlot])
   const endRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs, busy, open])
+  const answerRef = useRef<HTMLDivElement>(null)
+  // A new answer is read from its top (its cards can be taller than the panel); the question being asked, "Thinking" and a
+  // reopened panel go to the end. The panel may still be settling its height when it opens, so the end is tried again.
+  useEffect(() => {
+    const last = msgs[msgs.length - 1]
+    if (last?.role === 'assistant' && !busy && answerRef.current) answerRef.current.scrollIntoView({ block: 'start' })
+    else endRef.current?.scrollIntoView({ block: 'end' })
+  }, [msgs, busy])
+  useEffect(() => {
+    if (!open) return
+    const again = () => endRef.current?.scrollIntoView({ block: 'end' })
+    const timers = [window.setTimeout(again, 60), window.setTimeout(again, 350)]
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [open])
 
   /** Carry out the actions in order and describe each result with data from the checked profiles. */
   async function execute(actions: AssistantAction[]): Promise<Card[]> {
     const cards: Card[] = []
     const seen: AnswerItem[] = []
     const wasOpen = handlers.getState().district
+    // an answer that changes the map must not stay hidden under a full-height chat (done first, so the view is framed for the smaller panel)
+    if (actions.some((a) => ['go_to', 'set_layers', 'rank', 'follow_water', 'style_layers', 'zoom'].includes(a.type))) handlers.revealMap?.()
     for (const a of actions) {
       if (a.type === 'go_to') {
         if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: 'Showing the whole of Jharkhand' }) }
@@ -162,7 +182,7 @@ export default function MapAssistant({
           kind: 'done',
           text: a.lng != null
             ? `Tracing the water from ${a.place ?? 'that point'}${a.river_name ? `, on the ${a.river_name}` : ''}: the answer is on the map`
-            : 'Click a point on the map to follow its water',
+            : 'Tap a point on the map to follow its water',
         })
       } else if (a.type === 'style_layers') {
         for (const text of handlers.styleLayers(a.items ?? [], a.reset === true)) cards.push({ kind: 'done', text })
@@ -193,7 +213,11 @@ export default function MapAssistant({
     setBusy(true)
     const r = await askAssistant(question, history, layers, handlers.getState())
     setBusy(false)
-    if (!r.ok) { setMsgs((m) => [...m, { role: 'assistant', text: r.reason }]); return }
+    if (!r.ok) {
+      setText((now) => now || question) // keep what was typed, so a dropped connection costs one tap and not a retype
+      setMsgs((m) => [...m, { role: 'assistant', text: r.reason }])
+      return
+    }
     const cards = await execute(r.data.actions)
     // The model's wording carries no figures (enforced server-side); every number is in the cards below.
     const onlyNotes = r.data.actions.every((a) => a.type === 'unsupported')
@@ -210,9 +234,16 @@ export default function MapAssistant({
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>
           <p className="text-base font-bold leading-none text-slate-900">Map assistant</p>
         </div>
-        <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="focus-ring rounded-md p-1 text-slate-500 hover:bg-slate-50">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {msgs.length > 0 && !busy && (
+            <button type="button" onClick={() => setMsgs([])} className="focus-ring rounded-md px-2 py-2 text-sm font-medium text-accent-700 hover:underline">
+              Start again
+            </button>
+          )}
+          <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="focus-ring rounded-md p-1 text-slate-500 hover:bg-slate-50">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
       <div className="min-h-[7rem] flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
         {msgs.length === 0 && (
@@ -232,7 +263,7 @@ export default function MapAssistant({
           </div>
         )}
         {msgs.map((m, i) => (
-          <div key={i} className={m.role === 'user' ? 'flex justify-end' : ''}>
+          <div key={i} ref={i === msgs.length - 1 && m.role === 'assistant' ? answerRef : undefined} className={m.role === 'user' ? 'flex justify-end' : ''}>
             {m.role === 'user' ? (
               <p className="max-w-[85%] rounded-lg bg-accent-500 px-3 py-1.5 text-white">{m.text}</p>
             ) : (
@@ -257,7 +288,7 @@ export default function MapAssistant({
           maxLength={400}
           placeholder="Ask about Jharkhand…"
           aria-label="Ask the Jharkhand map"
-          className="focus-ring min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+          className="focus-ring min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-500"
         />
         <button type="submit" disabled={busy || !text.trim()} aria-label="Send"
           className="focus-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white disabled:opacity-40">

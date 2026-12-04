@@ -38,6 +38,11 @@ export function sideWidth(width: number): number {
   return Math.min(380, Math.round(width * 0.52))
 }
 
+let handleTappedAt = 0
+/** A tap on the panel's handle has just moved the panel; the click that follows it must not land on the map under it (it would
+ *  start a water trace or pick a place the visitor never pointed at). */
+export const justTappedHandle = () => Date.now() - handleTappedAt < 700
+
 const covered = (name: '--vg-sheet-h' | '--vg-sheet-w') => (typeof document === 'undefined' ? 0 : parseFloat(document.documentElement.style.getPropertyValue(name)) || 0)
 
 /** How much of the map the panel covers now, from the bottom and from the right, in pixels (0 where there is no panel). */
@@ -153,6 +158,7 @@ export class PhoneSheet {
     }
     this.handle.addEventListener('pointerup', (e) => {
       const tapped = from != null && !from.moved
+      if (from) handleTappedAt = Date.now()
       end(e)
       if (tapped) this.setSize(nextSize(this.size))
     })

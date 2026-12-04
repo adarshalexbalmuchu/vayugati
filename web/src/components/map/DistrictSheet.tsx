@@ -303,10 +303,10 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
           <button type="button" onClick={onClose} aria-label="Close the district and go back to the whole state" title="Close (back to the whole state)"
             className="focus-ring text-xl leading-none text-slate-500 hover:text-slate-900">×</button>
         </div>
-        <nav aria-label="Jump to a section" className="mt-2 flex justify-between">
+        <nav aria-label="Jump to a section" className="mt-2 flex">
           {shown.map((m) => (
             <button key={m.id} type="button" onClick={() => jump(m.id)} data-jump={m.id} aria-current={m.id === at ? 'true' : undefined}
-              className={`focus-ring border-b-2 pb-2 text-xs font-semibold ${m.id === at ? 'border-accent-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
+              className={`focus-ring min-h-11 flex-1 border-b-2 pb-2 text-xs font-semibold ${m.id === at ? 'border-accent-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>
               {m.jump}
             </button>
           ))}

@@ -35,6 +35,7 @@ import { CONTEXT_LAYER_DEFS, normalizeBaseImages } from '../../lib/contextLayers
 import type { CityContextLayerKey, CityContextVisibility } from '../../lib/contextLayers'
 import { useState } from 'react'
 import MapAssistant from './MapAssistant'
+import { framePadding, justTappedHandle } from './context/phoneSheet'
 import LearnPanel from '../geography/LearnPanel'
 import SlabStage from './SlabStage'
 import { DRAPE_KEYS } from '../../lib/airSceneDrape'
@@ -264,6 +265,7 @@ export default function CityContextLayers({
     traceWaterRef.current = traceWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (Date.now() - circleClick.current < 400) return // the circle tool has just answered this click
+      if (justTappedHandle()) return // the panel's handle was just tapped: this click is not for the map
       // Following water (started by the assistant) is on: the click traces water instead of opening a popup.
       if (controlRef.current?.waterActive) {
         traceWater(e.lngLat.lng, e.lngLat.lat)
@@ -639,7 +641,8 @@ export default function CityContextLayers({
       column ? column.story : map.getContainer(),
     )}
     {column && model && map.getContainer().parentElement && createPortal(
-      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} onGround={setSlabGround} groundAsk={groundAsk} />,
+      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} onGround={setSlabGround} groundAsk={groundAsk}
+        districts={districtShapes?.features.map((f) => String(f.properties?.name ?? '')).filter(Boolean).sort()} onPick={(name) => controlRef.current?.selectDistrict(name)} />,
       map.getContainer().parentElement!,
     )}
     {profileSlots && createPortal(
@@ -661,6 +664,7 @@ export default function CityContextLayers({
       open={chatOpen}
       onOpenChange={setChatOpen}
       launcher={leftPanel == null && phoneBar == null}
+      phone={phoneBar != null}
       layers={CONTEXT_LAYER_DEFS.map((d) => ({ key: d.key, label: d.label, note: d.note }))}
       profiles={factsDoc}
       handlers={{
@@ -669,7 +673,7 @@ export default function CityContextLayers({
         goPlace: (lng, lat, _name, zoom = 11.5) => {
           setModel(null) // the answer is on the map
           controlRef.current?.selectDistrict(null, false)
-          map.flyTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0, duration: 1400 })
+          map.flyTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0, duration: 1400, padding: framePadding(map.getContainer().clientHeight) ?? undefined })
         },
         getState: () => ({
           layers_on: Object.entries(visibleRef.current).filter(([, on]) => on).map(([k]) => k),
@@ -687,6 +691,7 @@ export default function CityContextLayers({
         hoverDistrict: (name) => marksRef.current?.emphasise(name),
         followWater: (lng, lat) => { setModel(null); controlRef.current?.startWater(lng, lat) },
         styleLayers: (items, reset) => controlRef.current?.styleLayers(items, reset) ?? [],
+        revealMap: () => controlRef.current?.revealMap(),
         zoom: (direction) => { setModel(null); if (direction === 'in') map.zoomIn({ duration: 600 }); else map.zoomOut({ duration: 600 }) },
       }}
     />

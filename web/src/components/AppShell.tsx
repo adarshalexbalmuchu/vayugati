@@ -347,7 +347,7 @@ function TopBar({
         <button
           type="button"
           onClick={() => navigate(profile ? roleHome(profile.role) : '/')}
-          aria-label="Go to Overview"
+          aria-label="Vayu Gati home page"
           className="focus-ring flex-shrink-0 rounded-lg"
         >
           <LogoMark className="h-12 w-20" />

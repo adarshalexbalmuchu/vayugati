@@ -18,7 +18,7 @@ export const SHADE_ZERO = '#E5E7EB'
 export const COMPARE_FIELDS: { field: FactField; short: string; ramp: Ramp; none?: string }[] = [
   { field: 'forest_pct', short: 'Forest cover', ramp: GREEN },
   { field: 'groundwater_stage', short: 'Ground water drawn', ramp: ORANGE },
-  { field: 'monitors_continuous', short: 'Live air monitors', ramp: TEAL, none: 'have no continuous air monitor in the CPCB feed' },
+  { field: 'monitors_continuous', short: 'Continuous air monitors (CPCB list)', ramp: TEAL, none: 'have no continuous air monitor in the CPCB feed' },
   { field: 'monitors_manual', short: 'Manual air monitors', ramp: TEAL, none: 'have no manual air monitor' },
   { field: 'population', short: 'Population', ramp: PURPLE },
   { field: 'forest_km2', short: 'Forest area', ramp: GREEN },

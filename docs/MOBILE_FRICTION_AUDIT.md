@@ -1,0 +1,102 @@
+# Phone friction audit (4 Dec 2026)
+
+Six auditors (agents A to F) drove the live code on an emulated phone (390x844, 360x640, landscape 844x390) on a keyless dev server, with real touch events, and one outside review (ChatGPT, cut off by its usage limit) was added.
+Nothing was changed in the app. **Findings are the auditors' claims**: where two or more agree they are marked **confirmed by N**; the rest are single-source. Kind: M measured, S seen, J judged.
+Full per-agent reports and about 480 screenshots: `/private/tmp/claude-501/-Users-alex-vayugati/f8b02546-8562-4021-b21f-230b5fdb5e1c/scratchpad/mobile_audit/` (A_first_visit, B_layers, C_districts, D_assistant, E_3d, F_sweep).
+Effort: S under an hour, M a few hours, L a day or more. Fix wording respects the owner's rules (no pills or icon tiles, plain words, no new figures, no air readings).
+
+## Status (4 Dec 2026, first batch, committed on air-scene, not pushed)
+Done and checked (tsc, 887 unit tests, lint, build, the phone smoke test, and an emulated phone run on `/command`):
+- 1 (and part of 4, 6, 16, 20): when the phone panel opens, closes or changes height, the map is fitted again into the space above it (`settleUnderSheet` in ViewControl.ts). A view zoomed in by the visitor is only moved, not reset. Checked: Layers open shows the whole state above the panel.
+- 2: after an answer that changes the map the chat steps from full to half height (`revealMap`), and "take me to" flights are framed above the panel.
+- 6 (part): a new answer is read from its top; reopening Ask scrolls to the end.
+- 7: Back closes the time-lapse / before-after first, and counts as "something open".
+- 10: logo named "Vayu Gati home page"; installed icon opens `/command`; page description and share tags (WhatsApp) now describe the map, using the 10 Nov one-sentence description.
+- 14: the water question is the first suggestion chip.
+- 15: one first-visit line on the phone map ("Tap a town or a district on the map, or use the buttons below."), 15 s or until the first touch, then never again.
+- 18: the 3D screen with no district now lists the 24 districts to pick from.
+- 22: a phone held sideways no longer counts as desktop in the assistant (cards no longer vanish).
+- 23: a failed question keeps the typed text; "Start again" in the chat; placeholder text darker (contrast).
+- 23 (part): a tap on the panel's handle can no longer start a water trace on the map under it.
+- 24: not done (Hindi Ask panel).
+- 27: the four district tabs are equal quarters, 44 px tall.
+- 28 (part): the `/evidence` table wraps on phones.
+- 26 (part): sources strip text is 12 px on phones.
+- G1: "Live air monitors" renamed "Continuous air monitors (CPCB list)" (Hindi too).
+Still open from the suggested first batch: 3 (blank sheet after fold-away / tap-the-map), 28 (home page clip at 360 px, canal rows), 27 (header and footer link sizes), legend text and closing, hint for Follow water in Layers.
+
+## What works well (do not break)
+Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
+reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
+typo and Hindi understanding, replies that list what changed; layers inside a district stay inside it.
+
+## A. The map is hidden under the sheet (the biggest single theme; confirmed by 5)
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 1 | Opening Layers, Area, a town card, the time-lapse, or a chat answer leaves Jharkhand half under the sheet (395-770 of 844 px); at 360x640 only the top third shows. Compare, a district and "Near this site" already re-fit correctly. Fix: one rule, fit the state into the strip above whatever panel is open, every time a panel opens or changes height. | A5, B1, F9, D-A6, E5 | M |
+| 2 | After a water question or a layer-only command the chat stays full height and hides the map while saying "the answer is on the map". Fix: drop to half height after any answer that changes the map (district answers already do). | D-A1 | S |
+| 3 | "Fold the panel away" leaves a blank white 346 px block. Closing Ask after "tap the map" leaves a 684 px white sheet. Fix: shrink to the title row. | B4, D-A2 | S |
+| 4 | District page window is 346 px at 390x844 (about 130 px at 360x640) over a 3,500-5,900 px page; handle 28 px with no label. In 3D the sheet shrinks to a strip and its tabs sit under the bottom bar. Fix: open at full height or collapse the name on scroll; label the handle. | C3, F3 | S-M |
+| 5 | Compare opens with 3 rows of chips; the ranking is below the fold (none visible at 360x640). Picking a district replaces the ranking and removes the shading. Fix: field choice on one line, open full height, keep ranking and shading. | C1, C2 | M |
+| 6 | Most-forest answer: ranks 1 and 2 hidden under the sheet and the chat auto-scrolls to the end of the card. Fix: scroll to the start of the new answer. | D-A6 | S |
+
+## B. Back and getting around
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 7 | With the time-lapse open, Back first closes a hidden Layers sheet (nothing changes), the second Back leaves the site. Fix: own Back step. | F1 | S |
+| 8 | Draw tools stay armed after closing the page (map drag stays off, hint still shown); results open at peek showing only a title. Tool hint is clipped by the 2D/3D switch (620 px text in a 336 px banner) and says "Esc"; a refused box vanishes after 3.5 s. | C7, C8, ChatGPT | S-M |
+| 9 | One Back from Learn more or Near this site closes everything; after Near this site the map stays zoomed with no visible reset ("Whole state" lives in Area). Area pressed twice shows Layers. Fix: Back goes one step; a plain "Whole state" link on the map. | B7, B10, C4, F7 | S-M |
+| 10 | The logo is named "Go to Overview", leaves the map for the home page, and is the only way to Platform, Evidence, About, Contact. Installed icon opens the long home page (manifest start_url "/", brown theme colour). Fix: rename "Vayu Gati home", start_url /command. | A9, A10, F8 | S |
+| 11 | A persistent "where am I" line (selected place) and active-layer names before the full catalog were asked for by the outside review. | ChatGPT | M |
+
+## C. Finding things
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 12 | No layer search; 10 groups, 46 rows with codes (ESA, PMGSY, CGWB, JRC, GHSL, VIIRS, MODIS, CHIRPS, Sentinel-5P); a search for "forest" would span three groups; scroll resets on reopen. Fix: plain names first, a search field, one group open at a time. | B6 | M |
+| 13 | No way to find a town. District page lists only the top 6; /geography search covers districts, rivers, dams only, is not linked, and "Palamau", "Seraikela", "West Singhbhum", "Koderma" give "Nothing by that name here." Fix: one search in Area for towns, districts, rivers, dams, mines, plants, with common spellings. | C5 | M |
+| 14 | Follow water cannot be started from Layers on phones (its row is hidden); only the last assistant chip, below the fold at 360x640. Fix: put the water chip first. | D-A3, B | S |
+| 15 | First screen of /command gives no orientation (no heading, white dots unexplained because Legend is closed). Fix: one plain line on first visit ("Tap a town or district, or use the buttons below") and the legend open once. | A1 | S |
+| 16 | Time-lapse/before-after: the year bar appears only after the Layers panel is closed and nothing says so; the bottom "Compare" tab is a different feature (districts). | B3 | M |
+| 17 | Ticking a before/after layer silently switches every other layer off (3 on becomes 1) and Tree cover loss silently switches Mines on. Fix: one plain line, restore the earlier set on leaving. | B2 | M |
+
+## D. 3D on a phone
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 18 | 3D with no district is a dark screen saying "Pick a district", but Area closes 3D; the 2D/3D switch, Legend and sources vanish. Also with a town card open. Fix: block 3D until a district is chosen, or show the list there. | E1, F4 | S |
+| 19 | The only gesture hint uses mouse wording ("scroll", "right-drag or Ctrl-drag"), 11 px, hidden under "More"; no tilt buttons; Reset, zoom, hills slider hidden under "More" whose card covers the model. Fix: touch wording on first use, Reset always visible, rename More "View". | E3, E4 | S-M |
+| 20 | With the panel half open the model shrinks and 10 place names pile up; at 360x640 the Legend sits on the More card; in landscape the controls fall off screen. | E5, E6 | M |
+| 21 | Weight: the 3D step fetches places.geojson (6.27 MB, about 0.8 MB gzipped) and roads (2.1 MB); first-screen payload on phones includes a 947 KB land-cover image for a layer that is off. Fix: load only the chosen district's towns; fetch the image when the layer is turned on. | E8, A11 | M |
+
+## E. Assistant
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 22 | Landscape phones (about 844 px wide) count as desktop (`MapAssistant.tsx:104`, `innerWidth >= 768`), so rank/facts cards go into a hidden section; the reply says "Shown under Details." Verified in code. Fix: decide by the phone-layout flag. | D-A5 | S |
+| 23 | Sheet handle tap while tap-to-trace is on lets the click fall through and starts a trace (seen twice, emulated). Reopening Ask scrolls to the oldest message; no "Start again". Errors clear the typed text, no retry, no example. Placeholder contrast 2.56:1. | D-A4, A7, A10, F5 | S |
+| 24 | Hindi on: the Ask panel (title, intro, 7 chips, placeholder) stays English and a Hindi question gets the generic "Here is what I found." (needs a Hindi reader for any wording). | A4, D-A11 | M |
+| 25 | Water result card: long (6 rows, 2 caveats, ground-water block, 7-line method note); close x sits over the first value; first trace downloads 10.5 MB. | D-A15 | M |
+
+## F. Text, touch and layout
+| # | Problem | Source | Effort |
+|---|---|---|---|
+| 26 | Sources strip: 9 px label, 10 px credits cut with "...", nothing opens the full list; legend rows 9 px; with 3 layers on the legend covers the whole map at 360x640, and with 9 it runs under the 2D/3D switch; tapping the map or Back does not close it. Fix: tappable "Sources" list, 12 px minimum, legend closes on map tap and Back. | A12, B5, B8, F6 | S-M |
+| 27 | "Air" tab 19.5 px wide (Water 40, Land 33, People 46). Fix: four equal tabs. Header and footer text links 20-36 px; top-corner controls 32-40 px; swipe buttons 40 px. | F2, C17, A7, F8, F12 | S |
+| 28 | /evidence table is a 520 px-wide table in a 348 px box, value column cut off; home page 373 px wide at 360 (Dhanbad card and header pill clipped); canal rows in Godda and Palamu run past the screen edge. Fix: wrap or stack rows on phones. (Both A and F measured the table; I did not find the 520 px value in source with a quick search.) | A3, F11, A6, C13 | S |
+| 29 | Export: Report (PDF), Map picture and CSV are at the bottom of the district page; no "saved" message; near-identical file names. Fix: one "Save or print" link at the top. | C9 | S-M |
+| 30 | Cards: jargon ("MANAGED BY CEDEOWRDJH", "met", "subcritical", "capacity factor", "placed exactly in the partial research list"); plant card puts "What is near this site?" at 1,088 px; Learn more repeats the card; "Click" used on a phone; canal names show a raw "_Jharkhand". | B10, C11, C13, C15, D | S-M |
+
+## G. Wording and the platform's own rules (owner's call)
+1. **"Live air monitors"** (Compare, `lib/compare.ts:21`) is a count of continuous monitors from the CPCB list, not a live feed, while the assistant says we show no readings. Suggest "Continuous air monitors (CPCB list)". Hero text on the home page also promises air monitors. (A2, ChatGPT)
+2. **"Estimate by Vayu Gati"** (`lib/jhFacts.ts:55`) is a built-up/land-cover share we compute from ESA WorldCover pixels and show on town cards; it is labelled, but it is a figure we calculate. Keep or drop? (D)
+3. Pills in Compare and Plan monitors and tinted tiles on Learn more pages go against the "no generic UI" rule. (C18)
+4. Inconsistent units and spellings: sq km / km² / KM², 10.84% vs 10.8%, "Koderma" vs "Kodarma", "Whole state" vs "Whole Jharkhand", Ask / Map assistant / Ask the map. (C14-C16, D)
+5. Per-page titles and share tags (WhatsApp preview has no picture and describes air monitoring); /contact has only a LinkedIn link. (A8, A16)
+
+## Needs a real phone (cannot be settled on an emulator)
+Real keyboard resize and the Ask input; thumb reach of the top corners and the sheet handle; pinch, drag and two-finger tilt; whether tapping a district on the state map really fails (C6, one run); touch tap to trace water in 3D; Android Back stack and edge-swipe conflicts; gesture-bar overlap
+(no `viewport-fit=cover`); cold start of the assistant; GPU speed, heat and memory on a Moto G35; real download time of 3D data; TalkBack; Devanagari rendering; print/Save as PDF dialog; WhatsApp share preview; install behaviour.
+
+## Suggested order for the days before 15 Dec
+1. **One batch of small fixes (S):** items 2, 3, 7, 10, 14, 15, 18, 22, 23, 27, 28 and the wording in G1. Most are a few lines each and none touches data.
+2. **The one rule that helps most (M):** item 1, fit the map above any open panel. It also helps 4, 6, 16, 20.
+3. **Then:** 12 and 13 (search), 17, 19, 21, 24, 26, 29.
+4. **Real-phone check** of the list above before the round.

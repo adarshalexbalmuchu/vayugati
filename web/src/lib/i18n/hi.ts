@@ -76,7 +76,7 @@ export const HI: Record<string, string> = {
   // export and compare
   'What is on the map, as a PNG with its key and sources': 'नक्शे पर जो है, संकेत और स्रोत सहित PNG में', 'The map and the district’s figures, to print or save as PDF': 'नक्शा और ज़िले के आँकड़े, छापने या PDF में सहेजने के लिए',
   'A spreadsheet (CSV), each figure with its source': 'स्प्रेडशीट (CSV), हर आँकड़े के साथ उसका स्रोत', 'Compare districts': 'ज़िलों की तुलना', 'Forest cover': 'वन आवरण', 'Ground water drawn': 'निकाला गया भूजल',
-  'Live air monitors': 'लाइव वायु मॉनिटर', 'Manual air monitors': 'मैनुअल वायु मॉनिटर', Population: 'आबादी', 'Forest area': 'वन क्षेत्र', 'Map:': 'नक्शा:', 'darker = more': 'गहरा = अधिक', 'Smallest first': 'सबसे कम पहले', 'Largest first': 'सबसे अधिक पहले',
+  'Continuous air monitors (CPCB list)': 'निरंतर वायु मॉनिटर (CPCB सूची)', 'Manual air monitors': 'मैनुअल वायु मॉनिटर', Population: 'आबादी', 'Forest area': 'वन क्षेत्र', 'Map:': 'नक्शा:', 'darker = more': 'गहरा = अधिक', 'Smallest first': 'सबसे कम पहले', 'Largest first': 'सबसे अधिक पहले',
 
   // 3D
   'Aerial picture': 'हवाई चित्र', 'Sharp satellite, 2025': 'साफ़ उपग्रह चित्र, 2025', 'Colours by height': 'ऊँचाई के रंग', Wind: 'पवन', Reset: 'रीसेट', More: 'और', '← Back to map': '← नक्शे पर लौटें',
