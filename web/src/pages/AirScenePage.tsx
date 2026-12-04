@@ -879,8 +879,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
             </p>
           </div>
         )}
-        {(followOn || waterResult) && <div className={panel}>{waterBlock}</div>}
-        {windOn && <div className={panel}>{windBlock}</div>}
+        {/* a phone: these cards are capped so the ground they describe stays in view */}
+        {(followOn || waterResult) && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
+        {windOn && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
       </div>
     </div>
   )

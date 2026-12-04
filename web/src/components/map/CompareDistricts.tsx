@@ -84,7 +84,7 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
         </select>
       </label>
 
-      <p className="font-medium leading-snug text-slate-900">{c.label}</p>
+      {c.label !== chosen.short && <p className="font-medium leading-snug text-slate-900">{c.label}</p>}
       {chosen.none && c.zeros > 0 && (
         <p className="rounded-md bg-amber-50 px-2 py-1.5 leading-snug text-amber-900">
           <strong className="font-semibold">{c.zeros} of {c.rows.length} districts</strong> {chosen.none}.

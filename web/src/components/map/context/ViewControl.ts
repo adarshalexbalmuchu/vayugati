@@ -1981,12 +1981,13 @@ export class ViewControl implements maplibregl.IControl {
     const col = this.col
     if (!sheet || !col) return
     sheet.setOpen(has)
+    // a short page (a tapped place, the water prompt, Area) gets a panel its own size, once it is drawn
+    requestAnimationFrame(() => sheet.setContent(col.contentHeight()))
     this.back?.set(this.somethingOpen())
     const front = col.chatShowing ? 'ask' : col.frontId
     if (front !== this.phoneFront) {
       this.phoneFront = front
       if (front === 'ask') sheet.setSize('full')
-      else if (front === 'compare' && !this.modelKeys) sheet.setSize('full') // the ranking is what is read; drop the panel to see the shading
       else if (front != null && !this.modelKeys) sheet.setSize('half')
     }
     for (const [key, b] of Object.entries(this.phoneBar)) {

@@ -128,6 +128,16 @@ export class SideColumn {
     return this.chatOpen
   }
 
+  /** How tall the showing cards are when nothing squeezes them (null while the assistant covers them, or with nothing showing). */
+  contentHeight(): number | null {
+    if (this.chatOpen) return null
+    const shown = [...this.wrappers.values()].filter((w) => w.style.display !== 'none' && w.offsetHeight > 0)
+    if (!shown.length) return null
+    const style = getComputedStyle(this.details)
+    const gap = parseFloat(style.rowGap) || 0
+    return Math.ceil(shown.reduce((sum, w) => sum + w.offsetHeight, 0) + gap * (shown.length - 1) + (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0))
+  }
+
   /** Bring a page to the front again (it has new content). */
   front(id: string): void {
     this.shownAt.set(id, ++this.seq)

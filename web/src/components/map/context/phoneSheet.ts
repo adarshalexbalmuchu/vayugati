@@ -11,6 +11,15 @@
 export type SheetSize = 'peek' | 'half' | 'full'
 
 const PEEK = 104
+/** the pull handle above the cards */
+const HANDLE = 28
+
+/** The half-height panel takes only what a short page needs (with its handle): the map keeps the rest. */
+export function fittedHeight(size: SheetSize, room: number, content: number | null): number {
+  const height = sheetHeight(size, room)
+  if (size !== 'half' || content == null) return height
+  return Math.min(height, Math.max(PEEK, content + HANDLE))
+}
 
 export function sheetHeight(size: SheetSize, room: number): number {
   if (size === 'peek') return Math.min(PEEK, room)
@@ -63,6 +72,8 @@ export class PhoneSheet {
   private handle: HTMLButtonElement
   private size: SheetSize = 'half'
   private open = false
+  /** how tall the cards showing are, so a short page gets a short panel */
+  private content: number | null = null
   private ro: ResizeObserver
   onChange: (() => void) | null = null
 
@@ -103,6 +114,13 @@ export class PhoneSheet {
     this.apply()
   }
 
+  /** Say how tall the cards showing are (null: not known, or the assistant). */
+  setContent(height: number | null): void {
+    if (height === this.content || (height != null && this.content != null && Math.abs(height - this.content) < 6)) return
+    this.content = height
+    this.apply()
+  }
+
   setSize(size: SheetSize): void {
     this.size = size
     this.apply()
@@ -118,7 +136,7 @@ export class PhoneSheet {
 
   private apply(): void {
     const side = standsAtSide(this.host.clientWidth, this.host.clientHeight)
-    const height = !this.open || side ? 0 : sheetHeight(this.size, this.host.clientHeight)
+    const height = !this.open || side ? 0 : fittedHeight(this.size, this.host.clientHeight, this.content)
     const width = this.open && side ? sideWidth(this.host.clientWidth) : 0
     this.root.className = `absolute z-[46] flex flex-col overflow-clip border-slate-300 bg-white ${side
       ? 'inset-y-0 right-0 border-l shadow-[-6px_0_20px_rgba(15,23,42,0.18)]'
