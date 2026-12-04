@@ -671,6 +671,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
   const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
+  const waterMethod = 'A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.'
   const waterBlock = (
     <>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
@@ -685,7 +686,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {waterBusy && <p className="mt-1.5 text-[11px]" style={{ color: MUTED }}>{hydroPct != null ? `Loading the flow data (about 10 MB the first time): ${hydroPct}%` : 'Tracing the water…'}</p>}
           {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
           {!waterResult && !waterBusy && !waterError && (
-            <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
+            <p className={`mt-1.5  leading-snug ${narrow ? 'text-sm' : 'text-[11px]'}`} style={{ color: MUTED }}>
               {followOn ? `${narrow || isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${narrow || isPhone() ? 'tap' : 'click'} the ground inside this area.`}
             </p>
           )}
@@ -709,9 +710,14 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
             </div>
           )}
-          <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>
-            A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.
-          </p>
+          {narrow ? (
+            <details className="mt-1">
+              <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold text-accent-700">How this works, and what it leaves out</summary>
+              <p className="text-xs leading-snug" style={{ color: MUTED }}>{waterMethod}</p>
+            </details>
+          ) : (
+            <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>{waterMethod}</p>
+          )}
     </>
   )
   const windBlock = (
