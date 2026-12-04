@@ -5,6 +5,7 @@ import { answerMarks, type AnswerItem } from '../../lib/answerMarks'
 import { GROUPS_SOURCE, groupAnswer, type GroupAnswer } from '../../lib/communities'
 import { askAssistant, type AssistantAction, type AssistantTurn, type MapStateForAssistant } from '../../lib/jhAssistant'
 import { storedLang, toHindi } from '../../lib/i18n/translate'
+import { DISTRICTS_HI } from '../../lib/i18n/hi'
 import { factsFor, fieldSource, FIELD_DEFS, rankDistricts, stateOverview, type FactRow, type FactField, type OverviewRow, type ProfilesDoc, type RankRow } from '../../lib/jhFacts'
 
 /** What the assistant's actions do on the map; supplied by CityContextLayers. */
@@ -70,6 +71,12 @@ const SUGGESTIONS = [
 ]
 
 const label = (key: string, layers: { key: string; label: string }[]) => layers.find((l) => l.key === key)?.label ?? key
+
+/** The short lines that say what the map was just made to do, in the language chosen (the layer and district names come from the Hindi lists). */
+const hindi = () => storedLang() === 'hi'
+const inHindi = (t: string) => (hindi() ? toHindi(t) ?? t : t)
+const districtHindi = (n: string) => (hindi() ? DISTRICTS_HI[n] ?? n : n)
+
 
 export default function MapAssistant({
   container,
@@ -150,18 +157,18 @@ export default function MapAssistant({
     if (actions.some((a) => ['go_to', 'set_layers', 'rank', 'follow_water', 'style_layers', 'zoom'].includes(a.type))) handlers.revealMap?.()
     for (const a of actions) {
       if (a.type === 'go_to') {
-        if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: 'Showing the whole of Jharkhand' }) }
-        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); seen.push({ type: 'open', district: a.name }); cards.push({ kind: 'done', text: `Showing ${a.name} district` }) }
-        else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); seen.push({ type: 'place', name: a.name, lng: a.lng, lat: a.lat }); cards.push({ kind: 'done', text: `Flying to ${a.name}` }) }
+        if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: hindi() ? 'पूरा झारखंड दिखा रहा हूँ' : 'Showing the whole of Jharkhand' }) }
+        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); seen.push({ type: 'open', district: a.name }); cards.push({ kind: 'done', text: hindi() ? `${districtHindi(a.name)} ज़िला दिखा रहा हूँ` : `Showing ${a.name} district` }) }
+        else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); seen.push({ type: 'place', name: a.name, lng: a.lng, lat: a.lat }); cards.push({ kind: 'done', text: hindi() ? `${a.name} पर जा रहा हूँ` : `Flying to ${a.name}` }) }
       } else if (a.type === 'set_layers') {
         const patch: Record<string, boolean> = {}
         if (a.only) for (const l of layers) patch[l.key] = false
         for (const k of a.off) patch[k] = false
         for (const k of a.on) patch[k] = true
         handlers.setLayers(patch)
-        if (a.on.length) cards.push({ kind: 'done', text: `Switched on: ${a.on.map((k) => label(k, layers)).join(', ')}` })
-        if (a.off.length) cards.push({ kind: 'done', text: `Switched off: ${a.off.map((k) => label(k, layers)).join(', ')}` })
-        if (a.only) cards.push({ kind: 'done', text: 'All other layers are off' })
+        if (a.on.length) cards.push({ kind: 'done', text: `${hindi() ? 'चालू किया' : 'Switched on'}: ${a.on.map((k) => inHindi(label(k, layers))).join(', ')}` })
+        if (a.off.length) cards.push({ kind: 'done', text: `${hindi() ? 'बंद किया' : 'Switched off'}: ${a.off.map((k) => inHindi(label(k, layers))).join(', ')}` })
+        if (a.only) cards.push({ kind: 'done', text: hindi() ? 'बाक़ी सभी परतें बंद हैं' : 'All other layers are off' })
       } else if (a.type === 'facts') {
         const rows = profiles ? factsFor(profiles, a.district, a.fields) : null
         cards.push(rows ? { kind: 'facts', district: a.district, rows } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })
@@ -185,13 +192,13 @@ export default function MapAssistant({
           kind: 'done',
           text: a.lng != null
             ? `Tracing the water from ${a.place ?? 'that point'}${a.river_name ? `, on the ${a.river_name}` : ''}: the answer is on the map`
-            : 'Tap a point on the map to follow its water',
+            : (hindi() ? 'पानी का रास्ता देखने के लिए नक्शे पर एक जगह छुएँ' : 'Tap a point on the map to follow its water'),
         })
       } else if (a.type === 'style_layers') {
         for (const text of handlers.styleLayers(a.items ?? [], a.reset === true)) cards.push({ kind: 'done', text })
       } else if (a.type === 'zoom') {
         handlers.zoom(a.direction)
-        cards.push({ kind: 'done', text: `Zoomed ${a.direction}` })
+        cards.push({ kind: 'done', text: hindi() ? (a.direction === 'in' ? 'नक्शा बड़ा किया' : 'नक्शा छोटा किया') : `Zoomed ${a.direction}` })
       } else if (a.type === 'overview') {
         seen.push({ type: 'moved' })
         cards.push(profiles ? { kind: 'overview', rows: stateOverview(profiles) } : { kind: 'note', text: 'The district data has not loaded yet. Please try again.' })

@@ -717,6 +717,7 @@ reading and say what you chose.
 4. District names: use the Census spelling (Purbi Singhbhum, Pashchimi Singhbhum, Saraikela-Kharsawan, \
 Kodarma, Hazaribagh, Sahibganj ...). People misspell names ("Palamau", "Hazribagh", "Dhnbad"): read the name the way \
 they most likely meant it and pass it on; the app also matches other spellings. Never refuse because of a spelling mistake.
+Language: write "reply" in the language the user wrote in. A message in Hindi (Devanagari) or in Hindi written in English letters gets a reply in Hindi, in Devanagari; any other message gets English. District names, layer keys and every other value in the actions stay exactly as specified above. The no-digits rule applies in Hindi too (no numerals of any script).
 5. Combine actions when natural: e.g. "show coal mines and rivers in Hazaribagh" is go_to(district Hazaribagh) then \
 set_layers(on coalmines, majorrivers). "Which district has the most forest?" is rank(forest_km2 desc). "Tell me about \
 Ranchi" is go_to(district) plus facts(area, population, forest_pct, forest_km2).

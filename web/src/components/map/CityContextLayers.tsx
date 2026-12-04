@@ -400,7 +400,7 @@ export default function CityContextLayers({
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
     }
     ctrl.onCirclePick = (on) => {
-      setCircleHint(map.getContainer(), on, ctrl.drawShape)
+      setCircleHint(map.getContainer(), on, ctrl.drawShape, () => ctrl.stopCirclePick())
       announceCircleSlab(on)
     }
     let packData: PackData | null = null // the layer data, for the circle tool (the map's own copy is in the effect above)
@@ -647,7 +647,8 @@ export default function CityContextLayers({
     )}
     {profileSlots && createPortal(
       <GeoNav.Provider value={showLearn}>
-        <DistrictSheet g={geography} name={profileSlots.name} base={pack.base} onClose={() => controlRef.current?.selectDistrict(null)} />
+        <DistrictSheet g={geography} name={profileSlots.name} base={pack.base} onClose={() => controlRef.current?.selectDistrict(null)}
+          onBackToCompare={() => { controlRef.current?.selectDistrict(null); setCompareOpen(true) }} />
       </GeoNav.Provider>,
       profileSlots.sheet,
     )}

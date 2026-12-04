@@ -59,7 +59,7 @@ export const HI: Record<string, string> = {
   'not stated by the source': 'स्रोत ने नहीं बताई', 'Varies by place': 'जगह के अनुसार अलग',
 
   // district page
-  'People and land': 'लोग और भूमि', 'Air and power': 'हवा और बिजली', Water: 'पानी', 'Land and forest': 'भूमि और वन', 'District websites': 'ज़िले की वेबसाइटें', Air: 'हवा', Land: 'भूमि', Words: 'वेबसाइट',
+  'People and land': 'लोग और भूमि', 'Air and power': 'हवा और बिजली', Water: 'पानी', 'Land and forest': 'भूमि और वन', 'District websites': 'ज़िले की वेबसाइटें', Air: 'हवा', Land: 'भूमि', Websites: 'वेबसाइट',
   'District ·': 'ज़िला ·', 'km²': 'वर्ग किमी', CSV: 'CSV', 'people (2011)': 'लोग (2011)', forest: 'वन', 'built-up (estimate)': 'निर्मित क्षेत्र (अनुमान)', 'Largest towns, 2011': 'सबसे बड़े नगर, 2011',
   'People by district': 'ज़िलावार आबादी', 'monitors in the CPCB live feed': 'CPCB लाइव फ़ीड में मॉनिटर', 'manual air monitors': 'मैनुअल वायु मॉनिटर', 'coal power plants': 'कोयला बिजलीघर',
   'CPCB live feed monitors by district': 'ज़िलावार CPCB लाइव फ़ीड मॉनिटर', 'Manual monitors by district': 'ज़िलावार मैनुअल मॉनिटर', 'none here': 'यहाँ कोई नहीं',

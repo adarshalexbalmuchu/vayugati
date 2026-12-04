@@ -458,3 +458,8 @@ def test_named_groups_are_asked_through_facts_and_sent_on_as_their_own_action():
     # without a district only the named groups can be shown
     assert ask(district="", fields=["population"])[0].type == "unsupported"
     assert ask(district="Nowhere", fields=["st_groups"])[0].type == "unsupported"
+
+
+def test_the_prompt_asks_for_the_reply_in_the_users_language():
+    # a Hindi question gets a Hindi reply (4 Dec 2026); the actions keep the Census spellings and layer keys
+    assert "Language:" in ja._SYSTEM and "Devanagari" in ja._SYSTEM

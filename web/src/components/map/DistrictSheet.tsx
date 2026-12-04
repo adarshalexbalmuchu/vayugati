@@ -4,6 +4,8 @@
  * name jumps to them. Type and thin rules carry the order: no icons or tinted boxes (the owner found them generic).
  * Figures are shown as published; the data is lib/areaFigures.ts and lib/geography.ts.
  */
+import { forgetOpenedFromCompare, fromCompareFor, sectionFor } from '../../lib/compareReturn'
+import { COMPARE_FIELDS } from '../../lib/compare'
 import { ringSlices } from '../../lib/donut'
 import { GROUPS_NOTE, groupsOf, type GroupKind } from '../../lib/communities'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -30,7 +32,7 @@ const META = {
   air: { id: 'air', title: 'Air and power', jump: 'Air' },
   water: { id: 'water', title: 'Water', jump: 'Water' },
   land: { id: 'land', title: 'Land and forest', jump: 'Land' },
-  words: { id: 'words', title: 'District websites', jump: 'Words' },
+  words: { id: 'words', title: 'District websites', jump: 'Websites' },
 } satisfies Record<string, Meta>
 
 function Section({ meta, onDownload, children }: { meta: Meta; onDownload?: () => void; children: ReactNode }) {
@@ -249,10 +251,12 @@ function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) 
 
 // ---- the sheet --------------------------------------------------------------------------------------------------------------
 
-export default function DistrictSheet({ g, name, base, onClose }: { g: Geography | null; name: string; base: string; onClose: () => void }) {
+export default function DistrictSheet({ g, name, base, onClose, onBackToCompare }: { g: Geography | null; name: string; base: string; onClose: () => void; onBackToCompare?: () => void }) {
   const [doc, setDoc] = useState<ProfilesDoc | null>(null)
   const [land, setLand] = useState<'pie' | 'bar'>('pie')
   const root = useRef<HTMLDivElement>(null)
+  // opened from the ranking of districts: start at the part of the page the ranking was about, and offer the way back
+  const fromCompare = fromCompareFor(name)
   useEffect(() => {
     let live = true
     void loadProfiles(base).then((d) => { if (live) setDoc(d) })
@@ -291,6 +295,14 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
   const quotes = g && d ? quotesFor(g, d.quotes) : []
   const shown: Meta[] = [META.people, META.air, META.water, META.land, ...(quotes.length > 0 ? [META.words] : [])]
   const jump = (id: string) => root.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const arrived = useRef<string | null>(null)
+  useEffect(() => {
+    if (!fromCompare || !p || arrived.current === name) return
+    arrived.current = name
+    const section = sectionFor(fromCompare.field)
+    if (section !== 'people') window.setTimeout(() => jump(section), 350)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromCompare?.field, p, name])
 
   return (
     <div ref={root} data-district-sheet className="-mx-2.5 -mt-2.5 -mb-2.5 bg-white">
@@ -300,7 +312,7 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
             <h1 className="text-2xl font-bold leading-tight text-slate-900">{name}</h1>
             {p?.area_km2 != null && <p className="text-xs tabular-nums text-slate-500">District · {int(p.area_km2)} km²</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close the district and go back to the whole state" title="Close (back to the whole state)"
+          <button type="button" onClick={() => { forgetOpenedFromCompare(); onClose() }} aria-label="Close the district and go back to the whole state" title="Close (back to the whole state)"
             className="focus-ring text-xl leading-none text-slate-500 hover:text-slate-900">×</button>
         </div>
         <nav aria-label="Jump to a section" className="mt-2 flex">
@@ -315,6 +327,13 @@ export default function DistrictSheet({ g, name, base, onClose }: { g: Geography
 
       {!p && <p className="px-4 py-3 text-xs text-slate-500">{doc ? 'No figures for this district.' : 'Loading…'}</p>}
 
+      {p && fromCompare && onBackToCompare && (
+        <div className="px-4 pt-1">
+          <button type="button" onClick={() => { forgetOpenedFromCompare(); onBackToCompare() }} className="focus-ring min-h-11 text-sm font-semibold text-accent-700 hover:underline">
+            ‹ Back to the comparison: {COMPARE_FIELDS.find((f) => f.field === fromCompare.field)?.short ?? ''}
+          </button>
+        </div>
+      )}
       {p && (
         <div className="px-4 pt-1">
           <button type="button" onClick={() => root.current?.querySelector('[data-district-export]')?.scrollIntoView({ block: 'end', behavior: 'smooth' })}

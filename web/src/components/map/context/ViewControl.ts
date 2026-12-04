@@ -76,6 +76,18 @@ interface YearView { topic: YearTopic; data: YearData; bar: YearBar; compare: Sa
 /** The left panel of the new desktop layout. */
 const LEFT_WIDTH = '272px'
 
+/** Other words people search the layers by. The layer's description is not searched (it quotes other datasets, so "forest" would find the
+ *  population layer, whose note names the Forest Survey); names the source acronyms stand in for are listed here instead. */
+const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
+  forestloss: 'forest trees tree woods deforestation', protected: 'forest park sanctuary wildlife', landcover: 'forest crops trees built-up esa worldcover',
+  waterbodies: 'tank pond lake census', surfacewater: 'lake river flood jrc', waterchange: 'lake river flood jrc', majorrivers: 'river', water: 'river lake stream',
+  groundwater: 'water well cgwb borewell', watertests: 'water well fluoride nitrate cgwb', aquifers: 'water rock cgwb', monitors: 'water station',
+  lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
+  no2change: 'sentinel air pollution nitrogen', rainchange: 'chirps monsoon rainfall', services: 'pmgsy shop market bank fuel bus', localgov: 'pmgsy panchayat block office',
+  coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem',
+  coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia', population: 'people census density',
+}
+
 export class ViewControl implements maplibregl.IControl {
   private el: HTMLDivElement | null = null
   private map: maplibregl.Map | null = null
@@ -436,7 +448,7 @@ export class ViewControl implements maplibregl.IControl {
         about.addEventListener('click', () => this.toggleLayerCard(key, line, about))
         line.append(row, about)
         list.appendChild(line)
-        rowsHere.push({ line, hay: `${d.label} ${d.note} ${g.label} ${key}`.toLowerCase() })
+        rowsHere.push({ line, hay: `${d.label} ${g.label} ${key} ${SEARCH_WORDS[key] ?? ''}`.toLowerCase() })
       }
       sec.appendChild(list)
       inner.appendChild(sec)
@@ -1462,7 +1474,7 @@ export class ViewControl implements maplibregl.IControl {
       const box = make('div', 'text-sm text-slate-700')
       const head = make('div', 'flex items-center gap-3')
       const close = button('focus-ring -mr-2 flex h-11 w-11 items-center justify-center text-2xl leading-none text-slate-500', '×', `Close ${title.toLowerCase()}`)
-      close.addEventListener('click', () => this.col?.drop(id))
+      close.addEventListener('click', () => this.dropPage(id))
       head.append(make('h2', 'text-lg font-bold text-slate-900', title), ...(extra ? [extra] : []), make('span', 'flex-1'), close)
       box.appendChild(head)
       this.pages[id] = box
@@ -1545,8 +1557,17 @@ export class ViewControl implements maplibregl.IControl {
     const credits = this.sourceList
     if (credits) {
       credits.classList.remove('max-sm:line-clamp-2')
-      credits.classList.add('line-clamp-1') // one line; a tap shows them all
-      credits.parentElement?.addEventListener('click', () => credits.classList.toggle('line-clamp-1'))
+      credits.classList.add('line-clamp-1') // one line; a tap opens the whole list (a card of its own: the strip is too small to hold it)
+      const strip = credits.parentElement
+      if (strip) {
+        strip.setAttribute('role', 'button')
+        strip.tabIndex = 0
+        strip.setAttribute('aria-haspopup', 'dialog')
+        strip.setAttribute('aria-label', 'Show all the sources of the map and its layers')
+        const open = () => this.showAllSources(stage, credits)
+        strip.addEventListener('click', open)
+        strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } })
+      }
     }
     this.setVisible(this.wanted())
     this.sync3DButton()
@@ -1647,6 +1668,38 @@ export class ViewControl implements maplibregl.IControl {
     return box
   }
 
+  /** The whole sources list as a card over the map (phone): one credit to a line, with a button to close it. */
+  private showAllSources(stage: HTMLElement, credits: HTMLElement): void {
+    const old = stage.querySelector('[data-sources-card]')
+    if (old) { old.remove(); return }
+    const card = document.createElement('div')
+    card.setAttribute('data-sources-card', '1')
+    card.setAttribute('role', 'dialog')
+    card.setAttribute('aria-label', 'Sources')
+    card.className = 'absolute inset-x-2 bottom-2 z-[48] flex max-h-[60%] flex-col rounded-lg border border-slate-300 bg-white shadow-lg'
+    const head = document.createElement('div')
+    head.className = 'flex items-center justify-between border-b border-slate-200 px-3'
+    const title = document.createElement('p')
+    title.className = 'text-sm font-bold text-slate-900'
+    title.textContent = 'Sources'
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.className = 'focus-ring min-h-11 px-2 text-sm font-semibold text-accent-700'
+    close.textContent = 'Close'
+    close.addEventListener('click', () => card.remove())
+    head.append(title, close)
+    const list = document.createElement('ul')
+    list.className = 'min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-2 text-sm leading-snug text-slate-800'
+    for (const t of (credits.textContent ?? '').split('·').map((x) => x.trim()).filter(Boolean)) {
+      const li = document.createElement('li')
+      li.textContent = t
+      list.appendChild(li)
+    }
+    card.append(head, list)
+    stage.appendChild(card)
+    close.focus()
+  }
+
   /** A first visit: one plain line on what to do, until the visitor does something (it is not shown again). */
   private showFirstHint(stage: HTMLElement): void {
     const map = this.map
@@ -1672,6 +1725,12 @@ export class ViewControl implements maplibregl.IControl {
     map.on('zoomstart', onTouch)
   }
 
+  /** Put a page of the phone panel away. Leaving Area also ends a drawing tool that was started from it (the map would stay in drawing mode). */
+  private dropPage(id: string): void {
+    if (id === 'area' && this.pickingCircle) this.stopCirclePick()
+    this.col?.drop(id)
+  }
+
   /** On a phone: step a full-height chat down to half, so what an answer did to the map can be seen. */
   revealMap(): void {
     if (this.phone && this.col?.chatShowing && this.phone.current === 'full') this.phone.setSize('half')
@@ -1692,7 +1751,7 @@ export class ViewControl implements maplibregl.IControl {
     if (this.modelKeys) this.onModel?.(false) // these are about the map
     const compareOn = this.compareSlot != null && this.compareSlot.style.display !== 'none'
     if (key === 'compare') {
-      for (const id of ['area', 'layers'] as const) col.drop(id)
+      for (const id of ['area', 'layers'] as const) this.dropPage(id)
       if (!compareOn || col.frontId === 'compare' || asking) this.onCompare?.()
       else col.front('compare')
       return
@@ -1700,7 +1759,7 @@ export class ViewControl implements maplibregl.IControl {
     const node = this.pages[key]
     if (!node) return
     if (col.frontId === key && !asking) {
-      col.drop(key)
+      this.dropPage(key)
       return
     }
     this.hideInfo()
@@ -1711,7 +1770,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** Whether there is something over the map for the phone's Back button to close. */
   private somethingOpen(): boolean {
-    return this.modelKeys != null || this.yearView != null || (this.phone != null && this.legendOpen) || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
+    return this.modelKeys != null || this.yearView != null || this.timeBar != null || (this.phone != null && this.legendOpen) || (this.col != null && (this.col.chatShowing || this.col.frontId != null))
   }
 
   /** The phone's Back button: one step back, the topmost thing first. */
@@ -1722,12 +1781,13 @@ export class ViewControl implements maplibregl.IControl {
     if (closeReport()) { /* the report was on top */ }
     else if (this.legendClose?.()) { /* the legend was open over the map */ }
     else if (this.yearView && this.yearClose) this.yearClose()
+    else if (this.timeBar) this.onChange({ forestloss: false }) // the tree cover loss time-lapse
     else if (this.modelKeys) this.onModel?.(false)
     else if (col.chatShowing) this.onAsk?.(false)
     else if (this.phone.current === 'full') this.phone.setSize('half')
     else if (front === 'story') this.onStoryBack?.()
     else if (front === 'info') this.hideInfo()
-    else if (front === 'area' || front === 'layers') col.drop(front)
+    else if (front === 'area' || front === 'layers') this.dropPage(front)
     else if (front === 'compare') this.onCompare?.()
     else if (front === 'near') this.closeNear()
     else if (front === 'siting') this.closeSiting()
@@ -3234,7 +3294,7 @@ export class ViewControl implements maplibregl.IControl {
       const model = this.modelKeys != null
       for (const [btn, active] of [[this.btn2D, !on && !model], [b, on && !model], [this.btnModel, model]] as const) {
         if (!btn) continue
-        btn.className = `focus-ring h-7 shrink-0 rounded px-3 text-xs font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`
+        btn.className = `focus-ring ${this.phone ? 'h-11 min-w-11' : 'h-7'} shrink-0 rounded px-3 text-xs font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`
         btn.setAttribute('aria-pressed', String(active))
       }
       return

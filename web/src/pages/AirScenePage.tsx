@@ -837,7 +837,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   )
   /** Inside the platform: one bar over the view instead of the page's own panels. */
   const bar = (
-    <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-4.5rem)] flex-col items-start gap-2">
+    <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-6.5rem)] flex-col items-start gap-2">
       <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
         <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={shownGround}
           onChange={(e) => { leftForNo2.current = false; setGround(e.target.value) }}>
@@ -850,7 +850,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         <button type="button" aria-pressed={followOn} className={barToggle(followOn)} title="Follow water: then click the ground to see where it runs" onClick={() => setFollowOn(!followOn)}>Water</button>
         <button type="button" aria-pressed={windOn} className={barToggle(windOn)} onClick={() => setWindOn(!windOn)}>Wind</button>
         {!narrow && <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>}
-        <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => setMore(!more)}>Options</button>
+        <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => { setLegendOpen(false); setMore(!more) }}>Options</button>
       </div>
       <div className="flex max-w-full items-center gap-2">
         <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
@@ -861,21 +861,22 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       {/* the legend opens over this corner: the cards wait while it is up */}
       <div className={`flex min-h-0 flex-col items-start gap-2 overflow-y-auto ${legendOpen ? 'hidden' : ''}`}>
         {more && (
-          <div className={panel}>
-            <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
-              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : area?.ring ? 'The outline you drew; not an administrative boundary.' : 'The district edge from the Vayu Gati map layer.'}
-              {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
-            </p>
-            {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
-            {radiusBlock}
-            {objectsBlock}
-            {no2Block}
-            <div className="mt-2 grid grid-cols-3 gap-1">
+          <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>
+            {/* the controls first: a short screen shows only the top of this card, and the long notes can wait */}
+            <div className="grid grid-cols-3 gap-1">
               <PanelButton aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoomBy(0.65)}>+</PanelButton>
               <PanelButton aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoomBy(1.55)}>−</PanelButton>
               <PanelButton title="Look straight down" onClick={() => engine.current?.topView()}>Top</PanelButton>
             </div>
+            {narrow && <div className="mt-2 flex items-center justify-between gap-2 text-xs">{hills}<PanelButton title="Back to the starting view" onClick={() => engine.current?.resetView()}>Reset</PanelButton></div>}
             <p className="mt-2 text-xs leading-snug" style={{ color: MUTED }}>{narrow || isPhone() ? 'Drag to move · pinch to zoom · two fingers up or down to tilt' : 'Drag to move · scroll to zoom · right-drag, or Ctrl-drag, to turn and tilt'}</p>
+{radiusBlock}
+            {objectsBlock}
+            {no2Block}
+            <p className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
+              {area?.circle ? `A circle of ${area.circle.km} km radius around the chosen point; not an administrative boundary.` : area?.ring ? 'The outline you drew; not an administrative boundary.' : 'The district edge from the Vayu Gati map layer.'}
+              {' '}Ground shape: FABDEM, from radar flown 2011–2015, shown at about {data?.grid.meta.cellM ?? 60} m. Nothing is shown below the ground.
+            </p>
           </div>
         )}
         {(followOn || waterResult) && <div className={panel}>{waterBlock}</div>}
@@ -1091,12 +1092,12 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       )}
 
       {/* Legend: its own panel, closed until opened (bottom left, as on the overview map) */}
-      <div className="absolute bottom-14 left-3 z-20 flex flex-col-reverse items-start gap-2 max-[899px]:bottom-16">
+      <div className={`absolute bottom-14 left-3 z-20 flex flex-col-reverse items-start gap-2 max-[899px]:bottom-16 ${narrow && more ? 'hidden' : ''}`}>
         <button
           type="button"
           aria-expanded={legendOpen}
           className="focus-ring flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white"
-          onClick={() => setLegendOpen(!legendOpen)}
+          onClick={() => { if (!legendOpen) setMore(false); setLegendOpen(!legendOpen) }}
         >
           Legend
           <span className={`text-[9px] text-slate-500 transition-transform ${legendOpen ? '' : 'rotate-180'}`}>▼</span>

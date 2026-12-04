@@ -6,6 +6,7 @@ import { X } from 'lucide-react'
 import { COMPARE_FIELDS, SHADE_ZERO, compareDistricts } from '../../lib/compare'
 import type { FactField, ProfilesDoc } from '../../lib/jhFacts'
 import { clearShade, pointShade, showShade } from './context/compareShade'
+import { lastCompare, openedFromCompare, rememberCompare } from '../../lib/compareReturn'
 
 interface Props {
   map: maplibregl.Map
@@ -25,8 +26,11 @@ interface Props {
  * One figure for all 24 districts: a ranked bar list here, the same figure shaded on the map. A bar opens its district.
  */
 export function CompareDistricts({ map, doc, districts, selected, onPick, onClose, onValues, stateBounds }: Props) {
-  const [field, setField] = useState<FactField>(COMPARE_FIELDS[0].field)
-  const [order, setOrder] = useState<'desc' | 'asc'>('desc')
+  const [field, setField] = useState<FactField>(() => lastCompare()?.field ?? COMPARE_FIELDS[0].field)
+  const [order, setOrder] = useState<'desc' | 'asc'>(() => lastCompare()?.order ?? 'desc')
+  useEffect(() => { rememberCompare({ field, order }) }, [field, order])
+  /** A district opened from the ranking is told which ranking it came from. */
+  const pick = (name: string | null) => { if (name) openedFromCompare(name, { field, order }); onPick(name) }
   const c = useMemo(() => compareDistricts(doc, field, order), [doc, field, order])
   const chosen = COMPARE_FIELDS.find((f) => f.field === field) ?? COMPARE_FIELDS[0]
   const [low, high] = chosen.ramp
@@ -112,7 +116,7 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
           <ol onMouseLeave={() => pointShade(map, null)}>
             {c.rows.map((r) => (
               <li key={r.district}>
-                <button type="button" onClick={() => onPick(r.district)} onMouseEnter={() => pointShade(map, r.district)} onFocus={() => pointShade(map, r.district)}
+                <button type="button" onClick={() => pick(r.district)} onMouseEnter={() => pointShade(map, r.district)} onFocus={() => pointShade(map, r.district)}
                   title={`${r.district}: ${r.text}. Open the district`}
                   className="focus-ring group grid w-full grid-cols-[1.4rem_minmax(0,8.6rem)_minmax(0,1fr)_auto] items-center gap-1.5 rounded px-1 py-[3px] text-left hover:bg-slate-100">
                   <span className="text-right text-[10px] tabular-nums text-slate-400">{r.place ?? ''}</span>

@@ -54,6 +54,18 @@ Not done: 3 (blank sheet cases, only partly addressed through the water-tap flow
 - 21: not changed. The 6 MB towns file was measured on the unzipped dev server; the live host sends it compressed (about 0.8 MB by the auditor's estimate; not measured on the live site).
 Still open: the owner calls (pills and tinted tiles; the "Estimate by Vayu Gati" row), a real-phone test, the home page's air-monitor story (hero and sections), a few cards' wording.
 
+## Status, fourth batch (4 Dec 2026, after an outside re-check of the live site; committed on air-scene)
+Done, tested on an emulated phone unless said otherwise:
+- Drawing: the phone hint wraps under the 2D/3D switch and has a Cancel button; leaving Area (x, Back, another button) ends the tool.
+- Back closes the tree cover loss time-lapse.
+- 3D: Options and Legend are exclusive; in Options the zoom, Top, Reset and hills controls come first and the card is capped at 40% of the screen (checked in landscape).
+- Compare: a district opened from the ranking opens at the matching part (forest: Land, ground water: Water, monitors: Air) with "Back to the comparison" returning to the same figure and order.
+- Assistant: replies in the language written (Hindi in Devanagari; checked with the two Hindi evaluation questions); the action lines follow the Hindi choice (not seen in the browser).
+- Sources: tapping the strip opens the whole list as a card with Close.
+- Layer search matches layer names and a list of other words, not the descriptions.
+- Logo, Hindi and 2D/3D buttons are 44 px tall on phones. "Words" tab renamed "Websites".
+Still open: selected place and active layer names kept visible inside tools; time tools versus the Compare button; restoring the original card after "Near this site" or Learn more; district-only loading of 3D roads and places (not measured); units and technical wording.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
