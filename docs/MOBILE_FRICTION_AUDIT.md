@@ -81,7 +81,8 @@ Not done from that review: reordering the district and feature pages (identity, 
 - What is put away is listed on the Layers page (with "Leave off"), counted in the phone header, noted on the comparison card and marked "put away" beside its tick.
 - Mines that the tree-loss view switched on by itself are switched off again when it closes, unless the visitor chose about them.
 - Comparing districts changes no layer.
-Tested on an emulated phone; the map smoke test passes (its legend check now allows the count on the button, added 4 Dec).
+The wording is now "Temporarily hidden during comparison". The assistant case was checked afterwards with one live question during a year comparison
+("turn off the coal mines and turn on the railways"): both held after the comparison closed. Tested on an emulated phone; the map smoke test passes (its legend check now allows the count on the button, added 4 Dec).
 
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
