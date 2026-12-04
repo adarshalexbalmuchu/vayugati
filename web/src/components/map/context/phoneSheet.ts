@@ -14,7 +14,7 @@ const PEEK = 104
 
 export function sheetHeight(size: SheetSize, room: number): number {
   if (size === 'peek') return Math.min(PEEK, room)
-  if (size === 'half') return Math.round(room * 0.52)
+  if (size === 'half') return Math.round(room * 0.58) // enough for a district's name, tabs and the first chart
   return Math.max(PEEK, room - 8)
 }
 

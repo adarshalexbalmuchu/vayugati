@@ -4,6 +4,7 @@ import { ArrowUp, X } from 'lucide-react'
 import { answerMarks, type AnswerItem } from '../../lib/answerMarks'
 import { GROUPS_SOURCE, groupAnswer, type GroupAnswer } from '../../lib/communities'
 import { askAssistant, type AssistantAction, type AssistantTurn, type MapStateForAssistant } from '../../lib/jhAssistant'
+import { storedLang, toHindi } from '../../lib/i18n/translate'
 import { factsFor, fieldSource, FIELD_DEFS, rankDistricts, stateOverview, type FactRow, type FactField, type OverviewRow, type ProfilesDoc, type RankRow } from '../../lib/jhFacts'
 
 /** What the assistant's actions do on the map; supplied by CityContextLayers. */
@@ -101,6 +102,8 @@ export default function MapAssistant({
   profiles: ProfilesDoc | null
   handlers: AssistantHandlers
 }) {
+  // the panel's own words follow the language choice (the model's replies and the data cards are left as they are)
+  const say = (t: string) => (storedLang() === 'hi' ? toHindi(t) ?? t : t)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -232,12 +235,12 @@ export default function MapAssistant({
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>
-          <p className="text-base font-bold leading-none text-slate-900">Map assistant</p>
+          <p className="text-base font-bold leading-none text-slate-900">{say('Map assistant')}</p>
         </div>
         <div className="flex items-center gap-1">
           {msgs.length > 0 && !busy && (
             <button type="button" onClick={() => setMsgs([])} className="focus-ring rounded-md px-2 py-2 text-sm font-medium text-accent-700 hover:underline">
-              Start again
+              {say('Start again')}
             </button>
           )}
           <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="focus-ring rounded-md p-1 text-slate-500 hover:bg-slate-50">
@@ -249,14 +252,13 @@ export default function MapAssistant({
         {msgs.length === 0 && (
           <div className="space-y-2">
             <p className="text-slate-600">
-              Ask for a place, a district, a comparison, or tell me what to show. Every figure comes from checked data and
-              names its source. I do not have air-quality readings.
+              {say('Ask for a place, a district, a comparison, or tell me what to show. Every figure comes from checked data and names its source. I do not have air-quality readings.')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)}
                   className="focus-ring rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50">
-                  {s}
+                  {say(s)}
                 </button>
               ))}
             </div>
@@ -275,7 +277,7 @@ export default function MapAssistant({
             )}
           </div>
         ))}
-        {busy && <p className="text-slate-400">Thinking…</p>}
+        {busy && <p className="text-slate-600">{say('Thinking…')}</p>}
         <div ref={endRef} />
       </div>
       <form
@@ -286,7 +288,7 @@ export default function MapAssistant({
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={400}
-          placeholder="Ask about Jharkhand…"
+          placeholder={say('Ask about Jharkhand…')}
           aria-label="Ask the Jharkhand map"
           className="focus-ring min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-500"
         />

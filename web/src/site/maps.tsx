@@ -17,7 +17,7 @@ export function JharkhandMap() {
       <p
         data-jh-readout
         style={{ visibility: 'hidden' }}
-        className="mb-3 flex flex-col gap-1 whitespace-nowrap text-sm text-slate-600"
+        className="mb-3 flex flex-col gap-1 sm:whitespace-nowrap text-sm text-slate-600"
       >
         <span>
           Distance from the Dhanbad stations{' '}

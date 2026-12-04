@@ -24,6 +24,7 @@ import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type Year
 import { loadLandsat, picOptions, showPic } from './landsat'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, renderShapeCard, type NearSite } from './nearSite'
 import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
+import { PLAN_MONITORS_ON } from '../../../lib/planMonitors'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
 import { renderProfilePanel, type ProfileSlots, type ProfileTab } from './profilePanel'
 import { sourcesMenu } from './sourcesMenu'
@@ -1941,6 +1942,7 @@ export class ViewControl implements maplibregl.IControl {
         onTime: (t) => setForestTime(this.map, t),
         onMode: (mode, t, right) => this.setTimeMode(mode, t, right),
         pics: picOptions(),
+        onFold: (folded) => this.phone?.setSize(folded ? 'peek' : 'half'),
         onCompareYears: (l, r) => { this.compare?.setYears(l, r); showPic(this.map, r) },
         onView: (v) => setForestView(this.map, v),
         minesOn: () => this.wanted().mining,
@@ -2009,6 +2011,7 @@ export class ViewControl implements maplibregl.IControl {
           }
         },
         onClose: () => this.onChange({ [want]: false }),
+        onFold: (folded) => this.phone?.setSize(folded ? 'peek' : 'half'), // a folded card leaves the panel nearly empty: bring it down
         places: [
           { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: this.frame({ top: 40, bottom: 260, left: 360, right: 40 }), duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
           ...topic.places.map((p) => ({ label: p.label, note: p.note, go: fly(p.lng, p.lat, p.zoom) })),
@@ -2238,7 +2241,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** The siting card is offered for Dhanbad only: that is where the register of monitors (and so "far from a monitor") is known. */
   private syncSitingButton() {
-    if (this.sitingBtn) this.sitingBtn.style.display = this.selected === 'Dhanbad' ? '' : 'none'
+    if (this.sitingBtn) this.sitingBtn.style.display = PLAN_MONITORS_ON && this.selected === 'Dhanbad' ? '' : 'none'
     if (this.slabLink) {
       this.slabLink.style.display = this.selected ? '' : 'none'
       if (this.selected) this.slabLink.href = `/air-scene?area=${districtSlug(this.selected)}`
@@ -2440,7 +2443,14 @@ export class ViewControl implements maplibregl.IControl {
     note.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-500'
     note.textContent = 'Surface flow only: where rain running over the ground gathers and goes, from terrain (90 m). It does not show ground water (the springs and seepage that feed streams between the rains) and it cannot tell where a river\u2019s water really begins. Checked against the published catchment areas of four large dams (within 5%). It does not know dams, canals, drains or pumping, and can go wrong at reservoirs and on flat plains' +
       (r.areaIsLowerBound ? '; the catchment also continues beyond the mapped area' : '') + '. Elevation: FABDEM (University of Bristol, CC BY-NC-SA 4.0). River names and basins: India-WRIS.'
-    panel.appendChild(note)
+    // the method is kept one tap away: the answer is read first
+    const how = document.createElement('details')
+    how.className = 'mt-1.5 border-t border-slate-200/80 pt-1'
+    const howSummary = document.createElement('summary')
+    howSummary.className = 'focus-ring flex min-h-11 cursor-pointer items-center text-xs font-semibold text-accent-700'
+    howSummary.textContent = 'How this is worked out, and what it leaves out'
+    how.append(howSummary, note)
+    panel.appendChild(how)
     panel.style.display = ''
     if (this.phone && this.phone.current === 'peek') this.phone.setSize('half') // the answer is read in the panel
     this.renderSources(this.wanted())

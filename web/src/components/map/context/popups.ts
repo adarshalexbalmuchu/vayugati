@@ -1,5 +1,6 @@
 
 
+import { plainOwner } from '../../../lib/damOwner'
 import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } from '../../../lib/casteTribe'
 import { mineralLabel } from '../../../lib/contextLayers'
 import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
@@ -473,7 +474,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.storage_mcm != null && props.storage_mcm !== '') rows.push(['Reservoir capacity', `${props.storage_mcm} million m³`])
     if (props.year) rows.push(['Completed', String(props.year)])
     if (props.purpose) rows.push(['Purpose', String(props.purpose)])
-    if (props.owner) rows.push(['Managed by', String(props.owner)])
+    if (props.owner) rows.push(['Managed by', plainOwner(String(props.owner))])
     note = 'Large dams only; smaller dams are not in the register.'
     source = `National Register of Large Dams (Central Water Commission), via India-WRIS${props.nrld ? `; register no. ${props.nrld}` : ''}.`
   } else if (layerId === 'ctx-places-village' || layerId === 'ctx-places-town') {
@@ -603,7 +604,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.location) rows.push(['Location', String(props.location)])
     if (district) rows.push(['District', district])
     if (props.annual_co2_mt != null && props.annual_co2_mt !== '') rows.push(['Annual CO\u2082 (GEM estimate)', `${Number(props.annual_co2_mt).toLocaleString('en-IN', { maximumFractionDigits: 2 })} million tonnes`])
-    if (props.capacity_factor != null && props.capacity_factor !== '') rows.push(['Capacity factor (GEM estimate)', `${Math.round(Number(props.capacity_factor) * 100)}%`])
+    if (props.capacity_factor != null && props.capacity_factor !== '') rows.push(['Share of capacity used in a year (GEM estimate)', `${Math.round(Number(props.capacity_factor) * 100)}%`])
     note = `${String(props.units ?? '')}${props.units ? '\n' : ''}CO\u2082 and capacity factor are Global Energy Monitor estimates from capacity and a standard heat rate, not measured output. Flue gas controls and stack emissions are not in this tracker.`
     source = `Global Energy Monitor, Global Coal Plant Tracker, July 2026 release (CC BY 4.0); plant ${props.id ?? ''}.`
   } else if (OUTLINE_SITE_LAYER[layerId] && mines.length > 1 && /coal(outlines|boundaries)|ironoutlines/.test(layerId)) {

@@ -918,7 +918,28 @@ export class AirSceneEngine {
     }
     this.sizeMarkers()
     this.renderer.render(this.scene, this.camera)
+    this.thinTownLabels()
     this.labels.render(this.scene, this.camera)
+  }
+
+  private readonly labelPoint = new THREE.Vector3()
+
+  /** Town names that would lie on top of a bigger town's name on the screen are left out for now (the towns are listed biggest first). */
+  private thinTownLabels(): void {
+    const W = this.renderer.domElement.clientWidth
+    const H = this.renderer.domElement.clientHeight
+    if (!W || !H) return
+    const kept: { x0: number; y0: number; x1: number; y1: number }[] = []
+    for (const t of this.towns) {
+      const v = this.labelPoint.copy(t.label.position).project(this.camera)
+      const x = (v.x * 0.5 + 0.5) * W
+      const y = (-v.y * 0.5 + 0.5) * H
+      const half = (t.label.element.textContent?.length ?? 6) * 3.6 + 6
+      const box = { x0: x - half, y0: y - 18, x1: x + half, y1: y + 2 }
+      const hidden = v.z > 1 || kept.some((k) => k.x0 < box.x1 && box.x0 < k.x1 && k.y0 < box.y1 && box.y0 < k.y1)
+      t.label.visible = !hidden
+      if (!hidden) kept.push(box)
+    }
   }
 
   private monitorsOn = true

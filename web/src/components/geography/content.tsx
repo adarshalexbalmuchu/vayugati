@@ -2,6 +2,7 @@
  * What is said about a river, dam, district or basin, in the plainest terms the sources allow. Used beside the map ("Learn more") and on
  * the /geography pages. Every block names its source; what is not known is said to be not known.
  */
+import { plainOwner } from '../../lib/damOwner'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { loadProfiles, type ProfilesDoc } from '../map/context/profiles'
@@ -233,7 +234,7 @@ function DamView({ g, slug, drawing }: { g: Geography; slug: string; drawing?: R
           </div>
           <Rows>
             <Fact name="Used for" value={d.purpose ? plain(d.purpose) : 'Not stated'} />
-            <Fact name="Owner" value={d.owner ?? 'Not stated'} />
+            <Fact name="Owner" value={d.owner ? plainOwner(d.owner) : 'Not stated'} />
             <Fact name="Register number" value={d.register_no ?? 'Not stated'} />
           </Rows>
           <See3D to={`/air-scene?lat=${d.lat.toFixed(4)}&lon=${d.lon.toFixed(4)}&km=4`}>See the land around it in 3D</See3D>

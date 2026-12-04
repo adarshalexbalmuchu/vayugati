@@ -4,7 +4,7 @@ import { nearestSize, nextSize, sheetHeight, sideWidth, standsAtSide } from './p
 describe('the phone’s panel', () => {
   it('has three heights, and a tap on the handle goes round them', () => {
     expect(sheetHeight('peek', 600)).toBe(104)
-    expect(sheetHeight('half', 600)).toBe(312)
+    expect(sheetHeight('half', 600)).toBe(348)
     expect(sheetHeight('full', 600)).toBe(592)
     expect(nextSize('peek')).toBe('half')
     expect(nextSize('half')).toBe('full')

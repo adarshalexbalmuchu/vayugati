@@ -40,6 +40,20 @@ Done and checked (tsc, 887 unit tests, lint, build, phone smoke test, emulated p
 - 29: a "Save or print this page" link near the top of the district page jumps to the export buttons.
 Not done: 3 (blank sheet cases, only partly addressed through the water-tap flow), 4 (district sheet height), 12 (plain layer names), 24 (Hindi Ask panel, needs a Hindi reader), 25 (water card length), 28 (home page clip at 360 px), 30 (card jargon), 21 (3D towns file 6.27 MB), 20 (3D name pile-up), the home page hero and footer wording about air, and the owner calls (pills and tinted tiles; the "Estimate by Vayu Gati" row).
 
+## Status, third batch (4 Dec 2026)
+- Plan monitors is switched off (code kept): owner, 4 Dec 2026, not useful for the public for now. Back on with `VITE_PLAN_MONITORS_ON=true` (`web/src/lib/planMonitors.ts`).
+- Footer: the paragraph about air-quality information was removed; it reads "From information to action."
+- 3: folding the time-lapse / before-after card now brings the panel down to peek (and back to half when opened); the water "tap the map" prompt leaves the map free.
+- 4: the half-height panel is 58% of the screen (was 52%), so a district's name, tabs and first chart show.
+- 12: layer names spell out the source (Central Ground Water Board, EU Joint Research Centre, NASA satellite, European Space Agency…); the acronym stays in each layer's note and in search. The Hindi names and the assistant's layer list follow.
+- 24: the assistant's own words (title, intro, suggestions, placeholder, Start again, Thinking) follow the language choice. The Hindi is mine and a Hindi reader should check it (`web/src/lib/i18n/hi.ts`, the "assistant's panel" block). Replies and cards stay in English.
+- 25: the water card's method note is behind "How this is worked out, and what it leaves out".
+- 28: the home page no longer widens past 360 px (grid children could not shrink; one chart legend line now wraps).
+- 30: dam owners that are office codes (such as CEDEOWRDJH) are shown as "Jharkhand Water Resources Department (office code ...)"; "Capacity factor" reads "Share of capacity used in a year".
+- 20: town names in the 3D view that would sit on a bigger town's name on screen are left out.
+- 21: not changed. The 6 MB towns file was measured on the unzipped dev server; the live host sends it compressed (about 0.8 MB by the auditor's estimate; not measured on the live site).
+Still open: the owner calls (pills and tinted tiles; the "Estimate by Vayu Gati" row), a real-phone test, the home page's air-monitor story (hero and sections), a few cards' wording.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

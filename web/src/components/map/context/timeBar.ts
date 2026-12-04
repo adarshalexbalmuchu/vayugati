@@ -15,6 +15,8 @@ export type LossView = 'all' | 'year'
 export interface TimePlace { label: string; note: string; go: () => void }
 
 export interface TimeBarOptions {
+  /** The card was folded down or opened again by the visitor. */
+  onFold?: (folded: boolean) => void
   meta: ForestMeta
   onTime: (t: number) => void
   /** The view changed (the owner shows the right layers). */
@@ -130,7 +132,7 @@ export class TimeBar {
     this.miniLabel = el('span', 'hidden min-w-0 flex-1 truncate px-1 text-[12px] font-semibold text-slate-800') as HTMLSpanElement
     const fold = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-slate-700 hover:bg-white') as HTMLButtonElement
     fold.type = 'button'
-    fold.addEventListener('click', () => this.setCollapsed(!this.collapsed))
+    fold.addEventListener('click', () => { this.setCollapsed(!this.collapsed); this.opts.onFold?.(this.collapsed) })
     this.foldBtn = fold
     head.append(this.miniLabel, fold, closeBtn)
     root.appendChild(head)

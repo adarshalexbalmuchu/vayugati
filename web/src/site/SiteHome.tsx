@@ -324,7 +324,7 @@ export default function SiteHome() {
 
       <Band tone="ink" id="gap" fill>
         <div className="grid items-center gap-14 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <H2>Most towns have <Em>no monitor at all.</Em></H2>
             <p className="mt-6 text-lg leading-relaxed text-cream/75">
               All 1.4 billion Indians breathe air above the World Health Organization&rsquo;s guideline. Yet
@@ -338,7 +338,7 @@ export default function SiteHome() {
               Read the evidence <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <TrapLoop />
           </div>
         </div>
@@ -350,10 +350,10 @@ export default function SiteHome() {
         </H2>
 
         <div data-jh-row className="mt-12 grid items-center gap-10 lg:grid-cols-12">
-          <div className="rounded-xl border border-ink-900/10 bg-white p-6 sm:p-8 lg:col-span-7">
+          <div className="min-w-0 rounded-xl border border-ink-900/10 bg-white p-6 sm:p-8 lg:col-span-7">
             <JharkhandMap />
           </div>
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <p className="text-2xl font-semibold leading-snug tracking-tight">
               A daily index for two places. <Em>Both in Dhanbad.</Em>
             </p>
@@ -433,7 +433,7 @@ export default function SiteHome() {
 
       <Band tone="cream" id="built">
         <div className="grid items-start gap-14 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <H2>
               A public map, <Em>open today</Em>
             </H2>

@@ -16,6 +16,8 @@ export interface YearBarOptions {
   onYears: (left: string, right: string) => void
   places: YearBarPlace[]
   onClose: () => void
+  /** The card was folded down or opened again by the visitor. */
+  onFold?: (folded: boolean) => void
 }
 
 const el = (tag: string, cls: string, text?: string) => {
@@ -32,9 +34,11 @@ export class YearBar {
   private body: HTMLDivElement
   private foldBtn: HTMLButtonElement
   private collapsed = false
+  private onFold?: (folded: boolean) => void
 
   constructor(opts: YearBarOptions) {
     const t = opts.topic
+    this.onFold = opts.onFold
     const root = el('div', 'absolute bottom-[calc(var(--src-bar-h,0px)+0.75rem)] max-md:bottom-[calc(var(--src-bar-h,0px)+4.5rem)] left-3 right-3 z-10 mx-auto flex max-w-[640px] flex-col gap-1.5 rounded-xl px-3 py-2 text-slate-800 md:left-1/2 md:right-auto md:w-[min(640px,calc(100%-30rem))] md:-translate-x-1/2 md:mx-0') as HTMLDivElement
     root.setAttribute('data-year-bar', t.key)
     root.setAttribute('role', 'group')
@@ -46,7 +50,7 @@ export class YearBar {
     const round = 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-slate-700 hover:bg-white'
     const fold = el('button', round) as HTMLButtonElement
     fold.type = 'button'
-    fold.addEventListener('click', () => this.setCollapsed(!this.collapsed))
+    fold.addEventListener('click', () => { this.setCollapsed(!this.collapsed); this.onFold?.(this.collapsed) })
     this.foldBtn = fold
     const close = el('button', `${round} text-base leading-none`) as HTMLButtonElement
     close.type = 'button'
