@@ -27,6 +27,7 @@ import { DELHI_ON } from './lib/delhi'
 const SiteHome = lazy(() => import('./site/SiteHome'))
 const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
+const NodePage = lazy(() => import('./site/NodePage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
@@ -70,6 +71,7 @@ export default function App() {
               <Route path="/" element={<SiteHome />} />
               <Route path="/platform" element={<PlatformPage />} />
               <Route path="/evidence" element={<EvidencePage />} />
+              <Route path="/node" element={<NodePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
             </Route>

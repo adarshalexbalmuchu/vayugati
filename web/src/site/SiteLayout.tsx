@@ -12,6 +12,7 @@ import { SiteFooter } from './SiteFooter'
 const NAV = [
   { to: '/platform', label: 'Platform' },
   { to: '/evidence', label: 'Evidence' },
+  { to: '/node', label: 'Node' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ]
