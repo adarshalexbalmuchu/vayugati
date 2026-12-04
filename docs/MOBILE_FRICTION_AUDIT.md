@@ -99,6 +99,15 @@ Not done: reordering the district and feature pages; the long river and dam stor
 - "0.0 km, then it leaves Jharkhand": the tap that produced it was just outside the state; the trace then started on a stream outside. A point outside Jharkhand is now refused in words, a tap inside is never moved to a stream across the edge, and a trace that leaves at once says so instead of printing a zero.
 - "Tap" instead of "Click" on phones: the 3D water card, the "moved to the stream" line and the layer cards (the notes themselves are unchanged).
 
+## Phone header, 5 Dec 2026 (local)
+The header names only the place ("Whole Jharkhand" or the district); tapping it opens Area. The Layers button carries the count ("Layers · 3"). Layer names, years and temporarily hidden layers stay in the Layers panel. Checked at 360 and 390 px in English and Hindi, all 24 districts: no wrapping, clipping or sideways scroll; the header is 48 px as before.
+
+## Water in 3D: checked, not changed
+The outside-state fix is for the flat map's tracing only. The 3D view traces separately: it prints no path length, so no "0.0 km", but it can move a tap to a stream outside the open area (in a sample 200 m inside Dhanbad's edge, 77 of 249 at a 3-cell reach and 136 of 249 at 13). Some of these are rivers that themselves form the district boundary.
+
+## Open from the 5 Dec design review
+Opening a key scrolls the Layers title and search away; search results sit below unrelated active layers; "rain" also matches the group "Imagery and terrain"; the colour key is tall; the rainfall note lists every year.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

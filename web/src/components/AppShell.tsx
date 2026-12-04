@@ -6,7 +6,7 @@ import { roleHome, useAuth } from '../lib/auth'
 import { PUBLIC_DASHBOARD } from '../lib/publicDashboard'
 import { DELHI_ON } from '../lib/delhi'
 import LangToggle from './LangToggle'
-import CompositionButton from './map/CompositionButton'
+import PlaceButton from './map/PlaceButton'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
@@ -370,7 +370,7 @@ function TopBar({
 
         <div className="min-w-0 flex-1">
           {headerContent ?? <span className="truncate text-[15px] font-bold tracking-tight text-slate-900 max-sm:hidden">Vayu Gati</span>}
-          {cityMap.mapFirst && <CompositionButton />}
+          {cityMap.mapFirst && <PlaceButton />}
         </div>
 
         <div className="ml-auto flex items-center gap-1.5">

@@ -247,9 +247,11 @@ export class ViewControl implements maplibregl.IControl {
   private legendOpen = false
   /** Phone: the list of the layers that are on, at the head of the Layers page, and what it was last drawn for. */
   private activeList: HTMLDivElement | null = null
+  /** Phone: how many layers are on, written on the Layers button. */
+  private barCount: HTMLSpanElement | null = null
   private activeDrawn = ''
   private recent: CityContextLayerKey[] = []
-  private onOpenLayers = () => { if (this.phone && this.col?.frontId !== 'layers') this.pressBar('layers') }
+  private onOpenArea = () => { if (this.phone && this.col?.frontId !== 'area') this.pressBar('area') }
   private legendLabel: HTMLSpanElement | null = null
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
@@ -299,7 +301,6 @@ export class ViewControl implements maplibregl.IControl {
     for (const [k, input] of Object.entries(this.layerInputs)) input.checked = v[k as CityContextLayerKey]
     this.loadLandcoverPicture(v)
     this.renderActive(v)
-    this.announceComposition(v)
     this.paintAwayNote()
     this.paintGroundTicks()
     if (this.satBox) this.satBox.checked = v.satellite
@@ -317,6 +318,7 @@ export class ViewControl implements maplibregl.IControl {
     this.timeBar?.syncMines()
     this.compare?.setMines(v.mining)
     const nOn = Object.values(v).filter(Boolean).length
+    if (this.barCount) this.barCount.textContent = nOn ? ` · ${nOn}` : ''
     if (this.layerCount) this.layerCount.textContent = this.left ? `${nOn} on` : `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
     // Each group's header shows what is on inside it (colour chips and a count), so a closed group still tells you.
@@ -1536,7 +1538,7 @@ export class ViewControl implements maplibregl.IControl {
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none'
       this.arrangeLayersForPhone(this.layersDetails)
-      window.addEventListener('vg:open-layers', this.onOpenLayers)
+      window.addEventListener('vg:open-area', this.onOpenArea)
     }
 
     // 2D | 3D, on the map
@@ -1567,6 +1569,15 @@ export class ViewControl implements maplibregl.IControl {
     bar.className = 'grid shrink-0 grid-cols-4 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]'
     for (const key of ['area', 'layers', 'compare', 'ask'] as const) {
       const b = button('', names[key])
+      if (key === 'layers') {
+        // the name and the count are separate pieces of text, so that the name is still translated
+        b.textContent = ''
+        const word = document.createElement('span')
+        word.textContent = names.layers
+        this.barCount = document.createElement('span')
+        this.barCount.setAttribute('data-bar-count', '1')
+        b.append(word, this.barCount)
+      }
       b.setAttribute('data-bar', key)
       b.addEventListener('click', () => this.pressBar(key))
       bar.appendChild(b)
@@ -1594,7 +1605,7 @@ export class ViewControl implements maplibregl.IControl {
       }
     }
     this.setVisible(this.wanted())
-    window.setTimeout(() => this.announceComposition(this.wanted()), 600) // once the header is listening
+    window.setTimeout(() => this.announcePlace(), 600) // once the header is listening
     this.sync3DButton()
     this.renderProfile()
     window.addEventListener('resize', this.onWinResize)
@@ -1829,15 +1840,10 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
-  /** Tell the header what is being looked at (the phone header names the area and the layers that are on). */
-  private announceComposition(v: CityContextVisibility): void {
+  /** Tell the phone header which place is open (the whole state, or a district). */
+  private announcePlace(): void {
     if (!this.phone) return
-    const layers = this.newestFirst(v).filter((k) => k !== 'districts').map((k) => {
-      const p = labelParts(CONTEXT_LAYER_DEFS.find((d) => d.key === k)!.label)
-      const years = p.detail.match(/(19|20)\d\d(\s*[–-]\s*(19|20)\d\d)?/)?.[0]
-      return { name: p.name, years: years ?? '' }
-    })
-    window.dispatchEvent(new CustomEvent('vg:composition', { detail: { district: this.selected, region: this.pack.regionLabel, layers, away: this.suspended.length } }))
+    window.dispatchEvent(new CustomEvent('vg:place', { detail: { district: this.selected, region: this.pack.regionLabel } }))
   }
 
   /** The whole sources list as a card over the map (phone): one credit to a line, with a button to close it. */
@@ -3059,7 +3065,7 @@ export class ViewControl implements maplibregl.IControl {
 
   onRemove() {
     window.removeEventListener('vg:export', this.onExportAsked)
-    window.removeEventListener('vg:open-layers', this.onOpenLayers)
+    window.removeEventListener('vg:open-area', this.onOpenArea)
     this.closeExport?.()
     closeReport()
     setSelectedDistrict(null)
@@ -3305,7 +3311,7 @@ export class ViewControl implements maplibregl.IControl {
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     if ((f ? name : null) !== this.selected) this.hideInfo() // what was clicked may be outside it
     this.selected = f ? name : null
-    this.announceComposition(this.wanted())
+    this.announcePlace()
     if (this.selected) this.setShut('right', false) // its figures are there
     this.onSelect?.(this.selected)
     this.closeNear() // its readings were for the old scope

@@ -192,7 +192,7 @@ export const HI: Record<string, string> = {
   Dam: 'बाँध',
   Completed: 'पूरा हुआ',
   district: 'जिला', town: 'कस्बा', city: 'शहर',
-  'On the map': 'नक्शे पर', 'All layers': 'सभी परतें', 'Key': 'संकेत', 'Nothing is switched on': 'कुछ भी चालू नहीं है', 'Compare years': 'वर्षों की तुलना', 'More examples': 'और उदाहरण', 'No layers on': 'कोई परत चालू नहीं',
+  'On the map': 'नक्शे पर', 'All layers': 'सभी परतें', 'Key': 'संकेत', 'Nothing is switched on': 'कुछ भी चालू नहीं है', 'Compare years': 'वर्षों की तुलना', 'More examples': 'और उदाहरण',
   'Temporarily hidden during comparison': 'तुलना के दौरान कुछ देर के लिए छिपाई गई', 'These come back when you close the comparison.': 'तुलना बंद करने पर ये वापस आ जाएँगी।', 'Leave off': 'बंद रहने दें', 'hidden for now': 'अभी छिपी',
   'What it shows': 'यह क्या दिखाता है', 'Limits': 'सीमाएँ (क्या नहीं बताता)', 'How to read it': 'इसे कैसे पढ़ें',
   // the assistant's panel (words written here, not the model's replies); a Hindi reader should check them
