@@ -9,11 +9,29 @@ export type Lang = 'en' | 'hi'
 const KEY = 'vg-lang'
 
 const district = (name: string): string | null => DISTRICTS_HI[name] ?? null
-const known = (text: string): string | null => HI[text] ?? district(text)
+/** The Hindi of the two halves of the dictionary's "subject (detail)" entries, so a layer name shown in two lines is translated too. */
+let halves: Map<string, string> | null = null
+function half(text: string): string | null {
+  if (!halves) {
+    halves = new Map()
+    const split = (t: string) => t.match(/^(.*?)\s*\((.*)\)\s*$/)
+    for (const [en, hi] of Object.entries(HI)) {
+      const a = split(en)
+      const b = split(hi)
+      if (a && b) { halves.set(a[1], b[1]); halves.set(a[2], b[2]) }
+    }
+  }
+  return halves.get(text) ?? null
+}
+const known = (text: string): string | null => HI[text] ?? district(text) ?? half(text)
 
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
+  [/^Whole Jharkhand$/, () => 'पूरा झारखंड'],
+  [/^Tell me about (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} के बारे में बताइए` : null)],
+  [/^Show coal mines and rivers in (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} में कोयला खदानें और नदियाँ दिखाएँ` : null)],
+  [/^Where does the water from (.+) go\?$/, (m) => (district(m[1]) ? `${district(m[1])} का पानी कहाँ जाता है?` : null)],
   [/^Legend \((\d+)\)$/, (m) => `${HI.Legend ?? 'Legend'} (${m[1]})`],
   [/^Show all (\d+) (tribes|castes)$/, (m) => `सभी ${m[1]} ${m[2] === 'tribes' ? 'जनजातियाँ' : 'जातियाँ'} दिखाएँ`],
   [/^limit ([\d.]+) mg\/L$/, (m) => `सीमा ${m[1]} mg/L`],

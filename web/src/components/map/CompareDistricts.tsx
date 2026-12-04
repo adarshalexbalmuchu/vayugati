@@ -68,7 +68,7 @@ export function CompareDistricts({ map, doc, districts, selected, onPick, onClos
 
   const asterisk = c.rows.some((r) => r.areaDiffers)
   return (
-    <section aria-label="Compare districts" className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
+    <section aria-label="Compare districts" className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 max-sm:rounded-none max-sm:border-0 max-sm:px-0 max-sm:py-1">
       <header className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">Compare districts</h2>
         <button type="button" onClick={onClose} aria-label="Close compare" className="focus-ring rounded-full p-1 text-slate-500 hover:bg-slate-100">

@@ -66,6 +66,15 @@ Done, tested on an emulated phone unless said otherwise:
 - Logo, Hindi and 2D/3D buttons are 44 px tall on phones. "Words" tab renamed "Websites".
 Still open: selected place and active layer names kept visible inside tools; time tools versus the Compare button; restoring the original card after "Near this site" or Learn more; district-only loading of 3D roads and places (not measured); units and technical wording.
 
+## Status, fifth batch (5 Dec 2026): design changes from an outside design review
+- Header on phones names the area and the layers on (newest first, with years); a tap opens Layers.
+- Layers page: search, then "On the map" (each with Key and Off), then "All layers"; no box inside the panel; subject first, source under it.
+- A layer's key opens the panel to full height and scrolls to it.
+- "Compare" button reads "Compare districts"; the "Change over time" group is "Compare years".
+- Ask shows three examples (about the open district when there is one) as plain rows, with "More examples".
+- The sources list opens over a dimmed backdrop; the strip no longer grows behind it.
+Not done from that review: reordering the district and feature pages (identity, information, detail, sources), breaking long dam and layer text into "what it shows / how to read / limits / source", compact panels for short results and 3D settings, keeping the composition when moving between comparing districts and years.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

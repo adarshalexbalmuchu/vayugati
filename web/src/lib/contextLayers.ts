@@ -183,11 +183,17 @@ export function isContextPanelKey(k: string): k is ContextPanelKey {
 }
 
 /** Themes for the on-map layer control, and a colour swatch per layer. */
+/** A layer's label in two parts: the subject, to scan a list by, and what stands in brackets after it (source, year, how). */
+export function labelParts(label: string): { name: string; detail: string } {
+  const m = label.match(/^(.*?)\s*\((.*)\)\s*$/)
+  return m ? { name: m[1], detail: m[2] } : { name: label, detail: '' }
+}
+
 export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
   { label: 'Boundaries', keys: ['districts', 'blocks', 'constituencies', 'localgov'] },
   { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
-  { label: 'Change over time', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
+  { label: 'Compare years', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
   { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange', 'airmonitors'] },
   { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'watertests', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic', 'floodextent'] },

@@ -112,10 +112,15 @@ export default function MapAssistant({
   // the panel's own words follow the language choice (the model's replies and the data cards are left as they are)
   const say = (t: string) => (storedLang() === 'hi' ? toHindi(t) ?? t : t)
   const [msgs, setMsgs] = useState<Msg[]>([])
+  // three examples to start from (about the open district when there is one); the rest on request
+  const [more, setMore] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   // Answers (rankings, facts, overview) go to the left card on wide screens; the chat keeps the conversation.
   const [results, setResults] = useState<{ q: string; cards: Card[] }[]>([])
+  const here = open ? handlers.getState().district : null
+  const first = here ? [`Tell me about ${here}`, `Show coal mines and rivers in ${here}`, `Where does the water from ${here} go?`] : SUGGESTIONS.slice(0, 3)
+  const examples = more ? [...first, ...SUGGESTIONS.filter((x) => !first.includes(x))] : first
   const wide = !phone && typeof window !== 'undefined' && window.innerWidth >= 768
   const sideResults = wide && resultsSlot != null
   // Show or hide the Answers section and fold the layers away, directly on the card's DOM, so it does not depend on
@@ -261,13 +266,19 @@ export default function MapAssistant({
             <p className="text-slate-600">
               {say('Ask for a place, a district, a comparison, or tell me what to show. Every figure comes from checked data and names its source. I do not have air-quality readings.')}
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)}
-                  className="focus-ring rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50">
+            <div className="flex flex-col border-t border-slate-200">
+              {examples.map((s) => (
+                <button key={s} type="button" onClick={() => send(s)} data-example
+                  className="focus-ring flex min-h-11 items-center border-b border-slate-200 text-left text-sm font-medium text-slate-800 hover:bg-slate-50">
+
                   {say(s)}
                 </button>
               ))}
+              {!more && (
+                <button type="button" onClick={() => setMore(true)} className="focus-ring min-h-11 self-start text-sm font-semibold text-accent-700 hover:underline">
+                  {say('More examples')}
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -39,7 +39,7 @@ import type { Feature } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
-import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, type LegendSymbol } from '../../../lib/contextLayers'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
@@ -240,6 +240,11 @@ export class ViewControl implements maplibregl.IControl {
   /** Puts the legend away; true when it was open. */
   private legendClose: (() => boolean) | null = null
   private legendOpen = false
+  /** Phone: the list of the layers that are on, at the head of the Layers page, and what it was last drawn for. */
+  private activeList: HTMLDivElement | null = null
+  private activeDrawn = ''
+  private recent: CityContextLayerKey[] = []
+  private onOpenLayers = () => { if (this.phone && this.col?.frontId !== 'layers') this.pressBar('layers') }
   private legendLabel: HTMLSpanElement | null = null
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
@@ -283,6 +288,8 @@ export class ViewControl implements maplibregl.IControl {
   setVisible(v: CityContextVisibility) {
     for (const [k, input] of Object.entries(this.layerInputs)) input.checked = v[k as CityContextLayerKey]
     this.loadLandcoverPicture(v)
+    this.renderActive(v)
+    this.announceComposition(v)
     this.paintGroundTicks()
     if (this.satBox) this.satBox.checked = v.satellite
     if (this.on3D && this.selected) this.satellite = v.satellite
@@ -337,6 +344,10 @@ export class ViewControl implements maplibregl.IControl {
     line.after(card)
     button.setAttribute('aria-expanded', 'true')
     this.openCard = { key, card, button }
+    if (this.phone) {
+      this.phone.setSize('full') // its key, source and slider need the room
+      window.setTimeout(() => line.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60)
+    }
   }
 
   private buildLayerControl(): HTMLElement {
@@ -805,7 +816,7 @@ export class ViewControl implements maplibregl.IControl {
     const list = document.createElement('span')
     // On a phone the strip shows two lines; a tap shows all of it.
     list.className = 'min-w-0 flex-1 max-sm:line-clamp-2'
-    bar.addEventListener('click', () => list.classList.toggle('max-sm:line-clamp-2'))
+    bar.addEventListener('click', () => { if (!this.phone) list.classList.toggle('max-sm:line-clamp-2') }) // a phone opens a card instead
     bar.append(bl, list)
     map.getContainer().appendChild(bar)
     this.sourceBar = bar
@@ -1513,6 +1524,8 @@ export class ViewControl implements maplibregl.IControl {
       if (flowText) flowText.textContent = 'Follow water (then tap the map)'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none'
+      this.arrangeLayersForPhone(this.layersDetails)
+      window.addEventListener('vg:open-layers', this.onOpenLayers)
     }
 
     // 2D | 3D, on the map
@@ -1539,7 +1552,7 @@ export class ViewControl implements maplibregl.IControl {
     this.col.onContent = (has) => this.paintPhone(has)
     this.back = new BackGuard(() => this.closeTop())
 
-    const names = { area: 'Area', layers: 'Layers', compare: 'Compare', ask: 'Ask' } as const
+    const names = { area: 'Area', layers: 'Layers', compare: 'Compare districts', ask: 'Ask' } as const
     bar.className = 'grid shrink-0 grid-cols-4 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]'
     for (const key of ['area', 'layers', 'compare', 'ask'] as const) {
       const b = button('', names[key])
@@ -1570,6 +1583,7 @@ export class ViewControl implements maplibregl.IControl {
       }
     }
     this.setVisible(this.wanted())
+    window.setTimeout(() => this.announceComposition(this.wanted()), 600) // once the header is listening
     this.sync3DButton()
     this.renderProfile()
     window.addEventListener('resize', this.onWinResize)
@@ -1668,15 +1682,134 @@ export class ViewControl implements maplibregl.IControl {
     return box
   }
 
+  /** The phone's Layers page, arranged around what is being looked at: search first, then the layers that are on, then the whole list;
+   *  one surface with thin rules (no box inside the panel); each layer's subject first and its source under it in smaller type. */
+  private arrangeLayersForPhone(wrap: HTMLElement): void {
+    wrap.className = ''
+    const search = wrap.querySelector<HTMLInputElement>('input[type=search]')
+    const inner = search?.parentElement
+    if (!search || !inner) return
+    inner.className = ''
+    search.classList.remove('mx-2.5', 'w-[calc(100%-1.25rem)]')
+    search.classList.add('w-full', 'mb-2')
+    const noMatch = search.nextElementSibling
+    this.activeList = document.createElement('div')
+    this.activeList.setAttribute('data-active-layers', '1')
+    const quick = inner.firstElementChild as HTMLElement // Defaults, All off
+    inner.insertBefore(search, quick)
+    if (noMatch) inner.insertBefore(noMatch, quick)
+    inner.insertBefore(this.activeList, quick)
+    quick.className = 'mt-3 flex items-center justify-between gap-3 border-b border-slate-300 text-sm'
+    const all = document.createElement('h3')
+    all.className = 'flex-1 text-sm font-bold text-slate-900'
+    all.textContent = 'All layers'
+    quick.prepend(all)
+    for (const [key, input] of Object.entries(this.layerInputs)) {
+      const text = input.parentElement?.querySelector<HTMLElement>('span.flex-1')
+      if (!text) continue
+      const def = CONTEXT_LAYER_DEFS.find((d) => d.key === key)
+      const parts = labelParts(key === 'waterflow' ? text.textContent ?? '' : def?.label ?? text.textContent ?? '')
+      text.textContent = ''
+      const name = document.createElement('span')
+      name.className = 'block text-sm text-slate-900'
+      name.textContent = parts.name
+      text.appendChild(name)
+      if (parts.detail) {
+        const detail = document.createElement('span')
+        detail.className = 'block text-xs text-slate-500'
+        detail.textContent = parts.detail
+        text.appendChild(detail)
+      }
+    }
+    this.activeDrawn = ''
+    this.renderActive(this.wanted())
+  }
+
+  /** The layers that are on, the one switched on last first (the Layers page and the header read them in this order). */
+  private newestFirst(v: CityContextVisibility): CityContextLayerKey[] {
+    const on = CONTEXT_LAYER_DEFS.map((d) => d.key as CityContextLayerKey).filter((k) => v[k])
+    this.recent = [...on.filter((k) => !this.recent.includes(k)), ...this.recent.filter((k) => on.includes(k))]
+    return this.recent
+  }
+
+  /** The layers that are on, each with its settings and a way to take it off. */
+  private renderActive(v: CityContextVisibility): void {
+    const box = this.activeList
+    if (!box) return
+    const on = this.newestFirst(v).map((k) => CONTEXT_LAYER_DEFS.find((d) => d.key === k)!)
+    const drawn = on.map((d) => d.key).join()
+    if (drawn === this.activeDrawn) return // redrawing would close an open settings card
+    this.activeDrawn = drawn
+    if (this.openCard && box.contains(this.openCard.card)) this.openCard = null
+    box.replaceChildren()
+    const head = document.createElement('h3')
+    head.className = 'border-b border-slate-300 pb-1 text-sm font-bold text-slate-900'
+    head.textContent = on.length ? 'On the map' : 'Nothing is switched on'
+    box.appendChild(head)
+    for (const d of on) {
+      const key = d.key as CityContextLayerKey
+      const parts = labelParts(d.label)
+      const line = document.createElement('div')
+      line.className = 'flex min-h-11 items-center gap-2 border-b border-slate-100'
+      line.setAttribute('data-active-row', key)
+      const sw = document.createElement('span')
+      sw.className = 'h-3 w-3 shrink-0 rounded-sm border border-slate-300'
+      sw.style.background = CONTEXT_SWATCH[key]
+      const text = document.createElement('span')
+      text.className = 'min-w-0 flex-1 py-1'
+      const name = document.createElement('span')
+      name.className = 'block text-sm font-semibold leading-tight text-slate-900'
+      name.textContent = parts.name
+      text.appendChild(name)
+      if (parts.detail) {
+        const detail = document.createElement('span')
+        detail.className = 'block text-xs leading-tight text-slate-500'
+        detail.textContent = parts.detail
+        text.appendChild(detail)
+      }
+      const set = document.createElement('button')
+      set.type = 'button'
+      set.className = 'focus-ring min-h-11 shrink-0 px-2 text-sm font-semibold text-accent-700'
+      set.textContent = 'Key'
+      set.setAttribute('aria-label', `${d.label}: colours, source, date, opacity`)
+      set.setAttribute('aria-expanded', 'false')
+      set.addEventListener('click', () => this.toggleLayerCard(key, line, set))
+      const off = document.createElement('button')
+      off.type = 'button'
+      off.className = 'focus-ring min-h-11 shrink-0 px-2 text-sm font-semibold text-slate-600'
+      off.textContent = 'Off'
+      off.setAttribute('aria-label', `Switch off ${d.label}`)
+      off.addEventListener('click', () => this.onChange({ [key]: false }))
+      line.append(sw, text, set, off)
+      box.appendChild(line)
+    }
+  }
+
+  /** Tell the header what is being looked at (the phone header names the area and the layers that are on). */
+  private announceComposition(v: CityContextVisibility): void {
+    if (!this.phone) return
+    const layers = this.newestFirst(v).filter((k) => k !== 'districts').map((k) => {
+      const p = labelParts(CONTEXT_LAYER_DEFS.find((d) => d.key === k)!.label)
+      const years = p.detail.match(/(19|20)\d\d(\s*[–-]\s*(19|20)\d\d)?/)?.[0]
+      return { name: p.name, years: years ?? '' }
+    })
+    window.dispatchEvent(new CustomEvent('vg:composition', { detail: { district: this.selected, region: this.pack.regionLabel, layers } }))
+  }
+
   /** The whole sources list as a card over the map (phone): one credit to a line, with a button to close it. */
   private showAllSources(stage: HTMLElement, credits: HTMLElement): void {
-    const old = stage.querySelector('[data-sources-card]')
+    const old = stage.querySelector('[data-sources-back]')
     if (old) { old.remove(); return }
+    // a dimmed backdrop, so the list is clearly on top of whatever is open; a tap outside closes it
+    const back = document.createElement('div')
+    back.setAttribute('data-sources-back', '1')
+    back.className = 'absolute inset-0 z-[48] bg-slate-900/40'
+    back.addEventListener('click', (e) => { if (e.target === back) back.remove() })
     const card = document.createElement('div')
     card.setAttribute('data-sources-card', '1')
     card.setAttribute('role', 'dialog')
     card.setAttribute('aria-label', 'Sources')
-    card.className = 'absolute inset-x-2 bottom-2 z-[48] flex max-h-[60%] flex-col rounded-lg border border-slate-300 bg-white shadow-lg'
+    card.className = 'absolute inset-x-2 bottom-2 flex max-h-[70%] flex-col rounded-lg border border-slate-300 bg-white shadow-lg'
     const head = document.createElement('div')
     head.className = 'flex items-center justify-between border-b border-slate-200 px-3'
     const title = document.createElement('p')
@@ -1686,7 +1819,7 @@ export class ViewControl implements maplibregl.IControl {
     close.type = 'button'
     close.className = 'focus-ring min-h-11 px-2 text-sm font-semibold text-accent-700'
     close.textContent = 'Close'
-    close.addEventListener('click', () => card.remove())
+    close.addEventListener('click', () => back.remove())
     head.append(title, close)
     const list = document.createElement('ul')
     list.className = 'min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-2 text-sm leading-snug text-slate-800'
@@ -1696,7 +1829,8 @@ export class ViewControl implements maplibregl.IControl {
       list.appendChild(li)
     }
     card.append(head, list)
-    stage.appendChild(card)
+    back.appendChild(card)
+    stage.appendChild(back)
     close.focus()
   }
 
@@ -1813,7 +1947,7 @@ export class ViewControl implements maplibregl.IControl {
     }
     for (const [key, b] of Object.entries(this.phoneBar)) {
       const on = front === key
-      b.className = `focus-ring h-[52px] border-t-2 text-[13px] font-semibold ${on ? 'border-accent-500 text-accent-700' : 'border-transparent text-slate-700'}`
+      b.className = `focus-ring h-[52px] border-t-2 px-1 text-[13px] leading-tight font-semibold ${on ? 'border-accent-500 text-accent-700' : 'border-transparent text-slate-700'}`
       b.setAttribute('aria-pressed', String(on))
     }
   }
@@ -2845,6 +2979,7 @@ export class ViewControl implements maplibregl.IControl {
 
   onRemove() {
     window.removeEventListener('vg:export', this.onExportAsked)
+    window.removeEventListener('vg:open-layers', this.onOpenLayers)
     this.closeExport?.()
     closeReport()
     setSelectedDistrict(null)
@@ -3090,6 +3225,7 @@ export class ViewControl implements maplibregl.IControl {
     const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
     if ((f ? name : null) !== this.selected) this.hideInfo() // what was clicked may be outside it
     this.selected = f ? name : null
+    this.announceComposition(this.wanted())
     if (this.selected) this.setShut('right', false) // its figures are there
     this.onSelect?.(this.selected)
     this.closeNear() // its readings were for the old scope

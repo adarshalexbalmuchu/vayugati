@@ -192,6 +192,7 @@ export const HI: Record<string, string> = {
   Dam: 'बाँध',
   Completed: 'पूरा हुआ',
   district: 'जिला', town: 'कस्बा', city: 'शहर',
+  'On the map': 'नक्शे पर', 'All layers': 'सभी परतें', 'Key': 'संकेत', 'Nothing is switched on': 'कुछ भी चालू नहीं है', 'Compare years': 'वर्षों की तुलना', 'More examples': 'और उदाहरण', 'No layers on': 'कोई परत चालू नहीं',
   // the assistant's panel (words written here, not the model's replies); a Hindi reader should check them
   'Map assistant': 'नक्शा सहायक',
   'Start again': 'फिर से शुरू करें',
