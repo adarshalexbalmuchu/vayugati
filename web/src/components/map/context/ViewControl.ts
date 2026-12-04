@@ -256,6 +256,7 @@ export class ViewControl implements maplibregl.IControl {
   private showActiveInSearch = false
   private recent: CityContextLayerKey[] = []
   private onOpenArea = () => { if (this.phone && this.col?.frontId !== 'area') this.pressBar('area') }
+  private onSheetHalf = () => { this.phone?.setSize('half') }
   private legendLabel: HTMLSpanElement | null = null
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
@@ -1551,6 +1552,7 @@ export class ViewControl implements maplibregl.IControl {
       if (summary) summary.style.display = 'none'
       this.arrangeLayersForPhone(this.layersDetails)
       window.addEventListener('vg:open-area', this.onOpenArea)
+      window.addEventListener('vg:sheet-half', this.onSheetHalf)
     }
 
     // 2D | 3D, on the map
@@ -1569,7 +1571,11 @@ export class ViewControl implements maplibregl.IControl {
     this.btn3D = button('', 'Tilt') // not offered here (two fingers tilt the map), but the shared code paints it
 
     this.phone = new PhoneSheet(stage)
-    this.phone.onChange = () => this.settleUnderSheet()
+    this.phone.onChange = () => {
+      this.settleUnderSheet()
+      // the cards are measured again at the new height (see PhoneSheet.setSize)
+      requestAnimationFrame(() => { if (this.phone && this.col) this.phone.setContent(this.col.contentHeight()) })
+    }
     this.showFirstHint(stage)
     this.col = new SideColumn(this.phone.body, () => {}, true)
     this.side = this.phone.body
@@ -3110,6 +3116,7 @@ export class ViewControl implements maplibregl.IControl {
   onRemove() {
     window.removeEventListener('vg:export', this.onExportAsked)
     window.removeEventListener('vg:open-area', this.onOpenArea)
+    window.removeEventListener('vg:sheet-half', this.onSheetHalf)
     this.closeExport?.()
     closeReport()
     setSelectedDistrict(null)

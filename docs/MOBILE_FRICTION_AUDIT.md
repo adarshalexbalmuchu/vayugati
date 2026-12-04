@@ -127,6 +127,11 @@ Still open: Ask opens nearly full height when empty; the 3D water text is dense;
 - At the lowest panel height a district shows only its name (tabs and a heading were cut in half under it).
 Still open: secondary actions in English in Hindi (3D water and Save among them); in landscape only two of the three examples show without scrolling.
 
+## 5 Dec, night: Hindi actions and the lowest panel height (local)
+- Remaining English actions translated; what stays English on the screens scanned is source names, place, dam and block names, and published figures' text. The Hindi needs a Hindi reader.
+- At the lowest height a district shows its name with "Show details" (in Save's place); the handle still works. The panel now re-measures after a height change, so it opens properly from there.
+- To check on a real phone before publishing: the keyboard over Ask (input and Send reachable, no jump).
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,

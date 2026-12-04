@@ -122,6 +122,8 @@ export class PhoneSheet {
   }
 
   setSize(size: SheetSize): void {
+    // what was measured at another height may not hold at this one (the lowest height hides all but a page's head): measure afresh
+    if (size !== this.size) this.content = null
     this.size = size
     this.apply()
   }

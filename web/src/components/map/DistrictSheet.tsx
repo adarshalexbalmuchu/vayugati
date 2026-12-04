@@ -312,6 +312,9 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
             <h1 className="text-2xl font-bold leading-tight text-slate-900 [html[data-vg-layout=phone]_&]:text-xl">{name}</h1>
             {p?.area_km2 != null && <p className="text-xs tabular-nums text-slate-500">District · {int(p.area_km2)} km²</p>}
           </div>
+          {/* the lowest panel height shows the name only: this says there is more, and opens it (index.css shows it there, in Save's place) */}
+          <button type="button" data-peek-expand onClick={() => window.dispatchEvent(new CustomEvent('vg:sheet-half'))}
+            className="focus-ring min-h-11 shrink-0 px-1.5 text-sm font-semibold text-accent-700 hover:underline">Show details</button>
           {/* saving is a second thought: it stands by the close button and does not take a line before the information */}
           {p && (
             <button type="button" data-save-jump aria-label="Save or print this page" onClick={() => root.current?.querySelector('[data-district-export]')?.scrollIntoView({ block: 'end', behavior: 'smooth' })}

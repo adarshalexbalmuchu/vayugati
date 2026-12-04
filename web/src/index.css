@@ -245,6 +245,9 @@ html[data-vg-layout="phone"] [data-slab-stage] { right: var(--vg-sheet-w, 0px); 
 /* the lowest panel height shows a district's name only: half-cut tabs under it cannot be pressed */
 html[data-vg-layout="phone"] [data-phone-sheet][data-size="peek"] [data-district-sheet] nav { display: none; }
 html[data-vg-layout="phone"] [data-phone-sheet][data-size="peek"] [data-district-sheet] > :not(header) { display: none; } /* nor half a heading */
+[data-peek-expand] { display: none; }
+html[data-vg-layout="phone"] [data-phone-sheet][data-size="peek"] [data-peek-expand] { display: inline-block; }
+html[data-vg-layout="phone"] [data-phone-sheet][data-size="peek"] [data-save-jump] { display: none; } /* there is nothing on screen to save to */
 html[data-vg-layout="phone"][data-vg-slab-options] { --vg-sheet-w: 0px !important; }
 html[data-vg-layout="phone"][data-vg-slab-options] [data-phone-sheet] { display: none !important; }
 @media (max-height: 500px) {
