@@ -671,7 +671,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
           {!waterResult && !waterBusy && !waterError && (
             <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
-              {followOn ? 'Click a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.' : 'Switch it on, then click the ground inside this area.'}
+              {followOn ? `${isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${isPhone() ? 'tap' : 'click'} the ground inside this area.`}
             </p>
           )}
           {waterResult && (
@@ -686,7 +686,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
                 </p>
               )}
               {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
-              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your click was moved onto the stream next to it.</p>}
+              {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your {isPhone() ? 'tap' : 'click'} was moved onto the stream next to it.</p>}
               <p className="mt-1.5" style={{ color: MUTED }}>
                 Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
                 {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}

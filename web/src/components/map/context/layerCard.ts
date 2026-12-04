@@ -34,10 +34,12 @@ export function layerCard(key: CityContextLayerKey, o: {
     p.append(el('span', 'font-semibold text-slate-800', `${label}: `), document.createTextNode(text))
     return p
   }
+  // the notes are written with "click"; a phone is tapped
+  const said = (t: string) => (document.documentElement.dataset.vgLayout === 'phone' ? t.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : t)
   const group = (title: string, texts: string[]) => {
     const box = el('div', 'space-y-1')
     box.appendChild(el('p', 'font-semibold text-slate-800', title))
-    for (const t of texts) box.appendChild(el('p', '', t))
+    for (const t of texts) box.appendChild(el('p', '', said(t)))
     return box
   }
   const parts = def ? noteParts(key, def.note) : null
@@ -66,7 +68,7 @@ export function layerCard(key: CityContextLayerKey, o: {
   if (rest.length) {
     const more = el('details', '') as HTMLDetailsElement
     const body = el('div', 'mt-1 space-y-1')
-    for (const t of rest) body.appendChild(el('p', '', t))
+    for (const t of rest) body.appendChild(el('p', '', said(t)))
     more.append(el('summary', 'focus-ring cursor-pointer py-3 font-semibold text-accent-600 sm:py-0', parts ? 'How to read it' : 'About this layer'), body)
     card.appendChild(more)
   }
