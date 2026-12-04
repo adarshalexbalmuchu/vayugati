@@ -1954,6 +1954,11 @@ export class ViewControl implements maplibregl.IControl {
     this.col?.drop(id)
   }
 
+  /** On a phone: give a conversation (or the keyboard) the whole height. */
+  growChat(): void {
+    if (this.phone && this.col?.chatShowing && this.phone.current === 'half') this.phone.setSize('full')
+  }
+
   /** On a phone: step a full-height chat down to half, so what an answer did to the map can be seen. */
   revealMap(): void {
     if (this.phone && this.col?.chatShowing && this.phone.current === 'full') this.phone.setSize('half')
@@ -1967,7 +1972,7 @@ export class ViewControl implements maplibregl.IControl {
     const asking = col.chatShowing
     if (key === 'ask') {
       this.onAsk?.(!asking)
-      if (!asking) this.phone.setSize('full')
+      if (!asking) this.phone.setSize('half') // the assistant raises it as the conversation grows
       return
     }
     if (asking) this.onAsk?.(false)
@@ -2032,7 +2037,7 @@ export class ViewControl implements maplibregl.IControl {
     const front = col.chatShowing ? 'ask' : col.frontId
     if (front !== this.phoneFront) {
       this.phoneFront = front
-      if (front === 'ask') sheet.setSize('full')
+      if (front === 'ask') sheet.setSize('half')
       else if (front != null && !this.modelKeys) sheet.setSize('half')
     }
     for (const [key, b] of Object.entries(this.phoneBar)) {

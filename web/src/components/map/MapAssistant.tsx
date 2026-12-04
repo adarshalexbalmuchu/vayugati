@@ -28,6 +28,8 @@ export interface AssistantHandlers {
   styleLayers: (items: Extract<AssistantAction, { type: 'style_layers' }>['items'], reset: boolean) => string[]
   /** On a phone: let go of the full-height chat so the map the answer changes can be seen. */
   revealMap?: () => void
+  /** On a phone: the chat opens at half height; this gives it the whole height. */
+  growChat?: () => void
 }
 
 
@@ -59,6 +61,8 @@ function MapSparkIcon({ className }: { className?: string }) {
     </svg>
   )
 }
+
+const changesMap = (actions: AssistantAction[]) => actions.some((a) => ['go_to', 'set_layers', 'rank', 'follow_water', 'style_layers', 'zoom'].includes(a.type))
 
 const SUGGESTIONS = [
   'Where does the water from Bokaro go?',
@@ -112,6 +116,13 @@ export default function MapAssistant({
   // the panel's own words follow the language choice (the model's replies and the data cards are left as they are)
   const say = (t: string) => (storedLang() === 'hi' ? toHindi(t) ?? t : t)
   const [msgs, setMsgs] = useState<Msg[]>([])
+  // an empty chat opens at half height, with the map in view; a conversation that is come back to opens fully
+  useEffect(() => {
+    if (!open || !phone || msgs.length === 0) return
+    const t = window.setTimeout(() => handlers.growChat?.(), 80) // after the panel has taken its first height
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   // three examples to start from (about the open district when there is one); the rest on request
   const [more, setMore] = useState(false)
   const [text, setText] = useState('')
@@ -143,14 +154,17 @@ export default function MapAssistant({
   // reopened panel go to the end. The panel may still be settling its height when it opens, so the end is tried again.
   useEffect(() => {
     const last = msgs[msgs.length - 1]
+    if (!last && !busy) return // an empty chat is read from its top: the words on what to ask, then the examples
     if (last?.role === 'assistant' && !busy && answerRef.current) answerRef.current.scrollIntoView({ block: 'start' })
     else endRef.current?.scrollIntoView({ block: 'end' })
   }, [msgs, busy])
   useEffect(() => {
-    if (!open) return
+    if (!open || msgs.length === 0) return
     const again = () => endRef.current?.scrollIntoView({ block: 'end' })
     const timers = [window.setTimeout(again, 60), window.setTimeout(again, 350)]
     return () => timers.forEach((t) => window.clearTimeout(t))
+    // only when the chat is opened: new messages are scrolled by the effect above
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   /** Carry out the actions in order and describe each result with data from the checked profiles. */
@@ -159,7 +173,7 @@ export default function MapAssistant({
     const seen: AnswerItem[] = []
     const wasOpen = handlers.getState().district
     // an answer that changes the map must not stay hidden under a full-height chat (done first, so the view is framed for the smaller panel)
-    if (actions.some((a) => ['go_to', 'set_layers', 'rank', 'follow_water', 'style_layers', 'zoom'].includes(a.type))) handlers.revealMap?.()
+    if (changesMap(actions)) handlers.revealMap?.()
     for (const a of actions) {
       if (a.type === 'go_to') {
         if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: hindi() ? 'पूरा झारखंड दिखा रहा हूँ' : 'Showing the whole of Jharkhand' }) }
@@ -236,6 +250,8 @@ export default function MapAssistant({
     const cards = await execute(r.data.actions)
     // The model's wording carries no figures (enforced server-side); every number is in the cards below.
     const onlyNotes = r.data.actions.every((a) => a.type === 'unsupported')
+    // an answer that is there to be read gets the room; one that changed the map has already stepped down (execute)
+    if (!changesMap(r.data.actions) && cards.some((c) => c.kind === 'facts' || c.kind === 'overview' || c.kind === 'groups')) handlers.growChat?.()
     const isData = (c: Card) => c.kind === 'facts' || c.kind === 'rank' || c.kind === 'overview' || c.kind === 'groups'
     const dataCards = sideResults ? cards.filter(isData) : []
     if (dataCards.length) setResults((rs) => [{ q: question, cards: dataCards }, ...rs].slice(0, 8))
@@ -246,7 +262,7 @@ export default function MapAssistant({
     <div data-no-translate className={docked ? 'flex h-full flex-col' : 'flex h-[min(34rem,calc(100svh-15rem))] min-h-0 shrink flex-col md:h-[min(34rem,calc(100svh-14rem))]'}>
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>
+          {!phone && <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Vayu Gati</p>}
           <p className="text-base font-bold leading-none text-slate-900">{say('Map assistant')}</p>
         </div>
         <div className="flex items-center gap-1">
@@ -262,8 +278,9 @@ export default function MapAssistant({
       </div>
       <div className="min-h-[7rem] flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
         {msgs.length === 0 && (
-          <div className="space-y-2">
-            <p className="text-slate-600">
+          <div className="flex flex-col gap-2">
+            {/* a phone's short panel: the examples to press come first, the words about them under them */}
+            <p className={`text-slate-600 ${phone ? 'order-last' : ''}`}>
               {say('Ask for a place, a district, a comparison, or tell me what to show. Every figure comes from checked data and names its source. I do not have air-quality readings.')}
             </p>
             <div className="flex flex-col border-t border-slate-200">
@@ -303,6 +320,7 @@ export default function MapAssistant({
         onSubmit={(e) => { e.preventDefault(); void send(text) }}
       >
         <input
+          onFocus={() => handlers.growChat?.()} // the keyboard takes half the screen: the chat needs the rest
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={400}

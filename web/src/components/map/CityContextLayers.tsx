@@ -693,6 +693,7 @@ export default function CityContextLayers({
         followWater: (lng, lat) => { setModel(null); controlRef.current?.startWater(lng, lat) },
         styleLayers: (items, reset) => controlRef.current?.styleLayers(items, reset) ?? [],
         revealMap: () => controlRef.current?.revealMap(),
+        growChat: () => controlRef.current?.growChat(),
         zoom: (direction) => { setModel(null); if (direction === 'in') map.zoomIn({ duration: 600 }); else map.zoomOut({ duration: 600 }) },
       }}
     />
