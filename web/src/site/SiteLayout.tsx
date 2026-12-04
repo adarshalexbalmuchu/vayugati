@@ -10,6 +10,7 @@ import { ScrollTrigger, gsap, useGsap } from './motion'
 import { SiteFooter } from './SiteFooter'
 
 const NAV = [
+  { to: '/', label: 'Home' },
   { to: '/platform', label: 'Platform' },
   { to: '/evidence', label: 'Evidence' },
   { to: '/node', label: 'Node' },
@@ -145,7 +146,7 @@ export default function SiteLayout() {
               </Link>
             </div>
             <nav
-              className="-mt-1 flex items-center gap-5 overflow-x-auto pr-3 text-sm md:hidden"
+              className="-mt-1 flex items-center justify-between gap-2 overflow-x-auto pr-3 text-sm md:hidden"
               aria-label="Primary mobile"
             >
               {NAV.map((item) => (
