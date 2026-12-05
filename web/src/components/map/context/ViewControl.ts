@@ -2356,8 +2356,6 @@ export class ViewControl implements maplibregl.IControl {
       view.bar.root.appendChild(this.awayNote)
       this.paintAwayNote()
       this.dockable('view', view.bar.root, map.getContainer())
-      // the phone's panel comes up over the lower (or right) part of the map: move what was in view into what is left
-      if (this.phone) window.setTimeout(() => { if (alive(map) && this.yearView === view) map.panBy([sheetCoverSide() / 2, sheetCover() / 2], { duration: 400 }) }, 450)
     } catch (err) {
       console.warn('[year view]', err)
     } finally {
