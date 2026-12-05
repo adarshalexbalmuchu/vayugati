@@ -272,3 +272,19 @@ html[data-vg-layout="phone"][data-vg-slab-options] [data-phone-sheet] { display:
 
 html[data-vg-layout='phone'] [data-layer-about] { height: 44px; width: 44px; }
 html[data-vg-layout='phone'] [data-layer-about] > span { height: 22px; width: 22px; line-height: 20px; font-size: 13px; }
+
+/* Touch screens: no zoom by accident, while a pinch still zooms for whoever needs larger text.
+   `manipulation` turns off double-tap zoom. iPhone Safari also zooms into any text box with smaller than 16 px text, and stays zoomed. */
+html { touch-action: manipulation; }
+@media (pointer: coarse) {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea { font-size: 16px !important; }
+}
+
+/* with that larger text the 3D view's picture list needs more of a phone's toolbar; the narrowest phones give up some button padding */
+html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] select { width: 10.5rem; padding-inline: 0.125rem; }
+@media (max-width: 359px) {
+  html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] { gap: 2px; padding-inline: 4px; }
+  html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] button { padding-inline: 5px; }
+}
