@@ -294,7 +294,19 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
   const dams = g && d ? g.dams.filter((x) => d.dams.includes(x.slug)) : []
   const quotes = g && d ? quotesFor(g, d.quotes) : []
   const shown: Meta[] = [META.people, META.air, META.water, META.land, ...(quotes.length > 0 ? [META.words] : [])]
-  const jump = (id: string) => root.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const toSection = (id: string) => root.current?.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const jump = (id: string) => {
+    // a phone: Land opens on a chart, and a panel too short to show the whole of it is taken to full height first
+    const chart = id === 'land' ? root.current?.querySelector(`[data-section="land"] [data-chart]`) : null
+    const section = chart?.closest('[data-section]')
+    const box = root.current?.closest('[data-side-details]')
+    const head = root.current?.querySelector('header')
+    if (chart && section && box && head && document.documentElement.dataset.vgLayout === 'phone'
+      && chart.getBoundingClientRect().bottom - section.getBoundingClientRect().top > box.clientHeight - head.offsetHeight) {
+      window.dispatchEvent(new Event('vg:sheet-full'))
+      window.setTimeout(() => toSection(id), 80) // the panel has its new height by then
+    } else toSection(id)
+  }
   const arrived = useRef<string | null>(null)
   useEffect(() => {
     if (!fromCompare || !p || arrived.current === name) return

@@ -257,6 +257,7 @@ export class ViewControl implements maplibregl.IControl {
   private recent: CityContextLayerKey[] = []
   private onOpenArea = () => { if (this.phone && this.col?.frontId !== 'area') this.pressBar('area') }
   private onSheetHalf = () => { this.phone?.setSize('half'); this.chosePanelHeight() }
+  private onSheetFull = () => { this.phone?.setSize('full'); this.chosePanelHeight() }
   /** While a water or wind card is up in 3D the panel is put down to its lowest; this remembers where it was. */
   private toolPanel: { before: SheetSize; ours: boolean } | null = null
   private toolTimer = 0
@@ -1578,6 +1579,7 @@ export class ViewControl implements maplibregl.IControl {
       this.arrangeLayersForPhone(this.layersDetails)
       window.addEventListener('vg:open-area', this.onOpenArea)
       window.addEventListener('vg:sheet-half', this.onSheetHalf)
+      window.addEventListener('vg:sheet-full', this.onSheetFull)
       window.addEventListener('vg:slab-tool', this.onSlabTool)
     }
 
@@ -3143,6 +3145,7 @@ export class ViewControl implements maplibregl.IControl {
     window.removeEventListener('vg:export', this.onExportAsked)
     window.removeEventListener('vg:open-area', this.onOpenArea)
     window.removeEventListener('vg:sheet-half', this.onSheetHalf)
+    window.removeEventListener('vg:sheet-full', this.onSheetFull)
     window.removeEventListener('vg:slab-tool', this.onSlabTool)
     window.clearTimeout(this.toolTimer)
     this.closeExport?.()
