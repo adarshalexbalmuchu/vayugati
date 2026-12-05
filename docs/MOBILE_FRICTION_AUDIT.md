@@ -152,6 +152,16 @@ Ask reset after Send (reported twice by the outside review on localhost:5199, 39
 The review repeated it on the dev server (390x844, Send at 15:33:25). The recorder shows Send pressed and the form handled by the page, then within the same second a NEW page (navigation type "reload"). Not a form navigation, not a remount, not the panel alone. No Vite reload event or server line, and no beforeunload or pagehide, although a reload 8 s earlier in the same tab recorded both. In a test, a script reload and a browser reload 60 ms after Send both recorded the unload events; only a tab crash followed by a reload gave the reported pattern. So the browser appears to have replaced the page without unloading it; what made it do so is not known (no crash report in ~/Library/Logs/DiagnosticReports; 15 submissions with the real GPU on the dev server did not crash). In the same browser the keyless preview could not reach the live assistant at all. The recorder now keeps its trail in the tab and reports how the previous page ended, who asked for a reload, and whether the assistant request was answered.
 Successful answer verified in a production preview on port 4199 against the assistant server run on this computer (port 8000, DELHI_ENABLED off): answer kept after 20 s, the five shaded districts' labels above the panel (3 Chatra is partly covered by 4 Hazaribagh).
 
+## 5 Dec: published (f49b5a2) and checked live; follow-ups
+Pushed to main by the owner's command; the live site served build f49b5a2. One phone check on the live site, with a plain stand-in served in place of the MapTiler basemap (so the map background visitors see was not checked): Ask at 390x844 answered, the conversation stayed and the five ranked labels were above the panel; 3D Water for Dhanbad at 390x844 and 360x640 traced a path, with Hide card.
+
+Open, none of these done:
+- The unexplained reset in the review browser on the development server.
+- 3 Chatra is partly covered by 4 Hazaribagh in the forest ranking.
+- The keyboard over Ask on a real phone.
+- Hindi review by a fluent reader.
+- Found in the live check (older than this release): when the map style has not loaded, an assistant answer that shades districts is lost without any message. Seen with MapTiler blocked ("Style is not done loading"); in the code, DistrictMarks.show adds a source without waiting for the style, and MapAssistant.send has nothing to catch it.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
