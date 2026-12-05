@@ -135,6 +135,10 @@ Still open: secondary actions in English in Hindi (3D water and Save among them)
 ## 5 Dec, night: Legend clear of the 3D water and wind cards (local)
 While a water or wind card is up on a phone, the Legend button stands at the right of the "Back to map" row and opens downward inside the view; the card stops above the sources line and scrolls inside. Checked at 390x844, 360x640 and 740x360 with the district panel expanded. At 360x640 the card then has only about 66 px: lowering the district panel gives it room.
 
+## 5 Dec, night: district panel folds for 3D Water and Wind (local)
+Opening Water or Wind in 3D folds the district panel to its name and "Show details"; the earlier height comes back on closing, unless the visitor set the height meanwhile. Switching between the two keeps it folded. A sideways phone has a side panel, which stays as it was. Found on the way and fixed (older bug): the 3D picture could vanish after the view was resized until it was touched. Emulator checks at 390x844, 360x640 and 740x360.
+Open: at 360x640 the water card covers most of the district, including much of a traced path.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
