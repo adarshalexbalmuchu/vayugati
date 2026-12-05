@@ -41,6 +41,9 @@ export interface TimeBarOptions {
 const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0 + m.years })
 
 const EXPLAIN_LOSS = 'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.'
+/** The phone's colour key: the same colours in fewer lines, so the year and the Play button keep the room. */
+const EXPLAIN_LOSS_SHORT = 'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.'
+const EXPLAIN_COMPARE_SHORT = 'Drag the line: the earlier year is on the left, the later on the right.'
 const EXPLAIN_YEAR = 'Only the loss of the year shown is bright pink, with an amber glow. Loss from earlier years is faint, so you can see where it happened this year.'
 const EXPLAIN_COMPARE = 'Drag the line: the earlier year is on the left, the later on the right. Zoom in on a mine or clearing (the buttons fly to some).'
 
@@ -96,6 +99,8 @@ export class TimeBar {
   private last = 0
   private lastYear = -1
   private lastScope: string | null | undefined
+  /** A phone: the two views, the year and Play come first; places, mines and speed wait under one line. */
+  private phone = typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
   private escape: (e: KeyboardEvent) => void
 
   constructor(private opts: TimeBarOptions) {
@@ -117,7 +122,7 @@ export class TimeBar {
       tabs.appendChild(b)
       return b
     }
-    this.tabBtns = { loss: mk('loss', 'Tree cover loss, 2001\u20132025'), compare: mk('compare', 'Compare satellite pictures') }
+    this.tabBtns = { loss: mk('loss', this.phone ? 'Tree cover loss' : 'Tree cover loss, 2001\u20132025'), compare: mk('compare', this.phone ? 'Compare pictures' : 'Compare satellite pictures') }
     const head = el('div', 'flex items-center gap-1.5')
     head.append(tabs)
     tabs.classList.add('min-w-0', 'flex-1')
@@ -163,7 +168,7 @@ export class TimeBar {
     })
     this.minesBtn = mines
     chips.appendChild(mines)
-    root.appendChild(chips)
+    if (!this.phone) root.appendChild(chips)
 
     // the play button, the scrubber and the year
     const row = el('div', 'flex items-center gap-3') as HTMLDivElement
@@ -247,9 +252,19 @@ export class TimeBar {
     this.aboutText = el('p', 'mt-1 max-h-24 overflow-y-auto leading-snug') as HTMLParagraphElement
     this.about.append(summary, this.aboutText)
     foot.append(this.total, sub, this.explain, this.about)
+    if (this.phone) {
+      const more = el('details', 'text-[12px] text-slate-700') as HTMLDetailsElement
+      more.setAttribute('data-time-more', '1')
+      row.classList.add('mt-2') // the year marker reaches above the track: clear of the two views
+      this.speedBtn.classList.remove('mt-1')
+      chips.classList.add('pb-1')
+      chips.appendChild(this.speedBtn)
+      more.append(el('summary', 'focus-ring cursor-pointer select-none py-3 text-sm font-semibold text-accent-700', 'Places and options'), chips)
+      foot.insertBefore(more, this.about)
+    }
     root.appendChild(foot)
     const body = el('div', 'flex flex-col gap-1.5') as HTMLDivElement
-    body.append(chips, row, compareRow, foot)
+    body.append(...(this.phone ? [] : [chips]), row, compareRow, foot)
     root.appendChild(body)
     this.body = body
     glassify(root, { tint: 0.84 })
@@ -341,6 +356,11 @@ export class TimeBar {
     this.placeNote = null
     this.row.style.display = mode === 'compare' ? 'none' : ''
     this.compareRow.style.display = mode === 'compare' ? '' : 'none'
+    if (this.phone) {
+      // the two year menus and the labels on the map already say which picture is where
+      this.total.style.display = mode === 'compare' ? 'none' : ''
+      this.speedBtn.style.display = mode === 'compare' ? 'none' : ''
+    }
     this.buildScale()
     this.opts.onMode(mode, this.pb.t, this.compareRight)
     if (mode === 'compare') this.opts.onCompareYears(this.compareLeft, this.compareRight)
@@ -400,7 +420,8 @@ export class TimeBar {
     this.track.setAttribute('aria-valuemin', String(this.range.start))
     this.track.setAttribute('aria-valuemax', String(this.range.end - 1))
     this.ticks.replaceChildren()
-    const marks = this.mode === 'loss' ? [0, 4, 9, 14, 19, n - 1] : [0, 2, 4, 6, 9]
+    // a phone's track is short (very short held sideways): three evenly spaced years
+    const marks = this.mode === 'loss' ? (this.phone ? [0, 12, n - 1] : [0, 4, 9, 14, 19, n - 1]) : [0, 2, 4, 6, 9]
     for (const m of marks) this.ticks.appendChild(el('span', '', String(this.range.start + m)))
     this.layoutBars()
   }
@@ -432,13 +453,13 @@ export class TimeBar {
       this.caption.title = aboutLoss(meta.canopy_pct)
       this.aboutText.textContent = aboutLoss(meta.canopy_pct)
       this.source.textContent = 'satellite estimate'
-      this.explain.textContent = this.view === 'year' ? EXPLAIN_YEAR : this.placeNote ?? EXPLAIN_LOSS
+      this.explain.textContent = this.view === 'year' ? EXPLAIN_YEAR : this.placeNote ?? (this.phone ? EXPLAIN_LOSS_SHORT : EXPLAIN_LOSS)
     } else if (this.mode === 'compare') {
       const ls = [this.compareLeft, this.compareRight].filter((p) => p.startsWith('ls')).length
       this.caption.textContent = ls === 2 ? 'Landsat pictures, 30 m' : ls === 0 ? 'Sentinel-2 cloudless mosaics by EOX, 10 m' : 'Landsat (30 m) and Sentinel-2 (10 m)'
       this.caption.title = picSource(this.compareLeft, this.compareRight)
       this.source.textContent = 'two pictures'
-      this.explain.textContent = EXPLAIN_COMPARE
+      this.explain.textContent = this.phone ? EXPLAIN_COMPARE_SHORT : EXPLAIN_COMPARE
       this.aboutText.textContent = picSource(this.compareLeft, this.compareRight)
     }
     this.miniLabel.textContent = this.mode === 'compare' ? `Comparing ${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : 'Tree cover loss, 2001\u20132025'

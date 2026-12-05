@@ -198,6 +198,9 @@ export const HI: Record<string, string> = {
   // remaining actions on the phone (5 Dec 2026); a Hindi reader should check them
   'Show details': 'विवरण दिखाएँ',
   'Show wind card': 'पवन का कार्ड दिखाएँ', 'Show water card': 'पानी का कार्ड दिखाएँ',
+  'Tree cover loss': 'वृक्ष आवरण की हानि', 'Compare pictures': 'चित्रों की तुलना', 'Places and options': 'जगहें और विकल्प',
+  'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.': 'हरा: वर्ष 2000 में मौजूद वृक्ष आवरण। गुलाबी: तब से हुई हानि। अंबर: पिछले लगभग एक साल की हानि।',
+  'Drag the line: the earlier year is on the left, the later on the right.': 'रेखा खींचें: पहले का साल बाईं ओर है, बाद का दाईं ओर।',
   'Save': 'सहेजें',
   'Options': 'विकल्प',
   'Follow water': 'पानी का रास्ता देखें',
