@@ -82,7 +82,7 @@ const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
   forestloss: 'forest trees tree woods deforestation', protected: 'forest park sanctuary wildlife', landcover: 'forest crops trees built-up esa worldcover',
   waterbodies: 'tank pond lake census', surfacewater: 'lake river flood jrc', waterchange: 'lake river flood jrc', majorrivers: 'river', water: 'river lake stream',
   groundwater: 'water well cgwb borewell', watertests: 'water well fluoride nitrate cgwb', aquifers: 'water rock cgwb', monitors: 'water station',
-  lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
+  waterflow: 'follow water downhill drain catchment upstream', lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
   no2change: 'sentinel air pollution nitrogen', rainchange: 'chirps monsoon rainfall', services: 'pmgsy shop market bank fuel bus', localgov: 'pmgsy panchayat block office',
   coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem',
   coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia', population: 'people census density',
@@ -521,12 +521,14 @@ export class ViewControl implements maplibregl.IControl {
       // name is only looked at when no layer matches by itself
       const starts = words.map((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
       const has = (text: string) => starts.every((re) => re.test(text))
-      const byOwn = found.some((f) => f.rows.some((r) => has(r.own)))
+      // the words on the row as it reads now are searched too: a row may be renamed after the list is built ("Follow water")
+      const own = (r: { line: HTMLElement; own: string }) => `${r.own} ${r.line.textContent?.toLowerCase() ?? ''}`
+      const byOwn = found.some((f) => f.rows.some((r) => has(own(r))))
       let any = false
       for (const f of found) {
         let here = 0
         for (const r of f.rows) {
-          const hit = has(byOwn ? r.own : `${r.own} ${r.group}`)
+          const hit = has(byOwn ? own(r) : `${own(r)} ${r.group}`)
           r.line.style.display = hit ? '' : 'none'
           if (hit) here++
         }
