@@ -74,7 +74,9 @@ export class YearBar {
       })
       chips.appendChild(b)
     }
-    body.appendChild(chips)
+    // a phone: the years, the colours and one caution come first; places and method wait under "How to read this"
+    const phone = typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
+    if (!phone) body.appendChild(chips)
 
     // the two years
     let left = opts.years[0].key
@@ -119,10 +121,16 @@ export class YearBar {
 
     this.note = el('p', 'border-t border-slate-200/80 pt-1 text-[11px] leading-snug text-slate-600') as HTMLParagraphElement
     this.note.textContent = t.explain
-    body.appendChild(this.note)
     const limits = el('p', 'text-[10px] leading-snug text-slate-400', t.limits)
     limits.append(` ${t.source}`)
-    body.appendChild(limits)
+    if (phone) {
+      body.append(el('p', 'text-[12px] font-medium leading-snug text-slate-800', t.caution), el('p', 'text-[11px] text-slate-500', `Source: ${t.from}`))
+      const more = el('details', 'text-slate-700')
+      more.setAttribute('data-year-more', '1')
+      more.append(el('summary', 'focus-ring cursor-pointer select-none py-3 text-sm font-semibold text-accent-700', 'How to read this'), chips, this.note, limits)
+      chips.classList.add('mb-2')
+      body.appendChild(more)
+    } else body.append(this.note, limits)
     root.appendChild(body)
     glassify(root, { tint: 0.84 })
     this.root = root
