@@ -341,9 +341,13 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   }, [toolUp])
   // a phone with both tools on shows one card at a time: the tool chosen or used last (both pictures stay on the ground)
   const [frontCard, setFrontCard] = useState<'water' | 'wind'>('water')
-  useEffect(() => { setFrontCard(followOn ? 'water' : 'wind') }, [followOn])
-  useEffect(() => { setFrontCard(windOn ? 'wind' : 'water') }, [windOn])
-  useEffect(() => { if (waterResult) setFrontCard('water') }, [waterResult])
+  const [seenTools, setSeenTools] = useState({ followOn, windOn, waterResult })
+  if (seenTools.followOn !== followOn || seenTools.windOn !== windOn || seenTools.waterResult !== waterResult) {
+    setSeenTools({ followOn, windOn, waterResult })
+    if (seenTools.windOn !== windOn) setFrontCard(windOn ? 'wind' : 'water')
+    else if (seenTools.followOn !== followOn) setFrontCard(followOn ? 'water' : 'wind')
+    else if (waterResult) setFrontCard('water')
+  }
   const [waterError, setWaterError] = useState<string | null>(null)
   const [hydroPct, setHydroPct] = useState<number | null>(null)
 
