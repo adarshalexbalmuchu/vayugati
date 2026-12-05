@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
 import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
-import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
+import { AirSceneEngine, DEFAULT_EXAGGERATION, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import type { ViewBox } from '../lib/viewInset'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
@@ -297,7 +297,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const [areas, setAreas] = useState<AreaInfo[]>([])
   const [data, setData] = useState<EngineData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [exag, setExag] = useState(5)
+  const [exag, setExag] = useState(DEFAULT_EXAGGERATION)
   const [ownLayers, setLayers] = useState<CityContextVisibility>({ ...allOff(), ...START_LAYERS })
   const platformLayers = embed?.layers
   const layers = useMemo(
@@ -460,7 +460,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       .catch(() => {}) // no prepared data: the slab is as before
     return () => { live = false }
   }, [slug, cLat, cLon, cKm])
-  // with them on: true proportions (houses on hills stretched five times would mislead) and the aerial picture (the 10 m satellite picture
+  // with them on: true proportions (houses on stretched hills would mislead) and the aerial picture (the 10 m satellite picture
   // is only a blur beside houses); with them off again, what was there before
   const before = useRef<{ exag: number; ground: string } | null>(null)
   const on = objects != null

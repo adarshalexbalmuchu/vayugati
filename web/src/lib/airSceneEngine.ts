@@ -100,6 +100,8 @@ export interface WaterDraw {
 
 /** The smoke drifts about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
 export const TIME_SCALE = 400
+/** How many times taller the ground is drawn than it is, until the visitor moves the "Hills" slider: enough to read the relief. */
+export const DEFAULT_EXAGGERATION = 1.5
 /** areas wider than this get no shadows while buildings and trees are shown */
 const SHADOWS_UP_TO_M = 8000
 const PAN_SPEED = 1.1
@@ -181,7 +183,7 @@ export class AirSceneEngine {
   /** the middle of the drawn area in scene metres (the camera looks here) */
   private mid = { x: 0, z: 0 }
   private hour: Hour | null = null
-  private exag = 5
+  private exag = DEFAULT_EXAGGERATION
   private sun!: THREE.DirectionalLight
   private sky!: THREE.HemisphereLight
   /** the sharp aerial picture, once loaded: the ground wears it, and so do the roofs */
