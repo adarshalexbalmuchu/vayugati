@@ -95,10 +95,53 @@ export function keepShaded(map: maplibregl.Map, features: () => Feature[]): () =
   }
 }
 
+/** A label's box on the screen: its middle and size, in pixels. */
+export interface LabelBox { x: number; y: number; w: number; h: number }
+
+/** How many name heights a name may be moved up or down. */
+const REACH_ROWS = 3
+
+/** The part of the screen names may be moved within, in pixels. */
+export interface FreeArea { left: number; top: number; right: number; bottom: number }
+
+/**
+ * How far each label must move so that none lies on another. The labels come most important first: each keeps its own place if it is free,
+ * else takes the nearest free one just above, below or to a side, without being carried out of the free area. A name is never moved far, as
+ * it would then seem to name another district: where nothing near is free it takes the place that covers least. Pixels, rightward and
+ * downward positive.
+ */
+export function spreadLabels(boxes: LabelBox[], area?: FreeArea, gap = 2): [number, number][] {
+  const placed: LabelBox[] = []
+  const covered = (a: LabelBox) => placed.reduce((sum, p) => sum
+    + Math.max(0, (a.w + p.w) / 2 + gap - Math.abs(a.x - p.x)) * Math.max(0, (a.h + p.h) / 2 + gap - Math.abs(a.y - p.y)), 0)
+  const inside = (a: LabelBox) => !area || (a.x - a.w / 2 >= area.left && a.x + a.w / 2 <= area.right && a.y - a.h / 2 >= area.top && a.y + a.h / 2 <= area.bottom)
+  return boxes.map((box) => {
+    const moves: { dx: number; dy: number; cost: number }[] = []
+    for (let row = -REACH_ROWS; row <= REACH_ROWS; row++) {
+      for (let side = -4; side <= 4; side++) { // sideways in quarters of the name's width, at most one width
+        // a step up costs a shade less than a step down, and a step aside more than either
+        moves.push({ dx: side * (box.w / 4), dy: row * (box.h + gap), cost: Math.abs(row) + 0.8 * Math.abs(side) + (row > 0 ? 0.1 : 0) + (side > 0 ? 0.05 : 0) })
+      }
+    }
+    moves.sort((a, b) => a.cost - b.cost)
+    let best: { dx: number; dy: number; over: number } = { dx: 0, dy: 0, over: covered(box) }
+    for (const m of moves) {
+      if (best.over === 0) break
+      const at = { ...box, x: box.x + m.dx, y: box.y + m.dy }
+      if (!inside(at)) continue
+      const over = covered(at)
+      if (over < best.over) best = { dx: m.dx, dy: m.dy, over }
+    }
+    placed.push({ ...box, x: box.x + best.dx, y: box.y + best.dy })
+    return [best.dx, best.dy]
+  })
+}
+
 export class DistrictMarks {
   private markers = new Map<string, maplibregl.Marker>()
   private features: Feature[] = []
   private stopShading: (() => void) | null = null
+  private stopSpacing: (() => void) | null = null
 
   constructor(
     private map: maplibregl.Map,
@@ -154,6 +197,7 @@ export class DistrictMarks {
       })
       this.markers.set(m.name, new maplibregl.Marker({ element: el }).setLngLat(at).addTo(map))
     }
+    this.stopSpacing = this.keepApart(found.map(({ m, at }) => ({ name: m.name, at })))
     // if a name would be off the screen or under the layers card, fit the whole state into the free part of the map
     const box = map.getContainer()
     const card = box.querySelector('details[data-layers]')?.closest('.maplibregl-ctrl')
@@ -179,7 +223,30 @@ export class DistrictMarks {
     src.setData({ type: 'FeatureCollection', features: this.features })
   }
 
+  /** Keep the districts' names off one another as the map moves: the first of the answer stays put, later ones step aside. */
+  private keepApart(named: { name: string; at: [number, number] }[]): () => void {
+    const map = this.map
+    const apart = () => {
+      if (!alive(map)) return
+      const shown = named.flatMap(({ name, at }) => {
+        const marker = this.markers.get(name)
+        const el = marker?.getElement()
+        if (!marker || !el?.offsetWidth) return []
+        const p = map.project(at)
+        return [{ marker, box: { x: p.x, y: p.y, w: el.offsetWidth, h: el.offsetHeight } }]
+      })
+      const view = map.getContainer()
+      const free = { left: 0, top: 0, right: view.clientWidth - sheetCoverSide(), bottom: view.clientHeight - sheetCover() }
+      spreadLabels(shown.map((s) => s.box), free).forEach((move, i) => shown[i].marker.setOffset(move))
+    }
+    apart()
+    map.on('move', apart)
+    return () => { map.off('move', apart) }
+  }
+
   clear(): void {
+    this.stopSpacing?.()
+    this.stopSpacing = null
     this.stopShading?.()
     this.stopShading = null
     for (const m of this.markers.values()) m.remove()

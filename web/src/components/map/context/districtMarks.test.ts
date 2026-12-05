@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../../lib/maplibre', () => ({}))
 
-import { keepShaded, labelPoint } from './districtMarks'
+import { keepShaded, labelPoint, spreadLabels } from './districtMarks'
 
 describe('where a district name goes', () => {
   it('is the middle of a square', () => {
@@ -68,5 +68,37 @@ describe('shading the districts an answer names', () => {
     expect(map.listening()).toBe(0)
     map.newStyle()
     expect(map.layers.size).toBe(0)
+  })
+})
+
+describe('names of several districts on a small map', () => {
+  const box = (x: number, y: number) => ({ x, y, w: 80, h: 20 })
+  const after = (at: ReturnType<typeof box>[], area?: Parameters<typeof spreadLabels>[1]) =>
+    spreadLabels(at, area).map(([dx, dy], i) => ({ ...at[i], x: at[i].x + dx, y: at[i].y + dy }))
+  const touching = (moved: ReturnType<typeof box>[]) => moved.some((a, i) => moved.some((b, j) => j > i && Math.abs(a.x - b.x) < 80 && Math.abs(a.y - b.y) < 20))
+
+  it('stay where they are when they are clear of each other', () => {
+    expect(spreadLabels([box(0, 0), box(100, 0), box(0, 40)])).toEqual([[0, 0], [0, 0], [0, 0]])
+  })
+
+  it('move a later name off an earlier one, which stays', () => {
+    expect(spreadLabels([box(0, 0), box(10, -4)])).toEqual([[0, 0], [0, -22]])
+    expect(spreadLabels([box(0, 0), box(10, 4)])).toEqual([[0, 0], [0, 22]]) // a step up would still touch
+  })
+
+  it('leaves no two names touching, however close the districts are', () => {
+    expect(touching(after([box(100, 100), box(120, 92), box(140, 105), box(110, 110), box(130, 98)]))).toBe(false)
+  })
+
+  it('does not carry a name out of the free part of the screen', () => {
+    const area = { left: 0, top: 0, right: 360, bottom: 130 }
+    const moved = after(Array.from({ length: 4 }, (_, i) => box(180 + i, 118)), area)
+    expect(moved.every((b) => b.y + 10 <= 130 && b.y - 10 >= 0 && b.x - 40 >= 0 && b.x + 40 <= 360)).toBe(true)
+    expect(touching(moved)).toBe(false)
+  })
+
+  it('never carries a name far from its district, even in a crowd', () => {
+    const moves = spreadLabels(Array.from({ length: 30 }, () => box(180, 200)))
+    expect(moves.every(([dx, dy]) => Math.abs(dx) <= 80 && Math.abs(dy) <= 66)).toBe(true)
   })
 })
