@@ -59,11 +59,12 @@ function Section({ title, source, children }: { title?: string; source?: string;
   )
 }
 
-/** A name on the left, what is said of it on the right. */
-export const Fact = ({ name, value }: { name: ReactNode; value: ReactNode }) => (
-  <li className="flex items-baseline justify-between gap-4 px-2.5 py-1.5">
-    <span className="min-w-0 flex-[1_1_50%] break-words text-xs text-slate-600">{name}</span>
-    <span className="min-w-0 flex-[1_1_40%] break-words text-right text-xs font-semibold text-slate-900">{value}</span>
+/** A name on the left, what is said of it on the right. A long value goes under its name, full width: beside it, it becomes a tall stack
+ *  of words. */
+export const Fact = ({ name, value, long = typeof value === 'string' && value.length > 28 }: { name: ReactNode; value: ReactNode; long?: boolean }) => (
+  <li className={long ? 'px-2.5 py-1.5' : 'flex items-baseline justify-between gap-4 px-2.5 py-1.5'}>
+    <span className={`min-w-0 break-words text-xs text-slate-600 ${long ? 'block' : 'flex-[1_1_50%]'}`}>{name}</span>
+    <span className={`min-w-0 break-words text-xs font-semibold text-slate-900 ${long ? 'mt-0.5 block leading-snug' : 'flex-[1_1_40%] text-right'}`}>{value}</span>
   </li>
 )
 
@@ -191,11 +192,17 @@ function River({ g, slug, drawing }: { g: Geography; slug: string; drawing?: Rea
         <>
           <p>The {r.name} belongs to the {basin ? <Go to={{ kind: 'basin', slug: basin.slug }}>{r.basin} basin</Go> : `${r.basin} basin`}, the land whose rain drains into one river system.</p>
           {r.note && <p className="rounded-md bg-amber-50 px-2.5 py-2 text-xs leading-snug text-amber-900">{r.note}</p>}
-          <Quotes quotes={quotesFor(g, r.quotes)} />
           <Section title="Districts it runs in or along" source="India-WRIS. Read from the mapped line, which is a map drawing and not a survey.">
             <p>{list(r.districts.map((d) => <Go key={d} to={{ kind: 'district', slug: slugOf(d) }}>{d}</Go>))}</p>
             {r.sub_basin && <Note>Sub-basin: {r.sub_basin}</Note>}
           </Section>
+          {/* the names only, in a line or two: years and uses are on the Dams tab */}
+          {dams.length > 0 && (
+            <Section title="Large dams on this river" source="National Register of Large Dams.">
+              <p>{list(dams.slice(0, 6).map((d) => <Go key={d.slug} to={{ kind: 'dam', slug: d.slug }}>{d.name}</Go>))}{dams.length > 6 ? '; more under Dams' : ''}</p>
+            </Section>
+          )}
+          <Quotes quotes={quotesFor(g, r.quotes)} />
           <Note>{r.quotes.length > 0
             ? 'We have not checked any figure for how long the river is, where it starts or how much water it carries. The sentences quoted above are their sources’ own, as written there.'
             : 'We have no description from an official source for this river, and no official figure for how long it is, where it starts or how much water it carries.'}</Note>
@@ -344,7 +351,7 @@ function DistrictDams({ g, d }: { g: Geography; d: DistrictFacts }) {
     <>
       {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <Section title="Large dams" source="National Register of Large Dams."><p>The register lists no large dam in this district. Smaller dams are not in the register.</p></Section>}
       <Section title="Projects with canals here" source="India-WRIS. A mapped canal does not mean water is flowing in it.">
-        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project.replace(/_/g, ' ')}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
+        {d.canals.length ? <Rows>{d.canals.map((c) => <Fact key={c.project} long={c.kinds.join(', ').length > 28} name={<Go to={{ kind: 'canal', slug: recordSlug(c.project) }}>{c.project.replace(/_/g, ' ')}</Go>} value={<span className="font-normal text-slate-500">{c.kinds.join(', ').toLowerCase()}</span>} />)}</Rows> : <p>No canal of a recorded project is mapped here.</p>}
       </Section>
     </>
   )

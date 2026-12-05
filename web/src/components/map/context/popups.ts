@@ -346,6 +346,8 @@ function learnFor(layerId: string, props: Record<string, unknown>): HTMLButtonEl
   return subject ? learnButton(subject, subject.kind === 'district' ? `Learn more about ${district}` : 'Learn more') : null
 }
 
+const LONG_VALUE = 28
+
 /** The same content as a card for the right-hand column, in the look of the district profile: a bold title with the close button beside it, short rows as tiles, longer ones as a list,
  *  the note as a soft callout, and the source in a small footer. The close button is marked `data-info-close`; the owner wires it. */
 function cardNode(
@@ -384,8 +386,10 @@ function cardNode(
   if (long.length) {
     const list = mk('dl', 'divide-y divide-slate-100 rounded-md bg-slate-50')
     for (const [k, v] of long) {
-      const r = mk('div', 'flex items-baseline justify-between gap-3 px-2.5 py-1.5')
-      r.append(mk('dt', 'text-slate-500', k), mk('dd', 'text-right font-semibold text-slate-900', v))
+      // a long value goes under its label, full width: beside it, it becomes a tall stack of words
+      const under = v.length > LONG_VALUE
+      const r = mk('div', under ? 'px-2.5 py-1.5' : 'flex items-baseline justify-between gap-3 px-2.5 py-1.5')
+      r.append(mk('dt', 'text-slate-500', k), mk('dd', under ? 'font-semibold leading-snug text-slate-900' : 'text-right font-semibold text-slate-900', v))
       list.appendChild(r)
     }
     body.appendChild(list)
