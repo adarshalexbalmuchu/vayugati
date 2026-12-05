@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The key choice keeps module state, so each test loads a fresh copy of the module.
-async function load(main: string, backup: string, statuses: Record<string, number | 'offline'>, provider = 'maptiler') {
+async function load(main: string, backup: string, statuses: Record<string, number | 'offline'>, provider = 'maptiler', store = new Map<string, string>()) {
   vi.resetModules()
   vi.stubEnv('VITE_BASEMAP_PROVIDER', provider)
   vi.stubEnv('VITE_MAPTILER_KEY', main)
@@ -14,8 +14,7 @@ async function load(main: string, backup: string, statuses: Record<string, numbe
     if (s === 'offline') throw new TypeError('offline')
     return { status: s ?? 200 }
   }))
-  const store = new Map<string, string>()
-  vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) })
+  vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) })
   const mod = await import('./basemaps')
   return { ...mod, calls }
 }
@@ -66,5 +65,26 @@ describe('chooseMaptilerKey', () => {
     await m.chooseMaptilerKey()
     await m.chooseMaptilerKey()
     expect(m.calls).toEqual(['main', 'backup'])
+  })
+
+  it('asks again on the next load after MapTiler refuses something mid-visit, and then takes the backup', async () => {
+    const tab = new Map<string, string>()
+    const first = await load('main', 'backup', {}, 'maptiler', tab)
+    await first.chooseMaptilerKey()
+    expect(first.noteMaptilerRefusal({ status: 403, url: 'https://api.maptiler.com/tiles/v3/8/1/1.pbf?key=main' })).toBe(true)
+    expect(first.maptilerKey()).toBe('main') // nothing changes under the visitor
+    const reloaded = await load('main', 'backup', { main: 403 }, 'maptiler', tab)
+    await reloaded.chooseMaptilerKey()
+    expect(reloaded.maptilerKey()).toBe('backup')
+  })
+
+  it('keeps the saved choice for other failures and other services', async () => {
+    const tab = new Map<string, string>()
+    const m = await load('main', 'backup', {}, 'maptiler', tab)
+    await m.chooseMaptilerKey()
+    for (const error of [{ status: 0, url: 'https://api.maptiler.com/x' }, { status: 429, url: 'https://api.maptiler.com/x' }, { status: 403, url: 'https://tiles.openfreemap.org/x' }, new Error('boom'), undefined]) {
+      expect(m.noteMaptilerRefusal(error)).toBe(false)
+    }
+    expect(tab.size).toBe(1)
   })
 })

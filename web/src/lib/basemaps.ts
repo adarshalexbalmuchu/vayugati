@@ -108,6 +108,23 @@ async function keyAccepted(key: string): Promise<boolean | null> {
   }
 }
 
+/**
+ * MapTiler refused something in the middle of a visit (the key's allowance ran out, or it was suspended). Nothing changes on screen, where a
+ * visitor may have things drawn; the saved choice of key is forgotten, so the next page load asks again: the main key, the backup, then the
+ * free map. True when a choice was forgotten.
+ */
+export function noteMaptilerRefusal(error: unknown): boolean {
+  const e = error as { status?: unknown; url?: unknown } | null | undefined
+  if (!e || (e.status !== 401 && e.status !== 403) || typeof e.url !== 'string' || !e.url.startsWith('https://api.maptiler.com/')) return false
+  try {
+    if (sessionStorage.getItem(KEY_CHOICE) == null) return false
+    sessionStorage.removeItem(KEY_CHOICE)
+    return true
+  } catch {
+    return false // storage blocked: nothing was saved
+  }
+}
+
 let choosing: Promise<void> | null = null
 /** The key check, started once; the map waits for this, the rest of the app does not. */
 export function maptilerKeyReady(): Promise<void> {

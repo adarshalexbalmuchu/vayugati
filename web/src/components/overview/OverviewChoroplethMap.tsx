@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CityKpiRow from './CityKpiRow'
 import { GlassSurface } from '../GlassSurface'
-import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
+import { FALLBACK_STYLE, isBasemapAvailable, noteMaptilerRefusal, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
 import { fallBackWhenStyleFails, styleFallbacks } from '../../lib/basemapFallback'
 import { useCity } from '../../lib/city'
 import CityContextLayers from '../map/CityContextLayers'
@@ -296,7 +296,10 @@ export default function OverviewChoroplethMap({
         'bottom-right',
       )
     }
-    map.on('error', (e) => console.warn('[OverviewMap]', e.error ?? e))
+    map.on('error', (e) => {
+      console.warn('[OverviewMap]', e.error ?? e)
+      noteMaptilerRefusal(e.error) // an allowance that ran out mid-visit: the next load picks another key, or the free map
+    })
     // a background map that cannot be loaded is replaced, so the map and what is on it are never left empty
     const stopStyleWatch = fallBackWhenStyleFails(map, styleFallbacks(style), prepareStyle)
 
