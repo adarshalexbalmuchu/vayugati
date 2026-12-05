@@ -17,7 +17,7 @@ import { loadForestData, setForestHidden, setForestTime, setForestView } from '.
 import { SatCompare } from './satCompare'
 import { YearBar } from './yearBar'
 import { SideColumn } from './sideColumn'
-import { PhoneSheet, framePadding, sheetCover, sheetCoverSide } from './phoneSheet'
+import { PhoneSheet, framePadding, sheetCover, sheetCoverSide, type SheetSize } from './phoneSheet'
 import { BackGuard } from './phoneBack'
 import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from './yearTopics'
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
@@ -256,7 +256,30 @@ export class ViewControl implements maplibregl.IControl {
   private showActiveInSearch = false
   private recent: CityContextLayerKey[] = []
   private onOpenArea = () => { if (this.phone && this.col?.frontId !== 'area') this.pressBar('area') }
-  private onSheetHalf = () => { this.phone?.setSize('half') }
+  private onSheetHalf = () => { this.phone?.setSize('half'); this.chosePanelHeight() }
+  /** While a water or wind card is up in 3D the panel is put down to its lowest; this remembers where it was. */
+  private toolPanel: { before: SheetSize; ours: boolean } | null = null
+  private toolTimer = 0
+  private onSlabTool = (e: Event) => {
+    window.clearTimeout(this.toolTimer)
+    if (!this.phone) return
+    if ((e as CustomEvent<boolean>).detail) {
+      if (this.toolPanel) return // from one tool to the other: leave the panel as it is
+      this.toolPanel = { before: this.phone.current, ours: true }
+      this.phone.setSize('peek')
+      return
+    }
+    // a moment's grace, so that closing one tool to open the other does not raise the panel in between
+    this.toolTimer = window.setTimeout(() => {
+      const was = this.toolPanel
+      this.toolPanel = null
+      // put back only what we put down: not a height the visitor chose, or that another page has since taken
+      if (was?.ours && this.phone && this.phone.current === 'peek') this.phone.setSize(was.before)
+    }, 350)
+  }
+  private chosePanelHeight(): void {
+    if (this.toolPanel) this.toolPanel.ours = false
+  }
   private legendLabel: HTMLSpanElement | null = null
   private legendWrap: HTMLElement | null = null
   private sourceBar: HTMLDivElement | null = null
@@ -1553,6 +1576,7 @@ export class ViewControl implements maplibregl.IControl {
       this.arrangeLayersForPhone(this.layersDetails)
       window.addEventListener('vg:open-area', this.onOpenArea)
       window.addEventListener('vg:sheet-half', this.onSheetHalf)
+      window.addEventListener('vg:slab-tool', this.onSlabTool)
     }
 
     // 2D | 3D, on the map
@@ -1571,6 +1595,7 @@ export class ViewControl implements maplibregl.IControl {
     this.btn3D = button('', 'Tilt') // not offered here (two fingers tilt the map), but the shared code paints it
 
     this.phone = new PhoneSheet(stage)
+    this.phone.onUserSize = () => this.chosePanelHeight()
     this.phone.onChange = () => {
       this.settleUnderSheet()
       // the cards are measured again at the new height (see PhoneSheet.setSize)
@@ -3117,6 +3142,8 @@ export class ViewControl implements maplibregl.IControl {
     window.removeEventListener('vg:export', this.onExportAsked)
     window.removeEventListener('vg:open-area', this.onOpenArea)
     window.removeEventListener('vg:sheet-half', this.onSheetHalf)
+    window.removeEventListener('vg:slab-tool', this.onSlabTool)
+    window.clearTimeout(this.toolTimer)
     this.closeExport?.()
     closeReport()
     setSelectedDistrict(null)

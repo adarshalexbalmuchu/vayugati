@@ -332,6 +332,13 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
   const [waterBusy, setWaterBusy] = useState(false)
   const [waterResult, setWaterResult] = useState<WaterTrace | null>(null)
+  // the platform's phone panel steps out of the way while a water or wind card is up (ViewControl.slabTool)
+  const toolUp = inPlatform && (followOn || waterResult != null || windOn)
+  useEffect(() => {
+    if (!toolUp) return
+    window.dispatchEvent(new CustomEvent('vg:slab-tool', { detail: true }))
+    return () => { window.dispatchEvent(new CustomEvent('vg:slab-tool', { detail: false })) }
+  }, [toolUp])
   const [waterError, setWaterError] = useState<string | null>(null)
   const [hydroPct, setHydroPct] = useState<number | null>(null)
 

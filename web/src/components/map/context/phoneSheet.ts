@@ -76,6 +76,8 @@ export class PhoneSheet {
   private content: number | null = null
   private ro: ResizeObserver
   onChange: (() => void) | null = null
+  /** The visitor set the panel's height themselves (the handle: a drag, a tap or the keyboard). */
+  onUserSize: (() => void) | null = null
 
   /** `host` is the box the map is in: the panel is laid over its lower part. */
   constructor(private host: HTMLElement) {
@@ -174,16 +176,22 @@ export class PhoneSheet {
       if (!from || e.pointerId !== from.id) return
       const dragged = from.moved
       from = null
-      if (dragged) this.setSize(nearestSize(this.root.offsetHeight, this.host.clientHeight))
+      if (dragged) {
+        this.setSize(nearestSize(this.root.offsetHeight, this.host.clientHeight))
+        this.onUserSize?.()
+      }
     }
     this.handle.addEventListener('pointerup', (e) => {
       const tapped = from != null && !from.moved
       if (from) handleTappedAt = Date.now()
       end(e)
-      if (tapped) this.setSize(nextSize(this.size))
+      if (tapped) {
+        this.setSize(nextSize(this.size))
+        this.onUserSize?.()
+      }
     })
     this.handle.addEventListener('pointercancel', end)
     // the keyboard "clicks" a button without pointer events
-    this.handle.addEventListener('click', (e) => { if (e.detail === 0) this.setSize(nextSize(this.size)) })
+    this.handle.addEventListener('click', (e) => { if (e.detail === 0) { this.setSize(nextSize(this.size)); this.onUserSize?.() } })
   }
 }
