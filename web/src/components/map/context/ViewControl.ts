@@ -1674,6 +1674,7 @@ export class ViewControl implements maplibregl.IControl {
     const dw = w - this.sheetCovered.w
     this.sheetCovered = { h, w }
     if ((!dh && !dw) || map.isMoving()) return
+    map.resize() // a turned phone: the panel moves before the map has taken its new shape, and the framing needs the new one
     const geometry = this.selectedGeometry()
     const [bw, bs, be, bn] = geometry ? bboxOf(geometry) : this.pack.regionBounds
     const padding = framePadding(map.getContainer().clientHeight)
