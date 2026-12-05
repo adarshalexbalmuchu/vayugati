@@ -859,6 +859,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   // a phone held sideways has no height for a card under the bar: the settings stand at the right, the full height of the view, and the
   // district panel waits (index.css, data-vg-slab-options)
   const sideOptions = narrow && more && sideways
+  // a phone with the water or wind card up has little height: the Legend button leaves the corner under the card for the row above it, and
+  // the card takes what is left (it scrolls inside)
+  const cardUp = narrow && (followOn || waterResult != null || windOn)
   const optionsBody = (
     <>
             {/* the controls first: a short screen shows only the top of this card, and the long notes can wait */}
@@ -880,8 +883,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   )
   const bar = (
     <>
-    <div className="pointer-events-none absolute inset-x-8 top-3 z-20 flex max-h-[calc(100%-6.5rem)] flex-col items-start gap-2">
-      <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
+    <div className={`pointer-events-none absolute inset-x-8 top-3 z-20 flex flex-col items-start gap-2 ${cardUp ? 'max-h-[calc(100%-2.75rem)]' : 'max-h-[calc(100%-6.5rem)]'}`}>
+      <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
         <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={shownGround}
           onChange={(e) => { leftForNo2.current = false; setGround(e.target.value) }}>
           <option value="aerial">Aerial picture</option>
@@ -895,7 +898,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         {!narrow && <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>}
         <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => { setLegendOpen(false); setMore(!more) }}>Options</button>
       </div>
-      <div className="flex max-w-full items-center gap-2">
+      <div className="flex max-w-full shrink-0 items-center gap-2">
         <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
         {(area?.circle || area?.ring) && data && <p className="pointer-events-auto truncate rounded-md bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-card">{data.name}</p>}
       </div>
@@ -907,8 +910,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>{optionsBody}</div>
         )}
         {/* a phone: these cards are capped so the ground they describe stays in view */}
-        {(followOn || waterResult) && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
-        {windOn && <div className={`${panel} ${narrow ? 'max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
+        {(followOn || waterResult) && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
+        {windOn && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
       </div>
     </div>
     {sideOptions && (
@@ -1130,19 +1133,21 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       )}
 
       {/* Legend: its own panel, closed until opened (bottom left, as on the overview map) */}
-      <div className={`absolute bottom-14 left-3 z-20 flex flex-col-reverse items-start gap-2 max-[899px]:bottom-16 ${narrow && more ? 'hidden' : ''}`}>
+      <div data-slab-legend className={`absolute z-20 flex gap-2 ${cardUp
+        ? 'pointer-events-none bottom-8 right-3 top-[4.25rem] flex-col items-end'
+        : `bottom-14 left-3 flex-col-reverse items-start max-[899px]:bottom-16 ${narrow ? 'pointer-events-none top-2' : ''}`} ${narrow && more ? 'hidden' : ''}`}>
         <button
           type="button"
           aria-expanded={legendOpen}
-          className="focus-ring flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white"
+          className="focus-ring pointer-events-auto flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md hover:bg-white"
           onClick={() => { if (!legendOpen) setMore(false); setLegendOpen(!legendOpen) }}
         >
           Legend
           <span className={`text-[9px] text-slate-500 transition-transform ${legendOpen ? '' : 'rotate-180'}`}>▼</span>
         </button>
         {legendOpen && (
-          <div className="w-[min(18.5rem,calc(100vw-1.5rem))] rounded-lg bg-white/95 px-2.5 py-2 text-slate-700 shadow-xl">
-            <div className="max-h-[max(9rem,calc(100svh-30rem))] space-y-2 overflow-y-auto">
+          <div className="pointer-events-auto flex min-h-0 w-[min(18.5rem,calc(100vw-1.5rem))] flex-col rounded-lg bg-white/95 px-2.5 py-2 text-slate-700 shadow-xl">
+            <div className={`min-h-0 space-y-2 overflow-y-auto ${narrow ? '' : 'max-h-[max(9rem,calc(100svh-30rem))]'}`}>
               {legend.map((sec) => (
                 <div key={sec.title}>
                   <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{sec.title}</p>

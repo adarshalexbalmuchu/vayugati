@@ -132,6 +132,9 @@ Still open: secondary actions in English in Hindi (3D water and Save among them)
 - At the lowest height a district shows its name with "Show details" (in Save's place); the handle still works. The panel now re-measures after a height change, so it opens properly from there.
 - To check on a real phone before publishing: the keyboard over Ask (input and Send reachable, no jump).
 
+## 5 Dec, night: Legend clear of the 3D water and wind cards (local)
+While a water or wind card is up on a phone, the Legend button stands at the right of the "Back to map" row and opens downward inside the view; the card stops above the sources line and scrolls inside. Checked at 390x844, 360x640 and 740x360 with the district panel expanded. At 360x640 the card then has only about 66 px: lowering the district panel gives it room.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
