@@ -197,6 +197,8 @@ export const HI: Record<string, string> = {
   'What it shows': 'यह क्या दिखाता है', 'Limits': 'सीमाएँ (क्या नहीं बताता)', 'How to read it': 'इसे कैसे पढ़ें',
   // remaining actions on the phone (5 Dec 2026); a Hindi reader should check them
   'Show details': 'विवरण दिखाएँ',
+  'The sides of the slab are a drawing, not real rock.': 'स्लैब के किनारे केवल चित्र हैं, असली चट्टान नहीं।', 'Hide card': 'कार्ड छिपाएँ', 'Colours and method': 'रंग और तरीका', 'About this wind': 'इस पवन के बारे में',
+  'Tap the terrain to show where water comes from and flows next.': 'पानी कहाँ से आता है और आगे कहाँ बहता है, यह देखने के लिए ज़मीन पर टैप करें।',
   'How to read this': 'इसे कैसे पढ़ें', 'Show wind card': 'पवन का कार्ड दिखाएँ', 'Show water card': 'पानी का कार्ड दिखाएँ',
   'Tree cover loss': 'वृक्ष आवरण की हानि', 'Compare pictures': 'चित्रों की तुलना', 'Places and options': 'जगहें और विकल्प',
   'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.': 'हरा: वर्ष 2000 में मौजूद वृक्ष आवरण। गुलाबी: तब से हुई हानि। अंबर: पिछले लगभग एक साल की हानि।',

@@ -8,6 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
 import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
 import { AirSceneEngine, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
+import type { ViewBox } from '../lib/viewInset'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, ringBox, tilesNeeded, type Box, type TileIndex } from '../lib/airSceneTiles'
@@ -256,6 +257,10 @@ export interface SlabEmbed {
   groundAsk?: { mode: 'aerial' | 'colours' } | null
 }
 
+/** The platform's strip of sources lies over this much of the bottom of a phone's 3D view, with a little to spare. */
+const SOURCES_STRIP = 26
+const SIDES = 'The sides of the slab are a drawing, not real rock.'
+
 export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const box = useRef<HTMLDivElement>(null)
   const engine = useRef<AirSceneEngine | null>(null)
@@ -341,9 +346,14 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   }, [toolUp])
   // a phone with both tools on shows one card at a time: the tool chosen or used last (both pictures stay on the ground)
   const [frontCard, setFrontCard] = useState<'water' | 'wind'>('water')
+  // a phone: the card can be put away to look at the terrain and the traced path while the tool stays on
+  const [cardsHidden, setCardsHidden] = useState(false)
+  const [explain, setExplain] = useState(false) // "Colours and method", under a water answer
   const [seenTools, setSeenTools] = useState({ followOn, windOn, waterResult })
   if (seenTools.followOn !== followOn || seenTools.windOn !== windOn || seenTools.waterResult !== waterResult) {
     setSeenTools({ followOn, windOn, waterResult })
+    if (seenTools.windOn !== windOn || seenTools.followOn !== followOn) setCardsHidden(false)
+    if (seenTools.waterResult !== waterResult) setExplain(false)
     if (seenTools.windOn !== windOn) setFrontCard(windOn ? 'wind' : 'water')
     else if (seenTools.followOn !== followOn) setFrontCard(followOn ? 'water' : 'wind')
     else if (waterResult) setFrontCard('water')
@@ -498,6 +508,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     }
     e.setPicking(({ lng, lat }) => {
       setFrontCard('water') // the answer to a tap is in the water card
+      setCardsHidden(false) // a tap asks a question: its answer is shown
       setWaterError(null)
       setWaterBusy(true)
       traceWater(lng, lat, e.metresPerPixel())
@@ -692,17 +703,20 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const twoCards = narrow && waterCard && windOn
   const cardHead = (title: 'Water' | 'Wind') => {
     const name = <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>{title}</p>
-    if (!twoCards) return <div className="mb-1">{name}</div>
-    // the button's 44 px tap area reaches into the card's padding, so the heading takes little more height than before
+    if (!narrow) return <div className="mb-1">{name}</div>
+    // the buttons' 44 px tap areas reach into the card's padding, so the heading takes little more height than the name alone
+    const act = 'focus-ring -my-2.5 min-h-11 px-1 text-sm font-semibold text-accent-700'
     return (
-      <div className="mb-1 flex items-center justify-between gap-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         {name}
-        <button type="button" data-slab-other className="focus-ring -my-2.5 min-h-11 px-1 text-sm font-semibold text-accent-700" onClick={() => setFrontCard(title === 'Water' ? 'wind' : 'water')}>
-          {title === 'Water' ? 'Show wind card' : 'Show water card'}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-3">
+          {twoCards && <button type="button" data-slab-other className={act} onClick={() => setFrontCard(title === 'Water' ? 'wind' : 'water')}>{title === 'Water' ? 'Show wind card' : 'Show water card'}</button>}
+          <button type="button" data-slab-hide className={act} onClick={() => setCardsHidden(true)}>Hide card</button>
+        </div>
       </div>
     )
   }
+  const waterColours = `Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.${waterResult && waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}`
   const waterMethod = 'A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.'
   const waterBlock = (
     <>
@@ -719,14 +733,14 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {waterError && <p className="mt-1.5 text-[11px] text-red-700">{waterError}</p>}
           {!waterResult && !waterBusy && !waterError && (
             <p className={`mt-1.5  leading-snug ${narrow ? 'text-sm' : 'text-[11px]'}`} style={{ color: MUTED }}>
-              {followOn ? `${narrow || isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${narrow || isPhone() ? 'tap' : 'click'} the ground inside this area.`}
+              {narrow && followOn ? 'Tap the terrain to show where water comes from and flows next.' : followOn ? `${isPhone() ? 'Tap' : 'Click'} a point inside the area: its upstream area is shaded and the path the water takes downhill is drawn.` : `Switch it on, then ${narrow || isPhone() ? 'tap' : 'click'} the ground inside this area.`}
             </p>
           )}
           {waterResult && (
             <div className="mt-2 text-xs leading-snug">
               <p className="font-semibold">{waterResult.nearRiver ? `On the ${waterResult.nearRiver}` : 'Not on a mapped river'}</p>
               {waterResult.areaKm2 < 0.1 ? (
-                <p className="mt-1">Almost nothing drains into this point: it is on a ridge or high ground. The line shows where water falling here would run. Click lower down, or next to a stream, to see an area.</p>
+                <p className="mt-1">{narrow ? 'Almost nothing drains here: a ridge or high ground. The line shows where water would run. Tap lower down or beside a stream.' : 'Almost nothing drains into this point: it is on a ridge or high ground. The line shows where water falling here would run. Click lower down, or next to a stream, to see an area.'}</p>
               ) : (
                 <p className="mt-1">
                   Water from {waterResult.areaIsLowerBound ? 'at least ' : 'about '}
@@ -735,23 +749,34 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               )}
               {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
               {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your {narrow || isPhone() ? 'tap' : 'click'} was moved onto the stream next to it.</p>}
-              <p className="mt-1.5" style={{ color: MUTED }}>
-                Blue wash: the part of that area inside this slab (the rest lies outside it). Dark line with moving dashes: the way the water goes downhill.
-                {waterResult.flat.length > 0 ? ' Amber: very flat ground, where the direction is less certain.' : ''}
-              </p>
-              <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
+              {narrow ? (
+                <>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <button type="button" data-slab-explain aria-expanded={explain} className="focus-ring min-h-11 text-left text-sm font-semibold text-accent-700" onClick={() => setExplain(!explain)}>{explain ? '▾' : '▸'} Colours and method</button>
+                    <PanelButton className="shrink-0 px-4" onClick={clearWater}>Clear</PanelButton>
+                  </div>
+                  {explain && <p style={{ color: MUTED }}>{waterColours}</p>}
+                  {explain && <p className="mt-1.5" style={{ color: MUTED }}>{waterMethod} {SIDES}</p>}
+                </>
+              ) : (
+                <>
+                  <p className="mt-1.5" style={{ color: MUTED }}>{waterColours}</p>
+                  <PanelButton className="mt-2 w-full" onClick={clearWater}>Clear</PanelButton>
+                </>
+              )}
             </div>
           )}
-          {narrow ? (
+          {!narrow ? (
+            <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>{waterMethod}</p>
+          ) : !waterResult && (
             <details className="mt-1">
               <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold text-accent-700">How this works, and what it leaves out</summary>
-              <p className="text-xs leading-snug" style={{ color: MUTED }}>{waterMethod}</p>
+              <p className="text-xs leading-snug" style={{ color: MUTED }}>{waterMethod} {SIDES}</p>
             </details>
-          ) : (
-            <p className="mt-2 text-[10px] leading-snug" style={{ color: MUTED }}>{waterMethod}</p>
           )}
     </>
   )
+  const windNote = `A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about ${TIME_SCALE} times faster than the real wind.`
   const windBlock = (
     <>
             {cardHead('Wind')}
@@ -778,7 +803,12 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
                   <b style={{ color: INK }}>{hourLabel(wind.time)}</b>
                   <span>{hourLabel(hours[hours.length - 1].time)}</span>
                 </p>
-                <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about {TIME_SCALE} times faster than the real wind.</p>
+                {narrow ? (
+                  <details>
+                    <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold text-accent-700">About this wind</summary>
+                    <p className="text-xs leading-snug" style={{ color: MUTED }}>{windNote} {SIDES}</p>
+                  </details>
+                ) : <p className="mt-1.5 text-[10px] leading-snug" style={{ color: MUTED }}>{windNote}</p>}
               </div>
             )}
     </>
@@ -894,6 +924,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   // a phone with the water or wind card up has little height: the Legend button leaves the corner under the card for the row above it, and
   // the card takes what is left (it scrolls inside)
   const cardUp = narrow && (followOn || waterResult != null || windOn)
+  // sideways, the card is narrow and may be as tall as the view allows, leaving the ground the space beside it
+  const toolPanel = !narrow ? panel : `${sideways ? panel.replace('w-72', 'w-44') : `${panel} max-h-[34svh]`} min-h-0 overflow-y-auto overscroll-contain`
   const optionsBody = (
     <>
             {/* the controls first: a short screen shows only the top of this card, and the long notes can wait */}
@@ -930,8 +962,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         {!narrow && <button type="button" title="Back to the starting view" className={barToggle(false)} onClick={() => engine.current?.resetView()}>Reset</button>}
         <button type="button" aria-expanded={more} className={barToggle(more)} onClick={() => { setLegendOpen(false); setMore(!more) }}>Options</button>
       </div>
-      <div className="flex max-w-full shrink-0 items-center gap-2">
+      <div data-slab-backrow className={`flex max-w-full shrink-0 items-center gap-2 ${cardUp ? 'flex-wrap pr-20' : ''}`}>
         <button type="button" onClick={() => embed?.onBack()} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>← Back to map</button>
+        {cardUp && cardsHidden && <button type="button" data-slab-show onClick={() => setCardsHidden(false)} className={`pointer-events-auto shadow-card ${barToggle(false)}`}>{(twoCards ? frontCard === 'wind' : !waterCard) ? 'Show wind card' : 'Show water card'}</button>}
         {(area?.circle || area?.ring) && data && <p className="pointer-events-auto truncate rounded-md bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-card">{data.name}</p>}
       </div>
       {(draping || drapeNote) && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-slate-700 shadow-card">{drapeNote ?? 'Drawing the layers…'}</p>}
@@ -942,8 +975,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>{optionsBody}</div>
         )}
         {/* a phone: these cards are capped so the ground they describe stays in view */}
-        {waterCard && (!twoCards || frontCard === 'water') && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
-        {windOn && (!twoCards || frontCard === 'wind') && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
+        {!(narrow && cardsHidden) && waterCard && (!twoCards || frontCard === 'water') && <div data-slab-card className={toolPanel}>{waterBlock}</div>}
+        {!(narrow && cardsHidden) && windOn && (!twoCards || frontCard === 'wind') && <div data-slab-card className={toolPanel}>{windBlock}</div>}
       </div>
     </div>
     {sideOptions && (
@@ -958,6 +991,38 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     </>
   )
 
+  // a phone: tell the 3D view which parts of it nothing lies over, so the terrain is shown there while a water or wind card is up
+  const framed = useRef<{ engine: AirSceneEngine | null; key: string }>({ engine: null, key: '' })
+  useEffect(() => {
+    const view = box.current
+    const page = view?.parentElement
+    if (!view || !page || !narrow) return
+    const measure = () => {
+      const e = engine.current
+      if (!e) return
+      const v = view.getBoundingClientRect()
+      const row = page.querySelector('[data-slab-backrow]')?.getBoundingClientRect()
+      const card = page.querySelector('[data-slab-card]')?.getBoundingClientRect()
+      let free: ViewBox[] = []
+      if (cardUp && row && v.height > 0) {
+        const top = row.bottom - v.top + 6
+        const bottom = v.height - SOURCES_STRIP
+        const part = (x: number, y: number): ViewBox => ({ x, y, w: v.width - x - 8, h: bottom - y })
+        const shown = card && card.height > 0 ? card : null
+        free = (shown ? [part(8, shown.bottom - v.top + 6), part(shown.right - v.left + 6, top)] : [part(8, top)]).filter((b) => b.w >= 80 && b.h >= 40)
+        if (free.length === 0) free = [part(8, top)]
+      }
+      const key = JSON.stringify(free.map((b) => [b.x, b.y, b.w, b.h].map(Math.round)))
+      if (framed.current.engine === e && framed.current.key === key) return
+      framed.current = { engine: e, key }
+      e.setClearArea(free)
+    }
+    const watch = new ResizeObserver(measure)
+    for (const n of [view, page.querySelector('[data-slab-card]'), page.querySelector('[data-slab-backrow]')]) if (n) watch.observe(n)
+    measure()
+    return () => watch.disconnect()
+  }) // after every change of the page: cards come, go and change height
+
   return (
     <div
       // with buildings and trees on screen the frosted panels are made solid: blurring what is behind them on every frame costs too much
@@ -967,7 +1032,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     >
       <div ref={box} data-fit={embed ? 'narrow' : undefined} className="absolute inset-0" />
 
-      {embed && data && <p className="pointer-events-none absolute bottom-14 right-3 z-10 rounded bg-slate-950/60 px-2 py-1 text-[11px] text-slate-200">Sides are a drawing, not real rock</p>}
+      {/* a phone with water or wind on leaves the ground what room there is: the same words are then under the card's own method */}
+      {embed && data && !cardUp && <p className="pointer-events-none absolute bottom-14 right-3 z-10 rounded bg-slate-950/60 px-2 py-1 text-[11px] text-slate-200">Sides are a drawing, not real rock</p>}
 
       {embed && gestureHint && (
         <p role="note" className="pointer-events-none absolute inset-x-3 bottom-3 z-20 rounded-md bg-white/95 px-3 py-2 text-sm font-medium text-slate-800 shadow-card">

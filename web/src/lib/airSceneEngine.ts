@@ -27,6 +27,7 @@ import {
   type Ring,
   type TerrainGrid,
 } from './airScene'
+import { pickFree, type ViewBox } from './viewInset'
 import { loadAerial, screenSharpness, wholeAreaSide } from './airSceneAerial'
 import { SquareObjects, type SquareIndex } from './airSceneSquares'
 import { SharpGround } from './airSceneDetail'
@@ -101,6 +102,8 @@ export interface WaterDraw {
 export const TIME_SCALE = 400
 /** areas wider than this get no shadows while buildings and trees are shown */
 const SHADOWS_UP_TO_M = 8000
+const PAN_SPEED = 1.1
+
 /** puffs of smoke over an area that is fully drawn (more when part of the box lies outside the outline) */
 const PARTICLES = 2000
 
@@ -215,6 +218,12 @@ export class AirSceneEngine {
   private reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   private ro: ResizeObserver
   private disposed = false
+  /** Parts of the view nothing lies over (pixels), the opening camera pose, and how the picture is at present set into the free part:
+   *  `at` is the point of the plain picture (as a share of the view) shown in the middle of the free part, `scale` how much it is shrunk. */
+  private clear: ViewBox[] = []
+  private homeEye = new THREE.Vector3()
+  private homeTurn = new THREE.Quaternion()
+  private inset = { at: { x: 0.5, y: 0.5 }, scale: 1 }
 
   constructor(private container: HTMLElement, private data: EngineData, private onHover: (h: Hover | null) => void) {
     const { grid } = data
@@ -245,7 +254,7 @@ export class AirSceneEngine {
     this.controls.screenSpacePanning = true
     this.controls.zoomToCursor = true
     this.controls.zoomSpeed = 0.8
-    this.controls.panSpeed = 1.1
+    this.controls.panSpeed = PAN_SPEED
     this.controls.keyPanSpeed = 14
     // arrow keys move the map once the map has been clicked (the canvas, not the page, so typing in the command box never moves it)
     this.renderer.domElement.tabIndex = 0
@@ -871,7 +880,7 @@ export class AirSceneEngine {
       const floor = heightAt(g, this.mid.x, this.mid.z) * this.exag
       this.controls.target.set(this.mid.x, floor, this.mid.z)
       this.camera.position.set(this.mid.x - 0.15 * g.widthM, floor + 0.72 * g.widthM, this.mid.z + 1.15 * g.depthM)
-      this.controls.update()
+      this.arrived()
       return
     }
     this.camera.position.set(this.mid.x - 0.25 * g.widthM, 0.72 * g.widthM, this.mid.z + 1.38 * g.depthM)
@@ -881,7 +890,64 @@ export class AirSceneEngine {
       const back = Math.max(1, 1.45 / (this.container.clientWidth / Math.max(1, this.container.clientHeight)))
       this.camera.position.sub(this.controls.target).multiplyScalar(back).add(this.controls.target)
     }
+    this.arrived()
+  }
+
+  /** The camera has just been put at its opening pose. */
+  private arrived(): void {
     this.controls.update()
+    this.homeEye.copy(this.camera.position)
+    this.homeTurn.copy(this.camera.quaternion)
+    this.frameClear()
+  }
+
+  /** Cards lie over parts of the view: show the picture inside one of the free parts given (none: the whole view). The camera is not
+   *  moved, so what the visitor set stays as they left it and comes back whole when the cards go. */
+  setClearArea(free: ViewBox[]): void {
+    this.clear = free
+    this.frameClear()
+  }
+
+  private frameClear(): void {
+    const w = this.container.clientWidth || 1
+    const h = this.container.clientHeight || 1
+    this.camera.clearViewOffset()
+    this.touch()
+    if (this.clear.length === 0) {
+      this.inset = { at: { x: 0.5, y: 0.5 }, scale: 1 }
+      this.controls.panSpeed = PAN_SPEED
+      return
+    }
+    const untouched = this.camera.position.distanceTo(this.homeEye) < 0.02 * this.camera.position.distanceTo(this.controls.target)
+      && this.camera.quaternion.angleTo(this.homeTurn) < 0.02
+    // from the opening pose the whole area is fitted into the free part; once the visitor has moved, size and middle stay as they were
+    const drawn = untouched ? this.outlineOnScreen(w, h) : null
+    const { box, scale } = pickFree(this.clear, drawn ? { w: drawn.w, h: drawn.h } : null)
+    this.inset = drawn ? { at: { x: drawn.cx / w, y: drawn.cy / h }, scale } : this.inset
+    const s = this.inset.scale
+    this.camera.setViewOffset(s * w, s * h, s * this.inset.at.x * w - (box.x + box.w / 2), s * this.inset.at.y * h - (box.y + box.h / 2), w, h)
+    this.controls.panSpeed = PAN_SPEED / s // a finger's drag still moves the ground as far as the finger went
+  }
+
+  /** The box the area's outline takes up in the plain picture (no cards), in pixels. */
+  private outlineOnScreen(w: number, h: number): { cx: number; cy: number; w: number; h: number } | null {
+    const g = this.data.grid
+    this.camera.updateProjectionMatrix()
+    this.camera.updateMatrixWorld()
+    const p = new THREE.Vector3()
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    const floor = (this.lo - 90) * this.exag // the foot of the drawn sides (buildSlabWalls)
+    for (const rings of this.scenePolygons(g)) {
+      for (const pt of rings[0]) {
+        for (const height of [heightAt(g, pt.x, pt.z) * this.exag, floor]) {
+          p.set(pt.x, height, pt.z).project(this.camera)
+          const x = (p.x * 0.5 + 0.5) * w
+          const y = (-p.y * 0.5 + 0.5) * h
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+        }
+      }
+    }
+    return x1 > x0 && y1 > y0 ? { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 } : null
   }
 
   // ---------- frame loop ----------
@@ -894,6 +960,7 @@ export class AirSceneEngine {
     this.labels.setSize(w, h)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.frameClear()
   }
 
   private frame = (now: number): void => {
@@ -1106,7 +1173,7 @@ export class AirSceneEngine {
   /** Metres of ground a screen pixel covers at the point the camera looks at (to decide how far a click may be moved onto a stream). */
   metresPerPixel(): number {
     const d = this.camera.position.distanceTo(this.controls.target)
-    return (2 * d * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.container.clientHeight)
+    return (2 * d * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.container.clientHeight * this.inset.scale)
   }
 
   /** While a callback is set, a click (not a drag) on the ground reports where; the cursor becomes a cross. */
