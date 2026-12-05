@@ -171,20 +171,34 @@ export default function MapAssistant({
   async function execute(actions: AssistantAction[]): Promise<Card[]> {
     const cards: Card[] = []
     const seen: AnswerItem[] = []
-    const wasOpen = handlers.getState().district
+    // a map that is still loading, or whose background failed, can refuse a change; the answer is told all the same
+    let missed = false
+    const onMap = (change: () => void): boolean => {
+      try {
+        change()
+        return true
+      } catch (err) {
+        console.warn('[assistant] the map could not do this', err)
+        missed = true
+        return false
+      }
+    }
+    let wasOpen: string | null = null
+    onMap(() => { wasOpen = handlers.getState().district })
     // an answer that changes the map must not stay hidden under a full-height chat (done first, so the view is framed for the smaller panel)
-    if (changesMap(actions)) handlers.revealMap?.()
+    if (changesMap(actions)) onMap(() => handlers.revealMap?.())
     for (const a of actions) {
       if (a.type === 'go_to') {
-        if (a.kind === 'state') { handlers.goDistrict(null); cards.push({ kind: 'done', text: hindi() ? 'पूरा झारखंड दिखा रहा हूँ' : 'Showing the whole of Jharkhand' }) }
-        else if (a.kind === 'district' && a.name) { handlers.goDistrict(a.name); seen.push({ type: 'open', district: a.name }); cards.push({ kind: 'done', text: hindi() ? `${districtHindi(a.name)} ज़िला दिखा रहा हूँ` : `Showing ${a.name} district` }) }
-        else if (a.kind === 'place' && a.name && a.lng != null && a.lat != null) { handlers.goPlace(a.lng, a.lat, a.name); seen.push({ type: 'place', name: a.name, lng: a.lng, lat: a.lat }); cards.push({ kind: 'done', text: hindi() ? `${a.name} पर जा रहा हूँ` : `Flying to ${a.name}` }) }
+        const { name, lng, lat } = a
+        if (a.kind === 'state') { if (onMap(() => handlers.goDistrict(null))) cards.push({ kind: 'done', text: hindi() ? 'पूरा झारखंड दिखा रहा हूँ' : 'Showing the whole of Jharkhand' }) }
+        else if (a.kind === 'district' && name) { seen.push({ type: 'open', district: name }); if (onMap(() => handlers.goDistrict(name))) cards.push({ kind: 'done', text: hindi() ? `${districtHindi(name)} ज़िला दिखा रहा हूँ` : `Showing ${name} district` }) }
+        else if (a.kind === 'place' && name && lng != null && lat != null) { seen.push({ type: 'place', name, lng, lat }); if (onMap(() => handlers.goPlace(lng, lat, name))) cards.push({ kind: 'done', text: hindi() ? `${name} पर जा रहा हूँ` : `Flying to ${name}` }) }
       } else if (a.type === 'set_layers') {
         const patch: Record<string, boolean> = {}
         if (a.only) for (const l of layers) patch[l.key] = false
         for (const k of a.off) patch[k] = false
         for (const k of a.on) patch[k] = true
-        handlers.setLayers(patch)
+        if (!onMap(() => handlers.setLayers(patch))) continue
         if (a.on.length) cards.push({ kind: 'done', text: `${hindi() ? 'चालू किया' : 'Switched on'}: ${a.on.map((k) => inHindi(label(k, layers))).join(', ')}` })
         if (a.off.length) cards.push({ kind: 'done', text: `${hindi() ? 'बंद किया' : 'Switched off'}: ${a.off.map((k) => inHindi(label(k, layers))).join(', ')}` })
         if (a.only) cards.push({ kind: 'done', text: hindi() ? 'बाक़ी सभी परतें बंद हैं' : 'All other layers are off' })
@@ -203,9 +217,9 @@ export default function MapAssistant({
         const rows = profiles ? rankDistricts(profiles, a.field, a.order, a.limit) : []
         cards.push(rows.length ? { kind: 'rank', field: a.field, order: a.order, rows } : { kind: 'note', text: 'No data to rank for that.' })
         if (rows.length) seen.push({ type: 'rank', districts: rows.map((r) => r.district), opened: a.open_top === true })
-        if (a.open_top && rows.length) { handlers.goDistrict(rows[0].district); cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` }) }
+        if (a.open_top && rows.length && onMap(() => handlers.goDistrict(rows[0].district))) cards.push({ kind: 'done', text: `Showing ${rows[0].district} district` })
       } else if (a.type === 'follow_water') {
-        handlers.followWater(a.lng ?? null, a.lat ?? null)
+        if (!onMap(() => handlers.followWater(a.lng ?? null, a.lat ?? null))) continue
         seen.push({ type: 'moved' })
         cards.push({
           kind: 'done',
@@ -214,9 +228,9 @@ export default function MapAssistant({
             : (hindi() ? 'पानी का रास्ता देखने के लिए नक्शे पर एक जगह छुएँ' : 'Tap a point on the map to follow its water'),
         })
       } else if (a.type === 'style_layers') {
-        for (const text of handlers.styleLayers(a.items ?? [], a.reset === true)) cards.push({ kind: 'done', text })
+        onMap(() => { for (const text of handlers.styleLayers(a.items ?? [], a.reset === true)) cards.push({ kind: 'done', text }) })
       } else if (a.type === 'zoom') {
-        handlers.zoom(a.direction)
+        if (!onMap(() => handlers.zoom(a.direction))) continue
         cards.push({ kind: 'done', text: hindi() ? (a.direction === 'in' ? 'नक्शा बड़ा किया' : 'नक्शा छोटा किया') : `Zoomed ${a.direction}` })
       } else if (a.type === 'overview') {
         seen.push({ type: 'moved' })
@@ -228,8 +242,9 @@ export default function MapAssistant({
     // one mark-up for the whole answer; an answer that names nowhere leaves the last marks as they are
     if (seen.length) {
       const marks = answerMarks(seen, wasOpen)
-      handlers.markDistricts(marks.districts.length ? marks.districts : null, marks.places)
+      onMap(() => handlers.markDistricts(marks.districts.length ? marks.districts : null, marks.places))
     }
+    if (missed) cards.push({ kind: 'note', text: hindi() ? 'नक्शा अभी यह सब नहीं दिखा सका।' : 'The map could not show all of this just now.' })
     return cards
   }
 
@@ -247,7 +262,13 @@ export default function MapAssistant({
       setMsgs((m) => [...m, { role: 'assistant', text: r.reason }])
       return
     }
-    const cards = await execute(r.data.actions)
+    let cards: Card[]
+    try {
+      cards = await execute(r.data.actions)
+    } catch (err) {
+      console.warn('[assistant] the answer could not be carried out', err)
+      cards = [{ kind: 'note', text: hindi() ? 'इस उत्तर को दिखाते समय कुछ गड़बड़ हुई। कृपया फिर पूछें।' : 'Something went wrong while showing this answer. Please ask again.' }]
+    }
     // The model's wording carries no figures (enforced server-side); every number is in the cards below.
     const onlyNotes = r.data.actions.every((a) => a.type === 'unsupported')
     // an answer that is there to be read gets the room; one that changed the map has already stepped down (execute)
