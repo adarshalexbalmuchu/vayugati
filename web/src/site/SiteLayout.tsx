@@ -117,13 +117,14 @@ export default function SiteLayout() {
     <div ref={rootRef} className="flex min-h-screen flex-col bg-cream font-site text-ink-900">
       <GlassFilterDefs />
 
+      {/* a phone: two quiet rows, the name and the map above a rule, the pages under it with the current one underlined; wider screens: one bar */}
       <header className="fixed inset-x-0 top-3 z-30 px-3 sm:px-6">
-        <div className="mx-auto max-w-6xl">
-          <GlassSurface radiusClassName="rounded-[28px] md:rounded-full" tint={0.86} className="pl-5 pr-2 sm:pl-6">
-            <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4">
-              <Link to="/" aria-label="Vayu Gati home" className="flex items-center gap-3">
-                <LogoWordmark className="h-11 w-auto" />
-                <span className="font-display text-2xl leading-none text-ink-900">Vayu Gati</span>
+        <div className="mx-auto max-w-6xl rounded-2xl shadow-[0_4px_18px_rgba(15,23,42,0.12)] md:rounded-full md:shadow-[0_6px_6px_rgba(0,0,0,0.2),0_0_20px_rgba(0,0,0,0.1)]">
+          <GlassSurface radiusClassName="rounded-2xl md:rounded-full" ambientShadow={false} tint={0.9} className="px-3 pb-1 md:pb-0 md:pl-6 md:pr-2">
+            <div className="grid h-14 grid-cols-[auto_1fr_auto] items-center gap-3 md:h-16 md:gap-4">
+              <Link to="/" aria-label="Vayu Gati home" className="flex min-h-11 items-center gap-2 md:gap-3">
+                <LogoWordmark className="h-8 w-auto md:h-11" />
+                <span className="whitespace-nowrap font-display text-[1.35rem] leading-none text-ink-900 md:text-2xl">Vayu Gati</span>
               </Link>
               <nav className="hidden items-center justify-center gap-7 text-sm md:flex" aria-label="Primary">
                 {NAV.map((item) => (
@@ -140,13 +141,13 @@ export default function SiteLayout() {
               </nav>
               <Link
                 to="/app"
-                className="col-start-3 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
+                className="col-start-3 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 py-2.5 text-[13px] font-medium text-white hover:bg-slate-700 md:rounded-full md:px-5 md:text-sm"
               >
                 {!DELHI_ON ? 'Open the map' : session ? 'Open app' : 'Sign in'}
               </Link>
             </div>
             <nav
-              className="-mt-1 flex items-center justify-between gap-2 overflow-x-auto pr-3 text-sm md:hidden"
+              className="flex items-stretch justify-between gap-1 overflow-x-auto border-t border-slate-900/10 text-xs min-[380px]:text-[13px] md:hidden"
               aria-label="Primary mobile"
             >
               {NAV.map((item) => (
@@ -154,7 +155,8 @@ export default function SiteLayout() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `inline-flex min-h-11 items-center ${isActive ? 'font-medium text-slate-900' : 'text-slate-700'}`
+                    // the underline is drawn on every link and shown on the current one, so no word shifts when the page changes
+                    `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 ${isActive ? 'border-slate-900 font-medium text-slate-900' : 'border-transparent text-slate-600'}`
                   }
                 >
                   {item.label}
