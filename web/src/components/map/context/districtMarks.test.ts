@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../../lib/maplibre', () => ({}))
 
-import { labelPoint } from './districtMarks'
+import { keepShaded, labelPoint } from './districtMarks'
 
 describe('where a district name goes', () => {
   it('is the middle of a square', () => {
@@ -21,5 +21,52 @@ describe('where a district name goes', () => {
     const small = [[[20, 20], [21, 20], [21, 21], [20, 21], [20, 20]]]
     const big = [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]
     expect(labelPoint({ type: 'MultiPolygon', coordinates: [small, big] })).toEqual([2, 2])
+  })
+})
+
+/** A map that refuses additions until its style is in, as MapLibre does. */
+function loadingMap() {
+  const listeners = new Map<string, Set<() => void>>()
+  const sources = new Set<string>()
+  const layers = new Set<string>()
+  let ready = false
+  const need = () => { if (!ready) throw new Error('Style is not done loading.') }
+  return {
+    style: {},
+    sources,
+    layers,
+    load() { ready = true; for (const f of [...(listeners.get('styledata') ?? [])]) f() },
+    newStyle() { sources.clear(); layers.clear(); for (const f of [...(listeners.get('styledata') ?? [])]) f() },
+    listening: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
+    on(n: string, f: () => void) { if (!listeners.has(n)) listeners.set(n, new Set()); listeners.get(n)!.add(f) },
+    off(n: string, f: () => void) { listeners.get(n)?.delete(f) },
+    getSource: (id: string) => (sources.has(id) ? {} : undefined),
+    getLayer: (id: string) => (layers.has(id) ? {} : undefined),
+    addSource(id: string) { need(); sources.add(id) },
+    addLayer(l: { id: string }) { need(); layers.add(l.id) },
+  }
+}
+
+describe('shading the districts an answer names', () => {
+  it('waits for a map that is still loading, without throwing', () => {
+    const map = loadingMap()
+    expect(() => keepShaded(map as never, () => [])).not.toThrow()
+    expect(map.layers.size).toBe(0)
+    map.load()
+    expect(map.sources.size).toBe(1)
+    expect(map.layers.size).toBe(2)
+  })
+
+  it('is drawn again when the background map is replaced, until it is stopped', () => {
+    const map = loadingMap()
+    map.load()
+    const stop = keepShaded(map as never, () => [])
+    expect(map.layers.size).toBe(2)
+    map.newStyle()
+    expect(map.layers.size).toBe(2)
+    stop()
+    expect(map.listening()).toBe(0)
+    map.newStyle()
+    expect(map.layers.size).toBe(0)
   })
 })

@@ -71,9 +71,34 @@ const SRC = 'vg-district-marks'
 const FILL = 'vg-district-marks-fill'
 const LINE = 'vg-district-marks-line'
 
+/**
+ * Draw the shading of the marked districts, and keep it drawn. The background map may still be loading, or be switching after it failed, when
+ * adding to it throws: the shading is then added as soon as the map takes it, and the answer and the names do not wait. Returns what stops it.
+ */
+export function keepShaded(map: maplibregl.Map, features: () => Feature[]): () => void {
+  const draw = () => {
+    try {
+      if (!map.getSource(SRC)) map.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: features() } })
+      if (!map.getLayer(FILL)) map.addLayer({ id: FILL, type: 'fill', source: SRC, paint: { 'fill-color': '#0F6CBD', 'fill-opacity': ['case', ['get', 'hot'], 0.6, 0.32] } })
+      if (!map.getLayer(LINE)) map.addLayer({ id: LINE, type: 'line', source: SRC, paint: { 'line-color': '#0A4A82', 'line-width': 2.4 } })
+    } catch {
+      // the style is not ready: the listeners below try again
+    }
+  }
+  const again = () => { if (alive(map) && !map.getLayer(LINE)) draw() }
+  draw()
+  map.on('styledata', again)
+  map.on('idle', again)
+  return () => {
+    map.off('styledata', again)
+    map.off('idle', again)
+  }
+}
+
 export class DistrictMarks {
   private markers = new Map<string, maplibregl.Marker>()
   private features: Feature[] = []
+  private stopShading: (() => void) | null = null
 
   constructor(
     private map: maplibregl.Map,
@@ -109,9 +134,7 @@ export class DistrictMarks {
     })
     if (!found.length) return
     this.features = found.map(({ m, f }) => ({ type: 'Feature', properties: { name: m.name, hot: false }, geometry: f.geometry }))
-    map.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: this.features } })
-    map.addLayer({ id: FILL, type: 'fill', source: SRC, paint: { 'fill-color': '#0F6CBD', 'fill-opacity': ['case', ['get', 'hot'], 0.6, 0.32] } })
-    map.addLayer({ id: LINE, type: 'line', source: SRC, paint: { 'line-color': '#0A4A82', 'line-width': 2.4 } })
+    this.stopShading = keepShaded(map, () => this.features)
     for (const { m, at } of found) {
       const el = document.createElement('button')
       el.type = 'button'
@@ -157,12 +180,18 @@ export class DistrictMarks {
   }
 
   clear(): void {
+    this.stopShading?.()
+    this.stopShading = null
     for (const m of this.markers.values()) m.remove()
     this.markers.clear()
     this.features = []
     if (!alive(this.map)) return
-    for (const id of [LINE, FILL]) if (this.map.getLayer(id)) this.map.removeLayer(id)
-    if (this.map.getSource(SRC)) this.map.removeSource(SRC)
+    try {
+      for (const id of [LINE, FILL]) if (this.map.getLayer(id)) this.map.removeLayer(id)
+      if (this.map.getSource(SRC)) this.map.removeSource(SRC)
+    } catch {
+      // a style that has not loaded holds nothing of ours
+    }
   }
 }
 
