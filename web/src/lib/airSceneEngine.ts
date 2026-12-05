@@ -190,6 +190,8 @@ export class AirSceneEngine {
    * call that changes the scene (which asks for a short run of frames). What is drawn is the same whether the view moves or not.
    */
   private drawUntil = 0
+  /** Something changed: at least one picture is owed, however late the next frame comes. */
+  private mustDraw = true
   /** finer ground pictures where the view has been (see airSceneDetail.ts) */
   private sharp: SharpGround | null = null
   private groundMode = ''
@@ -803,6 +805,7 @@ export class AirSceneEngine {
 
   /** Ask for frames for a moment: something in the scene has changed. */
   private touch(ms = 600): void {
+    this.mustDraw = true
     this.drawUntil = Math.max(this.drawUntil, performance.now() + ms)
   }
 
@@ -911,13 +914,15 @@ export class AirSceneEngine {
         this.touch(300)
       }
       const animating = (this.windOn && this.hour != null) || this.waterDash != null
-      if (!animating && now > this.drawUntil) return
+      // a resize clears the picture: if the next frame is slow (longer than the time asked for), it must still be drawn
+      if (!animating && !this.mustDraw && now > this.drawUntil) return
       const t = this.controls.target
       const distance = this.camera.position.distanceTo(t)
       this.fitToDistance(distance)
       this.objects?.update(t.x, t.z, distance, this.camera.position)
       if (this.groundMode === 'aerial') this.sharp?.update(t.x, t.z, distance)
     }
+    this.mustDraw = false
     this.sizeMarkers()
     this.renderer.render(this.scene, this.camera)
     this.thinTownLabels()
