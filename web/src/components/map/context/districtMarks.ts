@@ -6,6 +6,7 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import * as maplibregl from '../../../lib/maplibre'
 import { alive, districtAt, ringArea } from './geo'
+import { framePadding, sheetCover, sheetCoverSide } from './phoneSheet'
 
 export interface PlaceMark {
   name: string
@@ -136,11 +137,13 @@ export class DistrictMarks {
     const covered = card && box.clientWidth >= 768 ? card.getBoundingClientRect().right - box.getBoundingClientRect().left : 0
     const hidden = found.some(({ at }) => {
       const p = map.project(at)
-      return p.x < covered + 60 || p.x > box.clientWidth - 60 || p.y < 20 || p.y > box.clientHeight - 40
+      return p.x < covered + 60 || p.x > box.clientWidth - sheetCoverSide() - 60 || p.y < 20 || p.y > box.clientHeight - sheetCover() - 40
     })
     if (hidden) {
       const [w, s, e, n] = this.regionBounds
-      map.fitBounds([[w, s], [e, n]], { padding: { left: Math.min(covered, box.clientWidth / 2) + 30, right: 30, top: 30, bottom: 50 }, duration: 900 })
+      // a phone: into the part of the map its panel leaves free
+      const padding = framePadding(box.clientHeight) ?? { left: Math.min(covered, box.clientWidth / 2) + 30, right: 30, top: 30, bottom: 50 }
+      map.fitBounds([[w, s], [e, n]], { padding, duration: 900 })
     }
   }
 
