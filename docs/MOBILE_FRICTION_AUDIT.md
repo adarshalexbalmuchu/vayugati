@@ -165,6 +165,9 @@ Open, none of these done:
 Found in the live check, older than that release: with the map style not loaded, an answer that shaded districts was lost without a word. Reproduced on a dev server with a made-up MapTiler key and made-up answers, with the style blocked and with it late. The app switched to a free map only when MapTiler refused the key; unreachable, the map stayed blank.
 Fixed: the assistant keeps its answer when a map change fails; district shading waits for the map; a style that fails or takes over 12 s is replaced by the OpenFreeMap street map, then by the grey style written into the app. (MapLibre holds a style swap back until the current style has loaded when a transform is set, so the failed style is dropped first.) Checked at 390x844 with MapTiler blocked, every map host blocked, and the style 8 s late.
 
+## 5 Dec, evening: key recovery and district names (local)
+A MapTiler refusal (401/403) on the street tiles mid-visit now forgets the saved key, so a reload tries the backup, then the free map; nothing switches during the visit (picture tiles report no status and are not covered). District names from an answer step aside: no overlap in any five-name ranking tried at 390x844 and 360x640; one pair still touches in one ten-name ranking at 360. Owner decided to drop the real-phone keyboard check and the Hindi review from the list; neither was done.
+
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
 reduced motion respected; district and dot taps re-fit the map above the sheet; "Near this site"; clean saved map picture with key and sources; finger-drawn circle/box/shape; Indian digit grouping; assistant chips, honest refusals,
