@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CityKpiRow from './CityKpiRow'
 import { GlassSurface } from '../GlassSurface'
 import { FALLBACK_STYLE, isBasemapAvailable, prepareStyle, resolveStyleUrl } from '../../lib/basemaps'
+import { fallBackWhenStyleFails, styleFallbacks } from '../../lib/basemapFallback'
 import { useCity } from '../../lib/city'
 import CityContextLayers from '../map/CityContextLayers'
 import { layoutMode } from '../../lib/layoutFlag'
@@ -273,10 +274,11 @@ export default function OverviewChoroplethMap({
     // Same "Terrain" MapTiler style the dedicated Map page offers when a key
     // is configured — noticeably crisper than the keyless raster fallback.
     // Falls back to the keyless Esri tiles with no config needed.
+    const style = isBasemapAvailable('terrain') ? resolveStyleUrl('terrain') : FALLBACK_STYLE
     const map = new maplibregl.Map({
       container: containerRef.current,
       refreshExpiredTiles: false, // fewer tile requests: a tile is fetched once per visit
-      style: isBasemapAvailable('terrain') ? resolveStyleUrl('terrain') : FALLBACK_STYLE,
+      style,
       transformStyle: prepareStyle,
       center: city.center,
       zoom: city.defaultZoom + OVERVIEW_ZOOM_OFFSET,
@@ -295,6 +297,8 @@ export default function OverviewChoroplethMap({
       )
     }
     map.on('error', (e) => console.warn('[OverviewMap]', e.error ?? e))
+    // a background map that cannot be loaded is replaced, so the map and what is on it are never left empty
+    const stopStyleWatch = fallBackWhenStyleFails(map, styleFallbacks(style), prepareStyle)
 
     const addLayers = () => {
       if (map.getSource(SRC)) return
@@ -481,6 +485,7 @@ export default function OverviewChoroplethMap({
 
     return () => {
       setMapInstance(null)
+      stopStyleWatch()
       map.remove()
       mapRef.current = null
       mapReadyRef.current = false
