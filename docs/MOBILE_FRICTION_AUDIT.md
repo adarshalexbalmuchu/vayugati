@@ -160,7 +160,10 @@ Open, none of these done:
 - 3 Chatra is partly covered by 4 Hazaribagh in the forest ranking.
 - The keyboard over Ask on a real phone.
 - Hindi review by a fluent reader.
-- Found in the live check (older than this release): when the map style has not loaded, an assistant answer that shades districts is lost without any message. Seen with MapTiler blocked ("Style is not done loading"); in the code, DistrictMarks.show adds a source without waiting for the style, and MapAssistant.send has nothing to catch it.
+
+## 5 Dec, later: answers lost and a blank map when the background map fails (fixed)
+Found in the live check, older than that release: with the map style not loaded, an answer that shaded districts was lost without a word. Reproduced on a dev server with a made-up MapTiler key and made-up answers, with the style blocked and with it late. The app switched to a free map only when MapTiler refused the key; unreachable, the map stayed blank.
+Fixed: the assistant keeps its answer when a map change fails; district shading waits for the map; a style that fails or takes over 12 s is replaced by the OpenFreeMap street map, then by the grey style written into the app. (MapLibre holds a style swap back until the current style has loaded when a transform is set, so the failed style is dropped first.) Checked at 390x844 with MapTiler blocked, every map host blocked, and the style 8 s late.
 
 ## What works well (do not break)
 Bottom bar (four equal 52 px buttons); 44 px layer rows and chips; Back closes one panel at a time in most places and never traps; every control has a name; no sideways page scroll at 390; text contrast in all map panels passes;
