@@ -339,6 +339,11 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     window.dispatchEvent(new CustomEvent('vg:slab-tool', { detail: true }))
     return () => { window.dispatchEvent(new CustomEvent('vg:slab-tool', { detail: false })) }
   }, [toolUp])
+  // a phone with both tools on shows one card at a time: the tool chosen or used last (both pictures stay on the ground)
+  const [frontCard, setFrontCard] = useState<'water' | 'wind'>('water')
+  useEffect(() => { setFrontCard(followOn ? 'water' : 'wind') }, [followOn])
+  useEffect(() => { setFrontCard(windOn ? 'wind' : 'water') }, [windOn])
+  useEffect(() => { if (waterResult) setFrontCard('water') }, [waterResult])
   const [waterError, setWaterError] = useState<string | null>(null)
   const [hydroPct, setHydroPct] = useState<number | null>(null)
 
@@ -488,6 +493,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       return
     }
     e.setPicking(({ lng, lat }) => {
+      setFrontCard('water') // the answer to a tap is in the water card
       setWaterError(null)
       setWaterBusy(true)
       traceWater(lng, lat, e.metresPerPixel())
@@ -678,10 +684,25 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const subHead = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
 
   const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
+  const waterCard = followOn || waterResult != null
+  const twoCards = narrow && waterCard && windOn
+  const cardHead = (title: 'Water' | 'Wind') => {
+    const name = <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>{title}</p>
+    if (!twoCards) return <div className="mb-1">{name}</div>
+    // the button's 44 px tap area reaches into the card's padding, so the heading takes little more height than before
+    return (
+      <div className="mb-1 flex items-center justify-between gap-2">
+        {name}
+        <button type="button" data-slab-other className="focus-ring -my-2.5 min-h-11 px-1 text-sm font-semibold text-accent-700" onClick={() => setFrontCard(title === 'Water' ? 'wind' : 'water')}>
+          {title === 'Water' ? 'Show wind card' : 'Show water card'}
+        </button>
+      </div>
+    )
+  }
   const waterMethod = 'A terrain-based estimate (90 m flow grid from FABDEM; river names India-WRIS). It does not know dams, canals or drains, and does not show how much falls or whether it floods.'
   const waterBlock = (
     <>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Water</p>
+          {cardHead('Water')}
           {/* inside the platform the toolbar's "Water" button is the switch: the card does not repeat it */}
           {!embed && <PanelButton
             aria-pressed={followOn}
@@ -729,7 +750,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   )
   const windBlock = (
     <>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>Wind</p>
+            {cardHead('Wind')}
             {!embed && <PanelButton
               aria-pressed={windOn}
               className={`w-full ${windOn ? '!border-accent-500 !bg-accent-500 !text-white hover:!bg-accent-600' : ''}`}
@@ -917,8 +938,8 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>{optionsBody}</div>
         )}
         {/* a phone: these cards are capped so the ground they describe stays in view */}
-        {(followOn || waterResult) && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
-        {windOn && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
+        {waterCard && (!twoCards || frontCard === 'water') && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{waterBlock}</div>}
+        {windOn && (!twoCards || frontCard === 'wind') && <div data-slab-card className={`${panel} ${narrow ? 'min-h-0 max-h-[34svh] overflow-y-auto overscroll-contain' : ''}`}>{windBlock}</div>}
       </div>
     </div>
     {sideOptions && (

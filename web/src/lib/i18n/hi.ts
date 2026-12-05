@@ -197,6 +197,7 @@ export const HI: Record<string, string> = {
   'What it shows': 'यह क्या दिखाता है', 'Limits': 'सीमाएँ (क्या नहीं बताता)', 'How to read it': 'इसे कैसे पढ़ें',
   // remaining actions on the phone (5 Dec 2026); a Hindi reader should check them
   'Show details': 'विवरण दिखाएँ',
+  'Show wind card': 'पवन का कार्ड दिखाएँ', 'Show water card': 'पानी का कार्ड दिखाएँ',
   'Save': 'सहेजें',
   'Options': 'विकल्प',
   'Follow water': 'पानी का रास्ता देखें',
