@@ -125,7 +125,10 @@ export function SiteFooter({ nav, signedIn }: { nav: { to: string; label: string
         </svg>
 
         <div className="mt-6 flex items-center justify-between text-sm text-cream/50">
-          <span>© {new Date().getFullYear()} Vayu Gati</span>
+          <span>
+            © {new Date().getFullYear()} Vayu Gati
+            <Link to="/privacy" className="ml-4 inline-flex min-h-11 items-center transition hover:text-sky-300">Privacy</Link>
+          </span>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0 })}

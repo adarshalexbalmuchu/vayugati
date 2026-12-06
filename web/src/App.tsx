@@ -29,6 +29,7 @@ const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
 const NodePage = lazy(() => import('./site/NodePage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
+const PrivacyPage = lazy(() => import('./site/PrivacyPage'))
 const EvidencePage = lazy(() => import('./site/EvidencePage'))
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
 const GeographyPage = lazy(() => import('./pages/GeographyPage'))
@@ -74,6 +75,7 @@ export default function App() {
               <Route path="/node" element={<NodePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
             </Route>
             {/* "3D slab": the 3D scene is part of the platform, so it is behind the same login as the map. */}
             <Route path="/geography" element={<GeographyPage />} />

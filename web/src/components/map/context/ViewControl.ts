@@ -1953,7 +1953,17 @@ export class ViewControl implements maplibregl.IControl {
       li.textContent = t
       list.appendChild(li)
     }
-    card.append(head, list)
+    // where to tell us when a figure or a place looks wrong (the website's Contact page, in a tab of its own so the map stays as it is)
+    const report = document.createElement('p')
+    report.className = 'border-t border-slate-200 px-3 text-sm text-slate-700'
+    const link = document.createElement('a')
+    link.href = '/contact'
+    link.target = '_blank'
+    link.rel = 'noopener'
+    link.className = 'focus-ring inline-flex min-h-11 items-center font-semibold text-accent-700 underline underline-offset-2'
+    link.textContent = 'Report a problem'
+    report.append('Something looks wrong? ', link)
+    card.append(head, list, report)
     back.appendChild(card)
     stage.appendChild(back)
     close.focus()
