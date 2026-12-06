@@ -128,6 +128,7 @@ export function SiteFooter({ nav, signedIn }: { nav: { to: string; label: string
           <span>
             © {new Date().getFullYear()} Vayu Gati
             <Link to="/privacy" className="ml-4 inline-flex min-h-11 items-center transition hover:text-sky-300">Privacy</Link>
+            <Link to="/data" className="ml-4 inline-flex min-h-11 items-center transition hover:text-sky-300">Data</Link>
           </span>
           <button
             type="button"

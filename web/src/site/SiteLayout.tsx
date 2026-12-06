@@ -17,6 +17,17 @@ const NAV = [
   { to: '/contact', label: 'Contact' },
 ]
 
+/** The name in the browser tab for each page (the home page keeps the name from index.html). */
+const TAB_TITLES: Record<string, string> = {
+  '/platform': 'Platform',
+  '/evidence': 'Evidence',
+  '/node': 'Node',
+  '/about': 'About',
+  '/contact': 'Contact',
+  '/privacy': 'Privacy',
+  '/data': 'Data',
+}
+
 export default function SiteLayout() {
   const { session } = useAuth()
   const { pathname, hash } = useLocation()
@@ -38,6 +49,15 @@ export default function SiteLayout() {
       lenisRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    const name = TAB_TITLES[pathname.replace(/\/+$/, '')]
+    const before = document.title
+    if (name) document.title = `${name} · Vayu Gati`
+    return () => {
+      if (name) document.title = before
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (!hash) {

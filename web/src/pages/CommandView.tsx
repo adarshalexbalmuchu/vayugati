@@ -61,6 +61,7 @@ function MapDashboard() {
   return (
     <AppShell subtitle="Overview" headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
+        <h1 className="sr-only">Vayu Gati map</h1>
         {basemapReady ? (
           <OverviewChoroplethMap wards={[]} selectedWardId={null} onSelectWard={noWard} reviewCount={0} openReportCount={0} coverage={null} showViewControl hideAqiOverlays />
         ) : (
@@ -279,7 +280,10 @@ function AirDashboard() {
         </div>
       }
     >
-      <div className="flex h-full flex-col overflow-hidden">{body}</div>
+      <div className="flex h-full flex-col overflow-hidden">
+        <h1 className="sr-only">Vayu Gati map</h1>
+        {body}
+      </div>
     </AppShell>
   )
 }
