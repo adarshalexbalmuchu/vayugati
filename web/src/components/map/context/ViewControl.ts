@@ -1359,6 +1359,10 @@ export class ViewControl implements maplibregl.IControl {
         return (slab ? slab.split('; ') : (this.sourceList?.textContent ?? '').split(' · ')).filter(Boolean)
       },
     })
+    // the guided look around the map (components/map/MapTour.tsx) opens again from here
+    const guide = button(tool, 'Guide', 'A short guided look around the map')
+    guide.setAttribute('data-guide-button', '1')
+    guide.addEventListener('click', () => window.dispatchEvent(new CustomEvent('vg:tour')))
     const end: HTMLElement[] = []
     if (this.panelsBtn) {
       this.panelsBtn.className = 'focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800'
@@ -1367,7 +1371,7 @@ export class ViewControl implements maplibregl.IControl {
       end.push(this.panelsBtn)
     }
     const divider = () => make('span', 'h-5 w-px shrink-0 bg-slate-200')
-    const row = [view, divider(), group(...tools), group(get, sources), divider(), group(...end)]
+    const row = [view, divider(), group(...tools), group(get, sources, guide), divider(), group(...end)]
     header.replaceChildren(...row)
     // a tab on each panel's inner edge; it stays on the map's edge when the panel is closed (above the 3D view too)
     const stage = map.getContainer().parentElement
@@ -1963,7 +1967,13 @@ export class ViewControl implements maplibregl.IControl {
     link.className = 'focus-ring inline-flex min-h-11 items-center font-semibold text-accent-700 underline underline-offset-2'
     link.textContent = 'Report a problem'
     report.append('Something looks wrong? ', link)
-    card.append(head, list, report)
+    // the guided look around, again (phone: the header has no Guide button)
+    const tour = document.createElement('button')
+    tour.type = 'button'
+    tour.className = 'focus-ring min-h-11 border-t border-slate-200 px-3 text-left text-sm font-semibold text-accent-700'
+    tour.textContent = 'Take the guided tour again'
+    tour.addEventListener('click', () => { back.remove(); window.dispatchEvent(new CustomEvent('vg:tour')) })
+    card.append(head, list, report, tour)
     back.appendChild(card)
     stage.appendChild(back)
     close.focus()

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
@@ -52,6 +52,8 @@ function HeaderControls({ docked }: { docked: boolean }) {
   )
 }
 
+const MapTour = lazy(() => import('../components/map/MapTour'))
+
 const noWard = () => {}
 
 /** The Jharkhand map. It shows none of Delhi's air-quality figures, so it asks the database for none of them. */
@@ -68,6 +70,11 @@ function MapDashboard() {
           <p className="flex h-full items-center justify-center text-sm text-slate-500">Loading the map…</p>
         )}
       </div>
+      {basemapReady && (
+        <Suspense fallback={null}>
+          <MapTour />
+        </Suspense>
+      )}
     </AppShell>
   )
 }
