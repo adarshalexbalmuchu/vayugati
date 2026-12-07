@@ -45,6 +45,12 @@ describe('slab legend', () => {
     expect(raised?.items.map((x) => x.shape)).toEqual(['cube', 'pin', 'pin'])
   })
 
+  it('states the smoke speed the visitor chose', () => {
+    const label = (timeScale: number) => slabLegend({ ...base, windOn: true, timeScale }).find((s) => s.title === 'Wind flow')?.items[0].label
+    expect(label(100)).toContain('(shown about 100 times faster)')
+    expect(label(1)).toContain('(shown at the speed of that wind)')
+  })
+
   it('adds the wind streaks, the water trace, the NO2 scale and the height colours when they are shown', () => {
     expect(titles({ ...base, windOn: true, traced: true })).toEqual(['Ground', 'Wind flow', 'Water trace'])
     const g = slabLegend({ ...base, ground: '2020', no2Year: '2023' })[0].items

@@ -1630,7 +1630,8 @@ export class ViewControl implements maplibregl.IControl {
         b.append(word, this.barCount)
       }
       b.setAttribute('data-bar', key)
-      b.addEventListener('click', () => this.pressBar(key))
+      // the sources card, if open, would hide whatever this button opens
+      b.addEventListener('click', () => { stage.querySelector('[data-sources-back]')?.remove(); this.pressBar(key) })
       bar.appendChild(b)
       this.phoneBar[key] = b
     }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { layoutMode } from '../../lib/layoutFlag'
 
 /**
@@ -35,11 +35,11 @@ const union = (els: (Element | null)[], pad = 6): Box | null => {
   const y1 = Math.max(...rs.map((r) => r.bottom)) + pad
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
-const mapBox = (): Box | null => {
+const mapBox = (height = 0.62): Box | null => {
   const m = q('canvas[aria-label="Map"]')
   if (!m) return null
   const r = m.getBoundingClientRect()
-  return { x: r.left + r.width * 0.14, y: r.top + r.height * 0.14, w: r.width * 0.72, h: r.height * 0.62 }
+  return { x: r.left + r.width * 0.14, y: r.top + r.height * 0.14, w: r.width * 0.72, h: r.height * height }
 }
 
 const WIDE: Step[] = [
@@ -55,7 +55,7 @@ const WIDE: Step[] = [
       return { x: s.left + 4, y: top, w: s.width - 8, h: s.bottom - top - 4 }
     },
   },
-  { id: 'map', title: 'Details', text: 'Click a district, town, mine or river to open its details.', find: mapBox },
+  { id: 'map', title: 'Details', text: 'Click a district, town, mine or river to open its details.', find: () => mapBox() },
   { id: 'view', title: 'Views', text: 'Use a flat map, a tilted view or a 3D model of a district.', find: () => union([buttonNamed('2D'), buttonNamed('Tilt'), buttonNamed('3D')], 6) },
   { id: 'compare', title: 'Compare', text: 'Compare the 24 districts side by side.', find: () => union([q('[data-compare-button]')], 6) },
   { id: 'ask', title: 'Ask the map', text: 'Ask a question in plain language, or tell the map what to show.', find: () => union([q('[data-ask-button]')], 6) },
@@ -66,7 +66,7 @@ const WIDE: Step[] = [
 const PHONE: Step[] = [
   { id: 'area', title: 'Area', text: 'Tap to select a district or draw an area.', find: () => union([q('[data-place]')], 4), tap: true },
   { id: 'layers', title: 'Layers', text: 'Switch water, forest, mining, town and other layers on or off.', find: () => union([q('[data-bar="layers"]')], 2), tap: true },
-  { id: 'map', title: 'Details', text: 'Tap a district, town, mine or river to open its details.', find: mapBox, tap: true },
+  { id: 'map', title: 'Details', text: 'Tap a district, town, mine or river to open its details.', find: () => mapBox(0.5), tap: true },
   { id: 'view', title: 'Views', text: 'Use the flat map or a 3D model of a district.', find: () => union([q('[data-phone-view]')], 4), tap: true },
   { id: 'compare', title: 'Compare', text: 'Compare the 24 districts side by side.', find: () => union([q('[data-bar="compare"]')], 2), tap: true },
   { id: 'ask', title: 'Ask the map', text: 'Ask a question in plain language, or tell the map what to show.', find: () => union([q('[data-bar="ask"]')], 2), tap: true },
@@ -75,26 +75,6 @@ const PHONE: Step[] = [
 
 type Phase = 'closed' | 'intro' | 'steps' | 'ending'
 
-/**
- * The three basic forms and their colours, as the Bauhaus paired them: blue circle, red square, yellow triangle. Each form is drawn with
- * the same 24 points, so that one turns into the next as the walkthrough moves on.
- */
-function polygon(corners: number, radius: number, firstCorner: number, dropY = 0): string {
-  const part = (2 * Math.PI) / corners
-  const points = Array.from({ length: 24 }, (_, k) => {
-    const angle = -Math.PI / 2 + (k * Math.PI) / 12
-    const along = (((angle - firstCorner) % part) + part) % part
-    const r = corners ? (radius * Math.cos(part / 2)) / Math.cos(along - part / 2) : radius
-    return `${(50 + r * Math.cos(angle)).toFixed(2)}% ${(50 + dropY + r * Math.sin(angle)).toFixed(2)}%`
-  })
-  return `polygon(${points.join(', ')})`
-}
-const FORMS = [
-  { name: 'circle', colour: '#1f4e9c', ink: '#ffffff', shape: `polygon(${Array.from({ length: 24 }, (_, k) => `${(50 + 50 * Math.cos(-Math.PI / 2 + (k * Math.PI) / 12)).toFixed(2)}% ${(50 + 50 * Math.sin(-Math.PI / 2 + (k * Math.PI) / 12)).toFixed(2)}%`).join(', ')})` },
-  { name: 'square', colour: '#c7372c', ink: '#ffffff', shape: polygon(4, 64, Math.PI / 4) },
-  { name: 'triangle', colour: '#f0b400', ink: '#111111', shape: polygon(3, 60, -Math.PI / 2, 9) },
-]
-
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
 /** Where the card goes: beside the spotlight on the side with room, or inside the map when the spotlight is most of the screen. */
@@ -102,9 +82,9 @@ function cardSpot(box: Box, cw: number, ch: number, vw: number, vh: number, phon
   const m = 12
   const gap = 16
   if (phone) {
-    const below = vh - (box.y + box.h)
-    const y = box.y > below ? Math.max(m, box.y - gap - ch) : Math.min(vh - ch - m, box.y + box.h + gap)
-    return { x: (vw - cw) / 2, y }
+    // always just above the sources line, whatever is being shown, so that Next stays under the thumb
+    const floor = q('[aria-label^="Show all the sources"]')?.getBoundingClientRect().top ?? vh - 80
+    return { x: (vw - cw) / 2, y: Math.max(m, floor - gap - ch) }
   }
   const cx = clamp(box.x + box.w / 2 - cw / 2, m, vw - cw - m)
   const cy = clamp(box.y + box.h / 2 - ch / 2, m, vh - ch - m)
@@ -294,28 +274,20 @@ export default function MapTour() {
   const small = !!box && box.w < 330 && box.h < 120
   const aim = box ? (small ? { x: box.x + box.w * 0.55, y: box.y + box.h * 0.58 } : { x: box.x + Math.min(box.w * 0.3, 160), y: box.y + Math.min(box.h * 0.32, 120) }) : { x: vp.w / 2, y: vp.h / 2 }
   const last = at >= steps.length - 1
-  const form = FORMS[at % FORMS.length]
 
   return (
-    <div data-vg-tour className={`vg-tour fixed inset-0 z-[3000] ${ending ? 'vg-tour-out' : ''}`} role="presentation" style={{ '--vg-form': form.colour } as CSSProperties}>
+    <div data-vg-tour className={`vg-tour fixed inset-0 z-[3000] ${ending ? 'vg-tour-out' : ''}`} role="presentation">
       {/* a screen that catches every click so that nothing behind is pressed by accident */}
       <div className="absolute inset-0" />
 
-      <div
-        className="vg-tour-hole"
-        style={{ transform: `translate3d(${hole.x}px, ${hole.y}px, 0)`, width: hole.w, height: hole.h, opacity: phase === 'intro' ? 0 : 1 }}
-        aria-hidden="true"
-      >
-        <span className="vg-tour-ring" />
-        <span className="vg-tour-corner" style={{ transform: `rotate(${at * 90}deg)` }} />
-      </div>
+      <div className="vg-tour-hole" style={{ transform: `translate3d(${hole.x}px, ${hole.y}px, 0)`, width: hole.w, height: hole.h }} aria-hidden="true" />
 
       {phase === 'steps' && (
         <>
           <div className="vg-tour-cursor-x" style={{ transform: `translate3d(${aim.x}px, 0, 0)` }} aria-hidden="true" data-fine={phone ? 'no' : 'yes'}>
             <div className="vg-tour-cursor-y" style={{ transform: `translate3d(0, ${aim.y}px, 0)` }}>
-              <svg className="vg-tour-pointer" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M4 3l15 7.5-6.2 1.9L10.5 19 4 3z" fill="#111111" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" />
+              <svg className="vg-tour-pointer" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M4 3l15 7.5-6.2 1.9L10.5 19 4 3z" fill="#1d1d1f" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>
               <span key={`r${at}`} className="vg-tour-ripple" />
             </div>
@@ -327,77 +299,53 @@ export default function MapTour() {
             aria-modal="true"
             aria-labelledby="vg-tour-title"
             className={`vg-tour-card ${spot ? 'vg-tour-card-on' : ''} ${moves ? 'vg-tour-card-moves' : ''}`}
-            style={{ transform: `translate3d(${spot?.x ?? 0}px, ${spot?.y ?? 0}px, 0)`, width: phone ? vp.w - 24 : 380 }}
+            style={{ transform: `translate3d(${spot?.x ?? 0}px, ${spot?.y ?? 0}px, 0)`, width: phone ? vp.w - 24 : 330 }}
             onTransitionEnd={() => setMoves(true)}
           >
-            {/* the left column: the form for this step, and its number */}
-            <div className="vg-tour-side" style={{ color: form.ink }} aria-hidden="true">
-              <span className="vg-tour-form" style={{ clipPath: form.shape, background: form.ink }} />
-              <span key={at} className="vg-tour-number">
-                {String(at + 1).padStart(2, '0')}
-              </span>
-              <span className="text-[10px] font-bold tabular-nums tracking-[0.12em] opacity-80">OF {String(steps.length).padStart(2, '0')}</span>
+            <div className="vg-tour-progress" aria-hidden="true">
+              <span style={{ transform: `scaleX(${(at + 1) / steps.length})` }} />
             </div>
-            <div className="flex min-w-0 flex-col">
-              <div className="flex gap-[3px] px-5 pt-4" aria-hidden="true">
-                {steps.map((s, k) => (
-                  <span key={s.id} className="vg-tour-seg">
-                    <span className="vg-tour-seg-fill" style={{ transform: `scaleX(${k <= at ? 1 : 0})`, transitionDelay: k === at ? '300ms' : '0ms' }} />
-                  </span>
-                ))}
-              </div>
-              <div key={step?.id} aria-live="polite" className="px-5 pb-4 pt-4">
-                <h2 id="vg-tour-title" className="text-[19px] font-bold uppercase leading-tight tracking-[0.04em] text-[#111]">
-                  <Words text={step?.title ?? ''} from={280} step={60} />
-                </h2>
-                <span className="vg-tour-underline" aria-hidden="true" />
-                <p className="mt-3 text-sm leading-relaxed text-[#2b2b2b]">
-                  <Words text={step?.text ?? ''} from={380} step={18} />
-                </p>
-              </div>
-              <div className="mt-auto flex items-stretch border-t-2 border-[#111]">
-                <button type="button" onClick={close} className="vg-tour-btn mr-auto px-5 text-[#555] hover:text-[#111]">
-                  Skip
+            <div key={step?.id} aria-live="polite" className="px-5 pt-3">
+              <p className="text-xs tabular-nums text-[#6e6e73]">
+                {at + 1} of {steps.length}
+              </p>
+              <h2 id="vg-tour-title" className="mt-1.5 text-[17px] font-semibold leading-snug text-[#1d1d1f]">
+                <Words text={step?.title ?? ''} from={240} step={50} />
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#515154]">
+                <Words text={step?.text ?? ''} from={320} step={14} />
+              </p>
+            </div>
+            <div className="flex items-center gap-1 p-3">
+              <button type="button" onClick={close} className="vg-tour-btn vg-tour-btn-quiet mr-auto">
+                Skip
+              </button>
+              {at > 0 && (
+                <button type="button" onClick={() => go(-1)} className="vg-tour-btn vg-tour-btn-quiet">
+                  Back
                 </button>
-                {at > 0 && (
-                  <button type="button" onClick={() => go(-1)} className="vg-tour-btn border-l-2 border-[#111] px-4 text-[#111] hover:bg-[#e9e7e0]">
-                    Back
-                  </button>
-                )}
-                <button ref={nextRef} type="button" onClick={() => go(1)} className="vg-tour-btn bg-[#111] px-5 text-white hover:bg-[#333]">
-                  {last ? 'Done' : 'Next →'}
-                </button>
-              </div>
+              )}
+              <button ref={nextRef} type="button" onClick={() => go(1)} className="vg-tour-btn vg-tour-btn-main">
+                {last ? 'Done' : 'Next'}
+              </button>
             </div>
           </div>
         </>
       )}
 
       {(phase === 'intro' || leaving) && (
-        <div className={`vg-tour-intro ${phase === 'intro' ? '' : 'vg-tour-intro-out'}`} role="dialog" aria-modal="true" aria-labelledby="vg-tour-welcome">
-          {/* a composition of the three forms with two rules, each sliding into its place */}
-          <div className="vg-tour-art" aria-hidden="true">
-            <span className="vg-art vg-art-circle" />
-            <span className="vg-art vg-art-square" />
-            <span className="vg-art vg-art-triangle" />
-            <span className="vg-art vg-art-bar" />
-            <span className="vg-art vg-art-line" />
-          </div>
-          <div className="vg-tour-words">
-            <p className="vg-tour-fade border-t-[6px] border-[#111] pt-3 text-xs font-bold uppercase tracking-[0.3em] text-[#111]" style={{ animationDelay: '150ms' }}>
-              Vayu Gati
-            </p>
-            <h2 id="vg-tour-welcome" className="mt-6 text-[30px] font-bold uppercase leading-[1.08] tracking-[-0.005em] text-[#111] sm:text-[46px]">
-              <Words text="A public map of Jharkhand’s air, water, land and people." from={300} step={55} />
+        <div className={`vg-tour-intro ${phase === 'intro' ? '' : 'vg-tour-intro-out'}`}>
+          <div className="vg-tour-welcome" role="dialog" aria-modal="true" aria-labelledby="vg-tour-welcome">
+            <p className="text-xs text-[#6e6e73]">Vayu Gati</p>
+            <h2 id="vg-tour-welcome" className="mt-3 text-[22px] font-semibold leading-snug tracking-[-0.01em] text-[#1d1d1f]">
+              A public map of Jharkhand’s air, water, land and people.
             </h2>
-            <p className="vg-tour-fade mt-5 max-w-md text-[15px] leading-relaxed text-[#3a3a3a]" style={{ animationDelay: '1000ms' }}>
-              A brief walkthrough of the main controls.
-            </p>
-            <div className="vg-tour-fade mt-8 inline-flex items-stretch self-start border-2 border-[#111]" style={{ animationDelay: '1200ms' }}>
-              <button ref={nextRef} type="button" autoFocus onClick={() => go(1)} className="vg-tour-btn bg-[#111] px-6 text-white hover:bg-[#333]">
-                Start walkthrough {'\u2192'}
+            <p className="mt-2 text-sm leading-relaxed text-[#515154]">A brief walkthrough of the main controls.</p>
+            <div className="mt-6 flex items-center gap-1">
+              <button ref={nextRef} type="button" autoFocus onClick={() => go(1)} className="vg-tour-btn vg-tour-btn-main px-5">
+                Start walkthrough
               </button>
-              <button type="button" onClick={close} className="vg-tour-btn px-5 text-[#111] hover:bg-[#e9e7e0]">
+              <button type="button" onClick={close} className="vg-tour-btn vg-tour-btn-quiet">
                 Skip
               </button>
             </div>

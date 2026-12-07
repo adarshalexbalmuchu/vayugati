@@ -71,7 +71,7 @@ export function slabLegend(i: LegendInput): LegendSection[] {
   }
   if (raised.length > 0) out.push({ title: 'Raised on the slab', items: raised })
 
-  if (i.windOn) out.push({ title: 'Wind flow', items: [{ shape: 'puff', color: '#eef2f6', label: `Smoke: drifts the way the regional wind blows (shown about ${i.timeScale} times faster)` }] })
+  if (i.windOn) out.push({ title: 'Wind flow', items: [{ shape: 'puff', color: '#eef2f6', label: `Smoke: drifts the way the regional wind blows (shown ${i.timeScale === 1 ? 'at the speed of that wind' : `about ${i.timeScale} times faster`})` }] })
   if (i.traced) out.push({ title: 'Water trace', items: CONTEXT_LEGEND.waterflow.map((s) => ({ shape: s.shape, color: s.color, label: s.label })) })
   return out
 }

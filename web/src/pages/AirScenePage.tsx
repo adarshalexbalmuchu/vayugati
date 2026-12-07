@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
 import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
-import { AirSceneEngine, DEFAULT_EXAGGERATION, TIME_SCALE, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
+import { AirSceneEngine, DEFAULT_EXAGGERATION, DEFAULT_WIND_SPEED, WIND_SPEEDS, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import type { ViewBox } from '../lib/viewInset'
 import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
@@ -313,6 +313,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const [landcover, setLandcover] = useState<Awaited<ReturnType<typeof loadLandcover>>>(null)
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [windOn, setWindOn] = useState(false) // "Wind flow": the regional wind as moving streaks (loaded the first time it is switched on)
+  const [windSpeed, setWindSpeed] = useState(DEFAULT_WIND_SPEED) // how many times faster than the real wind the smoke drifts
   const [hours, setHours] = useState<Hour[]>([])
   const [idx, setIdx] = useState(0)
   const [weatherError, setWeatherError] = useState<string | null>(null)
@@ -624,6 +625,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     engine.current?.setVisible('wind', windOn)
     engine.current?.setHour(windOn ? hours[idx] ?? null : null)
   }, [windOn, hours, idx, data])
+  useEffect(() => {
+    engine.current?.setWindSpeed(windSpeed)
+  }, [windSpeed, data])
   const wind = hours[idx]
 
   /** A new radius for the circle that is open (kept between the smallest and largest allowed; the same centre). */
@@ -686,7 +690,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     no2Year: no2On ? no2Year : null,
     windOn,
     traced: waterResult != null,
-    timeScale: TIME_SCALE,
+    timeScale: windSpeed,
   })
   if (objects) {
     legend.push({ title: 'Buildings and trees (estimates)', items: [
@@ -776,7 +780,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           )}
     </>
   )
-  const windNote = `A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. The smoke drifts about ${TIME_SCALE} times faster than the real wind.`
+  const windNote = `A regional weather model (Open-Meteo): one value for the whole area, not adjusted for the hills. ${windSpeed === 1 ? 'The smoke drifts at the speed of that wind, so across a wide area it hardly seems to move.' : `The smoke drifts about ${windSpeed} times faster than the real wind.`}`
   const windBlock = (
     <>
             {cardHead('Wind')}
@@ -803,6 +807,22 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
                   <b style={{ color: INK }}>{hourLabel(wind.time)}</b>
                   <span>{hourLabel(hours[hours.length - 1].time)}</span>
                 </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-[11px]" style={{ color: MUTED }}>Smoke speed</span>
+                  <div role="group" aria-label="Smoke speed" className="flex flex-1 divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300">
+                    {WIND_SPEEDS.map((times) => (
+                      <button
+                        key={times}
+                        type="button"
+                        aria-pressed={windSpeed === times}
+                        onClick={() => setWindSpeed(times)}
+                        className={`focus-ring flex-1 text-xs font-semibold tabular-nums ${narrow ? 'min-h-11' : 'min-h-8'} ${windSpeed === times ? 'bg-accent-500 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
+                      >
+                        {times}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 {narrow ? (
                   <details>
                     <summary className="focus-ring cursor-pointer py-3 text-sm font-semibold text-accent-700">About this wind</summary>

@@ -98,8 +98,12 @@ export interface WaterDraw {
   overlay: HTMLCanvasElement | null
 }
 
-/** The smoke drifts about this many times faster than the real wind, so that a day's wind can be watched in seconds. */
-export const TIME_SCALE = 400
+/**
+ * How many times faster than the wind the smoke can drift, for the visitor to choose. The wind's own speed is hardly seen to move across
+ * an area many kilometres wide, so the view starts on the faster one.
+ */
+export const WIND_SPEEDS = [1, 100]
+export const DEFAULT_WIND_SPEED = 100
 /** How many times taller the ground is drawn than it is, until the visitor moves the "Hills" slider: enough to read the relief. */
 export const DEFAULT_EXAGGERATION = 1.5
 /** areas wider than this get no shadows while buildings and trees are shown */
@@ -205,6 +209,7 @@ export class AirSceneEngine {
   /** monitor pins are drawn smaller where there are buildings, so they do not tower over the houses */
   private pinScale = 1
   private windOn = true
+  private windSpeed = DEFAULT_WIND_SPEED
   private raf = 0
   private last = performance.now()
   private ray = new THREE.Raycaster()
@@ -836,6 +841,11 @@ export class AirSceneEngine {
     if (this.waterPin) this.waterPin.mesh.position.set(this.waterPin.x, heightAt(g, this.waterPin.x, this.waterPin.z) * this.exag + this.waterPin.r, this.waterPin.z)
   }
 
+  setWindSpeed(times: number): void {
+    this.touch()
+    this.windSpeed = times
+  }
+
   setVisible(key: LayerKey, on: boolean): void {
     this.touch()
     if (key === 'wind') {
@@ -1118,8 +1128,9 @@ export class AirSceneEngine {
         const speed = Math.hypot(v.x, v.z)
         const sway = Math.sin(t * 0.7 + i * 1.7) * 0.28
         const w = { x: v.x - v.z * sway, z: v.z + v.x * sway }
-        advance(pt, w, dt * TIME_SCALE, g.widthM, g.depthM)
-        this.ph[i] += dt * (4 + speed * 2)
+        advance(pt, w, dt * this.windSpeed, g.widthM, g.depthM)
+        // the rise is a drawn effect: slowed with the drift, or at the wind's own speed the puffs would go up faster than along
+        this.ph[i] += dt * (4 + speed * 2) * Math.min(1, this.windSpeed / 100)
         this.px[i] = pt.x
         this.pz[i] = pt.z
       }
