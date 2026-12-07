@@ -1360,7 +1360,7 @@ export class ViewControl implements maplibregl.IControl {
       },
     })
     // the guided look around the map (components/map/MapTour.tsx) opens again from here
-    const guide = button(tool, 'Guide', 'A short guided look around the map')
+    const guide = button(tool, 'Guide', 'A brief walkthrough of the map')
     guide.setAttribute('data-guide-button', '1')
     guide.addEventListener('click', () => window.dispatchEvent(new CustomEvent('vg:tour')))
     const end: HTMLElement[] = []
@@ -1971,7 +1971,7 @@ export class ViewControl implements maplibregl.IControl {
     const tour = document.createElement('button')
     tour.type = 'button'
     tour.className = 'focus-ring min-h-11 border-t border-slate-200 px-3 text-left text-sm font-semibold text-accent-700'
-    tour.textContent = 'Take the guided tour again'
+    tour.textContent = 'View the walkthrough again'
     tour.addEventListener('click', () => { back.remove(); window.dispatchEvent(new CustomEvent('vg:tour')) })
     card.append(head, list, report, tour)
     back.appendChild(card)
