@@ -64,7 +64,7 @@ export function JharkhandMap() {
               strokeWidth={1.2}
               strokeLinejoin="round"
             >
-              <title>{`${d.name}: about ${d.km} km from the nearest station in the daily index`}</title>
+              <title>{`${d.name}: its centre is about ${d.km} km from the nearest station in the daily index`}</title>
             </path>
           ))}
         </g>

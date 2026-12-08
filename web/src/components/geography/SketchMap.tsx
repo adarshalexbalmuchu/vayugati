@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { bounds, parts, path, project } from '../../lib/sketch'
 
 interface Feature { properties: { name: string; basin?: string }; geometry: { type: string; coordinates: unknown } }
 interface Shapes { districts: Feature[]; rivers: Feature[] }
@@ -15,25 +16,6 @@ function loadShapes(): Promise<Shapes> {
   shapes ??= Promise.all([get('districts.geojson'), get('majorrivers.geojson')]).then(([districts, rivers]) => ({ districts, rivers }))
   shapes.catch(() => { shapes = null })
   return shapes
-}
-
-type Pt = [number, number]
-// degrees to flat drawing units at the state's latitude, north up
-const project = ([lon, lat]: Pt): Pt => [lon * Math.cos((23.5 * Math.PI) / 180) * 100, -lat * 100]
-
-/** The parts of any line or area, each a list of points. */
-function parts(coords: unknown): Pt[][] {
-  const c = coords as unknown[]
-  if (typeof (c[0] as unknown[])?.[0] === 'number') return [c as Pt[]]
-  return c.flatMap(parts)
-}
-const path = (f: Feature, close: boolean) => parts(f.geometry.coordinates).map((p) => `M${p.map((q) => project(q).map((v) => v.toFixed(1)).join(' ')).join('L')}${close ? 'Z' : ''}`).join('')
-
-function bounds(features: Feature[], points: Pt[]): [number, number, number, number] {
-  const all = [...features.flatMap((f) => parts(f.geometry.coordinates).flat()), ...points].map(project)
-  const xs = all.map((p) => p[0])
-  const ys = all.map((p) => p[1])
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
 }
 
 export interface MapDam { lon: number; lat: number; name: string; to: string }

@@ -64,3 +64,15 @@ describe('station lookup', () => {
     expect(findStation(null, 5546)).toBeNull()
   })
 })
+
+describe('the daily line against the national standard', () => {
+  const p = { mean: [20, 40, null], hours: [24, 24, 0] } as unknown as Parameters<typeof chartGeometry>[0]
+  it('scales from nothing to at least the standard and says where the line goes', () => {
+    const g = chartGeometry(p, 100, 100, 0, 80)
+    expect(g.standardY).toBe(0)
+    expect(g.path).toBe('M16.7 75.0L50.0 50.0')
+  })
+  it('is as before without one', () => {
+    expect(chartGeometry(p, 100, 100, 0).standardY).toBeUndefined()
+  })
+})

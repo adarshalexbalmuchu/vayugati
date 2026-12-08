@@ -70,11 +70,11 @@ export const SOURCE = {
   bulletin: {
     short: 'CPCB daily bulletins',
     label: 'CPCB, National Air Quality Index daily bulletins, September to October 2026',
-    href: 'https://cpcb.nic.in/upload/Downloads/AQI_Bulletin_20261027.pdf',
+    href: 'https://cpcb.gov.in/backend/upload/Downloads/AQI_Bulletin_20261027.pdf',
   },
   own: {
     short: 'our checks of CPCB data via OpenAQ',
-    label: 'Vayu Gati’s own checks of CPCB real-time data shared through OpenAQ (method note not yet published)',
+    label: 'Vayu Gati’s own checks of CPCB real-time data shared through OpenAQ (rules shown on each station’s card on the map)',
     href: 'https://openaq.org',
   },
   quality: {
@@ -83,9 +83,9 @@ export const SOURCE = {
     href: 'https://www.sciencedirect.com/science/article/pii/S2590162124000753',
   },
   tender: {
-    short: 'JSPCB tender, 2025',
-    label: 'JSPCB, Tender for 15 continuous air-quality monitoring stations (December 2025)',
-    href: 'https://my.jspcb.org.in/upload/file/CAAQMS%20Final%20Tender%20doc..pdf',
+    short: 'JSPCB tender, 2026',
+    label: 'JSPCB, Tender document for 15 continuous air-quality monitoring stations (JSPCB/CAAQMS/2024-25, listed February 2026)',
+    href: 'https://jspcb.org.in/wp-content/uploads/2026/02/JSPCB_Final_Tender_for_CAAQMS_with_BC_R6.pdf',
   },
   mongabay: {
     short: 'Mongabay India, 2019',

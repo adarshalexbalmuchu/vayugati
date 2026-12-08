@@ -6,7 +6,8 @@
  */
 import { forgetOpenedFromCompare, fromCompareFor, sectionFor } from '../../lib/compareReturn'
 import { COMPARE_FIELDS } from '../../lib/compare'
-import { ringSlices } from '../../lib/donut'
+import { ChartHead, GroundWaterStrip, MonitorMap, PartsBar, RankBars, Waffle } from '../charts/district'
+import { forestHeading, groundWaterHeading, groupHeading, landHeading, rankHeading, squares } from '../../lib/charts'
 import { GROUPS_NOTE, groupsOf, type GroupKind } from '../../lib/communities'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DamList, DistrictProtected, Fact, Go, GroundWater, Quotes, Rows } from '../geography/content'
@@ -20,9 +21,9 @@ import { loadProfiles, type ProfilesDoc } from './context/profiles'
 
 const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
 const int = (v: number) => v.toLocaleString('en-IN')
-/** one colour for the charts that have no published colours of their own (the platform's blue), a darker one for the peak */
-const BAR = '#71AFE5'
-const PEAK = '#0A4A82'
+/** the largest named groups, darkest first; the rest of the whole is the pale one */
+const SHADES = ['#0A4A82', '#1F6FBF', '#4E95D9', '#85B8EA', '#BAD8F4']
+const OTHERS = '#E2E8F0'
 
 // ---- the pieces every section is made of ------------------------------------------------------------------------------------
 
@@ -88,102 +89,41 @@ function Toggle<T extends string>({ value, options, onChange }: { value: T; opti
 
 const Swatch = ({ colour }: { colour: string }) => <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-900/10" style={{ background: colour }} />
 
-function Key({ parts, bars, picked, onPick }: { parts: ChartPart[]; bars?: boolean; picked?: string | null; onPick?: (label: string) => void }) {
-  const total = parts.reduce((a, p) => a + p.value, 0)
+function Key({ parts }: { parts: ChartPart[] }) {
   return (
     <ul className="space-y-1">
       {parts.map((p) => (
-        <li key={p.label}>
-          {onPick ? (
-            <button type="button" data-class={p.label} aria-pressed={picked === p.label} onClick={() => onPick(p.label)} title="Show these on the map"
-              className={`focus-ring flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left ${picked === p.label ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
-              <Swatch colour={p.color} />
-              <span className="min-w-0 flex-1 truncate">{p.label}</span>
-              <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <Swatch colour={p.color} />
-              <span className="min-w-0 flex-1 truncate">{p.label}</span>
-              <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
-            </div>
-          )}
-          {bars && <div className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full" style={{ width: `${total ? (p.value / total) * 100 : 0}%`, background: p.color }} /></div>}
+        <li key={p.label} className="flex items-center gap-1.5">
+          <Swatch colour={p.color} />
+          <span className="min-w-0 flex-1 truncate">{p.label}</span>
+          <span className="font-semibold tabular-nums text-slate-900">{p.shown}</span>
         </li>
       ))}
     </ul>
   )
 }
 
-/** One bar split into its parts, as wide as each part. */
-function Split({ chart, counts }: { chart: Chart; counts?: boolean }) {
-  const parts = chart.parts.filter((p) => p.value > 0)
-  return (
-    <div role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`} className="flex h-5 gap-px overflow-hidden rounded-md bg-slate-100">
-      {parts.map((p) => (
-        <span key={p.label} title={`${p.label}: ${p.shown}`} className="flex items-center justify-center text-[10px] font-bold text-slate-900" style={{ flexGrow: p.value, flexBasis: 0, background: p.color }}>
-          {counts && <span className="rounded bg-white/80 px-1 leading-4">{p.value}</span>}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function Donut({ chart }: { chart: Chart }) {
-  const total = chart.parts.reduce((a, p) => a + p.value, 0)
-  const top = chart.parts[0]
-  const slices = total ? ringSlices(chart.parts.map((p) => p.value)) : []
-  return (
-    <div className="relative mx-auto h-40 w-40">
-      <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.shown}`).join(', ')}`}>
-        {chart.parts.map((p, i) => (slices[i] ? (
-          <path key={p.label} d={slices[i]!} fill={p.color}>
-            <title>{`${p.label}: ${p.shown}`}</title>
-          </path>
-        ) : null))}
-      </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-lg font-bold leading-none tabular-nums text-slate-900">{top.shown}</span>
-        <span className="mt-0.5 max-w-[5.5rem] text-[10px] leading-tight text-slate-500">{top.label}</span>
-      </div>
-    </div>
-  )
-}
-
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
-
-/** One published figure for all 24 districts, largest first, with this district picked out. The same figures as "Compare". */
-function Standing({ doc, field, name, title }: { doc: ProfilesDoc; field: FactField; name: string; title: string }) {
+/** One published figure for all 24 districts as named bars, with this district picked out. The same figures as "Compare". */
+function Standing({ doc, field, subject, name, kicker }: { doc: ProfilesDoc; field: FactField; subject: 'population' | 'forest'; name: string; kicker: string }) {
   const c = compareDistricts(doc as unknown as FactsDoc, field, 'desc')
-  const rows = c.rows.filter((r) => r.value != null)
+  const rows = c.rows.filter((r): r is typeof r & { value: number } => r.value != null)
   const here = rows.find((r) => r.district === name)
   if (!here) return null
   return (
     <div data-standing={field}>
-      <div className="flex items-baseline justify-between gap-2">
-        <Sub>{title}</Sub>
-        <p className="text-[11px] text-slate-600">{here.value === 0 ? 'none here' : `${ordinal(here.place!)} of ${rows.length}`}</p>
-      </div>
-      <div role="img" aria-label={`${c.label}, all districts, largest first. ${name}: ${here.text}`} className="flex h-14 items-end gap-px border-b border-slate-300">
-        {rows.map((r) => (
-          <span key={r.district} title={`${r.district}: ${r.text}`} className="min-w-0 flex-1" style={{ height: r.value ? `${Math.max(4, r.share * 100)}%` : '2px', background: r.district === name ? PEAK : '#CBD5E1' }} />
-        ))}
-      </div>
-      <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-slate-500">
-        <span>{rows[0].district === name ? '' : `${rows[0].district}, ${rows[0].text}`}</span>
-        <span className="font-semibold text-slate-900">{name}: {here.text}</span>
-      </div>
+      <ChartHead kicker={kicker}>{rankHeading(subject, name, here.text, here.place!, rows.length)}</ChartHead>
+      <RankBars key={name} rows={rows} name={name} label={c.label} />
       {here.areaDiffers && <From>The forest report measured this share on its own area for the district.</From>}
     </div>
   )
 }
 
-interface Town { name: string; pop: number; district: string }
+interface Town { name: string; pop: number; district: string; outline: boolean }
 let townsOnce: Promise<Town[]> | null = null
 function loadTowns(base: string): Promise<Town[]> {
   townsOnce ??= fetch(`${base}/places.geojson`)
-    .then((r) => r.json() as Promise<{ features: { properties: { kind: string; name: string; pop?: number; district: string } }[] }>)
-    .then((d) => d.features.flatMap((f) => (f.properties.kind !== 'village' && f.properties.pop ? [{ name: f.properties.name, pop: f.properties.pop, district: f.properties.district }] : [])))
+    .then((r) => r.json() as Promise<{ features: { properties: { kind: string; name: string; pop?: number; district: string; outline?: number } }[] }>)
+    .then((d) => d.features.flatMap((f) => (f.properties.kind !== 'village' && f.properties.pop ? [{ name: f.properties.name, pop: f.properties.pop, district: f.properties.district, outline: !!f.properties.outline }] : [])))
   townsOnce.catch(() => { townsOnce = null })
   return townsOnce
 }
@@ -200,15 +140,15 @@ function Towns({ base, district, picked, onPick }: { base: string; district: str
   if (towns.length < 2) return null
   return (
     <div data-towns>
-      <Sub>Largest towns, 2011</Sub>
-      <ul className="space-y-1.5">
+      <ChartHead kicker="Towns, 2011">{`Largest town here: ${towns[0].name}, ${int(towns[0].pop)} people`}</ChartHead>
+      <ul className="mt-1.5">
         {towns.map((t) => (
           <li key={`${t.name}|${t.pop}`}> {/* the Census lists two towns of one name in some districts */}
             <button type="button" data-town={t.name} aria-pressed={picked === t.name} onClick={() => onPick(t.name)} title="Show this town on the map"
-              className={`focus-ring grid w-full grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2 rounded text-left ${picked === t.name ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
-              <span className="truncate" title={t.name}>{t.name}</span>
-              <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(t.pop / towns[0].pop) * 100}%`, background: BAR }} /></span>
-              <span className="text-right font-semibold tabular-nums text-slate-900">{int(t.pop)}</span>
+              className={`focus-ring flex w-full items-baseline justify-between gap-2 rounded px-1 py-0.5 text-left ${picked === t.name ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>
+              <span className="min-w-0 flex-1 truncate" title={t.name}>{t.name}</span>
+              {!t.outline && <span className="text-[10px] text-slate-400">no outline</span>}
+              <span className="font-semibold tabular-nums text-slate-900">{int(t.pop)}</span>
             </button>
           </li>
         ))}
@@ -219,9 +159,11 @@ function Towns({ base, district, picked, onPick }: { base: string; district: str
 
 /** The district's named Scheduled Tribes or Castes: the largest few, the rest on asking. */
 function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) {
+  const here = doc.districts[district]
   const [kind, setKind] = useState<GroupKind>('st')
   const [all, setAll] = useState(false)
   const list = groupsOf(doc, district, kind)
+  const total = kind === 'st' ? here?.st_2011 : here?.sc_2011
   if (!groupsOf(doc, district, 'st').length && !groupsOf(doc, district, 'sc').length) return null
   const shown = all ? list : list.slice(0, 6)
   return (
@@ -230,12 +172,22 @@ function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) 
         <Sub>By name, 2011</Sub>
         <Toggle value={kind} options={[['st', 'Tribes'], ['sc', 'Castes']]} onChange={(v) => { setKind(v); setAll(false) }} />
       </div>
-      <ul className="space-y-1.5">
-        {shown.map(([label, people]) => (
-          <li key={label} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2">
-            <span className="truncate" title={label}>{label}</span>
-            <span className="h-2.5 bg-slate-100"><span className="block h-2.5" style={{ width: `${(people / list[0][1]) * 100}%`, background: BAR }} /></span>
-            <span className="text-right font-semibold tabular-nums text-slate-900">{int(people)}</span>
+      {list.length > 0 && <p data-chart-heading className="mb-2 text-[13px] font-bold leading-snug text-slate-900">{groupHeading(kind, list[0][0], int(list[0][1]))}</p>}
+      {total != null && total > 0 && list.length > 0 && (
+        <>
+          <PartsBar label={kind === 'st' ? 'Scheduled Tribe people by name' : 'Scheduled Caste people by name'}
+            parts={[...list.slice(0, SHADES.length).map(([label, people], i) => ({ label, value: people, shown: int(people), color: SHADES[i] })),
+              { label: 'All others', value: Math.max(0, total - list.slice(0, SHADES.length).reduce((a, [, n]) => a + n, 0)), color: OTHERS }]} />
+          <p className="mb-2 mt-1 text-[11px] text-slate-500">{`The whole bar is the ${int(total)} ${kind === 'st' ? 'Scheduled Tribe' : 'Scheduled Caste'} people counted here. Pale: all others.`}</p>
+        </>
+      )}
+      <ul>
+        {shown.map(([label, people], i) => (
+          <li key={label} className="flex items-center gap-1.5 px-1 py-0.5">
+            {/* only the groups drawn in the bar carry its colour */}
+            {SHADES[i] ? <Swatch colour={SHADES[i]} /> : <span aria-hidden className="h-2.5 w-2.5 shrink-0" />}
+            <span className="min-w-0 flex-1 truncate" title={label}>{label}</span>
+            <span className="font-semibold tabular-nums text-slate-900">{int(people)}</span>
           </li>
         ))}
       </ul>
@@ -253,7 +205,6 @@ function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) 
 
 export default function DistrictSheet({ g, name, base, onClose, onBackToCompare }: { g: Geography | null; name: string; base: string; onClose: () => void; onBackToCompare?: () => void }) {
   const [doc, setDoc] = useState<ProfilesDoc | null>(null)
-  const [land, setLand] = useState<'pie' | 'bar'>('pie')
   const root = useRef<HTMLDivElement>(null)
   // opened from the ranking of districts: start at the part of the page the ranking was about, and offer the way back
   const fromCompare = fromCompareFor(name)
@@ -370,8 +321,8 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
             )}
             {doc && <Communities key={name} doc={doc} district={name} />}
             <Towns base={base} district={name} picked={mine?.kind === 'town' ? mine.town : null} onPick={(town) => pickHighlight({ kind: 'town', district: name, town })} />
-            {doc && <Standing doc={doc} field="population" name={name} title="People by district" />}
-            <From>{FIELD_DEFS.population.source}; towns from the town directory, via India-WRIS; Scheduled Tribe and Caste from the Primary Census Abstract, their names from the appendices to Tables A-10 and A-11 · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
+            {doc && <Standing doc={doc} field="population" subject="population" name={name} kicker="People by district" />}
+            <From>{FIELD_DEFS.population.source}; town populations from the Primary Census Abstract, their outlines from Survey of India boundaries via India-WRIS; Scheduled Tribe and Caste from the Primary Census Abstract, their names from the appendices to Tables A-10 and A-11 · {FIELD_DEFS.forest_pct.source} · ESA WorldCover 2021</From>
           </Section>
 
           <Section meta={META.air} onDownload={get(['Air and power'])}>
@@ -388,10 +339,9 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
                 </li>
               ))}</Rows>
             )}
-            {!!p.monitors_planned_jspcb && <p>{p.monitors_planned_jspcb === 1 ? '1 more live monitor' : `${p.monitors_planned_jspcb} more live monitors`} planned (JSPCB tender, Dec 2025)</p>}
-            {doc && <Standing doc={doc} field="monitors_continuous" name={name} title="CPCB live feed monitors by district" />}
-            {doc && <Standing doc={doc} field="monitors_manual" name={name} title="Manual monitors by district" />}
-            <From>{FIELD_DEFS.monitors_continuous.source} · {FIELD_DEFS.monitors_manual.source} · Global Energy Monitor (coal plants)</From>
+            {!!p.monitors_planned_jspcb && <p>{p.monitors_planned_jspcb === 1 ? '1 place here is' : `${p.monitors_planned_jspcb} places here are`} listed for new live monitors (JSPCB tender, February 2026)</p>}
+            {doc && <MonitorMap district={name} counts={Object.fromEntries(Object.entries(doc.districts).map(([n, x]) => [n, { live: x.monitors_continuous_in_feed ?? 0, manual: x.monitors_manual_namp ?? 0 }]))} />}
+            <From>{FIELD_DEFS.monitors_continuous.source} · {FIELD_DEFS.monitors_manual.source} · Global Energy Monitor (coal plants and their operating capacity)</From>
           </Section>
         </>
       )}
@@ -407,15 +357,12 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
           </div>
           {dams.length > 0 ? <DamList dams={dams} title="Large dams" /> : <div><Sub>Large dams</Sub><p>None in the National Register of Large Dams. Smaller dams are not in it.</p></div>}
           <div>
-            <Sub>Ground water by block</Sub>
-            <p className="mb-2 text-[11px] text-slate-500">Press a class or a block to see it on the map.</p>
-            {charts.groundwater && (
-              <div className="mb-3 space-y-2">
-                <Split chart={charts.groundwater} counts />
-                <Key parts={charts.groundwater.parts} picked={mine?.kind === 'class' ? mine.category : null} onPick={(category) => pickHighlight({ kind: 'class', district: name, category })} />
-              </div>
-            )}
-            <GroundWater blocks={d.ground_water} picked={mine?.kind === 'block' ? mine.block : null} onPick={(block) => pickHighlight({ kind: 'block', district: name, block })} />
+            <ChartHead kicker="Ground water by block">{groundWaterHeading(d.ground_water.map((b) => b.category))}</ChartHead>
+            <GroundWaterStrip blocks={g.districts.flatMap((x) => x.ground_water.map((b) => ({ ...b, district: x.name })))} district={name}
+              picked={mine?.kind === 'block' ? mine.block : null} onPick={(block) => pickHighlight({ kind: 'block', district: name, block })} />
+            <p className="my-2 text-[11px] text-slate-500">Press a class or a block to see it on the map.</p>
+            <GroundWater blocks={d.ground_water} picked={mine?.kind === 'block' ? mine.block : null} onPick={(block) => pickHighlight({ kind: 'block', district: name, block })}
+              pickedClass={mine?.kind === 'class' ? mine.category : null} onPickClass={(category) => pickHighlight({ kind: 'class', district: name, category })} />
           </div>
           <div>
             <Sub>Projects with canals</Sub>
@@ -429,20 +376,20 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
         <Section meta={META.land} onDownload={get(['Land cover', 'Forest'])}>
           {charts.landcover && (
             <div data-chart="landcover">
-              <div className="mb-2 flex items-center justify-between gap-2"><Sub>Land cover · estimate</Sub><Toggle value={land} options={[['pie', 'Pie'], ['bar', 'Bar']]} onChange={setLand} /></div>
-              {land === 'pie' && <Donut chart={charts.landcover} />}
-              <div className={land === 'pie' ? 'mt-2' : ''}><Key parts={charts.landcover.parts} bars={land === 'bar'} /></div>
-              <From>ESA WorldCover 2021</From>
+              <ChartHead kicker="Land cover · estimate">{landHeading(charts.landcover.parts.map((x) => x.label), squares(charts.landcover.parts.map((x) => x.value)))}</ChartHead>
+              <Waffle parts={charts.landcover.parts} label={charts.landcover.title} />
+              <div className="mt-2"><Key parts={charts.landcover.parts} /></div>
+              <From>Our estimate from the European Space Agency&rsquo;s satellite land map (ESA WorldCover 2021). Its tree cover is a different measure from the official forest figure below, so the two do not match: the Forest Survey of India counts patches of at least 1 hectare with more than 10% canopy, from its own satellite pictures.</From>
             </div>
           )}
           {charts.forest && (
             <div data-chart="forest">
-              <Sub>{charts.forest.title} by density</Sub>
-              <Split chart={charts.forest} />
+              <ChartHead kicker={`${charts.forest.title} by density`}>{forestHeading(charts.forest.parts)}</ChartHead>
+              <PartsBar parts={charts.forest.parts} label={charts.forest.title} />
               <div className="mt-2"><Key parts={charts.forest.parts} /></div>
             </div>
           )}
-          {doc && <Standing doc={doc} field="forest_pct" name={name} title="Forest cover by district" />}
+          {doc && <Standing doc={doc} field="forest_pct" subject="forest" name={name} kicker="Forest cover by district" />}
           <From>{FIELD_DEFS.forest_pct.source}</From>
           {d && <DistrictProtected d={d} />}
         </Section>

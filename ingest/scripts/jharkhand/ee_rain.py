@@ -9,8 +9,8 @@ source; to confirm on the CHC page before a public launch).
 Choices, from the standards: the monsoon is June 1 to September 30, the definition of the India Meteorological Department; a year's picture is the total of the daily values of those 122 days.
 The picture uses the catalog's own range for daily rain, 1 to 17 mm a day, and its palette (001137, 0aab1e, e7eb05, ff4a2d, e90000), multiplied by the 122 days so that it applies to a season's
 total (122 to 2,074 mm). No threshold of ours.
-Checked 10 Nov 2026 against the published normal: the average of the state-mean June-September totals for 1981 to 2020 is 1,085 mm; IMD's 1971 to 2020 normal for Jharkhand is reported (by news
-reports citing IMD, the IMD Ranchi tables not seen) as 1,022.9 mm and its 1961 to 2010 normal as 1,054.7 mm, so within 3 to 6%, on different periods. Driest year of 1981 to 2020 in CHIRPS 1992
+Checked 8 Dec 2026: the average of the state-mean June-September totals for 1981 to 2020 is 1,085 mm; IMD's normal for Jharkhand (1971 to 2020, as printed in IMD's 2025
+monsoon report, https://mausam.imd.gov.in/imd_latest/monsoon_report_2025_2.pdf) is 1,022.9 mm, so about 6% above, on different periods. Driest year of 1981 to 2020 in CHIRPS 1992
 (718 mm), wettest 1987 (1,464 mm). A year can differ from the IMD station figure by a few per cent to about a tenth.
 What it shows: rain as estimated from satellites and gauges over cells about 5.5 km wide, so hills and small valleys are smoothed; not a forecast, not a flood or drought declaration.
 Output: web/public/city-packs/jharkhand/rain/<piece>_<year>.png and rain.json.

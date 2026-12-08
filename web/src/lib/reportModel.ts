@@ -1,6 +1,6 @@
 /**
  * What the district report holds, section by section: published figures laid out as a table and, where the numbers suit one, a chart.
- * A pie is offered only where the parts make up a whole. Nothing is summed or turned into a share here. Pure (no DOM).
+ * 100 squares are offered only where the parts are shares of a whole. Nothing is summed or turned into a share here. Pure (no DOM).
  */
 import type { ProfilesDoc } from '../components/map/context/profiles'
 import { districtCharts, type ChartPart } from './areaFigures'
@@ -9,7 +9,7 @@ import { groundWaterColor, type Geography } from './geography'
 import { english, type Say } from './i18n/say'
 import { WATER_TEST_NOTE, waterGauges } from './waterTests'
 
-export type ChartKind = 'bar' | 'pie' | 'wells'
+export type ChartKind = 'bar' | 'squares' | 'wells'
 export interface ReportCell { text: string; strong?: boolean; colour?: string; swatch?: string }
 export interface ReportSection {
   id: string
@@ -71,9 +71,9 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
     out.push({
       id: 'landcover',
       title: say('Land cover'),
-      chart: { kinds: ['pie', 'bar'], parts: charts.landcover.parts.map((x) => ({ ...x, label: say(x.label) })) },
+      chart: { kinds: ['squares', 'bar'], parts: charts.landcover.parts.map((x) => ({ ...x, label: say(x.label) })) },
       table: { head: [say('Kind of land'), say('Share (estimate)')], rows: charts.landcover.parts.map((x) => [{ text: say(x.label), swatch: x.color }, x.shown]) },
-      notes: [say('An estimate counted by Vayu Gati from satellite pictures, not an official figure.')],
+      notes: [say('An estimate counted by Vayu Gati from satellite pictures, not an official figure. Its tree cover is a different measure from the official forest cover, so the two do not match.')],
       sources: [s.landcover].filter(Boolean),
     })
   }
@@ -82,7 +82,7 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
     out.push({
       id: 'forest',
       title: p.forest_km2 == null ? say('Forest') : say('Forest: {n} km²', { n: number(p.forest_km2) }),
-      chart: { kinds: ['bar', 'pie'], parts: charts.forest.parts.map((x) => ({ ...x, label: say(x.label) })) },
+      chart: { kinds: ['bar'], parts: charts.forest.parts.map((x) => ({ ...x, label: say(x.label) })) },
       table: { head: [say('Forest density'), say('Area covered')], rows: charts.forest.parts.map((x) => [{ text: say(x.label), swatch: x.color }, x.shown]) },
       sources: [s.forest].filter(Boolean),
     })
@@ -103,7 +103,7 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
         head: [say('Block'), say('Share drawn'), say('Rating')],
         rows: blocks.map((b) => [b.block, b.stage_pct == null ? say('not assessed') : `${b.stage_pct}%`, { text: say(b.category ?? 'not assessed'), swatch: groundWaterColor(b.category) }]),
       },
-      notes: [say('Share of the water replenished each year that is drawn out. Safe: up to 70%. Semi-critical: over 70 to 90%. Critical: over 90 to 100%. Over-exploited: over 100%.')],
+      notes: [say('Share of the ground water that can be taken each year that is drawn out (CGWB estimate). Safe: up to 70%. Semi-critical: over 70 to 90%. Critical: over 90 to 100%. Over-exploited: over 100%.')],
       sources: [g!.sources.ground_water].filter(Boolean),
     })
   }
@@ -125,7 +125,7 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
   }
 
   const monitors: [string, number | null][] = [
-    ['Live (continuous) air monitors', p.monitors_continuous_in_feed], ['Manual air monitors', p.monitors_manual_namp], ['Live monitors planned', p.monitors_planned_jspcb],
+    ['Live (continuous) air monitors', p.monitors_continuous_in_feed], ['Manual air monitors', p.monitors_manual_namp], ['Places listed for new live monitors', p.monitors_planned_jspcb],
   ]
   const known = monitors.filter(([, v]) => v != null)
   if (known.length) {
@@ -139,7 +139,7 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
       id: 'plants',
       title: say('Coal power plants'),
       chart: sized.length > 1 ? { kinds: ['bar'], parts: sized.map((x) => ({ label: x.name, value: x.mw as number, shown: `${number(x.mw as number)} MW`, color: '#B23A48' })) } : undefined,
-      table: { head: ['Plant', 'Capacity', 'Status', 'Owner'].map((h) => say(h)), rows: plants.map((x) => [x.name, x.mw == null ? say('not stated') : `${number(x.mw)} MW`, x.status ?? say('not stated'), x.owner ?? say('not stated')]) },
+      table: { head: ['Plant', 'Operating capacity', 'Status', 'Owner'].map((h) => say(h)), rows: plants.map((x) => [x.name, x.mw == null ? say('not stated') : `${number(x.mw)} MW`, x.status ?? say('not stated'), x.owner ?? say('not stated')]) },
       sources: [s.coal_plants].filter(Boolean),
     })
   }

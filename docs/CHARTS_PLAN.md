@@ -1,6 +1,6 @@
 # Charts plan
 
-Written 8 December 2026. Nothing here is built except the monitor card.
+Written 8 December 2026. The monitor card is live. Rows 1 to 7 below were built the same day (on the laptop until pushed).
 
 ## The rule
 
@@ -42,11 +42,9 @@ Every chart says its point in one sentence, and the picture shows that sentence.
 | Show the shortfall (plan against actual) | Not yet: we hold no target figures. Worth finding the city clean-air plan targets for Dhanbad |
 | Show the range | Not yet: needs many years or many monitors |
 
-## One decision needed
+## Counts in headings
 
-Headlines like "23 of 24" or "two blocks" are counts we make from published figures. The rule of 10 November was no figures of our own.
-
-**Recommendation:** allow plain counts. Still no percentages, sums or scores of our own.
+Decided 8 December: a heading may count published figures ("2 of 9 blocks"). No percentages, sums or scores of our own. The sentences are in `web/src/lib/charts.ts`, with their Hindi in `web/src/lib/i18n/translate.ts`.
 
 ## Mockups
 

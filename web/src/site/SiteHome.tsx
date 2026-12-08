@@ -10,7 +10,7 @@ import { BTN_PRIMARY, Band, Cite, Container, Em, H2, Lead, TEXT_LINK } from './u
 
 const STATS = [
   { prefix: '', to: 12, suffix: '%', label: "of India's 4,041 towns and cities had any air-quality monitor at the end of 2022", tone: 'bg-white text-ink-900' },
-  { prefix: '', to: 3.6, suffix: '', label: 'years of life the average person in Jharkhand loses to air above the WHO guideline, on 2023 levels', tone: 'bg-sky-200 text-ink-900' },
+  { prefix: '', to: 3.6, suffix: '', label: 'years of life expectancy the average person in Jharkhand is estimated to lose to air above the WHO guideline, on 2023 levels', tone: 'bg-sky-200 text-ink-900' },
   { prefix: '<', to: 1, suffix: '%', label: "of Jharkhand's people lived within 2 km of a real-time monitor at the end of 2022", tone: 'bg-ink-100 text-ink-900' },
   { prefix: '', to: 2, suffix: '', label: 'places in Jharkhand in the daily air-quality index, in our review of September–October 2026', tone: 'bg-ink-900 text-cream' },
 ]
@@ -365,8 +365,8 @@ export default function SiteHome() {
               Jharkhand&rsquo;s 10 manual stations collect samples by hand, and their results are not in the daily index.
             </p>
             <p className="mt-4 leading-relaxed text-slate-600">
-              In December 2025 the state pollution control board invited bids for 15 new stations. Dhanbad district was
-              not among the listed sites, which the tender says may change.
+              The state pollution control board has invited bids for 15 new stations (document listed in February 2026).
+              No place in Dhanbad district is listed in it, and the Board decides where each station goes.
             </p>
             <Cite ids={['bulletin', 'namp', 'tender']} className="mt-4" />
           </div>
@@ -377,11 +377,11 @@ export default function SiteHome() {
           <div>
             <div className="font-display text-8xl leading-none text-accent-600 sm:text-9xl">42.1</div>
             <p className="mt-3 text-lg">
-              µg/m³ statewide average PM2.5 in 2023, above India&rsquo;s own standard of 40.
+              µg/m³ statewide average PM2.5 in 2023, estimated from satellite data (natural dust and sea salt left out), above India&rsquo;s own standard of 40.
             </p>
             <ul className="mt-6 space-y-2 text-slate-700">
-              <li>The average person loses 3.6 years of life to air above the WHO guideline.</li>
-              <li>33 towns breached the national standard in every year assessed from 2019 to 2024 (2020 left out).</li>
+              <li>The average person is estimated to lose 3.6 years of life expectancy to air above the WHO guideline.</li>
+              <li>By satellite estimates, 33 towns breached the national standard in every year assessed from 2019 to 2024 (2020 left out).</li>
             </ul>
             <div className="mt-8">
               <p className="text-sm font-medium text-slate-500">Dhanbad–Jharia coalfield</p>

@@ -10,6 +10,8 @@ import { GROUND_WATER_BANDS, byConcern, groundWaterColor, quotesFor, type Dam, t
 import type { LearnSubject } from '../../lib/learnBus'
 import { isRecordKind, recordSlug } from '../../lib/records'
 import RecordStory from './RecordStory'
+import { ChartHead, GroundWaterStrip } from '../charts/district'
+import { groundWaterHeading } from '../../lib/charts'
 import { openSlab } from '../../lib/circleSlabBus'
 
 /** Set beside the map, where a name opens its story in place; unset on the pages, where it is a link. */
@@ -255,25 +257,36 @@ function DamView({ g, slug, drawing }: { g: Geography; slug: string; drawing?: R
 }
 
 /** The blocks under the official band each is in, the most drawn first. */
-export function GroundWater({ blocks, picked, onPick }: {
+export function GroundWater({ blocks, picked, onPick, pickedClass, onPickClass }: {
   blocks: Geography['districts'][number]['ground_water']
   /** the block picked out on the map, and the way to pick one (only where a map stands beside the list) */
   picked?: string | null
   onPick?: (block: string) => void
+  /** the same for a whole class, by its heading */
+  pickedClass?: string | null
+  onPickClass?: (category: string) => void
 }) {
   const ordered = byConcern(blocks)
   const widest = Math.max(120, ...ordered.map((b) => b.stage_pct ?? 0))
   const at = (v: number) => `${(v / widest) * 100}%`
   const bands = [...GROUND_WATER_BANDS].reverse().map((band) => ({ ...band, blocks: ordered.filter((b) => b.category === band.category) }))
   const unrated = ordered.filter((b) => !GROUND_WATER_BANDS.some((band) => band.category === b.category))
+  const head = (band: (typeof bands)[number]) => (
+    <>
+      <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: groundWaterColor(band.category) }} />
+      {band.category} <span className="font-normal text-slate-500">{band.range}</span>
+      <span className="ml-auto font-normal tabular-nums text-slate-500">{`${band.blocks.length} ${band.blocks.length === 1 ? 'block' : 'blocks'}`}</span>
+    </>
+  )
   return (
     <div className="space-y-4">
-      <p>Share of a year’s ground water that is drawn.</p>
       {bands.filter((band) => band.blocks.length > 0).map((band) => (
         <section key={band.category}>
-          <h2 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: groundWaterColor(band.category) }} />
-            {band.category} <span className="font-normal text-slate-500">{band.range}</span>
+          <h2 className="mb-1 text-xs font-semibold text-slate-900">
+            {onPickClass
+              ? <button type="button" data-class={band.category} aria-pressed={pickedClass === band.category} onClick={() => onPickClass(band.category)} title="Show these on the map"
+                  className={`focus-ring flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left ${pickedClass === band.category ? 'bg-accent-100' : 'hover:bg-slate-100'}`}>{head(band)}</button>
+              : <span className="flex items-center gap-1.5">{head(band)}</span>}
           </h2>
           <ul className="rounded-md bg-slate-50 px-2.5 py-1">
             {band.blocks.map((b) => {
@@ -392,7 +405,15 @@ function DistrictView({ g, slug, drawing }: { g: Geography; slug: string; drawin
         </>
       ) },
       { name: 'Dams & canals', body: <DistrictDams g={g} d={d} /> },
-      { name: 'Ground water', body: <GroundWater blocks={d.ground_water} /> },
+      { name: 'Ground water', body: (
+        <>
+          <div>
+            <ChartHead kicker="Ground water by block">{groundWaterHeading(d.ground_water.map((b) => b.category))}</ChartHead>
+            <GroundWaterStrip blocks={g.districts.flatMap((x) => x.ground_water.map((b) => ({ ...b, district: x.name })))} district={d.name} />
+          </div>
+          <GroundWater blocks={d.ground_water} />
+        </>
+      ) },
       { name: 'Sources', body: <Sources items={[['People', 'Census of India 2011'], ['Area and forest', 'Survey of India area; forest cover from the India State of Forest Report 2023'], ...districtWaterSources(g)]} /> },
     ]} />
   )

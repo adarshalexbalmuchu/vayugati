@@ -4,6 +4,7 @@ import { plainOwner } from '../../../lib/damOwner'
 import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } from '../../../lib/casteTribe'
 import { mineralLabel } from '../../../lib/contextLayers'
 import { FULL_DAY_HOURS, POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, dayRuns, dayStates, findStation, fullDays, monthTicks, summaryLine, type DayState, type StationStatusFile } from '../../../lib/stationCheck'
+import { NAAQS_24H } from '../../../lib/charts'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 import { WATER_TEST_NOTE } from '../../../lib/waterTests'
 import { waterChart } from './waterChart'
@@ -139,12 +140,15 @@ export function attachStationCheck(node: HTMLElement, base: string) {
 
       const more = mk('div', 'pb-2')
       more.appendChild(mk('p', 'text-[10px] leading-snug text-slate-600', `${cap(summaryLine(c, lastDay))}.`))
-      const g = chartGeometry(c, 300, 56)
+      const standard = NAAQS_24H[p]
+      const g = chartGeometry(c, 300, 56, 4, standard)
       if (g.path) {
         const fmt = (v: number | null) => (v == null ? '' : v.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
         const svg = svgEl('svg', { viewBox: '0 0 300 56', preserveAspectRatio: 'none', class: 'mt-1.5 block h-14 w-full border-b border-slate-200', role: 'img', 'aria-label': `${POLLUTANT_LABEL[p]} daily average` })
+        if (g.standardY != null) svg.appendChild(svgEl('line', { x1: 0, x2: 300, y1: g.standardY, y2: g.standardY, stroke: '#B91C1C', 'stroke-width': 1.2, 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke' }))
         svg.appendChild(svgEl('path', { d: g.path, fill: 'none', stroke: '#334155', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }))
-        more.append(svg, mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500', `Daily average, ${fmt(g.min)} to ${fmt(g.max)} ${c.unit}. Only days with ${FULL_DAY_HOURS} hours or more are drawn.`))
+        const against = standard == null ? 'There is no national standard for a whole day for this pollutant.' : `Red dashes: the national 24-hour standard, ${standard} ${c.unit}.`
+        more.append(svg, mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500', `Daily average, ${fmt(g.min)} to ${fmt(g.max)} ${c.unit}. Only days with ${FULL_DAY_HOURS} hours or more are drawn. ${against}`))
       }
       d.appendChild(more)
       list.appendChild(d)
@@ -251,6 +255,11 @@ export function attachCasteTribe(node: HTMLElement, base: string) {
   })
 }
 
+const LAND_USE_COLOUR: Record<string, string> = {
+  net_sown_ha: '#C99A2E', forest_ha: '#2F7D3A', fallow_current_ha: '#DCC48E', fallow_other_ha: '#EBDDB9',
+  culturable_waste_ha: '#9CA88B', non_agricultural_ha: '#B5564B', barren_ha: '#A8A29E',
+}
+
 /** Fill the village popup's details section when the file is in. */
 export function attachVillageDetails(node: HTMLElement, base: string) {
   const slot = node.querySelector<HTMLElement>('[data-village-details]')
@@ -287,12 +296,41 @@ export function attachVillageDetails(node: HTMLElement, base: string) {
     const land: [string, string][] = [['Net area sown', 'net_sown_ha'], ['Forest', 'forest_ha'], ['Irrigated', 'irrigated_ha'],
       ['Fallow (current)', 'fallow_current_ha'], ['Fallow (other)', 'fallow_other_ha'], ['Culturable waste', 'culturable_waste_ha'],
       ['Non-agricultural use', 'non_agricultural_ha'], ['Barren, uncultivable', 'barren_ha']]
+    // irrigated land is not a use of its own (it is counted among the others), so it is listed but kept out of the bar
     const used = land.filter(([, f]) => Number(v(f)) > 0)
     // no section at all when we have no land figures for the village (left out where they did not add up)
     if (land.some(([, f]) => v(f) != null)) {
       box.appendChild(head('Land use, hectares (Census 2011)'))
-      if (used.length) for (const [k, f] of used) box.appendChild(line(k, n(v(f)) ?? ''))
-      else box.appendChild(line('Recorded', 'none'))
+      const parts = used.filter(([, f]) => f !== 'irrigated_ha').sort((a, b) => Number(v(b[1])) - Number(v(a[1])))
+      if (parts.length) {
+        const heading = document.createElement('p')
+        heading.className = 'pb-1 text-[12px] font-bold leading-snug text-slate-900'
+        heading.textContent = `Largest recorded use here: ${parts[0][0].toLowerCase()}`
+        const bar = document.createElement('div')
+        bar.className = 'flex h-4 gap-0.5 pb-0'
+        bar.dataset.landBar = ''
+        bar.setAttribute('role', 'img')
+        bar.setAttribute('aria-label', parts.map(([k, f]) => `${k} ${n(v(f))} hectares`).join(', '))
+        for (const [k, f] of parts) {
+          const seg = document.createElement('span')
+          seg.className = 'min-w-px rounded-[2px]'
+          seg.style.flexGrow = String(Number(v(f)))
+          seg.style.flexBasis = '0'
+          seg.style.background = LAND_USE_COLOUR[f]
+          seg.title = `${k}: ${n(v(f))} ha`
+          bar.appendChild(seg)
+        }
+        box.append(heading, bar)
+        for (const [k, f] of parts) {
+          const row = line(k, n(v(f)) ?? '')
+          const swatch = document.createElement('span')
+          swatch.className = 'mr-1.5 inline-block h-2 w-2 rounded-sm'
+          swatch.style.background = LAND_USE_COLOUR[f]
+          row.firstElementChild?.prepend(swatch)
+          box.appendChild(row)
+        }
+      } else box.appendChild(line('Recorded', 'none'))
+      if (Number(v('irrigated_ha')) > 0) box.appendChild(line('Irrigated (recorded separately)', n(v('irrigated_ha')) ?? ''))
     }
     const mask = Number(v('water_sources_mask'))
     box.appendChild(head('Drinking water sources in the village'))
@@ -507,17 +545,17 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (!isVillage && fmt(props.sex_ratio)) rows.push(['Sex ratio', `${fmt(props.sex_ratio)} females per 1,000 males`])
     if (isVillage && props.block) rows.push(['Block', String(props.block)])
     if (district) rows.push(['District', district])
-    source = `Census of India 2011 (${isVillage ? 'village' : 'town'} directory), via India-WRIS. Point is approximate.`
+    source = `Census of India 2011: people and households from the Primary Census Abstract; position and other details from the ${isVillage ? 'village' : 'town'} directory, via India-WRIS. ${props.outline ? 'Town boundary: Survey of India, via India-WRIS.' : 'Point is approximate.'}`
   } else if (layerId === 'ctx-blocks-fill' || layerId === 'ctx-groundwater-fill') {
     eyebrow = 'Block (CD block)'
     title = String(props.name || 'Block')
     if (props.district) rows.push(['District', String(props.district)])
     if (props.gw_class) {
       rows.push(['Ground water', String(props.gw_class).replace('Over Exploited', 'Over-exploited')])
-      if (props.gw_stage_pct != null && props.gw_stage_pct !== '') rows.push(['Drawn each year', `${Number(props.gw_stage_pct).toFixed(1)}% of what is replenished`])
-      if (props.gw_net_ham != null && props.gw_net_ham !== '') rows.push(['Net available', `${Number(props.gw_net_ham).toLocaleString('en-IN')} ham`])
-      if (props.gw_draft_ham != null && props.gw_draft_ham !== '') rows.push(['Drawn', `${Number(props.gw_draft_ham).toLocaleString('en-IN')} ham`])
-      note = 'ham = hectare-metre (10,000 m³). Block status is the CGWB assessment of 2025; it can differ from local conditions.'
+      if (props.gw_stage_pct != null && props.gw_stage_pct !== '') rows.push(['Drawn each year', `${Number(props.gw_stage_pct).toFixed(2)}% of the extractable amount`])
+      if (props.gw_net_ham != null && props.gw_net_ham !== '') rows.push(['Extractable a year (CGWB estimate)', `${Number(props.gw_net_ham).toLocaleString('en-IN')} ham`])
+      if (props.gw_draft_ham != null && props.gw_draft_ham !== '') rows.push(['Drawn a year (CGWB estimate)', `${Number(props.gw_draft_ham).toLocaleString('en-IN')} ham`])
+      note = 'ham = hectare-metre (10,000 m³). Estimates of the CGWB assessment of 2025, from rainfall, water levels and use; local conditions can differ.'
     } else {
       note = 'No ground water assessment is listed for this block.'
     }
@@ -612,7 +650,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     rows.push(['Owner', props.owner ? String(props.owner) : 'not listed'])
     if (props.parent) rows.push(['Parent', String(props.parent)])
     if (mw(props.operating_mw)) rows.push(['Operating capacity', mw(props.operating_mw) ?? ''])
-    if (mw(props.total_mw) && props.total_mw !== props.operating_mw) rows.push(['All units listed', mw(props.total_mw) ?? ''])
+    if (mw(props.total_mw) && props.total_mw !== props.operating_mw) rows.push(['All units listed, with retired and planned', mw(props.total_mw) ?? ''])
     if (props.technology) rows.push(['Technology', String(props.technology)])
     if (props.first_start) rows.push(['First unit started', String(props.first_start)])
     const src = [props.coal_source, props.minemouth === 'yes' ? 'mine-mouth plant' : ''].filter(Boolean).join(', ')
@@ -723,7 +761,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.medium) rows.push(['Water', String(props.medium)])
     if (props.block) rows.push(['Block', String(props.block)])
     if (district) rows.push(['District', district])
-    note = 'A listed monitoring site. Readings are published on India-WRIS.'
+    note = 'A site registered in India-WRIS. This is a register of sites, not of working monitors: most publish no open readings.'
     source = 'India-WRIS water information system (agency as listed).'
   } else if (layerId === 'ctx-canals-line') {
     eyebrow = String(props.kind || 'Canal')

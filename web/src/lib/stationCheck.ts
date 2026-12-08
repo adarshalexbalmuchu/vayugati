@@ -101,14 +101,16 @@ export function monthTicks(startDay: string, nDays: number): { at: number; label
 }
 
 /** Geometry of the daily-mean line: x by day number (the middle of that day's place in the strip), y by value, min at the bottom. */
-export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4): { path: string; min: number | null; max: number | null } {
+export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4, standard?: number): { path: string; min: number | null; max: number | null; standardY?: number } {
   const n = p.mean.length
   const vals = p.mean.filter((v): v is number => v != null)
   if (!n || !vals.length) return { path: '', min: null, max: null }
   const min = Math.min(...vals)
   const max = Math.max(...vals)
   const x = (i: number) => ((i + 0.5) / n) * w
-  const y = (v: number) => (max === min ? h / 2 : pad + (1 - (v - min) / (max - min)) * (h - 2 * pad))
+  // with a standard to compare with, the scale starts at nothing and reaches the standard, so heights can be read against it
+  const [low, high] = standard == null ? [min, max] : [0, Math.max(max, standard)]
+  const y = (v: number) => (high === low ? h / 2 : pad + (1 - (v - low) / (high - low)) * (h - 2 * pad))
   let path = ''
   let pen = false
   p.mean.forEach((v, i) => {
@@ -119,7 +121,7 @@ export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4):
     path += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`
     pen = true
   })
-  return { path, min, max }
+  return standard == null ? { path, min, max } : { path, min, max, standardY: y(standard) }
 }
 
 /** "1 Nov 2025" from "2025-11-01". */

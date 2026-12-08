@@ -4,10 +4,10 @@
   "forest": "Forest Survey of India, India State of Forest Report 2023 (published Dec 2024), Jharkhand Table 10.11.3",
   "population_2011": "Census of India 2011, Table A-02 (Office of the Registrar General & Census Commissioner)",
   "elevation": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), a bare-earth model (forests and buildings removed from Copernicus GLO-30) averaged to 90 m; median and highest cell inside the district outline, computed by Vayu Gati. A 90 m grid averages away summits: checked against published peaks, Parasnath (Giridih) 1,367 m against about 1,350-1,365 m, Lugu (Bokaro) 964 m against about 980 m",
-  "coal_plants": "Global Energy Monitor, Global Coal Plant Tracker (July 2026 release, CC BY 4.0): coal-fired plants only, with owner, capacity and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
-  "monitors": "CPCB real-time feed (continuous, 5 Nov 2026); CPCB NAMP station list 19.11.2024 (manual); JSPCB tender JSPCB/CAAQMS/2025-26 of 6.12.2025 (planned)",
+  "coal_plants": "Global Energy Monitor, Global Coal Plant Tracker (July 2026 release, CC BY 4.0): coal-fired plants only, with owner, operating capacity (units listed as operating) and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
+  "monitors": "CPCB real-time feed (continuous, 5 Nov 2026); CPCB NAMP station list 19.11.2024 (manual); places listed for new stations in JSPCB tender JSPCB/CAAQMS/2024-25, latest document February 2026 (15 stations, 17 places listed; Dalma Wildlife Sanctuary lies in two districts and is counted in both)",
   "mining_area_km2": "No official district-wise figure found",
-  "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
+  "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025: district stage of extraction as printed in the National Compilation's district table (yearly draft as a share of the yearly extractable resource, itself CGWB's estimate); block ratings, availability and draft via India-WRIS (Ministry of Jal Shakti)",
   "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency, CC BY 4.0); class shares counted by Vayu Gati at 10 m over the district outline",
   "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file",
   "sc_st_2011": "Census of India 2011, Primary Census Abstract (Office of the Registrar General & Census Commissioner)",
@@ -30,13 +30,13 @@
     {
      "name": "Chandrapura power station",
      "owner": "Damodar Valley Corp; Damodar Valley Corp (50%); Coal India Ltd (50%)",
-     "mw": 2490.0,
+     "mw": 500.0,
      "status": "operating"
     },
     {
      "name": "Bokaro Thermal Power Station",
      "owner": "Damodar Valley Corp",
-     "mw": 1130.0,
+     "mw": 500.0,
      "status": "operating"
     },
     {
@@ -66,7 +66,7 @@
     "Permanent water": 2.4
    },
    "groundwater": {
-    "stage_pct": 49.5,
+    "stage_pct": 49.45,
     "net_ham": 18585,
     "draft_ham": 9191,
     "blocks": {
@@ -332,7 +332,7 @@
     "Permanent water": 0.4
    },
    "groundwater": {
-    "stage_pct": 41.5,
+    "stage_pct": 41.51,
     "net_ham": 23464,
     "draft_ham": 9739,
     "blocks": {
@@ -546,7 +546,7 @@
     "Permanent water": 1.3
    },
    "groundwater": {
-    "stage_pct": 54.2,
+    "stage_pct": 54.22,
     "net_ham": 15908,
     "draft_ham": 8626,
     "blocks": {
@@ -788,7 +788,7 @@
     "Permanent water": 2.8
    },
    "groundwater": {
-    "stage_pct": 74.6,
+    "stage_pct": 74.64,
     "net_ham": 26369,
     "draft_ham": 19681,
     "blocks": {
@@ -1046,7 +1046,7 @@
     "Permanent water": 1.4
    },
    "groundwater": {
-    "stage_pct": 21.4,
+    "stage_pct": 21.43,
     "net_ham": 29974,
     "draft_ham": 6423,
     "blocks": {
@@ -1264,7 +1264,7 @@
     "Permanent water": 1.5
    },
    "groundwater": {
-    "stage_pct": 37.3,
+    "stage_pct": 37.25,
     "net_ham": 26611,
     "draft_ham": 9913,
     "blocks": {
@@ -1503,7 +1503,7 @@
     "Permanent water": 0.6
    },
    "groundwater": {
-    "stage_pct": 40.3,
+    "stage_pct": 40.29,
     "net_ham": 37877,
     "draft_ham": 15262,
     "blocks": {
@@ -1741,7 +1741,7 @@
     "Permanent water": 0.3
    },
    "groundwater": {
-    "stage_pct": 22.2,
+    "stage_pct": 22.25,
     "net_ham": 21383,
     "draft_ham": 4757,
     "blocks": {
@@ -1959,7 +1959,7 @@
     "Permanent water": 0.6
    },
    "groundwater": {
-    "stage_pct": 18.3,
+    "stage_pct": 18.32,
     "net_ham": 31457,
     "draft_ham": 5764,
     "blocks": {
@@ -2452,7 +2452,7 @@
     "Permanent water": 2.0
    },
    "groundwater": {
-    "stage_pct": 46.8,
+    "stage_pct": 46.81,
     "net_ham": 8314,
     "draft_ham": 3892,
     "blocks": {
@@ -2670,7 +2670,7 @@
     "Permanent water": 0.3
    },
    "groundwater": {
-    "stage_pct": 27.9,
+    "stage_pct": 27.94,
     "net_ham": 12424,
     "draft_ham": 3471,
     "blocks": {
@@ -2885,7 +2885,7 @@
     {
      "name": "Koderma Thermal Power Station",
      "owner": "Damodar Valley Corp",
-     "mw": 2600.0,
+     "mw": 1000.0,
      "status": "operating"
     }
    ],
@@ -2903,7 +2903,7 @@
     "Permanent water": 1.1
    },
    "groundwater": {
-    "stage_pct": 62.7,
+    "stage_pct": 62.72,
     "net_ham": 6567,
     "draft_ham": 4119,
     "blocks": {
@@ -3377,7 +3377,7 @@
     "Permanent water": 0.3
    },
    "groundwater": {
-    "stage_pct": 15.3,
+    "stage_pct": 15.32,
     "net_ham": 18171,
     "draft_ham": 2783,
     "blocks": {
@@ -3591,7 +3591,7 @@
     "Permanent water": 0.4
    },
    "groundwater": {
-    "stage_pct": 15.3,
+    "stage_pct": 15.31,
     "net_ham": 23530,
     "draft_ham": 3603,
     "blocks": {
@@ -4058,7 +4058,7 @@
     "Permanent water": 0.4
    },
    "groundwater": {
-    "stage_pct": 13.6,
+    "stage_pct": 13.63,
     "net_ham": 38120,
     "draft_ham": 5195,
     "blocks": {
@@ -4315,7 +4315,7 @@
    ],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 2,
-   "monitors_planned_jspcb": 0,
+   "monitors_planned_jspcb": 1,
    "mining_area_km2": null,
    "landcover_pct": {
     "Tree cover": 46.5,
@@ -4327,7 +4327,7 @@
     "Permanent water": 1.0
    },
    "groundwater": {
-    "stage_pct": 29.6,
+    "stage_pct": 29.59,
     "net_ham": 26306,
     "draft_ham": 7784,
     "blocks": {
@@ -4575,7 +4575,7 @@
     {
      "name": "Patratu JSEB power station",
      "owner": "Patratu Vidyut Utpadan Nigam Ltd",
-     "mw": 4840.0,
+     "mw": 1600.0,
      "status": "operating"
     },
     {
@@ -4599,7 +4599,7 @@
     "Permanent water": 1.5
    },
    "groundwater": {
-    "stage_pct": 62.0,
+    "stage_pct": 62.03,
     "net_ham": 10589,
     "draft_ham": 6568,
     "blocks": {
@@ -4843,7 +4843,7 @@
    "coal_plants": [],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 1,
-   "monitors_planned_jspcb": 1,
+   "monitors_planned_jspcb": 2,
    "mining_area_km2": null,
    "landcover_pct": {
     "Tree cover": 33.6,
@@ -4855,7 +4855,7 @@
     "Permanent water": 0.9
    },
    "groundwater": {
-    "stage_pct": 45.9,
+    "stage_pct": 45.88,
     "net_ham": 36589,
     "draft_ham": 16788,
     "blocks": {
@@ -5116,7 +5116,7 @@
     "Herbaceous wetland": 0.6
    },
    "groundwater": {
-    "stage_pct": 16.3,
+    "stage_pct": 16.28,
     "net_ham": 28316,
     "draft_ham": 4611,
     "blocks": {
@@ -5353,7 +5353,7 @@
    ],
    "monitors_continuous_in_feed": 0,
    "monitors_manual_namp": 1,
-   "monitors_planned_jspcb": 1,
+   "monitors_planned_jspcb": 2,
    "mining_area_km2": null,
    "landcover_pct": {
     "Tree cover": 38.6,
@@ -5365,7 +5365,7 @@
     "Permanent water": 3.2
    },
    "groundwater": {
-    "stage_pct": 24.2,
+    "stage_pct": 24.21,
     "net_ham": 15948,
     "draft_ham": 3860,
     "blocks": {
@@ -5619,7 +5619,7 @@
     "Permanent water": 0.7
    },
    "groundwater": {
-    "stage_pct": 15.8,
+    "stage_pct": 15.81,
     "net_ham": 20496,
     "draft_ham": 3241,
     "blocks": {

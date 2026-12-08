@@ -30,7 +30,7 @@ export function Pm25Chart() {
     <div
       ref={ref}
       role="img"
-      aria-label="Annual average PM2.5 in 2023 in selected states, in micrograms per cubic metre. Bihar 60.1, Haryana 58.7, Uttar Pradesh 56.2, Chhattisgarh 51.5, Punjab 49.6, West Bengal 46.9, Jharkhand 42.1, Rajasthan 38.3, Madhya Pradesh 36.8, Odisha 36.4, Maharashtra 33.9, Karnataka 21.4, Kerala 18.5. The WHO guideline is 5 and India's standard is 40."
+      aria-label="Estimated annual average PM2.5 in 2023 in selected states, in micrograms per cubic metre. Bihar 60.1, Haryana 58.7, Uttar Pradesh 56.2, Chhattisgarh 51.5, Punjab 49.6, West Bengal 46.9, Jharkhand 42.1, Rajasthan 38.3, Madhya Pradesh 36.8, Odisha 36.4, Maharashtra 33.9, Karnataka 21.4, Kerala 18.5. The WHO guideline is 5 and India's standard is 40."
     >
       <div className={`${cols} mb-2 text-[11px] leading-tight text-slate-500`}>
         <span />
@@ -77,7 +77,7 @@ export function Pm25Chart() {
         })}
       </ul>
       <p className="mt-4 text-xs text-slate-500">
-        Annual average PM2.5, 2023, in selected states, population-weighted over whole states (villages and towns included). Source: EPIC,
+        Annual average PM2.5, 2023, in selected states: estimated from satellite data with natural dust and sea salt left out, population-weighted over whole states (villages and towns included). Source: EPIC,
         Air Quality Life Index.
       </p>
     </div>
@@ -104,7 +104,7 @@ const LOOP = [
   {
     title: 'Left out of national plans',
     body: 'most polluted towns are not covered',
-    fig: { to: 67, prefix: '', suffix: '', caption: 'of 1,787 persistently polluted towns are in the national programme' },
+    fig: { to: 67, prefix: '', suffix: '', caption: 'of 1,787 persistently polluted towns (satellite estimate) are in the national programme' },
   },
 ]
 
@@ -491,5 +491,28 @@ export function ShareBar({ value }: { value: number }) {
       </div>
       <span className="tabular-nums">{value}%</span>
     </div>
+  )
+}
+
+/** 100 dots for 100 residents, none filled: the published figure is "fewer than 1 in 100", so one is only ringed. */
+export function HundredDots() {
+  return (
+    <svg viewBox="0 0 100 100" className="block w-full max-w-[17rem]" role="img" aria-label="100 dots for 100 residents. Fewer than one of them lived within 2 kilometres of a real-time monitor.">
+      {Array.from({ length: 100 }, (_, i) => (
+        <circle key={i} cx={5 + (i % 10) * 10} cy={5 + Math.floor(i / 10) * 10} r={3.4} fill={i === 0 ? 'none' : '#CBD5E1'} stroke={i === 0 ? '#0F6CBD' : 'none'} strokeWidth={1.4} />
+      ))}
+    </svg>
+  )
+}
+
+/** One dot for each station counted; the filled ones are those that met the mark. */
+export function StationDots({ total, met, label }: { total: number; met: number; label: string }) {
+  const across = 41
+  return (
+    <svg viewBox={`0 0 ${across * 10} ${Math.ceil(total / across) * 10}`} className="block w-full" role="img" aria-label={label}>
+      {Array.from({ length: total }, (_, i) => (
+        <circle key={i} cx={5 + (i % across) * 10} cy={5 + Math.floor(i / across) * 10} r={3.6} fill={i < met ? '#0F6CBD' : 'none'} stroke={i < met ? 'none' : '#94A3B8'} strokeWidth={1.2} />
+      ))}
+    </svg>
   )
 }

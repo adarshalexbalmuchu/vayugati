@@ -61,6 +61,7 @@ export const FILES = {
   renewableoutlines: 'renewableoutlines.geojson',
   brickyardoutlines: 'brickyardoutlines.geojson',
   coalplants: 'coalplants.geojson',
+  townareas: 'townareas.geojson', // towns with a boundary (ingest/scripts/jharkhand/town_areas.py)
   airmonitors: 'airmonitors.geojson',
   airmonitorareas: 'airmonitorareas.geojson', // districts with manual stations but no published position
 } as const

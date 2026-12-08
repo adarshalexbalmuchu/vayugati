@@ -15,7 +15,7 @@ labelled as such. Anything without one is written as null and shown as "NA".
     power plants      the checked sites in processed/state_sources_osm.geojson (CHECKED_SITES)
     NOT included, deliberately: counts of volunteer-mapped features, people living near mapped sites, and per-district
     the 5-day heat count per district: the window is too short to compare districts. (Heat detections stay on the map.)
-    air monitors      CPCB feed (continuous), CPCB NAMP list 19.11.2024 (manual), JSPCB tender 6.12.2025 (planned)
+    air monitors      CPCB feed (continuous), CPCB NAMP list 19.11.2024 (manual), places listed in the JSPCB tender for new stations, February 2026
     mining area       null: no official district-wise figure found (OpenStreetMap areas are not official)
 
 Output: data/jharkhand/processed/district_profiles.json, copied to web/public/city-packs/jharkhand/.
@@ -38,6 +38,14 @@ from shapely.validation import make_valid
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "data" / "jharkhand" / "processed"
+# CGWB, National Compilation on Dynamic Ground Water Resources of India 2025, district table: stage of extraction (%)
+CGWB_STAGE_2025 = {
+    "Bokaro": 49.45, "Chatra": 41.51, "Deoghar": 54.22, "Dhanbad": 74.64, "Dumka": 21.43, "Purbi Singhbhum": 29.59,
+    "Garhwa": 37.25, "Giridih": 40.29, "Godda": 22.25, "Gumla": 18.32, "Hazaribagh": 37.10, "Jamtara": 46.81,
+    "Khunti": 27.94, "Kodarma": 62.72, "Latehar": 29.10, "Lohardaga": 15.32, "Pakur": 15.31, "Palamu": 36.50,
+    "Ramgarh": 62.03, "Ranchi": 45.88, "Sahibganj": 16.28, "Saraikela-Kharsawan": 24.21, "Simdega": 15.81,
+    "Pashchimi Singhbhum": 13.63,
+}
 SRC = REPO / "data" / "jharkhand" / "sources"
 WEB = REPO / "web" / "public" / "city-packs" / "jharkhand"
 DEM = REPO / "ingest" / "data" / "dem" / "copernicus90"
@@ -90,14 +98,15 @@ def main() -> None:
     block_feats = json.load(open(blocks_path))["features"] if blocks_path.exists() else []
 
     def groundwater(geom, name):
-        # the sum of the district's blocks in the CGWB 2025 assessment (blocks.geojson from blocks_2025.py)
+        # block ratings, availability and draft: sums over the district's blocks (blocks.geojson from blocks_2025.py);
+        # the stage of extraction is CGWB's own printed district figure
         bl = [b["properties"] for b in block_feats if b["properties"].get("district") == name]
         net = sum(b.get("gw_net_ham") or 0 for b in bl)
         draft = sum(b.get("gw_draft_ham") or 0 for b in bl)
         counts: dict[str, int] = {}
         for b in bl:
             counts[b["gw_class"]] = counts.get(b["gw_class"], 0) + 1
-        return {"stage_pct": round(100 * draft / net, 1) if net else None, "net_ham": round(net), "draft_ham": round(draft), "blocks": counts, "year": 2025}
+        return {"stage_pct": CGWB_STAGE_2025[name], "net_ham": round(net), "draft_ham": round(draft), "blocks": counts, "year": 2025}
 
     # Scheduled Caste and Scheduled Tribe people (caste_tribe.py), kept when the profiles are rebuilt
     caste_path = WEB / "caste_tribe.json"
@@ -131,7 +140,7 @@ def main() -> None:
             "forest_open_km2": float(f["open_forest_km2"]),
             "elevation_median_m": med,
             "elevation_max_m": hi,
-            "coal_plants": sorted([{"name": x["name"], "owner": x.get("owner") or None, "mw": x.get("total_mw"), "status": x.get("status")}
+            "coal_plants": sorted([{"name": x["name"], "owner": x.get("owner") or None, "mw": x.get("operating_mw"), "status": x.get("status")}
                                    for x in in_plants], key=lambda x: -(x["mw"] or 0)),
             "monitors_continuous_in_feed": p.get("continuous_in_feed"),
             "monitors_manual_namp": p.get("manual_namp"),
@@ -156,13 +165,15 @@ def main() -> None:
                          "median and highest cell inside the district outline, computed by Vayu Gati. A 90 m grid averages away summits: checked against "
                          "published peaks, Parasnath (Giridih) 1,367 m against about 1,350-1,365 m, Lugu (Bokaro) 964 m against about 980 m",
             "coal_plants": "Global Energy Monitor, Global Coal Plant Tracker (July 2026 release, CC BY 4.0): coal-fired plants only, with owner, "
-                           "capacity and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
+                           "operating capacity (units listed as operating) and status. Other kinds of power plant (hydro, gas, solar) are not listed.",
             "monitors": "CPCB real-time feed (continuous, 5 Nov 2026); CPCB NAMP station list 19.11.2024 (manual); "
-                        "JSPCB tender JSPCB/CAAQMS/2025-26 of 6.12.2025 (planned)",
+                        "places listed for new stations in JSPCB tender JSPCB/CAAQMS/2024-25, latest document February 2026 "
+                        "(15 stations, 17 places listed; Dalma Wildlife Sanctuary lies in two districts and is counted in both)",
             "mining_area_km2": "No official district-wise figure found",
-            "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (stage of extraction = yearly draft as a share of the net yearly availability; district figures are the sum of its blocks), via India-WRIS (Ministry of Jal Shakti)",
-            "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency); shares computed by Vayu Gati at "
-                         "about 180 m over the district outline",
+            "groundwater": "Central Ground Water Board, Dynamic Ground Water Resources of India 2025: district stage of extraction as printed in the National Compilation's district table "
+                           "(yearly draft as a share of the yearly extractable resource, itself CGWB's estimate); block ratings, availability and draft via India-WRIS (Ministry of Jal Shakti)",
+            "landcover": "ESA WorldCover 10 m 2021 v200 (European Space Agency, CC BY 4.0); class shares counted by Vayu Gati at "
+                         "10 m over the district outline",
             "outline": "District outlines: open data from Datameet (India district map, Census 2011; CC BY 2.5 India), OpenStreetMap (ODbL) and geoBoundaries, chosen per district to match official areas (ISFR 2023, or the district website's own figure for Kodarma and Hazaribagh; mean difference 0.9%, largest 4.1%) and 42 towns of known district. Not Survey of India's own file",
         },
         "districts": profiles,

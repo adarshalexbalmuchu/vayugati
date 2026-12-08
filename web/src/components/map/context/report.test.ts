@@ -20,10 +20,10 @@ describe('the district report', () => {
     expect(ids).toEqual(expect.arrayContaining(['glance', 'st', 'sc', 'landcover', 'forest', 'groundwater', 'wells', 'air', 'plants', 'rivers']))
   })
 
-  it('offers a pie only where the parts make up a whole', () => {
+  it('offers 100 squares only for shares of a whole', () => {
     for (const name of Object.keys(doc.districts)) {
       for (const s of reportSections(name, doc, geography, wells)) {
-        if (s.chart?.kinds.includes('pie')) expect(['landcover', 'forest'], `${name} ${s.id}`).toContain(s.id)
+        if (s.chart?.kinds.includes('squares')) expect(['landcover'], `${name} ${s.id}`).toContain(s.id)
         if (s.table) for (const row of s.table.rows) expect(row, `${name} ${s.id}`).toHaveLength(s.table.head.length)
         expect(s.sources.length, `${name} ${s.id}`).toBeGreaterThan(0)
       }

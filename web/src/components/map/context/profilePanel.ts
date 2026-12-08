@@ -154,12 +154,12 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): Prof
       t.append(el('p', 'text-[10px] text-slate-500', k), el('p', 'text-[15px] font-bold leading-tight text-slate-900', v))
       stats.appendChild(t)
     }
-    stat('Drawn each year', `${nf1.format(gw.stage_pct)}%`)
+    stat('Drawn each year', `${gw.stage_pct.toFixed(2)}%`)
     const total = Object.values(gw.blocks).reduce((a, b) => a + b, 0)
     stat('Blocks rated safe', total ? `${gw.blocks.Safe ?? 0} of ${total}` : NA)
     gsec.appendChild(stats)
     gsec.appendChild(el('p', 'mt-1 text-[10px] leading-snug text-slate-500',
-      'Share of the yearly replenishable ground water that is drawn. Under 70% is rated safe; over 100% is over-exploited. Turn on "Ground water by block" to see each block.'))
+      'Share of the yearly extractable ground water that is drawn (CGWB estimate). Up to 70% is rated safe; over 100% is over-exploited. Turn on "Ground water by block" to see each block.'))
   } else gsec.appendChild(el('p', 'text-slate-300', NA))
   panes.nature.appendChild(gsec)
 
@@ -175,9 +175,9 @@ export function renderProfilePanel(box: HTMLElement, opts: ProfileOptions): Prof
   }
   const coal = p.coal_plants ?? []
   row('Coal-fired power plants', String(coal.length),
-    coal.map((x) => `${x.name}${x.mw ? ` ${Math.round(x.mw).toLocaleString('en-IN')} MW` : ''}`).join(' \u00B7 ') || 'None in the Global Energy Monitor tracker')
+    coal.map((x) => `${x.name}${x.mw ? ` ${Math.round(x.mw).toLocaleString('en-IN')} MW operating` : ''}`).join(' \u00B7 ') || 'None in the Global Energy Monitor tracker')
   row('Public air monitors', p.monitors_continuous_in_feed == null ? NA : `${p.monitors_continuous_in_feed} continuous · ${p.monitors_manual_namp ?? NA} manual`,
-    p.monitors_planned_jspcb ? `${p.monitors_planned_jspcb} continuous planned (JSPCB tender, Dec 2025)` : undefined)
+    p.monitors_planned_jspcb ? `Places listed for new live monitors: ${p.monitors_planned_jspcb} (JSPCB tender, February 2026)` : undefined)
   panes.overview.appendChild(rows)
 
 

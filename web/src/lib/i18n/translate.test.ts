@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS } from '../contextLayers'
 import { DISTRICTS_HI, HI } from './hi'
 import { toHindi } from './translate'
+import { forestHeading, groundWaterHeading, groupHeading, landHeading, monitorHeading, rankHeading } from '../charts'
 import raw from '../../../public/city-packs/jharkhand/district_profiles.json?raw'
 
 describe('the Hindi of the map', () => {
@@ -29,5 +30,21 @@ describe('the Hindi of the map', () => {
     expect(toHindi('Ranchi, 29,14,253')).toBe('राँची, 29,14,253')
     expect(toHindi('Global Energy Monitor')).toBeNull()
     expect(toHindi('Annual report')).toBeNull()
+  })
+})
+
+describe('the chart headings in Hindi', () => {
+  it('are all matched, so none is left half English', () => {
+    const headings = [
+      landHeading(['Tree cover', 'Cropland'], [34, 31]), groundWaterHeading(['Over Exploited', 'Safe']), groundWaterHeading(['Critical']), groundWaterHeading(['Safe', 'Safe']),
+      rankHeading('population', 'Dhanbad', '26,84,487', 2, 24), rankHeading('forest', 'Latehar', '55.5%', 1, 24),
+      monitorHeading('Dhanbad', 2, 5, 1, 24), monitorHeading('Ranchi', 0, 1, 1, 24), monitorHeading('Gumla', 0, 0, 1, 24),
+      forestHeading([{ label: 'Open', value: 9 }, { label: 'Very dense', value: 1 }]), groupHeading('st', 'Santal', '1,82,173'), 'Largest town here: Dhanbad, 11,62,472 people',
+    ]
+    for (const h of headings) {
+      const hi = toHindi(h)
+      expect(hi, h).not.toBeNull()
+      expect(hi, h).not.toMatch(/\b(districts|blocks|people|squares|forest|here)\b/)
+    }
   })
 })

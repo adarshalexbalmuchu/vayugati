@@ -19,7 +19,7 @@
 import { parseCircle } from '../../lib/airScene'
 import { recordSubject } from '../../lib/records'
 import { parseShape, shapeText } from '../../lib/drawnShape'
-import { currentHighlight, onHighlight, type Highlight } from '../../lib/mapHighlight'
+import { currentHighlight, onHighlight, setHighlight, type Highlight } from '../../lib/mapHighlight'
 import { clearHighlight, drawHighlight, highlightFeatures } from './context/highlight'
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
@@ -285,6 +285,9 @@ export default function CityContextLayers({
       const in3D = controlRef.current?.is3D === true
       const picked = pick(e.point)
       const f = picked?.feature
+      // a town's area shows only for the town just pressed
+      if (picked?.id === 'ctx-places-town') setHighlight({ kind: 'town', district: String(f?.properties?.district), town: String(f?.properties?.name) })
+      else if (currentHighlight()?.kind === 'town') setHighlight(null)
       if (!picked || !f || (inDistrict && picked.id === 'ctx-districts-fill')) {
         // On bare ground in 3D, or with the elevation colours on, a click gives the height there.
         if (in3D || visibleRef.current.elevation) showElevation(e.lngLat)

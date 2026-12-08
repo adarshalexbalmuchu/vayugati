@@ -1,4 +1,6 @@
+import { HundredDots, StationDots } from './charts'
 import { SOURCES } from './content'
+import { CoverageMap } from './CoverageMap'
 import { ScrubText } from './motion'
 import { Band, Cite, DataTable, Em, H2, Lead, PageHero, Stat } from './ui'
 
@@ -42,9 +44,9 @@ export default function EvidencePage() {
           </Lead>
         </div>
         <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-          <Stat value="42.1" label="µg/m³ average PM2.5 in Jharkhand in 2023, above India’s standard of 40" />
-          <Stat value="3.6 years" label="of life lost by the average resident, compared with air that meets the WHO guideline" />
-          <Stat value="33 towns" label="in the state breached the national PM2.5 standard in every year assessed from 2019 to 2024, leaving out 2020" />
+          <Stat value="42.1" label="µg/m³ average PM2.5 in Jharkhand in 2023, estimated from satellite data (natural dust and sea salt left out), above India’s standard of 40" />
+          <Stat value="3.6 years" label="of life expectancy lost by the average resident, compared with air that meets the WHO guideline: an estimate from a statistical model of health effects" />
+          <Stat value="33 towns" label="in the state breached the national PM2.5 standard, by satellite estimates, in every year assessed from 2019 to 2024, leaving out 2020" />
           <Stat value="69%" label="of people lived in homes cooking with wood, dung, crop waste or coal in 2019–21, the highest share of any state" />
         </div>
         <p className="mt-12 max-w-3xl leading-relaxed text-slate-600">
@@ -66,17 +68,22 @@ export default function EvidencePage() {
           </Lead>
         </div>
 
-        <div className="mt-12 rounded-xl bg-ink-900 p-7 text-cream" data-reveal>
-          <p className="text-sm font-medium text-cream/70">Jharkhand</p>
-          <div className="mt-2 font-display text-7xl leading-none">&lt;1%</div>
-          <p className="mt-3 text-sm text-cream/75">of residents lived within 2 km of a real-time monitor at the end of 2022</p>
+        <div className="mt-12 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[3fr_2fr]">
+          <CoverageMap />
+          <div>
+            <p className="mb-4 max-w-sm text-xl font-semibold leading-snug">
+              Fewer than 1 in 100 people in Jharkhand lived within 2 km of a real-time monitor
+            </p>
+            <HundredDots />
+            <p className="mt-2 text-xs text-slate-500">At the end of 2022. Each dot is 1 in 100 residents.</p>
+          </div>
         </div>
 
         <div className="mt-10">
           <DataTable
             head={['', 'Jharkhand']}
             rows={[
-              ['Population, 2023', '3.9 crore'],
+              ['Population, 2023 (estimate)', '3.9 crore'],
               ['Manual stations (samples collected by hand), November 2024', '10, in 7 places'],
               [
                 'Continuous stations in the daily bulletin of 27 October 2026',
@@ -97,7 +104,11 @@ export default function EvidencePage() {
           </H2>
         </div>
         <div className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2">
-          <Stat value="290" label="of 409 real-time stations reported at least three-quarters of their PM2.5 data in 2022" />
+          <div className="border-t border-ink-900/20 pt-4">
+            <p className="text-lg font-semibold leading-snug">290 of 409 real-time stations reported at least three-quarters of their PM2.5 data in 2022</p>
+            <div className="mt-4"><StationDots total={409} met={290} label="409 dots for India’s real-time stations; 290 are filled." /></div>
+            <p className="mt-2 text-xs text-slate-500">One dot for each station in India. Filled: met the mark.</p>
+          </div>
           <div data-reveal className="border-t border-ink-900/20 pt-4">
             <p className="text-lg leading-relaxed">
               A 2024 peer-reviewed study of the government&rsquo;s continuous monitors found, among their typical
@@ -111,7 +122,7 @@ export default function EvidencePage() {
             Our own checks flagged unusually repetitive NO₂ readings at this station.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            A flag is a reason to investigate, not proof of a fault. We have not yet published our method.
+            A flag is a reason to investigate, not proof of a fault. The rules we apply are shown with the readings on the station&rsquo;s card on the map.
           </p>
           <p className="mt-6 leading-relaxed text-slate-600">
             Data can also exist without reaching the public. The Dhanbad Municipal Corporation told the National Green
@@ -153,8 +164,8 @@ export default function EvidencePage() {
         <div className="mt-12">
           <div className="font-display text-5xl leading-none text-sky-300 sm:text-6xl">15</div>
           <p className="mt-3 max-w-md text-sm leading-snug text-cream/70">
-            new continuous stations for which the state pollution control board invited bids in December 2025. Dhanbad
-            district was not among the listed sites, which the tender says may change.
+            new continuous stations for which the state pollution control board has invited bids (document listed in
+            February 2026). No place in Dhanbad district is listed in it, and the Board decides where each station goes.
           </p>
         </div>
         <p className="mt-12 max-w-3xl text-lg leading-relaxed text-cream/80">

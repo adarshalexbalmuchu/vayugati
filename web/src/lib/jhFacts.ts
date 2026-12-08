@@ -61,13 +61,13 @@ export const FIELD_DEFS: Record<FactField, FieldDef> = {
   population: { label: 'Population (2011)', unit: '', get: (p) => p.population_2011, source: 'Census of India 2011, Table A-02' },
   st_population: { label: 'Scheduled Tribe people (2011)', unit: '', get: (p) => p.st_2011, source: PCA },
   sc_population: { label: 'Scheduled Caste people (2011)', unit: '', get: (p) => p.sc_2011, source: PCA },
-  forest_pct: { label: 'Forest cover', unit: '%', get: (p) => p.forest_pct, decimals: 1, source: ISFR },
-  forest_km2: { label: 'Forest area', unit: ' km²', get: (p) => p.forest_km2, decimals: 0, source: ISFR },
+  forest_pct: { label: 'Forest cover', unit: '%', get: (p) => p.forest_pct, decimals: 2, source: ISFR },
+  forest_km2: { label: 'Forest area', unit: ' km²', get: (p) => p.forest_km2, decimals: 2, source: ISFR },
   builtup_pct: { label: 'Built-up land (estimate)', unit: '%', get: (p) => p.landcover_pct?.['Built-up'], decimals: 1, source: ESA },
   monitors_continuous: { label: 'Continuous air monitors in the CPCB feed', unit: '', get: (p) => p.monitors_continuous_in_feed, source: 'CPCB real-time feed, 5 Nov 2026' },
   monitors_manual: { label: 'Manual air monitors', unit: '', get: (p) => p.monitors_manual_namp, source: 'CPCB NAMP station list, 19 Nov 2024' },
-  monitors_planned: { label: 'Continuous monitors planned', unit: '', get: (p) => p.monitors_planned_jspcb, source: 'JSPCB tender, 6 Dec 2025' },
-  groundwater_stage: { label: 'Ground water drawn each year (share of what is replenished)', unit: '%', get: (p) => p.groundwater?.stage_pct, decimals: 1, source: CGWB },
+  monitors_planned: { label: 'Places listed for new live monitors', unit: '', get: (p) => p.monitors_planned_jspcb, source: 'JSPCB tender for 15 new stations, February 2026' },
+  groundwater_stage: { label: 'Ground water drawn each year (share of the extractable amount, CGWB estimate)', unit: '%', get: (p) => p.groundwater?.stage_pct, decimals: 2, source: CGWB },
 }
 
 export function formatValue(f: FactField, v: number | null | undefined): string {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../public/city-packs/jharkhand/district_profiles.json?raw'
+import plantsRaw from '../../public/city-packs/jharkhand/coalplants.geojson?raw'
+import blocksRaw from '../../public/city-packs/jharkhand/blocks.geojson?raw'
 import { areasDiffer, factsFor, FIELD_DEFS, formatValue, rankDistricts, type ProfilesDoc } from './jhFacts'
 
 const doc = JSON.parse(raw) as ProfilesDoc
@@ -7,7 +9,7 @@ const doc = JSON.parse(raw) as ProfilesDoc
 describe('Jharkhand assistant facts (read from the checked profiles)', () => {
   it('formats Indian digit grouping and NA', () => {
     expect(formatValue('population', 2914253)).toBe('29,14,253')
-    expect(formatValue('forest_pct', 55.54)).toBe('55.5%')
+    expect(formatValue('forest_pct', 55.54)).toBe('55.54%') // as the forest report prints it
     expect(formatValue('builtup_pct', null)).toBe('NA')
   })
 
@@ -81,5 +83,22 @@ describe('exposure and climate fields', () => {
 
   it('offers no rain or wind fields: those averages did not hold up against district figures', () => {
     expect(Object.keys(FIELD_DEFS).filter((k) => /rain|wind/.test(k))).toEqual([])
+  })
+})
+
+describe('figures that must agree across the map\'s own files', () => {
+  it('a district page gives each coal plant its operating capacity, as the plant card does', () => {
+    const plants = (JSON.parse(plantsRaw) as { features: { properties: { name: string; operating_mw: number } }[] }).features
+    const operating = new Map(plants.map((f) => [f.properties.name, f.properties.operating_mw]))
+    const listed = Object.values((JSON.parse(raw) as { districts: Record<string, { coal_plants: { name: string; mw: number }[] }> }).districts).flatMap((d) => d.coal_plants)
+    expect(listed).toHaveLength(plants.length)
+    for (const x of listed) expect([x.name, x.mw]).toEqual([x.name, operating.get(x.name)])
+  })
+
+  it('a block the ground water board did not assess has no figures, not zeros', () => {
+    const blocks = (JSON.parse(blocksRaw) as { features: { properties: Record<string, unknown> }[] }).features.map((f) => f.properties)
+    const unrated = blocks.filter((b) => b.gw_class === 'Not assessed')
+    expect(unrated.length).toBeGreaterThan(0)
+    for (const b of unrated) expect([b.gw_stage_pct, b.gw_net_ham, b.gw_draft_ham]).toEqual([null, null, null])
   })
 })

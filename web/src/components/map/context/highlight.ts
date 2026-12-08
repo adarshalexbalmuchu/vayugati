@@ -1,6 +1,7 @@
-/** Draws what a district chart asks for (lib/mapHighlight.ts): blocks filled and outlined, or a ring round a town. */
+/** Draws what a district chart asks for (lib/mapHighlight.ts): blocks or a town's area filled and outlined, or a ring round a town with no area. */
 import type { FeatureCollection } from 'geojson'
 import type * as maplibregl from '../../../lib/maplibre'
+import { TOWN_AREA_COLOR } from '../../../lib/contextLayers'
 import { groundWaterColor } from '../../../lib/geography'
 import { matches, type Highlight } from '../../../lib/mapHighlight'
 import { alive } from './geo'
@@ -24,12 +25,15 @@ function load(url: string): Promise<FeatureCollection> {
 }
 
 export async function highlightFeatures(base: string, h: Highlight): Promise<FeatureCollection> {
-  const fc = await load(`${base}/${h.kind === 'town' ? FILES.places : FILES.blocks}`)
+  const read = async (file: string) =>
+    (await load(`${base}/${file}`)).features.filter((f) => matches(h, (f.properties ?? {}) as Record<string, unknown>))
+  const found = h.kind === 'town'
+    // the outline where the town has one, its point where it has none
+    ? [...await read(FILES.townareas), ...(await read(FILES.places)).filter((f) => !f.properties?.outline)]
+    : await read(FILES.blocks)
   return {
     type: 'FeatureCollection',
-    features: fc.features
-      .filter((f) => matches(h, (f.properties ?? {}) as Record<string, unknown>))
-      .map((f) => ({ ...f, properties: { colour: groundWaterColor((f.properties?.gw_class as string | undefined) ?? null) } })),
+    features: found.map((f) => ({ ...f, properties: { colour: h.kind === 'town' ? TOWN_AREA_COLOR : groundWaterColor((f.properties?.gw_class as string | undefined) ?? null) } })),
   }
 }
 

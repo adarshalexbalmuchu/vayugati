@@ -46,6 +46,8 @@ def main() -> None:
         district = districts[int(idx[0])][0] if len(idx) else None
         cls = CLASSES.get(str(p.get("class") or "").strip().lower(), "Not assessed")
         stage, net, draft = p.get("sgw_dev_pe"), p.get("na_gwa"), p.get("agwd_tot")
+        if cls == "Not assessed":
+            stage = net = draft = None  # the service sends zeros for a unit CGWB did not assess
         props = {
             "name": title(p["block"]), "district": district, "code": p.get("code"), "gw_year": 2025, "gw_class": cls,
             "gw_stage_pct": round(float(stage), 2) if stage is not None else None,

@@ -66,10 +66,11 @@ DHANBAD_BBOX = (86.05, 23.55, 86.85, 24.15)  # W, S, E, N for the OSM extract
 # Manual NAMP stations by district (CPCB list as on 19.11.2024): Dhanbad 3 + Jharia 1 + Sindri 1 = 5,
 # Jamshedpur 2, Ranchi 1, Saraikela 1, Barajamda (West Singhbhum) 1.
 MANUAL_NAMP = {"Dhanbad": 5, "Purbi Singhbhum": 2, "Ranchi": 1, "Saraikela-Kharsawan": 1, "Pashchimi Singhbhum": 1}
-# Planned continuous stations, JSPCB tender JSPCB/CAAQMS/2025-26 (6 Dec 2025). Parasnath Hills -> Giridih,
-# Netarhat and Betla National Park -> Latehar, Patratu Valley -> Ramgarh.
-PLANNED_CAAQMS = {"Ranchi": 1, "Dumka": 1, "Sahibganj": 1, "Pakur": 1, "Kodarma": 1, "Giridih": 2, "Hazaribagh": 1,
-                  "Saraikela-Kharsawan": 1, "Pashchimi Singhbhum": 1, "Palamu": 1, "Garhwa": 1, "Latehar": 2,
+# Places listed for new continuous stations in JSPCB tender JSPCB/CAAQMS/2024-25 (latest document, February 2026: 15 stations,
+# 17 places). Parasnath Hills -> Giridih, Netarhat and Betla National Park -> Latehar, Patratu Valley -> Ramgarh, Ranchi Airport
+# -> Ranchi, Dalma Wildlife Sanctuary lies in two districts and is counted in both.
+PLANNED_CAAQMS = {"Ranchi": 2, "Dumka": 1, "Sahibganj": 1, "Pakur": 1, "Kodarma": 1, "Giridih": 2, "Hazaribagh": 1,
+                  "Saraikela-Kharsawan": 2, "Purbi Singhbhum": 1, "Pashchimi Singhbhum": 1, "Palamu": 1, "Garhwa": 1, "Latehar": 2,
                   "Ramgarh": 1}
 KEEP_CITIES = {"Dhanbad", "Jorapokhar", "Asansol", "Durgapur"}
 
@@ -892,6 +893,10 @@ def wris() -> None:
                           height_m=_num(p.get("dm_height")), storage_mcm=_num(p.get("grs_stor_c")),
                           purpose=(p.get("purpose") or "").strip(), owner=(p.get("incharge") or "").strip(),
                           nrld=p.get("nrld_no") or ""))
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import doubtful
+    doubtful.clean_dams(dams)
     _save("state_dams.geojson", _fc(dams))
     print("wris dams:", len(dams))
 

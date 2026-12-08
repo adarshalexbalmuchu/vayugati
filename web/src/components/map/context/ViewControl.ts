@@ -6,7 +6,7 @@ import { closeReport, showReport } from './report'
 import { captureMap } from './capture'
 import type { Pt, Shape } from '../../../lib/drawnShape'
 import { composePicture, trimTo, type KeyEntry } from '../../../lib/mapPicture'
-import { currentHighlight } from '../../../lib/mapHighlight'
+import { currentHighlight, setHighlight } from '../../../lib/mapHighlight'
 import { districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
@@ -39,7 +39,7 @@ import type { Feature } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { type WaterResult } from '../waterTool'
-import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol } from '../../../lib/contextLayers'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
@@ -1012,7 +1012,7 @@ export class ViewControl implements maplibregl.IControl {
     const hl = currentHighlight()
     if (hl && hl.district === this.selected) {
       key.push(hl.kind === 'town'
-        ? { shape: 'ring', color: '#0F172A', label: hl.town }
+        ? { shape: 'area', color: TOWN_AREA_COLOR, label: hl.town }
         : { shape: 'area', color: hl.kind === 'class' ? groundWaterColor(hl.category) : '#0F172A', label: hl.kind === 'class' ? `Ground water ${hl.category} blocks (CGWB, 2025)` : `${hl.block} block` })
     }
     return key
@@ -1209,6 +1209,7 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   hideInfo(): void {
+    if (this.infoMarker && currentHighlight()?.kind === 'town') setHighlight(null) // a town's area goes with its card
     this.infoMarker?.remove()
     this.infoMarker = null
     if (this.infoCard) this.infoCard.style.display = 'none'
@@ -3359,7 +3360,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!on || box.childElementCount) return
     const t = document.createElement('p')
     t.className = 'mb-1 text-[8px] font-bold uppercase tracking-widest text-slate-500 max-sm:text-[11px]'
-    t.textContent = 'Land cover (ESA, 2021)'
+    t.textContent = 'Land cover estimate (ESA, 2021)'
     box.appendChild(t)
     const grid = document.createElement('div')
     grid.className = 'grid grid-cols-1 gap-y-[3px]'

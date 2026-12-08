@@ -4,7 +4,7 @@
  * Hindi words come from lib/i18n/hi.ts; names, figures and sources stay as published. "Print or save as PDF" uses the browser's own
  * printing, which prints those pages only (index.css).
  */
-import { ringSlices } from '../../../lib/donut'
+import { squares } from '../../../lib/charts'
 import { DISTRICTS_HI } from '../../../lib/i18n/hi'
 import { sayIn, type Say } from '../../../lib/i18n/say'
 import type { Lang } from '../../../lib/i18n/translate'
@@ -18,7 +18,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   if (text != null) n.textContent = text
   return n
 }
-const SVG = 'http://www.w3.org/2000/svg'
 
 /** An A4 page at 96 dots to the inch, its margins, and what is left for the blocks above the page number. */
 const PAGE = { width: 794, height: 1122, side: 52, top: 48, bottom: 52 }
@@ -27,7 +26,7 @@ const CAPACITY = PAGE.height - PAGE.top - PAGE.bottom - 12
 const WHOLE_CHART_ROWS = 36
 const WHOLE_TABLE_ROWS = 10
 
-export const CHART_NAMES: Record<ChartKind | 'none', string> = { bar: 'Bar chart', pie: 'Pie chart', wells: 'Chart for each well', none: 'No chart' }
+export const CHART_NAMES: Record<ChartKind | 'none', string> = { bar: 'Bar chart', squares: '100 squares', wells: 'Chart for each well', none: 'No chart' }
 
 export interface SectionChoice { include: boolean; chart: ChartKind | 'none'; table: boolean }
 
@@ -57,19 +56,18 @@ function barRow(p: Chart['parts'][number], max: number): HTMLElement {
   return row
 }
 
-function pieChart(chart: Chart): HTMLElement {
+/** 100 squares of the land, each class its count of them, with the published shares beside. */
+function squareChart(chart: Chart): HTMLElement {
   const box = el('div', 'flex items-center gap-8 py-1')
-  const svg = document.createElementNS(SVG, 'svg')
-  svg.setAttribute('viewBox', '0 0 100 100')
-  svg.setAttribute('class', 'h-44 w-44 shrink-0')
-  svg.setAttribute('role', 'img')
-  svg.setAttribute('aria-label', chart.parts.map((p) => `${p.label} ${p.shown}`).join(', '))
-  ringSlices(chart.parts.map((p) => p.value), 48, 28).forEach((d, i) => {
-    if (!d) return
-    const slice = document.createElementNS(SVG, 'path')
-    slice.setAttribute('d', d)
-    slice.setAttribute('fill', chart.parts[i].color)
-    svg.appendChild(slice)
+  const grid = el('div', 'grid w-44 shrink-0 grid-cols-10 gap-0.5')
+  grid.setAttribute('role', 'img')
+  grid.setAttribute('aria-label', chart.parts.map((p) => `${p.label} ${p.shown}`).join(', '))
+  squares(chart.parts.map((p) => p.value)).forEach((count, i) => {
+    for (let k = 0; k < count; k++) {
+      const cell = el('span', 'aspect-square border border-slate-900/20')
+      cell.style.background = chart.parts[i].color
+      grid.appendChild(cell)
+    }
   })
   const key = el('ul', 'min-w-0 flex-1 space-y-1')
   for (const p of chart.parts) {
@@ -79,13 +77,13 @@ function pieChart(chart: Chart): HTMLElement {
     li.append(sw, el('span', 'min-w-0 flex-1 text-slate-700', p.label), el('span', 'font-semibold tabular-nums text-slate-900', p.shown))
     key.appendChild(li)
   }
-  box.append(svg, key)
+  box.append(grid, key)
   return box
 }
 
 /** The chart as blocks that may fall on different pages. */
 function chartBlocks(chart: Chart, kind: ChartKind, say: Say): HTMLElement[] {
-  if (kind === 'pie') return [pieChart(chart)]
+  if (kind === 'squares') return [squareChart(chart)]
   if (kind === 'wells') {
     const wells = chart.wells ?? []
     const out: HTMLElement[] = []

@@ -9,6 +9,9 @@ What is left out, and why (checked 29 Nov 2026):
                                         Town populations themselves are kept: with the villages they come within 1% of the Census totals.
   a town far outside its district       recorded in one district, plotted well inside another: where it is cannot be told (Hesla).
   village area and land use             where the land-use classes add up to more than the village itself (about 7% of villages).
+  reservoir capacity of six dams        India-WRIS and the Central Water Commission's 2025 register of dams differ by more than 1%
+                                        (8 Dec 2026; the other 65 agree, and all 71 agree on year and height).
+  height of four peaks                  as mapped in OpenStreetMap, more than 100 m from the ground in the terrain model (8 Dec 2026).
   rain and wind by district             our averages from a weather model (ERA5, about 30 km). Rain differs by 10 to 40% from district
                                         websites in six of eight districts checked; wind has nothing to be checked against.
 """
@@ -20,6 +23,10 @@ from pathlib import Path
 TOWN_FIELDS = ("pop2001", "km2", "density")
 DISTRICT_SPELLINGS = {"Pakaur": "Pakur", "Saraikela-Kharswana": "Saraikela-Kharsawan"}
 MISPLACED_TOWNS = {("Hesla", "Ramgarh")}  # point 28 km from Ramgarh, inside Giridih
+# register numbers: Chatania Ghat, Lorgora, Malay, Anraj, Surangi, Kesho
+DISPUTED_STORAGE = {"JH05MH0025", "JH05LH0038", "JH05MH0039", "JH05MH0047", "JH05HH0071", "JH05LH0076"}
+# (name, height as mapped)
+DOUBTFUL_PEAKS = {("", 123.0), ("Kiri Buru", 895.0), ("", 414.0), ("Kuji Buru", 702.0)}
 NO_SEX_COUNT = {"353782"}  # Misirgidhanda: 423 people, 0 men and 0 women recorded
 # village_details.json columns whose hectares are parts of the village's own area (irrigated land is part of the sown area)
 LAND_PARTS = ("net_sown_ha", "forest_ha", "fallow_other_ha", "fallow_current_ha", "culturable_waste_ha", "non_agricultural_ha", "barren_ha")
@@ -70,6 +77,23 @@ def clean_details(details: dict, bad: set[str]) -> None:
                 row[i] = None
 
 
+def clean_dams(dams: list[dict]) -> None:
+    for f in dams:
+        if f["properties"].get("nrld") in DISPUTED_STORAGE:
+            f["properties"]["storage_mcm"] = None
+
+
+def clean_peaks(landmarks: list[dict]) -> None:
+    for f in landmarks:
+        p = f["properties"]
+        try:
+            height = float(p.get("ele"))
+        except (TypeError, ValueError):
+            continue
+        if p.get("kind") == "peak" and (p.get("name") or "", height) in DOUBTFUL_PEAKS:
+            p.pop("ele")
+
+
 def clean_profiles(doc: dict) -> None:
     doc.get("sources", {}).pop("climate", None)
     for d in doc.get("districts", {}).values():
@@ -101,6 +125,14 @@ def main() -> None:
         bad |= found
         write(path, doc, spread)
         print(f"   {before} -> {len(doc['features'])} places, villages without area and land use: {len(found)}")
+    for path in (web / "dams.geojson", done / "state_dams.geojson"):
+        doc, spread = read(path)
+        clean_dams(doc["features"])
+        write(path, doc, spread)
+    for path in (web / "landmarks.geojson", done / "state_landmarks.geojson"):
+        doc, spread = read(path)
+        clean_peaks(doc["features"])
+        write(path, doc, spread)
     for path in (web / "village_details.json", done / "village_details.json"):
         doc, spread = read(path)
         clean_details(doc, bad)

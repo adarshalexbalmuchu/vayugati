@@ -83,8 +83,8 @@ export function districtRows(name: string, doc: ProfilesDoc, g?: Geography | nul
     for (const [label, v] of Object.entries(p.landcover_pct ?? {})) add('Land cover', label, v, '% (estimate)', s.landcover)
     add('Air and power', 'Live (continuous) air monitors', p.monitors_continuous_in_feed, 'monitors', s.monitors)
     add('Air and power', 'Manual air monitors', p.monitors_manual_namp, 'monitors', s.monitors)
-    add('Air and power', 'Live monitors planned', p.monitors_planned_jspcb, 'monitors', s.monitors)
-    for (const x of p.coal_plants ?? []) add('Air and power', `Coal power plant ${x.name}`, x.mw ?? 'capacity not stated', 'MW', s.coal_plants)
+    add('Air and power', 'Places listed for new live monitors', p.monitors_planned_jspcb, 'places', s.monitors)
+    for (const x of p.coal_plants ?? []) add('Air and power', `Coal power plant ${x.name}`, x.mw ?? 'capacity not stated', 'MW operating', s.coal_plants)
     for (const [label, v] of Object.entries(p.groundwater?.blocks ?? {})) add('Ground water', `Blocks rated ${label}`, v, 'blocks', s.groundwater)
   }
   const d = g?.districts.find((x) => x.name === name)

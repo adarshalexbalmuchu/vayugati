@@ -25,8 +25,38 @@ function half(text: string): string | null {
 }
 const known = (text: string): string | null => HI[text] ?? district(text) ?? half(text)
 
+/** The chart headings of lib/charts.ts: their ranks and kinds of land. */
+const rankHi = (r: string, of: string) => (r === 'the highest' ? `${of} ज़िलों में सबसे अधिक` : r === 'the lowest' ? `${of} ज़िलों में सबसे कम` : `${of} ज़िलों में स्थान ${r.replace(/\D+$/, '')}`)
+const LAND_HI: Record<string, string> = { 'tree cover': 'वृक्ष आवरण', shrubland: 'झाड़ी भूमि', grassland: 'घास भूमि', cropland: 'खेती', 'built-up land': 'निर्मित क्षेत्र', 'bare land': 'बंजर भूमि', water: 'पानी', wetland: 'आर्द्र भूमि' }
+const FOREST_HI: Record<string, string> = { 'very dense forest': 'अति सघन वन', 'moderately dense forest': 'मध्यम सघन वन', 'open forest': 'खुला वन' }
+const DISTRICT_HI = (name: string) => DISTRICTS_HI[name] ?? name
+
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
+  [/^Show all (\d+) districts$/, (m) => `सभी ${m[1]} ज़िले दिखाएँ`],
+  [/^Largest (tribe|caste) here: (.+), ([\d,]+) people$/, (m) => `यहाँ की सबसे बड़ी ${m[1] === 'tribe' ? 'जनजाति' : 'जाति'}: ${m[2]}, ${m[3]} लोग`],
+  [/^Largest town here: (.+), ([\d,]+) people$/, (m) => `यहाँ का सबसे बड़ा नगर: ${m[1]}, ${m[2]} लोग`],
+  [/^(.+): ([\d,]+) people, (the highest|the lowest|\d+(?:st|nd|rd|th)) of (\d+) districts$/, (m) => `${DISTRICT_HI(m[1])}: ${m[2]} लोग, ${rankHi(m[3], m[4])}`],
+  [/^([\d.]+%) of (.+) is forest, (the highest|the lowest|\d+(?:st|nd|rd|th)) of (\d+) districts$/, (m) => `${DISTRICT_HI(m[2])} का ${m[1]} वन है, ${rankHi(m[3], m[4])}`],
+  [/^Only 1 of (\d+) districts has a monitor in the national live feed$/, (m) => `${m[1]} में से सिर्फ़ 1 ज़िले का मॉनिटर राष्ट्रीय लाइव फ़ीड में है`],
+  [/^(\d+) of (\d+) districts have a monitor in the national live feed$/, (m) => `${m[2]} में से ${m[1]} ज़िलों के मॉनिटर राष्ट्रीय लाइव फ़ीड में हैं`],
+  [/^(.+) is the only district with a monitor in the national live feed$/, (m) => `${DISTRICT_HI(m[1])} अकेला ज़िला है जिसका मॉनिटर राष्ट्रीय लाइव फ़ीड में है`],
+  [/^(.+) is one of (\d+) districts with a monitor in the national live feed$/, (m) => `राष्ट्रीय लाइव फ़ीड में मॉनिटर वाले ${m[2]} ज़िलों में ${DISTRICT_HI(m[1])} एक है`],
+  [/^(.+) has manual monitoring, but no monitor in the national live feed$/, (m) => `${DISTRICT_HI(m[1])} में मैनुअल निगरानी है, पर राष्ट्रीय लाइव फ़ीड में कोई मॉनिटर नहीं`],
+  [/^(.+) has no monitor in the national live feed or on the manual list$/, (m) => `${DISTRICT_HI(m[1])} का कोई मॉनिटर राष्ट्रीय लाइव फ़ीड या मैनुअल सूची में नहीं`],
+  [/^(\d+) of (\d+) blocks here (?:is|are) rated over-exploited$/, (m) => `यहाँ के ${m[2]} में से ${m[1]} ब्लॉक अति-दोहित श्रेणी में`],
+  [/^(\d+) of (\d+) blocks here (?:is|are) rated critical or semi-critical$/, (m) => `यहाँ के ${m[2]} में से ${m[1]} ब्लॉक गंभीर या अर्ध-गंभीर श्रेणी में`],
+  [/^All (\d+) assessed blocks here are rated safe$/, (m) => `यहाँ आकलन वाले सभी ${m[1]} ब्लॉक सुरक्षित श्रेणी में`],
+  [/^The one assessed block here is rated safe$/, () => 'यहाँ आकलन वाला एकमात्र ब्लॉक सुरक्षित श्रेणी में'],
+  [/^No block here has been assessed$/, () => 'यहाँ किसी ब्लॉक का आकलन नहीं हुआ'],
+  [/^Of every 100 squares of land, about (\d+) are (.+?)(?: and (\d+) (.+))?$/, (m) => {
+    const a = LAND_HI[m[2]]
+    const b = m[4] ? LAND_HI[m[4]] : ''
+    return a && b != null ? `ज़मीन के हर 100 खानों में लगभग ${m[1]} ${a}${m[3] ? ` और ${m[3]} ${b}` : ''} के` : null
+  }],
+  [/^(Most|The largest part) of the forest here is (.+)$/, (m) => (FOREST_HI[m[2]] ? `यहाँ ${m[1] === 'Most' ? 'का अधिकांश वन' : 'वन का सबसे बड़ा हिस्सा'} ${FOREST_HI[m[2]]} है` : null)],
+  [/^Forest · ([\d,.]+) km² by density$/, (m) => `वन · ${m[1]} वर्ग किमी, घनत्व के अनुसार`],
+  [/^The whole bar is the ([\d,]+) Scheduled (Tribe|Caste) people counted here\. Pale: all others\.$/, (m) => `पूरी पट्टी यहाँ गिने गए ${m[1]} अनुसूचित ${m[2] === 'Tribe' ? 'जनजाति' : 'जाति'} के लोग हैं। हल्का हिस्सा: बाकी सभी।`],
   [/^(\d+) on$/, (m) => `${m[1]} चालू`],
   [/^Yearly mean, (\d{4})$/, (m) => `वार्षिक औसत, ${m[1]}`],
   [/^(.+) district website$/, (m) => (district(m[1]) ? `${district(m[1])} ज़िले की वेबसाइट` : null)],
