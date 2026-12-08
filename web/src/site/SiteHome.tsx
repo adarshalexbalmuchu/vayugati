@@ -273,8 +273,8 @@ export default function SiteHome() {
                 against government stations and open to everyone, starting in Jharkhand.
               </span>
             </Lead>
-            <Link to="/platform" data-hero-fade className={`${BTN_PRIMARY} mt-8`}>
-              Explore the platform
+            <Link to="/command" data-hero-fade className={`${BTN_PRIMARY} mt-8`}>
+              Open the map
             </Link>
           </div>
         </Container>

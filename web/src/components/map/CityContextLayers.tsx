@@ -416,7 +416,7 @@ export default function CityContextLayers({
           return open ? (p) => districtAt(packData?.districts, p.lng, p.lat) === open : undefined
         })
       },
-      // a drag: the slab of that circle opens straight away, in this same tab (Back to platform returns to the map)
+      // a drag: the slab of that circle opens straight away, in this same tab (Back to map returns to it)
       onCircle: (lng, lat, km) => {
         ctrl.stopCirclePick()
         openSlab(`/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}`)

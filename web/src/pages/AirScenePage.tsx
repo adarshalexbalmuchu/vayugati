@@ -1149,7 +1149,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         <div className={`${card}`} style={cardStyle}>
           <div className="flex items-center justify-between gap-2">
             <Link to={import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? '/command-dev?city=dhanbad' : '/command'} className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
-              ← Back to platform
+              ← Back to map
             </Link>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Beta</span>
           </div>
