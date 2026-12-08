@@ -89,7 +89,7 @@ export default function EvidencePage() {
                 'Continuous stations in the daily bulletin of 27 October 2026',
                 'At least 4 listed, all in Dhanbad district; 1 reported',
               ],
-              ['Ranchi in the daily index, 1 September to 28 October 2026', 'Not seen'],
+              ['Ranchi in the daily index, 1 September to 8 December 2026', 'Not seen'],
             ]}
             source="Bulletin rows come from our preliminary review."
           />
@@ -144,10 +144,11 @@ export default function EvidencePage() {
           </Lead>
         </div>
         <p className="mt-8 max-w-3xl leading-relaxed text-slate-600">
-          By December 2023, Dhanbad had used ₹57.39 crore of the ₹69.09 crore released to it for air quality. Spending
-          alone does not show what changed in any neighbourhood; that needs measurement close to where people live.
+          From April 2023 to March 2026, ₹147.06 crore was released to Dhanbad under the National Clean Air Programme
+          and ₹19.94 crore was used, the government told Parliament in August 2026. Spending alone does not show what
+          changed in any neighbourhood; that needs measurement close to where people live.
         </p>
-        <Cite ids={['crea', 'pib']} className="mt-4" />
+        <Cite ids={['crea', 'loksabha']} className="mt-4" />
         <p className="mt-12 max-w-3xl text-2xl font-semibold leading-snug tracking-tight">
           <ScrubText
             parts={['Where measurement is thin, problems are harder to see, to rank and', { em: 'to fix.' }]}

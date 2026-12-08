@@ -14,7 +14,7 @@ const SENT: [string, string][] = [
   ['The website and its data', 'Pages come from our host, Vercel, and map data and terrain heights from our own data pages on GitHub. Like any web host, they see your IP address and which files you ask for.'],
   ['Ask the map', 'What you type, the last few messages of the conversation, which layers are on, the district you have open and the map zoom are sent to our assistant server and from there to an AI model made by Anthropic, which writes the reply. Our server does not save what you ask. It keeps your IP address in memory for a short time, only to limit how many questions one person can ask. Anthropic handles what it receives under its own terms. Please do not type personal details.'],
   ['The map background', 'The street map comes from MapTiler, or from OpenFreeMap when MapTiler cannot be used. The satellite pictures come from Esri. They see your IP address and the part of the map you are looking at.'],
-  ['Fonts and weather', 'The site’s fonts come from Google Fonts. The weather shown comes from Open-Meteo, which is asked about the centre of each district, not about where you are. Both see your IP address.'],
+  ['Fonts and weather', 'The site’s fonts come from Google Fonts. The weather shown comes from Open-Meteo, which is asked about the centre of each district, or in the 3D view the centre of the area shown (including one you draw), not about where you are. Both see your IP address.'],
   ['Links', 'Source links and the LinkedIn link open other sites, with their own rules.'],
 ]
 
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         <Lead className="mt-4 max-w-2xl">Your browser talks to these services when you use the site.</Lead>
         <Rows rows={SENT} />
         <p className="mt-10 max-w-2xl text-sm leading-relaxed text-ink-900/70">
-          Last updated 6 December 2026. Questions about this page: <Link to="/contact" className={TEXT_LINK}>get in touch</Link>.
+          Last updated 8 December 2026. Questions about this page: <Link to="/contact" className={TEXT_LINK}>get in touch</Link>.
         </p>
       </Band>
     </>

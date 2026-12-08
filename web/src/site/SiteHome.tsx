@@ -12,7 +12,7 @@ const STATS = [
   { prefix: '', to: 12, suffix: '%', label: "of India's 4,041 towns and cities had any air-quality monitor at the end of 2022", tone: 'bg-white text-ink-900' },
   { prefix: '', to: 3.6, suffix: '', label: 'years of life expectancy the average person in Jharkhand is estimated to lose to air above the WHO guideline, on 2023 levels', tone: 'bg-sky-200 text-ink-900' },
   { prefix: '<', to: 1, suffix: '%', label: "of Jharkhand's people lived within 2 km of a real-time monitor at the end of 2022", tone: 'bg-ink-100 text-ink-900' },
-  { prefix: '', to: 2, suffix: '', label: 'places in Jharkhand in the daily air-quality index, in our review of September–October 2026', tone: 'bg-ink-900 text-cream' },
+  { prefix: '', to: 2, suffix: '', label: 'places in Jharkhand in the daily air-quality index, in our review of September–December 2026', tone: 'bg-ink-900 text-cream' },
 ]
 
 export default function SiteHome() {
@@ -359,9 +359,9 @@ export default function SiteHome() {
               A daily index for two places. <Em>Both in Dhanbad.</Em>
             </p>
             <p className="mt-4 leading-relaxed text-slate-600">
-              In our preliminary review of the daily bulletins from 1 September to 28 October 2026, only two places in
-              the whole state appeared, Jorapokhar and Dhanbad city. On 34 of those 58 days it was Jorapokhar alone, and
-              on 12 days there was no index for Jharkhand at all. Ranchi, the capital, did not appear.
+              In our preliminary review of the daily bulletins from 1 September to 8 December 2026, only two places in
+              the whole state appeared, Jorapokhar and Dhanbad city. On 68 of those 99 days it was Jorapokhar alone, and
+              on 14 days there was no index for Jharkhand at all. Ranchi, the capital, did not appear.
               Jharkhand&rsquo;s 10 manual stations collect samples by hand, and their results are not in the daily index.
             </p>
             <p className="mt-4 leading-relaxed text-slate-600">
@@ -453,7 +453,7 @@ export default function SiteHome() {
               Building our software taught us one lesson above all: software cannot help a town that has no data.
             </p>
             <Link to="/platform" className={`${TEXT_LINK} mt-6`}>
-              See the platform <ArrowRight className="h-4 w-4" aria-hidden />
+              See what’s on the map <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
           <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-7">

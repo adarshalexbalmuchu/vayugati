@@ -50,7 +50,7 @@ const ELSEWHERE: Where[] = [
       ['Census of India', 'https://censusindia.gov.in'],
       ['Central Ground Water Board', 'https://cgwb.gov.in'],
       ['Census of Water Bodies, on data.gov.in', 'https://data.gov.in/catalog/first-census-water-bodies-data'],
-      ['PMGSY (OMMAS)', 'https://omms.nic.in'],
+      ['PMGSY rural facilities (a public copy of the Ministry’s file)', 'https://github.com/pratapvardhan/rural-facilities-pmgsy'],
       ['Forest Survey of India', 'https://fsi.nic.in'],
     ],
   },

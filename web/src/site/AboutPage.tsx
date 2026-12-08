@@ -27,7 +27,7 @@ export default function AboutPage() {
             </Lead>
           </div>
           <div className="grid gap-10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            <Stat value="2" label="places in Jharkhand in the daily air-quality index, in our review of September–October 2026" />
+            <Stat value="2" label="places in Jharkhand in the daily air-quality index, in our review of September–December 2026" />
             <Stat value="47%" label="of Indians lived more than 50 km from an air-quality monitor at the end of 2022" />
             <Stat value="12%" label="of India’s 4,041 towns and cities had any air-quality monitor at the end of 2022" />
             <Cite ids={['bulletin', 'cse']} className="sm:col-span-3 lg:col-span-1 xl:col-span-3" />

@@ -151,7 +151,7 @@ export function JharkhandMapCaption() {
   return (
     <p className="mt-4 max-w-3xl text-xs leading-relaxed text-slate-500">
       Jharkhand&rsquo;s 24 districts, shaded by the distance from each district centre to the nearest station in
-      India&rsquo;s daily air-quality index, September to October 2026. Manual stations, which do not publish daily, are
+      India&rsquo;s daily air-quality index, September to December 2026. Manual stations, which do not publish daily, are
       not shown. Source: our preliminary review of CPCB daily bulletins. Boundaries: geoBoundaries (DataMeet India; Pathways Data and
       lgdirectory.gov.in, ODbL 1.0).
     </p>

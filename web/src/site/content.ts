@@ -69,7 +69,7 @@ export const SOURCE = {
   },
   bulletin: {
     short: 'CPCB daily bulletins',
-    label: 'CPCB, National Air Quality Index daily bulletins, September to October 2026',
+    label: 'CPCB, National Air Quality Index daily bulletins, 1 September to 8 December 2026',
     href: 'https://cpcb.gov.in/backend/upload/Downloads/AQI_Bulletin_20261027.pdf',
   },
   own: {
@@ -97,10 +97,10 @@ export const SOURCE = {
     label: 'Ministry of Coal, Rajya Sabha Unstarred Question 60, answered 21 July 2025',
     href: 'https://sansad.in/getFile/annex/268/AU60_R2R7Gn.pdf?source=pqars',
   },
-  pib: {
-    short: 'PIB, December 2023',
-    label: 'PIB (MoEF&CC), Allocation of funds to 131 cities under NCAP (December 2023)',
-    href: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1989207',
+  loksabha: {
+    short: 'Lok Sabha, 2026',
+    label: 'Ministry of Environment, Lok Sabha Starred Question 309, answered 10 August 2026 (Annexure I)',
+    href: 'https://sansad.in/getFile/lsapps/loksabhaquestions/annex/188/AS309_HLoI8a.pdf',
   },
   ngt: {
     short: 'tribunal filing, 2023',
@@ -128,7 +128,7 @@ export const SITUATIONS = [
   {
     range: 'Within 2 km of a monitor',
     share: 'about 4% of Indians',
-    body: 'One station describes one point, and its data can fail for months unnoticed. What is needed is routine quality control and a way to extend each reading across a neighbourhood or town.',
+    body: 'One station describes one point, and faults in its data can go unnoticed. What is needed is routine quality control and a way to extend each reading across a neighbourhood or town.',
   },
   {
     range: '2 to 50 km from a monitor',
@@ -166,7 +166,7 @@ export const FOUNDER = {
   name: 'Adarsh Alex Balmuchu',
   role: 'Founder',
   bio: [
-    'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can fail for months without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
+    'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can report faulty readings without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
     'His interest began at IIM Ranchi, where, while doing his bachelor’s, he and his friends set out to make a documentary on the lives of people in Jharia and Dhanbad. All his research in those years kept returning to the same subject: the lives of people in Jharkhand, their land and their rights, seen through sociology, psychology and the Constitution.',
     'Vayu Gati is his chance to turn that work into something that changes outcomes: a public map of Jharkhand’s air, water and land, alongside solar-powered monitors for places with little reliable data, starting with a proposed pilot in Dhanbad and Jharia, Jharkhand. It brings together software development, spatial data and the validation of air quality calculations.',
   ],
