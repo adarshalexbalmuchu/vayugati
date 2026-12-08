@@ -161,12 +161,12 @@ export function isBasemapAvailable(mode: BasemapMode): boolean {
 }
 
 /** Which service draws the map.
- *  "smart" (the default): MapTiler's street maps, satellite imagery and contour lines, which are the parts where its quality matters,
+ *  "smart" (the default): MapTiler's street maps and contour lines, which are the parts where its quality matters (satellite pictures are Esri's, see terrain.ts),
  *  while everything that only costs requests goes elsewhere: terrain heights (hill shading, colours, 3D) come from the free source
  *  below (no key, no quota), the map style's own hill shading is re-pointed to the same free
  *  tiles, hidden street tiles are not fetched under satellite imagery, and satellite stops at zoom 18. When MapTiler refuses every key
  *  the street map falls back to OpenFreeMap instead of the grey Esri canvas.
- *  "free": OpenFreeMap street map and the free terrain, MapTiler only for satellite and contours (smallest quota use, plainer street map).
+ *  "free": OpenFreeMap street map and the free terrain, MapTiler only for contours (smallest quota use, plainer street map).
  *  "maptiler": everything from MapTiler, as before the trial (the most requests). */
 export type BasemapProvider = 'smart' | 'free' | 'maptiler'
 export function basemapProvider(): BasemapProvider {

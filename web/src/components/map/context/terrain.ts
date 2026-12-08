@@ -62,20 +62,25 @@ export function applyOnDemand(map: maplibregl.Map, visible: CityContextVisibilit
   else removeRelief(map)
 }
 
-/** Satellite imagery under the vector layers. */
+/** Esri's picture squares are 256 px. On a computer with a fine screen they were stretched to twice their size and looked soft, so
+ *  there they are declared 128: the map asks for the next level down (about 3 times the squares). Phones and tablets keep 256, which
+ *  spares mobile data. */
+export function esriTileSize(): 128 | 256 {
+  if (typeof matchMedia !== 'function') return 256
+  return window.devicePixelRatio >= 1.5 && !matchMedia('(pointer: coarse)').matches ? 128 : 256
+}
+
+/** The credit Esri's own service asks for (its copyrightText, read 8 Dec 2026). */
+export const SAT_IMAGERY_CREDIT = 'Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+
+/** Satellite imagery under the vector layers: Esri World Imagery, whether or not there is a MapTiler key. Compared on 8 Dec 2026,
+ *  MapTiler's satellite pictures were much hazier and softer here, and they used up its free allowance. Esri's terms for a public
+ *  site without an account are not confirmed. */
 export function ensureSatellite(map: maplibregl.Map, visible = true) {
-  const key = maptilerKey()
   if (!alive(map)) return
-  if (!key && !map.getSource(SAT_SOURCE)) {
-    // No MapTiler key (or it was refused): Esri World Imagery, also Maxar-based, 1 m or better in most places (terms to confirm for public use)
+  if (!map.getSource(SAT_SOURCE)) {
     map.addSource(SAT_SOURCE, { type: 'raster', tiles: ['https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM, attribution: 'Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community' })
-  }
-  if (key && !map.getSource(SAT_SOURCE)) {
-    map.addSource(SAT_SOURCE, { type: 'raster', url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${key}`,
-      // The tiles are 512 px, so one tile covers a whole screen area at a quarter of the requests that declaring 256 would
-      // cost (that fetches one zoom level deeper: 4 times the tiles). Slightly softer on a retina screen; saves the quota.
-      tileSize: 512, maxzoom: SATELLITE_MAX_ZOOM })
+      tileSize: esriTileSize(), maxzoom: SATELLITE_MAX_ZOOM, attribution: SAT_IMAGERY_CREDIT })
   }
   if (!map.getLayer(SAT_LAYER)) {
     map.addLayer({ id: SAT_LAYER, type: 'raster', source: SAT_SOURCE,

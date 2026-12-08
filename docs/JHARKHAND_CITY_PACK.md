@@ -334,8 +334,8 @@ ground water and the Global Energy Monitor coal plants. Layers: 32.
   3. While satellite is on, the style's own layers underneath are switched off (they are fully covered), so their tiles are not fetched
      (`syncBasemap` in `context/layers.ts`, using the `vg:basemap` flag `prepareStyle` puts on the style's layers).
   4. Satellite stops at zoom 18 (`SATELLITE_MAX_ZOOM`): deeper levels are the same pixels enlarged at 4 times the requests per step.
-  5. Without an accepted MapTiler key the street map is OpenFreeMap (not the grey Esri canvas) and satellite is Esri World Imagery.
-- **free.** OpenFreeMap street map plus AWS terrain; MapTiler only for satellite and contours. Smallest quota use, plainer street map.
+  5. Without an accepted MapTiler key the street map is OpenFreeMap (not the grey Esri canvas). Satellite is Esri World Imagery in every case (8 Dec 2026: MapTiler's pictures were much hazier); on fine computer screens its squares are declared 128 px so they are not stretched.
+- **free.** OpenFreeMap street map plus AWS terrain; MapTiler only for contours. Smallest quota use, plainer street map.
 - **maptiler.** Everything from MapTiler, as before the trial (the most requests).
 
 Measured with `web/scripts/request-profile.mjs` (counts requests while answering MapTiler from saved copies, so it costs no quota), on one

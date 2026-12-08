@@ -13,7 +13,7 @@ const KEPT: [string, string][] = [
 const SENT: [string, string][] = [
   ['The website and its data', 'Pages come from our host, Vercel, and map data and terrain heights from our own data pages on GitHub. Like any web host, they see your IP address and which files you ask for.'],
   ['Ask the map', 'What you type, the last few messages of the conversation, which layers are on, the district you have open and the map zoom are sent to our assistant server and from there to an AI model made by Anthropic, which writes the reply. Our server does not save what you ask. It keeps your IP address in memory for a short time, only to limit how many questions one person can ask. Anthropic handles what it receives under its own terms. Please do not type personal details.'],
-  ['The map background', 'The street map and satellite pictures come from MapTiler, or from OpenFreeMap or Esri when MapTiler cannot be used. They see your IP address and the part of the map you are looking at.'],
+  ['The map background', 'The street map comes from MapTiler, or from OpenFreeMap when MapTiler cannot be used. The satellite pictures come from Esri. They see your IP address and the part of the map you are looking at.'],
   ['Fonts and weather', 'The site’s fonts come from Google Fonts. The weather shown comes from Open-Meteo, which is asked about the centre of each district, not about where you are. Both see your IP address.'],
   ['Links', 'Source links and the LinkedIn link open other sites, with their own rules.'],
 ]

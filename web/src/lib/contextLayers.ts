@@ -61,7 +61,7 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Satellite-mapped land cover at 10 m by the European Space Agency (2021), shown at about 150 m: tree cover, cropland, built-up, bare ground and mines, water. An estimate from satellite pictures, not a land survey; its tree cover is not the official forest cover.' },
   { key: 'nightlights', label: 'Night lights (NASA Black Marble 2025)', on: false,
     note: 'Lights seen from space at night over 2025, from NASA\u2019s VIIRS satellite (Black Marble annual composite, about 460 m, moon and viewing angle corrected, linear colours from 0 to 60 nW/(cm2 sr), no cut-off of ours). It shows light, not industry or pollution: towns, mines, flares, fires and lit roads all glow.' },
-  { key: 'satellite', label: 'Satellite imagery', on: false, note: 'Satellite imagery: Maxar through MapTiler when available, otherwise Esri World Imagery (also Maxar), about 1 m in most places; its date varies by place.' },
+  { key: 'satellite', label: 'Satellite imagery', on: false, note: 'Satellite imagery: Esri World Imagery (Esri, Vantor, Earthstar Geographics, and the GIS User Community), about 1 m or finer in most places; its date varies by place.' },
   { key: 'elevation', label: 'Elevation (colours)', on: false,
     note: 'Height above sea level as colours: green low, then yellow and brown, pale high. For the whole state or, with a district open, stretched across that district\u2019s own range so its hills and valleys show; the legend gives the numbers. Height of the ground from FABDEM (University of Bristol), about 30 m, with trees and buildings taken out by its makers, as it was in 2011\u20132015: mine pits and dumps have changed since. Click the map for the height at a point.' },
   { key: 'relief', label: 'Shaded relief and contours', on: false,
@@ -220,7 +220,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   districts: ['Datameet / Census 2011', 'OpenStreetMap contributors (ODbL)', 'geoBoundaries (CC BY 4.0)'],
   landcover: ['© ESA WorldCover 2021 (CC BY 4.0)'],
   nightlights: ['NASA Black Marble VNP46A4 (2025)'],
-  satellite: ['Maxar imagery (via MapTiler or Esri)'], // the imagery source adds its own credit to the map as well
+  satellite: ['Esri World Imagery'], // the imagery source adds its own credit to the map as well
   relief: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'MapTiler contours'],
   elevation: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'],
   protected: ['India-WRIS'],

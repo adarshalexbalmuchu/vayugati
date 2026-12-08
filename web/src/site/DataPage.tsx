@@ -58,6 +58,7 @@ const ELSEWHERE: Where[] = [
     name: 'Satellite pictures and maps',
     text: 'The layers for land cover, trees lost, water, night lights, built-up land, burn scars, rain, nitrogen dioxide and the yearly pictures are pictures we drew from these datasets, not data files. The originals are free to use with credit.',
     links: [
+      ['Satellite imagery (Esri, Vantor, Earthstar Geographics, and the GIS User Community)', 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9'],
       ['ESA WorldCover', 'https://esa-worldcover.org/en'],
       ['Tree cover loss (Hansen, Global Forest Watch)', 'https://glad.earthengine.app/view/global-forest-change'],
       ['JRC Global Surface Water', 'https://global-surface-water.appspot.com'],
