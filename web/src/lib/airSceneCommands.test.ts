@@ -40,9 +40,8 @@ describe('command box', () => {
     expect(one('satellite 2005')).toEqual([{ type: 'ground', mode: '2005', label: 'Satellite, 2005' }])
     expect(one('2000')[0]).toMatchObject({ type: 'ground', mode: '2000' })
     expect(one('colours')[0]).toMatchObject({ mode: 'colours' })
-    expect(one('show satellite')[0]).toMatchObject({ mode: '2025' })
-    expect(one('sharp')[0]).toMatchObject({ mode: 'sharp' })
-    expect(one('show sentinel')[0]).toMatchObject({ mode: 'sharp' })
+    expect(one('show satellite')[0]).toMatchObject({ mode: 'aerial' })
+    expect(one('sharper')[0]).toMatchObject({ mode: 'aerial' })
   })
 
   it('turns map layers on and off', () => {

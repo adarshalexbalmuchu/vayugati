@@ -66,7 +66,12 @@ export interface EngineData {
    * The real satellite picture to drape on the ground. bbox = [west, south, east, north] of the picture, in Web Mercator;
    * load(year, maxSide) returns it (maxSide = the biggest picture side the graphics card can take).
    */
-  imagery: { bbox: [number, number, number, number]; sharp: boolean; no2: boolean; load: (year: string, maxSide: number, no2Year?: string | null) => Promise<TexImageSource> }
+  imagery: {
+    bbox: [number, number, number, number]
+    no2: boolean
+    load: (year: string, maxSide: number, no2Year?: string | null) => Promise<TexImageSource>
+    overNo2: (base: HTMLCanvasElement, year: string) => Promise<TexImageSource>
+  }
   /** towns to name on the ground (Census 2011 towns), biggest first is not required */
   places: { lng: number; lat: number; name: string; pop: number }[]
   /** what the area is called, for the note on the slab */
@@ -204,6 +209,8 @@ export class AirSceneEngine {
   /** finer ground pictures where the view has been (see airSceneDetail.ts) */
   private sharp: SharpGround | null = null
   private groundMode = ''
+  /** the fine Esri squares are wanted (the Esri picture, with nothing laid on it) */
+  private fineGround = false
   private lastEye = new THREE.Vector3()
   private lastTurn = new THREE.Quaternion()
   /** monitor pins are drawn smaller where there are buildings, so they do not tower over the houses */
@@ -655,7 +662,7 @@ export class AirSceneEngine {
     this.hour = h
   }
 
-  /** 'colours' = ground coloured by height; a year such as '2025' = the Landsat picture of that year; 'sharp' = the Sentinel-2 picture (where there is one). no2Year adds that year's satellite NO2 picture on top of a photo. */
+  /** 'aerial' = the Esri picture; a year such as '2025' = the Landsat picture of that year; 'colours' = ground coloured by height. no2Year adds that year's satellite NO2 picture on top of a photo. */
   async setGround(mode: string, no2Year: string | null = null): Promise<void> {
     this.touch(1500)
     const wasClose = this.close
@@ -663,14 +670,18 @@ export class AirSceneEngine {
     if (mode === 'aerial' && !this.sharp && !this.disposed) {
       this.sharp = new SharpGround(this.world, this.data.grid, (x, z) => this.insideXZ(x, z), this.renderer.capabilities.getMaxAnisotropy(), () => this.touch())
     }
-    this.sharp?.setVisible(mode === 'aerial')
+    // NO2 is drawn on the whole-area picture, which the fine squares would hide
+    this.fineGround = mode === 'aerial' && !no2Year
+    this.sharp?.setVisible(this.fineGround)
     if (wasClose !== this.close || this.objects == null) this.setNavigation()
     // the aerial picture is already bright; the satellite pictures are dark and are lifted
     this.imageMat.color.setScalar(mode === 'aerial' ? 1.45 : 1.55)
     if (mode === 'aerial') {
       const a = await this.loadAerialPicture()
       if (this.disposed || !a) return
-      this.imageMat.map = a.texture
+      const tex = no2Year ? await this.groundTexture(`aerial|no2-${no2Year}`, () => this.data.imagery.overNo2(a.canvas, no2Year)) : a.texture
+      if (this.disposed || !tex) return
+      this.imageMat.map = tex
       this.imageMat.needsUpdate = true
       this.terrainMesh.material = this.imageMat
       this.touch()
@@ -681,21 +692,26 @@ export class AirSceneEngine {
       return
     }
     const key = no2Year ? `${mode}|no2-${no2Year}` : mode
-    let tex = this.textures.get(key)
-    if (!tex) {
-      const src = await this.data.imagery.load(mode, Math.min(4096, this.renderer.capabilities.maxTextureSize), no2Year)
-      if (this.disposed) return
-      tex = new THREE.Texture(src)
-      tex.needsUpdate = true
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
-      this.textures.set(key, tex)
-    }
-    if (this.disposed) return
+    const tex = await this.groundTexture(key, () => this.data.imagery.load(mode, Math.min(4096, this.renderer.capabilities.maxTextureSize), no2Year))
+    if (this.disposed || !tex) return
     this.imageMat.map = tex
     this.imageMat.needsUpdate = true
     this.terrainMesh.material = this.imageMat
     this.touch()
+  }
+
+  /** A ground picture, made once and kept. null if the view went away while it loaded. */
+  private async groundTexture(key: string, make: () => Promise<TexImageSource>): Promise<THREE.Texture | null> {
+    const have = this.textures.get(key)
+    if (have) return have
+    const src = await make()
+    if (this.disposed) return null
+    const tex = new THREE.Texture(src)
+    tex.needsUpdate = true
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    this.textures.set(key, tex)
+    return tex
   }
 
   setExaggeration(v: number): void {
@@ -999,7 +1015,7 @@ export class AirSceneEngine {
       const distance = this.camera.position.distanceTo(t)
       this.fitToDistance(distance)
       this.objects?.update(t.x, t.z, distance, this.camera.position)
-      if (this.groundMode === 'aerial') this.sharp?.update(t.x, t.z, distance)
+      if (this.fineGround) this.sharp?.update(t.x, t.z, distance)
     }
     this.mustDraw = false
     this.sizeMarkers()

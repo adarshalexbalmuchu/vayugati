@@ -9,7 +9,7 @@ import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, t
 import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
 import { AirSceneEngine, DEFAULT_EXAGGERATION, DEFAULT_WIND_SPEED, WIND_SPEEDS, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import type { ViewBox } from '../lib/viewInset'
-import { imageryFor, type LandsatIndex, type No2Index, type SharpPiece } from '../lib/airSceneImagery'
+import { imageryFor, type LandsatIndex, type No2Index } from '../lib/airSceneImagery'
 import { SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, ringBox, tilesNeeded, type Box, type TileIndex } from '../lib/airSceneTiles'
 import { centreOf, parseShape } from '../lib/drawnShape'
@@ -80,8 +80,6 @@ interface Shared {
   places: Geo
   wells: Geo
   no2: No2Index
-  /** Sentinel-2 pictures, by district (only the districts made so far) */
-  sharp: Record<string, { bbox: [number, number, number, number]; pieces: { file: string; bbox: [number, number, number, number] }[] }>
 }
 
 interface AreaInfo {
@@ -101,7 +99,7 @@ interface ObjectArea { name: string; squares: string; bbox: [number, number, num
 const OBJECTS_AUTO_KM = 2
 
 async function loadShared(): Promise<Shared> {
-  const [mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp, sharpLight, wells] = await Promise.all([
+  const [mon, mines, rivers, roads, districts, leases, landsat, places, no2, wells] = await Promise.all([
     getJson<Geo>(`${PACK}airmonitors.geojson`),
     getJson<Geo>(`${PACK}coalmines.geojson`),
     getJson<Geo>(`${PACK}majorrivers.geojson`),
@@ -111,12 +109,9 @@ async function loadShared(): Promise<Shared> {
     getJson<LandsatIndex>(`${PACK}landsat.json`),
     getJson<Geo>(`${PACK}places.geojson`),
     getJson<No2Index>(`${PACK}no2.json`),
-    // two lists, because two Earth Engine runs (sharper key districts, lighter others) write to separate files; none made yet is fine
-    getJson<{ districts: Shared['sharp'] }>(`${SCENE}sentinel2/index.json`).catch(() => ({ districts: {} })),
-    getJson<{ districts: Shared['sharp'] }>(`${SCENE}sentinel2/index_b.json`).catch(() => ({ districts: {} })),
     getJson<Geo>(`${PACK}waterquality.geojson`).catch((): Geo => ({ features: [] })),
   ])
-  return { wells, mon, mines, rivers, roads, districts, leases, landsat, places, no2, sharp: { ...sharp.districts, ...sharpLight.districts } }
+  return { wells, mon, mines, rivers, roads, districts, leases, landsat, places, no2 }
 }
 
 /** The outline of a district by name, as polygons of rings (first ring = edge, others = holes). */
@@ -170,15 +165,6 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
   const polygons = ring ? [[ring]] : area.slug === BELT ? null : polygonsOf(sh, area.name)
   const outline = ring ? [ring] : lines({ features: sh.districts.features.filter((f) => f.properties.name === (area.slug === BELT ? 'Dhanbad' : area.name)) })
   const box: [number, number, number, number] = [meta.west, meta.south, meta.east, meta.north]
-  // a sharp (Sentinel-2) picture: the district's own; for a circle, the picture of a district that covers the whole circle box (never a part of it)
-  const sharpSlug = c || drawn
-    ? Object.keys(sh.sharp).find((k) => {
-        const b = sh.sharp[k].bbox
-        return b[0] <= box[0] && b[1] <= box[1] && b[2] >= box[2] && b[3] >= box[3]
-      })
-    : area.slug !== BELT
-      ? area.slug
-      : undefined
   const towns = sh.places.features
     .filter((f) => f.properties.kind === 'city' || f.properties.kind === 'town')
     .map((f) => ({ lng: (f.geometry.coordinates as LonLat)[0], lat: (f.geometry.coordinates as LonLat)[1], name: String(f.properties.name) }))
@@ -216,7 +202,6 @@ async function loadArea(sh: Shared, area: AreaInfo): Promise<EngineData> {
       box,
       sh.landsat,
       PACK,
-      sharpSlug && sh.sharp[sharpSlug] ? sh.sharp[sharpSlug].pieces.map((p): SharpPiece => ({ url: `${SCENE}sentinel2/${p.file}`, bbox: p.bbox })) : null,
       sh.no2,
     ),
   }
@@ -318,21 +303,9 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const [idx, setIdx] = useState(0)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [hover, setHover] = useState<Hover | null>(null)
-  // The aerial picture to begin with, or height colours if the map was showing those. 'sharp' is the Sentinel-2 picture where there is
-  // one, otherwise it is read as Landsat 2025.
-  const [ground, setGround] = useState(params.get('no2') ? 'sharp' : embed?.layers.elevation ? 'colours' : 'aerial')
+  // The Esri picture to begin with, or height colours if the map was showing those.
+  const [ground, setGround] = useState(embed?.layers.elevation && !params.get('no2') ? 'colours' : 'aerial')
   const [no2Year, setNo2Year] = useState(params.get('no2') ?? '') // '' = satellite NO2 not drawn
-  // NO2 is drawn on a satellite photograph, so asking for it leaves the aerial picture, and turning it off comes back to it
-  const leftForNo2 = useRef(false)
-  useEffect(() => {
-    if (no2Year && ground === 'aerial') {
-      leftForNo2.current = true
-      setGround('sharp')
-    } else if (!no2Year && leftForNo2.current) {
-      leftForNo2.current = false
-      setGround('aerial')
-    }
-  }, [no2Year]) // eslint-disable-line react-hooks/exhaustive-deps -- only when NO2 is asked for or put away
   const [groundNote, setGroundNote] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'layers' | 'slab' | null>(null) // on a narrow screen only one card shows at a time
   const [followOn, setFollowOn] = useState(false) // "Follow water": a click on the ground traces the water from there
@@ -375,24 +348,21 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     if (drawn) return { name: 'Drawn area', slug: CIRCLE, ring: drawn }
     return areas.find((x) => x.slug === areaSlug) ?? areas.find((x) => x.slug === 'dhanbad') ?? null
   }, [areas, areaSlug, cLat, cLon, cKm, shapeParam])
-  const hasSharp = data?.imagery.sharp ?? false
-  const shownGround = ground === 'sharp' && !hasSharp ? '2025' : ground
   const onGround = embed?.onGround
   useEffect(() => {
-    onGround?.(shownGround)
+    onGround?.(ground)
     return () => onGround?.(null)
-  }, [onGround, shownGround])
+  }, [onGround, ground])
   // only a new request counts: one already answered must not come back when the view is opened again
   const answered = useRef(embed?.groundAsk)
   useEffect(() => {
     const ask = embed?.groundAsk
     if (!ask || ask === answered.current) return
     answered.current = ask
-    leftForNo2.current = false
     setGround(ask.mode)
   }, [embed?.groundAsk])
   const no2Years = shared?.no2.years.map((y) => y.key) ?? []
-  const no2On = no2Year !== '' && no2Years.includes(no2Year) && shownGround !== 'colours' && shownGround !== 'aerial' // NO2 is drawn on the satellite photograph only
+  const no2On = no2Year !== '' && no2Years.includes(no2Year) && ground !== 'colours' // NO2 is drawn on a photograph only
   const no2Note = shared?.no2.years.find((y) => y.key === no2Year)?.note
 
   useEffect(() => {
@@ -536,7 +506,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     const e = engine.current
     if (!e) return
     let live = true
-    e.setGround(shownGround, no2On ? no2Year : null)
+    e.setGround(ground, no2On ? no2Year : null)
       .then(() => {
         if (live) setGroundNote(null)
       })
@@ -548,7 +518,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     return () => {
       live = false
     }
-  }, [shownGround, no2On, no2Year, data])
+  }, [ground, no2On, no2Year, data])
 
   useEffect(() => {
     if (!layers.landcover || landcover) return
@@ -640,7 +610,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     setParams({ lat: String(c.lat), lon: String(c.lon), km: String(km) })
   }
 
-  const credits = [...slabSources({ layers, ground: shownGround, no2Year: no2On ? no2Year : null, windOn, traced: waterResult != null }), ...(objects ? [...objects.index.sources, `${AERIAL_CREDIT}: roof colours`] : [])].join('; ')
+  const credits = [...slabSources({ layers, ground: ground, no2Year: no2On ? no2Year : null, windOn, traced: waterResult != null }), ...(objects ? [...objects.index.sources, `${AERIAL_CREDIT}: roof colours`] : [])].join('; ')
 
   const townList = useMemo(
     () =>
@@ -663,7 +633,6 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         setError(null)
         setParams({ lat: String(a.lat), lon: String(a.lon), km: String(a.km) })
       } else if (a.type === 'ground') {
-        if (a.mode === 'sharp' && !hasSharp) notes.push('There is no sharp picture for this area; showing Landsat 2025')
         setGround(a.mode)
       } else if (a.type === 'no2') {
         if (a.year && !no2Years.includes(a.year)) notes.push(`No NO₂ picture for ${a.year}`)
@@ -686,7 +655,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     layers,
     keys: DRAPE_KEYS,
     landcover: landcover?.classes ?? null,
-    ground: shownGround,
+    ground: ground,
     no2Year: no2On ? no2Year : null,
     windOn,
     traced: waterResult != null,
@@ -842,7 +811,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               className="mt-1 block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm disabled:opacity-50"
               style={{ border: `1px solid ${RULE}`, color: INK }}
               value={no2Year}
-              disabled={shownGround === 'colours'}
+              disabled={ground === 'colours'}
               onChange={(e) => setNo2Year(e.target.value)}
             >
               <option value="">Off</option>
@@ -851,7 +820,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
               ))}
             </select>
           </label>
-          {shownGround === 'colours' && <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Choose a satellite picture to draw NO₂ on it.</p>}
+          {ground === 'colours' && <p className="mt-1 text-[11px]" style={{ color: MUTED }}>Choose a satellite picture to draw NO₂ on it.</p>}
           {no2On && (
             <div className="mt-2 text-[11px] leading-snug" style={{ color: MUTED }}>
               <div className="h-2.5 w-full rounded-sm" style={{ background: 'linear-gradient(to right, black, blue, purple, cyan, green, yellow, red)', border: `1px solid ${RULE}` }} />
@@ -969,11 +938,10 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     <>
     <div className={`pointer-events-none absolute inset-x-8 top-3 z-20 flex flex-col items-start gap-2 ${cardUp ? 'max-h-[calc(100%-2.75rem)]' : 'max-h-[calc(100%-6.5rem)]'}`}>
       <div role="toolbar" aria-label="3D settings" className="pointer-events-auto flex max-w-full shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap rounded-lg bg-white/95 p-1.5 text-xs text-slate-800 shadow-card ring-1 ring-ink-900/5">
-        <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={shownGround}
-          onChange={(e) => { leftForNo2.current = false; setGround(e.target.value) }}>
+        <select aria-label="Ground picture" className="focus-ring h-8 w-32 min-w-[6rem] shrink rounded-md border border-slate-300 bg-white px-1.5 text-xs font-semibold" value={ground}
+          onChange={(e) => setGround(e.target.value)}>
           <option value="aerial">Aerial picture</option>
-          {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
-          {YEARS.slice().reverse().map((y) => <option key={y} value={y}>{`Satellite, ${y}${hasSharp && y === '2025' ? ' (Landsat)' : ''}`}</option>)}
+          {YEARS.slice().reverse().map((y) => <option key={y} value={y}>{`Satellite, ${y}`}</option>)}
           <option value="colours">Colours by height</option>
         </select>
         {!narrow && hills}
@@ -1202,16 +1170,12 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
             aria-label="Ground picture"
             className="block w-full focus-ring rounded-lg bg-white px-2 py-1.5 text-sm"
             style={{ border: `1px solid ${RULE}`, color: INK }}
-            value={shownGround}
-            onChange={(e) => {
-              leftForNo2.current = false // a picture chosen by hand stays
-              setGround(e.target.value)
-            }}
+            value={ground}
+            onChange={(e) => setGround(e.target.value)}
           >
             <option value="aerial">Aerial picture</option>
-            {hasSharp && <option value="sharp">Sharp satellite, 2025</option>}
             {YEARS.slice().reverse().map((y) => (
-              <option key={y} value={y}>{`Satellite, ${y}${hasSharp && y === '2025' ? ' (Landsat)' : ''}`}</option>
+              <option key={y} value={y}>{`Satellite, ${y}`}</option>
             ))}
             <option value="colours">Colours by height</option>
           </select>

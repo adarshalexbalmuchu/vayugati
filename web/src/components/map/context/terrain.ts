@@ -62,12 +62,10 @@ export function applyOnDemand(map: maplibregl.Map, visible: CityContextVisibilit
   else removeRelief(map)
 }
 
-/** Esri's picture squares are 256 px. On a computer with a fine screen they were stretched to twice their size and looked soft, so
- *  there they are declared 128: the map asks for the next level down (about 3 times the squares). Phones and tablets keep 256, which
- *  spares mobile data. */
+/** Esri's picture squares are 256 px. On a fine screen (most phones, Retina computers) they were stretched to twice their size or more
+ *  and looked soft, so there they are declared 128: the map asks for the next level down (about 3 times the squares). */
 export function esriTileSize(): 128 | 256 {
-  if (typeof matchMedia !== 'function') return 256
-  return window.devicePixelRatio >= 1.5 && !matchMedia('(pointer: coarse)').matches ? 128 : 256
+  return typeof window !== 'undefined' && window.devicePixelRatio >= 1.5 ? 128 : 256
 }
 
 /** The credit Esri's own service asks for (its copyrightText, read 8 Dec 2026). */
@@ -82,10 +80,8 @@ export function ensureSatellite(map: maplibregl.Map, visible = true) {
     map.addSource(SAT_SOURCE, { type: 'raster', tiles: ['https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
       tileSize: esriTileSize(), maxzoom: SATELLITE_MAX_ZOOM, attribution: SAT_IMAGERY_CREDIT })
   }
-  if (!map.getLayer(SAT_LAYER)) {
-    map.addLayer({ id: SAT_LAYER, type: 'raster', source: SAT_SOURCE,
-      paint: { 'raster-saturation': 0.1, 'raster-contrast': 0.12 } }, anchorBelow(map, 'ctx-protected-fill'))
-  }
+  // the pictures are shown in the colours Esri publishes them in: no boost of ours
+  if (!map.getLayer(SAT_LAYER)) map.addLayer({ id: SAT_LAYER, type: 'raster', source: SAT_SOURCE }, anchorBelow(map, 'ctx-protected-fill'))
   map.setLayoutProperty(SAT_LAYER, 'visibility', visible ? 'visible' : 'none')
 }
 

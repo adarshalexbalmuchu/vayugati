@@ -10,7 +10,8 @@ import { isPhone, loadTile, tileAt } from './airSceneAerial'
 
 /**
  * Coarsest first. A square is one map tile at `zoom`, its picture the 4 x 4 tiles two zooms finer: about 9 m, 2 m and 0.55 m a pixel.
- * `within`: fetched when the view is this close. `keep`: squares held before the longest unused is dropped.
+ * `within`: fetched when the view is this close (twice as far on a computer, for the two finer levels). `keep`: squares held before the
+ * longest unused is dropped.
  */
 export const LEVELS = [
   { zoom: 12, within: 30000, keep: 12 },
@@ -119,7 +120,7 @@ export class SharpGround {
     const { lon, lat } = fromScene(this.grid.meta, x, z)
     this.clock++
     LEVELS.forEach((level, n) => {
-      if (distance > level.within) return
+      if (distance > level.within * (n > 0 && !this.phone ? 2 : 1)) return
       for (const c of cellsAround(lon, lat, level.zoom)) {
         const key = `${level.zoom}_${c.x}_${c.y}`
         const have = this.cells.get(key)

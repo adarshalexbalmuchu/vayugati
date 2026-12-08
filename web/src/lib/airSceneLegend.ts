@@ -26,7 +26,7 @@ export interface LegendInput {
   keys: CityContextLayerKey[]
   /** the land-cover classes (the layer's own metadata), when loaded */
   landcover: { label: string; color: string }[] | null
-  /** 'sharp', a Landsat year such as '2020', or 'colours' */
+  /** 'aerial', a Landsat year such as '2020', or 'colours' */
   ground: string
   no2Year: string | null
   windOn: boolean
@@ -45,7 +45,7 @@ export function slabLegend(i: LegendInput): LegendSection[] {
   const ground: LegendItem[] = []
   if (i.ground === 'colours') ground.push({ shape: 'ramp', color: HEIGHT_RAMP, label: 'Ground height, low to high (the colours stretch across this area)' })
   else {
-    ground.push({ shape: 'none', color: '', label: i.ground === 'aerial' ? 'Aerial picture (Esri), sharpest when close; dates vary' : i.ground === 'sharp' ? 'Satellite picture: Sentinel-2, 10 m' : `Satellite picture: Landsat ${i.ground}, about 90 m` })
+    ground.push({ shape: 'none', color: '', label: i.ground === 'aerial' ? (i.no2Year ? 'Aerial picture (Esri), darkened under the NO₂; dates vary' : 'Aerial picture (Esri), sharpest when close; dates vary') : `Satellite picture: Landsat ${i.ground}, about 90 m` })
     if (i.no2Year) ground.push({ shape: 'ramp', color: NO2_RAMP, label: `Satellite NO₂ in the whole air column, ${i.no2Year} mean: 0 to 200 µmol/m²` })
   }
   out.push({ title: 'Ground', items: ground })
@@ -78,7 +78,7 @@ export function slabLegend(i: LegendInput): LegendSection[] {
 
 export interface SourcesInput {
   layers: CityContextVisibility
-  /** 'sharp', a Landsat year such as '2020', or 'colours' */
+  /** 'aerial', a Landsat year such as '2020', or 'colours' */
   ground: string
   no2Year: string | null
   windOn: boolean
@@ -91,8 +91,7 @@ export interface SourcesInput {
  */
 export function slabSources(i: SourcesInput): string[] {
   const out: string[] = ['FABDEM V1-2, University of Bristol (CC BY-NC-SA 4.0): ground shape']
-  if (i.ground === 'sharp') out.push('Contains modified Copernicus Sentinel data (2024–25): ground picture')
-  else if (i.ground === 'aerial') out.push(`${AERIAL_CREDIT}: ground picture`)
+  if (i.ground === 'aerial') out.push(`${AERIAL_CREDIT}: ground picture`)
   else if (i.ground !== 'colours') out.push('USGS Landsat (public domain), via Google Earth Engine, contrast and colour raised a little for display: ground picture')
   if (i.no2Year) out.push(`Contains modified Copernicus Sentinel-5P data (ESA), ${i.no2Year} mean, via Google Earth Engine: satellite NO₂`)
   if (i.windOn) out.push('Open-Meteo regional weather model: wind')

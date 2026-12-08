@@ -138,12 +138,11 @@ function clause(c: string, ctx: CommandContext): SceneAction[] {
     return [{ type: 'no2', year: ctx.no2Years.find((y) => has(c, y)) ?? ctx.no2Years[ctx.no2Years.length - 1] }]
   }
 
-  // ground picture: the sharp one, a year, or "colours"
-  if (/\b(sharp|sharper|sharpest|sentinel|detailed|hd)\b/.test(c) && !/\bbelt\b/.test(c)) return [{ type: 'ground', mode: 'sharp', label: 'Satellite, 2025 (sharp, Sentinel-2)' }]
+  // ground picture: a year, "colours", or the Esri picture (any other word for a picture)
   if (/\b(colou?rs?|height colou?rs?|by height)\b/.test(c)) return [{ type: 'ground', mode: 'colours', label: 'Colours by height' }]
   const year = ctx.years.find((y) => has(c, y))
   if (year && !/\b(area|district)\b/.test(c)) return [{ type: 'ground', mode: year, label: `Satellite, ${year}` }]
-  if (/\b(satellite|picture|photo|photograph)\b/.test(c)) return [{ type: 'ground', mode: ctx.years[ctx.years.length - 1], label: `Satellite, ${ctx.years[ctx.years.length - 1]}` }]
+  if (/\b(satellite|aerial|picture|photo|photograph|sharp|sharper|sharpest|detailed|hd)\b/.test(c) && !/\bbelt\b/.test(c)) return [{ type: 'ground', mode: 'aerial', label: 'Aerial picture (Esri)' }]
 
   // layers
   const hit = WORD_TABLE.find((l) => has(c, l.word))

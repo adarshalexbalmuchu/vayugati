@@ -7,7 +7,7 @@ const base: LegendInput = {
   layers: allOff(),
   keys: ['districts', 'landcover', 'majorrivers', 'airmonitors', 'coalmines', 'roads'],
   landcover: [{ label: 'Tree cover', color: '#006400' }],
-  ground: 'sharp',
+  ground: 'aerial',
   no2Year: null,
   windOn: false,
   traced: false,
@@ -18,7 +18,7 @@ const titles = (i: LegendInput) => slabLegend(i).map((s) => s.title)
 describe('slab legend', () => {
   it('always names the ground picture, and nothing else when no layer is on', () => {
     expect(titles(base)).toEqual(['Ground'])
-    expect(slabLegend(base)[0].items[0].label).toBe('Satellite picture: Sentinel-2, 10 m')
+    expect(slabLegend(base)[0].items[0].label).toBe('Aerial picture (Esri), sharpest when close; dates vary')
   })
 
   it('lists a section for each layer that is on, in the slab list order, with the map’s own symbols', () => {
@@ -61,13 +61,13 @@ describe('slab legend', () => {
 })
 
 describe('slab sources', () => {
-  const src = { layers: allOff(), ground: 'sharp', no2Year: null, windOn: false, traced: false }
+  const src = { layers: allOff(), ground: 'aerial', no2Year: null, windOn: false, traced: false }
 
-  it('names only the ground shape and the sharp picture when no layer is on', () => {
+  it('names only the ground shape and the Esri picture when no layer is on', () => {
     const s = slabSources(src)
     expect(s).toHaveLength(2)
     expect(s[0]).toContain('FABDEM')
-    expect(s[1]).toContain('Copernicus Sentinel')
+    expect(s[1]).toContain('Esri')
   })
 
   it('names Landsat for a year picture, and nothing for the picture when the ground is coloured by height', () => {
