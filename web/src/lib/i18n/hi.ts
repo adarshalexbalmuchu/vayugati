@@ -43,7 +43,7 @@ export const HI: Record<string, string> = {
   'Brick yards and clay pits (OpenStreetMap, partial)': 'ईंट भट्ठे और मिट्टी के गड्ढे (OpenStreetMap, अधूरा)', 'Iron ore mines (Global Energy Monitor)': 'लौह अयस्क खदानें (Global Energy Monitor)',
   'Steel plants (Global Energy Monitor)': 'इस्पात संयंत्र (Global Energy Monitor)', 'Cement plants (Global Energy Monitor)': 'सीमेंट संयंत्र (Global Energy Monitor)',
   'Solar and hydro plants (Global Energy Monitor)': 'सौर और पनबिजली संयंत्र (Global Energy Monitor)', 'Coal power plants (Global Energy Monitor)': 'कोयला बिजलीघर (Global Energy Monitor)',
-  'Air monitors named in public records (Dhanbad–Jharia)': 'सरकारी रिकॉर्ड में दर्ज वायु मॉनिटर (धनबाद–झरिया)', 'Tree cover loss 2001–2025 (time-lapse)': 'वृक्ष आवरण की हानि 2001–2025 (साल-दर-साल)',
+  'Air monitors in Jharkhand': 'झारखंड के वायु मॉनिटर', 'Tree cover loss 2001–2025 (time-lapse)': 'वृक्ष आवरण की हानि 2001–2025 (साल-दर-साल)',
   'Surface water: before and after (EU Joint Research Centre)': 'सतही जल: पहले और बाद (JRC)', 'Night lights: before and after (NASA satellite)': 'रात की रोशनी: पहले और बाद (VIIRS)',
   'Built-up area: before and after (EU Global Human Settlement Layer)': 'निर्मित क्षेत्र: पहले और बाद (GHSL)', 'Burn scars: before and after (NASA satellite)': 'आग के निशान: पहले और बाद (MODIS)',
   'Air: nitrogen dioxide from space (European satellite Sentinel-5P)': 'हवा: अंतरिक्ष से नाइट्रोजन डाइऑक्साइड (Sentinel-5P)', 'Rain: monsoon before and after (CHIRPS rainfall data)': 'वर्षा: मानसून पहले और बाद (CHIRPS)',

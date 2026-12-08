@@ -1,4 +1,5 @@
-"""Air monitors of the Dhanbad-Jharia area from public records, written to airmonitors.geojson (drawn) and monitor_register.json (all entries).
+"""Air monitors of Jharkhand from public records, written to airmonitors.geojson (drawn), monitor_register.json (all entries)
+and airmonitorareas.geojson (districts with manual stations on the CPCB list and no published position).
 
 Run:  ingest/.venv/bin/python -I ingest/scripts/jharkhand/monitor_register.py
 
@@ -14,16 +15,17 @@ Sources (all opened 13 Nov 2026):
   NGT    Report by Govt. of Jharkhand in OA No. 687 of 2023 (National Green Tribunal, greentribunal.gov.in), Dhanbad Municipal Corporation section,
          Nov 2023: "List of CAAQMS (Continuous Ambient Air Quality Monitoring Stations) in Dhanbad": 10 stations with a name and a place, no
          coordinates; item "Installation of Continuous Air Quality Monitoring System with O&M, 10 Nos., Completed".
+  JSPCB  Jharkhand State Pollution Control Board, "Action Plan for Industrial Cluster in Severally Polluted Areas for Saraikela" (sent to CPCB),
+         Table 5: three NAMP stations (codes 614, 351, 382) with latitude and longitude. Read 8 Dec 2026 from the web archive's copy of
+         cpcb.nic.in/industrial_pollution/New_Action_Plans/CEPI_Action_Plan_Saraikela.pdf. Each point was checked to fall in the district CPCB
+         counts the station under and in the neighbourhood it is named for (OpenStreetMap).
   FEED   data/.../stations.geojson of this pack: stations in the CPCB data.gov.in real-time feed or OpenAQ when `build_layers.py stations` last ran
          (8 Nov 2026). Only the two inside Jharkhand are used here; the neighbours at Asansol and Durgapur (West Bengal) stay in stations.geojson.
 
-Position tiers (what the popup says):
-  A  coordinates are published (NCAP table, or the feed).
-  B  the site is a named feature that OpenStreetMap maps as one place (a park, a ground, a campus). The point is that feature's centre, "about":
-     the instrument can stand anywhere on it. Found by reading the local OpenStreetMap extract (Geofabrik eastern zone, 3-5 Nov 2026), no outside
-     geocoder. Each feature's OSM id is kept below.
-  -  not placed: only the name of a locality is known (a locality centre can be a kilometre or more from the instrument), or no map feature of that
-     name was found. These are listed in monitor_register.json and not drawn.
+Positions: a monitor is drawn only where coordinates are published (tier A: the NCAP table, the JSPCB table, or the feed), or, for Ranchi, where
+the listed site is a single road junction. Where a record gives only the name of a
+site or locality it is not placed (no tier): it is listed in monitor_register.json and not drawn. Until 8 Dec 2026 three municipal monitors were
+drawn at the centre of the campus, park or ground named; the owner had them removed, as a point we chose reads as the instrument's position.
 
 What this is not: it does not say a monitor works, publishes data, or measures a given pollutant. "In the national feed" is the only status that is
 a published fact here; for every other entry the working status is unknown and the popup says so.
@@ -37,7 +39,7 @@ from shapely.geometry import Point, shape
 
 ROOT = Path(__file__).resolve().parents[3]
 PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
-CHECKED = "13 Nov 2026"
+CHECKED = "8 Dec 2026"
 
 NCAP = {
     "title": "Dhanbad city action plan, National Clean Air Programme",
@@ -48,6 +50,11 @@ NGT = {
     "title": "Report by Govt. of Jharkhand in OA No. 687 of 2023, Dhanbad Municipal Corporation (National Green Tribunal)",
     "ref": "greentribunal.gov.in, news_updates, 'REPORT BY GOVT. OF JHARKHAND IN OA NO.687 of 2023 AIR QUALITY INDEX IN VARIOUS CITIES_1.pdf'",
     "date": "November 2023",
+}
+JSPCB = {
+    "title": "Jharkhand State Pollution Control Board, action plan for the Saraikela industrial area",
+    "ref": "cpcb.nic.in/industrial_pollution/New_Action_Plans/CEPI_Action_Plan_Saraikela.pdf, Table 5, Air Quality Monitoring Stations",
+    "date": "",
 }
 FEED = {
     "title": "CPCB real-time feed (data.gov.in) and OpenAQ, as read by build_layers.py stations",
@@ -69,15 +76,18 @@ NAMP = [
     ("CGMO, Kusunda", "CGMO, Kusunda", (23, 47, 5.0), (86, 23, 45.4)),
 ]
 
-# Tier B, municipal continuous monitors whose site is one mapped feature. (name in the NGT list, place in the NGT list, OSM id, OSM name, lon, lat)
-MUNICIPAL_PLACED = [
-    ("Luby Circular Road", "Golf Ground, Luby Circular Road", "a1089756896", "Golf Ground (golf course)", 86.43725, 23.80346),
-    ("IITISM", "IIT ISM Campus", "a267765504", "Indian Institute of Technology, Dhanbad (university)", 86.44258, 23.81488),
-    ("Birsa Munda Park", "Birsa Munda Park", "n10820736605", "Birsa Munda Park (park)", 86.41498, 23.83080),
+# Tier A, manual NAMP stations of Jamshedpur and Adityapur: coordinates as printed in the JSPCB table.
+NAMP_SINGHBHUM = [
+    ("R.O. Adityapur", "JSPCB Regional Office, MB/15 New Housing Colony, Adityapur", (22, 47, 18), (86, 9, 19)),
+    ("Bistupur", "Bistupur Vehicle Testing Centre, Jamshedpur", (22, 47, 54), (86, 11, 1)),
+    ("Golmuri", "Golmuri Vehicle Testing Centre, Jamshedpur", (22, 47, 27), (86, 13, 29)),
 ]
 
-# Named in the NGT list, not placed: (name, place as listed, why not placed)
+# Municipal continuous monitors, listed by name and place only. (name in the NGT list, place in the NGT list, why not placed)
 MUNICIPAL_UNPLACED = [
+    ("Luby Circular Road", "Golf Ground, Luby Circular Road", "the report gives the site name and no coordinates"),
+    ("IITISM", "IIT ISM Campus", "the report gives the site name and no coordinates"),
+    ("Birsa Munda Park", "Birsa Munda Park", "the report gives the site name and no coordinates"),
     ("Kolakusma", "Vibha Bhawan, Kolakusma", "no map feature of that name found in the OpenStreetMap extract or the Census places layer"),
     ("Bhuda", "Vibha bhawan, Bhuda", "no map feature of that name found"),
     ("Chasnala", "Vibha bhawan, Chasnala", "only the locality centre is mapped (a suburb point); the building is not"),
@@ -86,6 +96,13 @@ MUNICIPAL_UNPLACED = [
     ("Bhagabandh", "Samudaye Bhawan, Bhagabandh", "the only Bhagabandh in the Census places layer is in Chas block (Bokaro), not shown to be this one"),
     ("Lilori Park", "Lilori Park, Katras", "no map feature of that name found"),
 ]
+
+
+# Manual stations with no coordinates in any public record we found (searched 8 Dec 2026): named on the district's card, never drawn.
+# Names as printed in CPCB's "Ambient air quality monitoring data for the year 2018".
+UNPLACED_SITES = {
+    "Pashchimi Singhbhum": "U.M. Office, Barajamda",
+}
 
 
 def main() -> None:
@@ -115,6 +132,15 @@ def main() -> None:
              "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live."},
             lng, lat)
 
+    for name, place, la, lo in NAMP_SINGHBHUM:
+        lat, lng = dms(*la), dms(*lo)
+        add({"id": f"namp-{name.lower().replace(' ', '-').replace('.', '')}", "name": name, "kind": "manual",
+             "operator": "Jharkhand State Pollution Control Board (NAMP)", "tier": "A", "feed": False,
+             "position_basis": "Coordinates printed in the state pollution board's action plan (degrees, minutes, seconds).",
+             "site": place, "source": JSPCB["title"], "source_ref": JSPCB["ref"], "source_date": JSPCB["date"],
+             "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live."},
+            lng, lat)
+
     stations = json.load(open(PACK / "stations.geojson"))["features"]
     for f in stations:
         p = f["properties"]
@@ -129,14 +155,6 @@ def main() -> None:
              "status": "In the national real-time feed when this layer was built. Whether it reads correctly is a separate question: see the station checks."},
             lng, lat)
 
-    for name, place, osm_id, osm_name, lng, lat in MUNICIPAL_PLACED:
-        add({"id": "dmc-" + name.lower().replace(" ", "-"), "name": f"{name} (Dhanbad Municipal Corporation)", "kind": "continuous",
-             "operator": "Dhanbad Municipal Corporation", "tier": "B", "feed": False,
-             "position_basis": f"About. The site is listed as “{place}”. The point is the centre of the mapped place ({osm_name}, OpenStreetMap {osm_id}); the instrument can stand anywhere on it.",
-             "site": place, "source": NGT["title"], "source_ref": NGT["ref"], "source_date": NGT["date"],
-             "status": "Listed as installed and completed in the Municipal Corporation's report. Not in the national real-time feed; working status unknown."},
-            lng, lat)
-
     for name, place, why in MUNICIPAL_UNPLACED:
         add({"id": "dmc-" + name.lower().replace(" ", "-"), "name": f"{name} (Dhanbad Municipal Corporation)", "kind": "continuous",
              "operator": "Dhanbad Municipal Corporation", "tier": None, "feed": False,
@@ -144,6 +162,13 @@ def main() -> None:
              "source": NGT["title"], "source_ref": NGT["ref"], "source_date": NGT["date"],
              "status": "Listed as installed and completed in the Municipal Corporation's report. Not in the national real-time feed; working status unknown."},
             None, None)
+
+    # Ranchi's one manual station is listed at a single road junction, which fixes it to within the junction: drawn, and the card says what the point is.
+    add({"id": "namp-albert-ekka-chowk", "name": "Albert Ekka Chowk", "kind": "manual", "operator": "Jharkhand State Pollution Control Board (NAMP)", "tier": "A", "feed": False,
+         "position_basis": "The listed site is Albert Ekka Chowk, Main Road. The point is that junction, as mapped in OpenStreetMap; the instrument is on or beside it.",
+         "site": "Albert Ekka Chowk, Main Road, Ranchi", "source": "CPCB manual monitoring data 2018 and station list of 19 Nov 2024; position: OpenStreetMap contributors (ODbL)",
+         "source_ref": "urbanemissions.info/wp-content/uploads/docs/India-NAMP-data-days-annual-2018.pdf; openstreetmap.org/way/1006933524", "source_date": "",
+         "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live."}, 85.32504, 23.37001)
 
     # Named in the action plan only as a place.
     add({"id": "caaqms-digwadih", "name": "Digwadih (continuous station)", "kind": "continuous", "operator": "Jharkhand State Pollution Control Board", "tier": None,
@@ -154,10 +179,25 @@ def main() -> None:
     (PACK / "airmonitors.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": drawn}, separators=(",", ":"), ensure_ascii=False))
     (PACK / "monitor_register.json").write_text(json.dumps({
         "checked": CHECKED,
-        "note": "Monitors of the Dhanbad-Jharia area named in public records. Not a complete list of the state's monitors, and not a statement that any of them works.",
+        "note": "Air monitors in Jharkhand named in public records. Not a complete list of the state's monitors, and not a statement that any of them works.",
         "entries": register}, indent=1, ensure_ascii=False))
-    tiers = {t: sum(1 for e in register if e["tier"] == t) for t in ("A", "B", None)}
-    print(f"register: {len(register)} entries; drawn {len(drawn)} (A {tiers['A']}, B {tiers['B']}); not placed {tiers[None]}")
+    # Districts where CPCB lists manual stations but no position is published: shaded as areas, never as points.
+    listed = json.load(open(PACK / "districts.geojson"))["features"]
+    placed = {f["properties"]["district"] for f in drawn if f["properties"]["kind"] == "manual"}
+    areas: list[dict] = []
+    for f in listed:
+        name, count = f["properties"]["name"], f["properties"].get("manual_namp") or 0
+        if not count or name in placed:
+            continue
+        props = {"district": name, "manual": count, "label": f"{count} manual station{'' if count == 1 else 's'}", "sites": UNPLACED_SITES.get(name, "")}
+        at = shape(f["geometry"]).representative_point()
+        areas.append({"type": "Feature", "geometry": f["geometry"], "properties": props})
+        areas.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(at.x, 5), round(at.y, 5)]}, "properties": props})
+    (PACK / "airmonitorareas.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": areas}, separators=(",", ":"), ensure_ascii=False))
+    print("areas:", {a["properties"]["district"]: a["properties"]["manual"] for a in areas})
+
+    tiers = {t: sum(1 for e in register if e["tier"] == t) for t in ("A", None)}
+    print(f"register: {len(register)} entries; drawn {len(drawn)} (A {tiers['A']}); not placed {tiers[None]}")
 
 
 if __name__ == "__main__":

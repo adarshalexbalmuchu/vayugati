@@ -85,7 +85,7 @@ const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
   waterflow: 'follow water downhill drain catchment upstream', lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
   no2change: 'sentinel air pollution nitrogen', rainchange: 'chirps monsoon rainfall', services: 'pmgsy shop market bank fuel bus', localgov: 'pmgsy panchayat block office',
   coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem',
-  coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia', population: 'people census density',
+  coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia ranchi jamshedpur adityapur bistupur golmuri', population: 'people census density',
 }
 
 export class ViewControl implements maplibregl.IControl {
@@ -3201,6 +3201,8 @@ export class ViewControl implements maplibregl.IControl {
     this.dock?.remove()
     this.toolbar?.remove()
     this.sourceBar?.remove()
+    this.legendWrap?.remove() // left on the map, it sat under the next control's legend as a second box
+    this.legendWrap = null
     this.waterWrap?.remove()
     this.stackPanel?.remove()
     this.barObserver?.disconnect()

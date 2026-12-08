@@ -3,7 +3,7 @@
 import { plainOwner } from '../../../lib/damOwner'
 import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } from '../../../lib/casteTribe'
 import { mineralLabel } from '../../../lib/contextLayers'
-import { POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, findStation, summaryLine, type StationStatusFile } from '../../../lib/stationCheck'
+import { FULL_DAY_HOURS, POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, dayRuns, dayStates, findStation, fullDays, monthTicks, summaryLine, type DayState, type StationStatusFile } from '../../../lib/stationCheck'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 import { WATER_TEST_NOTE } from '../../../lib/waterTests'
 import { waterChart } from './waterChart'
@@ -67,11 +67,11 @@ export function addNearButton(node: HTMLElement, onClick: () => void): void {
 }
 
 export const stationStatusCache = new Map<string, Promise<StationStatusFile | null>>()
-/** Our check of the feed's hourly readings (station_status.json), fetched once, the first time a station in the feed is clicked. */
+/** The feed's hourly readings, day by day, and our checks of them (station_status.json), fetched once, the first time a station in the feed is clicked. */
 export function loadStationStatus(base: string): Promise<StationStatusFile | null> {
   let p = stationStatusCache.get(base)
   if (!p) {
-    p = fetch(`${base}/station_status.json`)
+    p = fetch(`${base}/station_status.json?v=2`) // v=2: has the hours of each day; an older cached copy does not
       .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? (r.json() as Promise<StationStatusFile>) : null))
       .catch(() => null)
     stationStatusCache.set(base, p)
@@ -79,7 +79,9 @@ export function loadStationStatus(base: string): Promise<StationStatusFile | nul
   return p
 }
 
-/** Fill a station's "Our check of its readings" section when the file is in. Facts and the rules used, no verdict on the monitor. */
+const DAY_COLOUR: Record<DayState, string> = { full: '#0F6CBD', part: '#A7CBEA', none: '#EEF1F4', marked: '#D97706' }
+
+/** Fill a station's "What it reported" section when the file is in: a strip of days for each pollutant, so the gaps are seen. No verdict on the monitor. */
 export function attachStationCheck(node: HTMLElement, base: string) {
   const slot = node.querySelector<HTMLElement>('[data-station-check]')
   const id = Number(slot?.dataset.stationCheck)
@@ -93,76 +95,88 @@ export function attachStationCheck(node: HTMLElement, base: string) {
       if (text != null) e.textContent = text
       return e
     }
+    const svgEl = (tag: string, attrs: Record<string, string | number>) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v))
+      return e
+    }
     const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
-    const withData = POLLUTANT_ORDER.filter((p) => st.pollutants[p])
+    const withData = POLLUTANT_ORDER.filter((p) => st.pollutants[p]?.hours)
     if (!withData.length) return
     const lastDays = withData.map((p) => st.pollutants[p].last_day).sort()
     const lastDay = lastDays[lastDays.length - 1] ?? ''
-    const box = mk('div', 'mt-2 space-y-1.5 border-t border-slate-200/80 pt-1.5')
-    box.appendChild(mk('p', 'text-[10px] font-medium uppercase tracking-wider text-slate-400', 'Our check of its readings'))
-    box.appendChild(mk('p', 'text-[11px] leading-snug text-slate-500',
-      `Made by Vayu Gati from the hourly readings the feed published, ${dayLabel(file.start_day)} to ${dayLabel(lastDay)}. It is not a CPCB finding. A flag is a prompt to look at the readings, not a statement that the monitor is faulty.`))
+    const n = file.n_days
+
+    const box = mk('div', node.dataset.variant === 'card' ? '' : 'mt-2')
+    box.appendChild(mk('p', 'text-[13px] font-semibold leading-tight text-slate-900', 'What it reported'))
+    box.appendChild(mk('p', 'mt-0.5 text-[11px] leading-snug text-slate-500', `${dayLabel(file.start_day)} to ${dayLabel(lastDay)}: ${n} days, one thin line each.`))
+
+    const key = mk('div', 'mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-600')
+    for (const [state, label] of [['full', `${FULL_DAY_HOURS}+ hours`], ['part', 'fewer'], ['none', 'nothing'], ['marked', 'zero or barely moved']] as [DayState, string][]) {
+      const item = mk('span', 'flex items-center gap-1')
+      const swatch = mk('span', `h-2 w-2 ${state === 'none' ? 'ring-1 ring-inset ring-slate-300' : ''}`)
+      swatch.style.background = DAY_COLOUR[state]
+      item.append(swatch, label)
+      key.appendChild(item)
+    }
+    box.appendChild(key)
+
+    const list = mk('div', 'mt-1.5')
     for (const p of withData) {
       const c = st.pollutants[p]
       const d = document.createElement('details')
-      d.className = 'rounded border border-slate-200 bg-white px-1.5 py-1'
-      d.appendChild(mk('summary', 'cursor-pointer text-[11px] leading-snug text-slate-800', `${POLLUTANT_LABEL[p]} — ${summaryLine(c, lastDay)}`))
-      const W = 220
-      const H = 56
-      const g = chartGeometry(c, W, H)
+      d.className = 'group border-t border-slate-100'
+      const head = mk('summary', 'focus-ring block cursor-pointer list-none py-1.5 [&::-webkit-details-marker]:hidden')
+      const line = mk('span', 'flex items-baseline justify-between gap-2')
+      const stopped = c.last_day < lastDay ? ` \u00B7 none after ${dayLabel(c.last_day).replace(/ \d{4}$/, '')}` : ''
+      const name = mk('span', 'text-[11px] font-semibold text-slate-900', POLLUTANT_LABEL[p])
+      const count = mk('span', 'text-right text-[10px] tabular-nums text-slate-500', `${fullDays(c)} full days${stopped}`)
+      line.append(name, count)
+      const strip = svgEl('svg', { viewBox: `0 0 ${n} 10`, preserveAspectRatio: 'none', class: 'mt-1 block h-3 w-full', role: 'img', 'aria-label': `${POLLUTANT_LABEL[p]}: ${fullDays(c)} of ${n} days had ${FULL_DAY_HOURS} hours or more of readings`, 'shape-rendering': 'crispEdges' })
+      for (const r of dayRuns(dayStates(c))) strip.appendChild(svgEl('rect', { x: r.from, y: 0, width: r.length, height: 10, fill: DAY_COLOUR[r.state] }))
+      head.append(line, strip)
+      d.appendChild(head)
+
+      const more = mk('div', 'pb-2')
+      more.appendChild(mk('p', 'text-[10px] leading-snug text-slate-600', `${cap(summaryLine(c, lastDay))}.`))
+      const g = chartGeometry(c, 300, 56)
       if (g.path) {
-        const ns = 'http://www.w3.org/2000/svg'
-        const svg = document.createElementNS(ns, 'svg')
-        svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
-        svg.setAttribute('class', 'mt-1 block w-full')
-        svg.setAttribute('role', 'img')
-        svg.setAttribute('aria-label', `${POLLUTANT_LABEL[p]} daily average, with flagged days marked`)
-        const line = document.createElementNS(ns, 'path')
-        line.setAttribute('d', g.path)
-        line.setAttribute('fill', 'none')
-        line.setAttribute('stroke', '#334155')
-        line.setAttribute('stroke-width', '1.2')
-        svg.appendChild(line)
-        for (const x of g.repeat) {
-          const t = document.createElementNS(ns, 'line')
-          t.setAttribute('x1', String(x))
-          t.setAttribute('x2', String(x))
-          t.setAttribute('y1', String(H - 7))
-          t.setAttribute('y2', String(H))
-          t.setAttribute('stroke', '#EF6C00')
-          t.setAttribute('stroke-width', '1')
-          svg.appendChild(t)
-        }
-        for (const x of g.zero) {
-          const t = document.createElementNS(ns, 'line')
-          t.setAttribute('x1', String(x))
-          t.setAttribute('x2', String(x))
-          t.setAttribute('y1', String(H - 7))
-          t.setAttribute('y2', String(H))
-          t.setAttribute('stroke', '#455A64')
-          t.setAttribute('stroke-width', '1')
-          svg.appendChild(t)
-        }
-        for (const pt of g.flat) {
-          const dot = document.createElementNS(ns, 'circle')
-          dot.setAttribute('cx', String(pt.x))
-          dot.setAttribute('cy', String(pt.y))
-          dot.setAttribute('r', '1.3')
-          dot.setAttribute('fill', '#C62828')
-          svg.appendChild(dot)
-        }
-        d.appendChild(svg)
         const fmt = (v: number | null) => (v == null ? '' : v.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
-        d.appendChild(mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500',
-          `Daily average, from ${fmt(g.min)} to ${fmt(g.max)} ${c.unit}, ${dayLabel(c.first_day)} to ${dayLabel(c.last_day)}. Days with fewer than 18 hourly readings are left out of the line.`))
-        d.appendChild(mk('p', 'text-[10px] leading-snug text-slate-500', 'Red dot: a day that barely moved. Orange tick: 12 or more identical hours. Dark tick: 12 or more hours of exactly zero.'))
+        const svg = svgEl('svg', { viewBox: '0 0 300 56', preserveAspectRatio: 'none', class: 'mt-1.5 block h-14 w-full border-b border-slate-200', role: 'img', 'aria-label': `${POLLUTANT_LABEL[p]} daily average` })
+        svg.appendChild(svgEl('path', { d: g.path, fill: 'none', stroke: '#334155', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }))
+        more.append(svg, mk('p', 'mt-0.5 text-[10px] leading-snug text-slate-500', `Daily average, ${fmt(g.min)} to ${fmt(g.max)} ${c.unit}. Only days with ${FULL_DAY_HOURS} hours or more are drawn.`))
       }
-      box.appendChild(d)
+      d.appendChild(more)
+      list.appendChild(d)
     }
-    box.appendChild(mk('p', 'text-[10px] leading-snug text-slate-400', `${cap(file.rules.A)}. ${cap(file.rules.B)}. ${cap(file.rules.C)}. These limits are ours; we found no standard that sets them. Days are Indian calendar days.`))
+    box.appendChild(list)
+
+    const axis = mk('div', 'relative h-3.5 border-t border-slate-100 text-[9px] tabular-nums text-slate-400')
+    const ticks = monthTicks(file.start_day, n)
+    ticks.forEach((t, i) => {
+      const lbl = mk('span', 'absolute top-0.5 whitespace-nowrap', t.label)
+      lbl.style.left = `${t.at * 100}%`
+      if (i === ticks.length - 1) lbl.style.transform = 'translateX(-100%)'
+      axis.appendChild(lbl)
+    })
+    box.appendChild(axis)
+
+    box.appendChild(mk('p', 'mt-2 text-[11px] leading-snug text-slate-600', 'Tap a pollutant to see its daily levels.'))
+    if (file.days_no_station?.length) {
+      box.appendChild(mk('p', 'mt-2 text-[11px] leading-snug text-slate-600',
+        `A blank does not by itself mean the monitor was off. On ${file.days_no_station.length} of these days, none of the ${file.stations_read} stations we read in and near this coal belt had anything.`))
+    }
+    box.appendChild(mk('p', 'mt-1 text-[10px] leading-snug text-slate-500', 'Counted by Vayu Gati from the hourly readings the feed published. Not a CPCB finding, and a marked day does not mean the monitor is faulty.'))
+
+    const how = document.createElement('details')
+    how.className = 'mt-1'
+    how.appendChild(mk('summary', 'focus-ring cursor-pointer text-[10px] font-medium text-accent-600', 'How we mark a day'))
+    how.appendChild(mk('p', 'mt-1 text-[10px] leading-snug text-slate-500', `${cap(file.rules.A)}. ${cap(file.rules.B)}. ${cap(file.rules.C)}. These limits are ours; we found no standard that sets them. Days are Indian calendar days.`))
+    box.appendChild(how)
+
     const last = new Date(st.last_reading_utc)
     if (!Number.isNaN(last.getTime())) {
-      box.appendChild(mk('p', 'text-[10px] leading-snug text-slate-400', `Last reading in the feed: ${last.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST.`))
+      box.appendChild(mk('p', 'mt-1 text-[10px] leading-snug text-slate-500', `Last reading we hold: ${last.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST.`))
     }
     slot.appendChild(box)
   })
@@ -419,9 +433,9 @@ function cardNode(
     body.appendChild(slot)
   }
   if (c.layerId === 'ctx-airmonitors' && c.props.openaq_id) {
-    const slot = mk('div', slotCls)
+    const slot = mk('div', 'border-b border-slate-200 pb-3 empty:hidden')
     slot.dataset.stationCheck = String(c.props.openaq_id)
-    body.appendChild(slot)
+    body.prepend(slot)
   }
   const learn = learnFor(c.layerId, c.props)
   if (learn) body.appendChild(learn)
@@ -670,6 +684,13 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (props.district) rows.push(['District', String(props.district)])
     note = 'Counted by the census (every water body it found), placed in blocks by position: a few beside a border may sit in the neighbouring block. Census positions are too rough to show single ponds.'
     source = 'First Census of Water Bodies (census year 2018-19), Ministry of Jal Shakti, via data.gov.in. Block outlines: India-WRIS.'
+  } else if (layerId === 'ctx-airmonitorareas-fill') {
+    eyebrow = 'Air monitors \u00B7 manual'
+    title = `${String(props.district ?? '')} district`
+    rows.push(['Manual stations', String(props.manual ?? '')])
+    if (props.sites) rows.push(['Listed at', String(props.sites)])
+    note = 'CPCB names the site but publishes no coordinates, and we found none in another public record, so no point is drawn. Manual stations are sampled and reported later, not live. No monitor in this district is in the national real-time feed.'
+    source = 'Central Pollution Control Board: manual station list as on 19 Nov 2024; site names from its monitoring data for 2018.'
   } else if (layerId === 'ctx-airmonitors') {
     eyebrow = `Air monitor · ${props.kind === 'manual' ? 'manual' : 'continuous'}`
     title = String(props.label || props.name || 'Air monitor')
@@ -680,6 +701,11 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     rows.push(['Position', String(props.position_basis ?? '')])
     if (district) rows.push(['District', district])
     note = `${String(props.status ?? '')}\nA point shows where a public record puts a monitor. It does not say the monitor works, or what it measures.`
+    if (props.openaq_id) {
+      // its readings are drawn on this card, so the type, the feed flag and the note about not knowing what it measures are left out
+      rows.splice(0, rows.length, ...rows.filter(([k]) => k !== 'Type' && k !== 'In the national real-time feed'))
+      note = ''
+    }
     source = `${String(props.source ?? '')}${props.source_date ? `, ${String(props.source_date)}` : ''}.`
   } else if (layerId === 'ctx-watertests') {
     eyebrow = 'Tested well · 2024'

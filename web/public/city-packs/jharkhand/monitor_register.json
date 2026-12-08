@@ -1,6 +1,6 @@
 {
- "checked": "13 Nov 2026",
- "note": "Monitors of the Dhanbad-Jharia area named in public records. Not a complete list of the state's monitors, and not a statement that any of them works.",
+ "checked": "8 Dec 2026",
+ "note": "Air monitors in Jharkhand named in public records. Not a complete list of the state's monitors, and not a statement that any of them works.",
  "entries": [
   {
    "id": "namp-ro-dhanbad",
@@ -103,6 +103,66 @@
    ]
   },
   {
+   "id": "namp-ro-adityapur",
+   "name": "R.O. Adityapur",
+   "kind": "manual",
+   "operator": "Jharkhand State Pollution Control Board (NAMP)",
+   "tier": "A",
+   "feed": false,
+   "position_basis": "Coordinates printed in the state pollution board's action plan (degrees, minutes, seconds).",
+   "site": "JSPCB Regional Office, MB/15 New Housing Colony, Adityapur",
+   "source": "Jharkhand State Pollution Control Board, action plan for the Saraikela industrial area",
+   "source_ref": "cpcb.nic.in/industrial_pollution/New_Action_Plans/CEPI_Action_Plan_Saraikela.pdf, Table 5, Air Quality Monitoring Stations",
+   "source_date": "",
+   "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live.",
+   "district": "Saraikela-Kharsawan",
+   "label": "R.O. Adityapur",
+   "position": [
+    86.15528,
+    22.78833
+   ]
+  },
+  {
+   "id": "namp-bistupur",
+   "name": "Bistupur",
+   "kind": "manual",
+   "operator": "Jharkhand State Pollution Control Board (NAMP)",
+   "tier": "A",
+   "feed": false,
+   "position_basis": "Coordinates printed in the state pollution board's action plan (degrees, minutes, seconds).",
+   "site": "Bistupur Vehicle Testing Centre, Jamshedpur",
+   "source": "Jharkhand State Pollution Control Board, action plan for the Saraikela industrial area",
+   "source_ref": "cpcb.nic.in/industrial_pollution/New_Action_Plans/CEPI_Action_Plan_Saraikela.pdf, Table 5, Air Quality Monitoring Stations",
+   "source_date": "",
+   "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live.",
+   "district": "Purbi Singhbhum",
+   "label": "Bistupur",
+   "position": [
+    86.18361,
+    22.79833
+   ]
+  },
+  {
+   "id": "namp-golmuri",
+   "name": "Golmuri",
+   "kind": "manual",
+   "operator": "Jharkhand State Pollution Control Board (NAMP)",
+   "tier": "A",
+   "feed": false,
+   "position_basis": "Coordinates printed in the state pollution board's action plan (degrees, minutes, seconds).",
+   "site": "Golmuri Vehicle Testing Centre, Jamshedpur",
+   "source": "Jharkhand State Pollution Control Board, action plan for the Saraikela industrial area",
+   "source_ref": "cpcb.nic.in/industrial_pollution/New_Action_Plans/CEPI_Action_Plan_Saraikela.pdf, Table 5, Air Quality Monitoring Stations",
+   "source_date": "",
+   "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live.",
+   "district": "Purbi Singhbhum",
+   "label": "Golmuri",
+   "position": [
+    86.22472,
+    22.79083
+   ]
+  },
+  {
    "id": "feed-sardar-patel-nagar",
    "name": "Sardar Patel Nagar, Dhanbad - JSPCB",
    "kind": "continuous",
@@ -167,9 +227,9 @@
    "name": "Luby Circular Road (Dhanbad Municipal Corporation)",
    "kind": "continuous",
    "operator": "Dhanbad Municipal Corporation",
-   "tier": "B",
+   "tier": null,
    "feed": false,
-   "position_basis": "About. The site is listed as “Golf Ground, Luby Circular Road”. The point is the centre of the mapped place (Golf Ground (golf course), OpenStreetMap a1089756896); the instrument can stand anywhere on it.",
+   "position_basis": "Not placed: the report gives the site name and no coordinates.",
    "site": "Golf Ground, Luby Circular Road",
    "source": "Report by Govt. of Jharkhand in OA No. 687 of 2023, Dhanbad Municipal Corporation (National Green Tribunal)",
    "source_ref": "greentribunal.gov.in, news_updates, 'REPORT BY GOVT. OF JHARKHAND IN OA NO.687 of 2023 AIR QUALITY INDEX IN VARIOUS CITIES_1.pdf'",
@@ -177,19 +237,16 @@
    "status": "Listed as installed and completed in the Municipal Corporation's report. Not in the national real-time feed; working status unknown.",
    "district": "Dhanbad",
    "label": "Luby Circular Road",
-   "position": [
-    86.43725,
-    23.80346
-   ]
+   "position": null
   },
   {
    "id": "dmc-iitism",
    "name": "IITISM (Dhanbad Municipal Corporation)",
    "kind": "continuous",
    "operator": "Dhanbad Municipal Corporation",
-   "tier": "B",
+   "tier": null,
    "feed": false,
-   "position_basis": "About. The site is listed as “IIT ISM Campus”. The point is the centre of the mapped place (Indian Institute of Technology, Dhanbad (university), OpenStreetMap a267765504); the instrument can stand anywhere on it.",
+   "position_basis": "Not placed: the report gives the site name and no coordinates.",
    "site": "IIT ISM Campus",
    "source": "Report by Govt. of Jharkhand in OA No. 687 of 2023, Dhanbad Municipal Corporation (National Green Tribunal)",
    "source_ref": "greentribunal.gov.in, news_updates, 'REPORT BY GOVT. OF JHARKHAND IN OA NO.687 of 2023 AIR QUALITY INDEX IN VARIOUS CITIES_1.pdf'",
@@ -197,19 +254,16 @@
    "status": "Listed as installed and completed in the Municipal Corporation's report. Not in the national real-time feed; working status unknown.",
    "district": "Dhanbad",
    "label": "IITISM",
-   "position": [
-    86.44258,
-    23.81488
-   ]
+   "position": null
   },
   {
    "id": "dmc-birsa-munda-park",
    "name": "Birsa Munda Park (Dhanbad Municipal Corporation)",
    "kind": "continuous",
    "operator": "Dhanbad Municipal Corporation",
-   "tier": "B",
+   "tier": null,
    "feed": false,
-   "position_basis": "About. The site is listed as “Birsa Munda Park”. The point is the centre of the mapped place (Birsa Munda Park (park), OpenStreetMap n10820736605); the instrument can stand anywhere on it.",
+   "position_basis": "Not placed: the report gives the site name and no coordinates.",
    "site": "Birsa Munda Park",
    "source": "Report by Govt. of Jharkhand in OA No. 687 of 2023, Dhanbad Municipal Corporation (National Green Tribunal)",
    "source_ref": "greentribunal.gov.in, news_updates, 'REPORT BY GOVT. OF JHARKHAND IN OA NO.687 of 2023 AIR QUALITY INDEX IN VARIOUS CITIES_1.pdf'",
@@ -217,10 +271,7 @@
    "status": "Listed as installed and completed in the Municipal Corporation's report. Not in the national real-time feed; working status unknown.",
    "district": "Dhanbad",
    "label": "Birsa Munda Park",
-   "position": [
-    86.41498,
-    23.8308
-   ]
+   "position": null
   },
   {
    "id": "dmc-kolakusma",
@@ -340,6 +391,26 @@
    "district": "Dhanbad",
    "label": "Lilori Park",
    "position": null
+  },
+  {
+   "id": "namp-albert-ekka-chowk",
+   "name": "Albert Ekka Chowk",
+   "kind": "manual",
+   "operator": "Jharkhand State Pollution Control Board (NAMP)",
+   "tier": "A",
+   "feed": false,
+   "position_basis": "The listed site is Albert Ekka Chowk, Main Road. The point is that junction, as mapped in OpenStreetMap; the instrument is on or beside it.",
+   "site": "Albert Ekka Chowk, Main Road, Ranchi",
+   "source": "CPCB manual monitoring data 2018 and station list of 19 Nov 2024; position: OpenStreetMap contributors (ODbL)",
+   "source_ref": "urbanemissions.info/wp-content/uploads/docs/India-NAMP-data-days-annual-2018.pdf; openstreetmap.org/way/1006933524",
+   "source_date": "",
+   "status": "Not in the national real-time feed; working status unknown. Manual stations are sampled and reported later, not live.",
+   "district": "Ranchi",
+   "label": "Albert Ekka Chowk",
+   "position": [
+    85.32504,
+    23.37001
+   ]
   },
   {
    "id": "caaqms-digwadih",

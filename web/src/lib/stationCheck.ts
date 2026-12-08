@@ -1,5 +1,5 @@
 /**
- * The station card's "Our check of its readings": wording and chart geometry for station_status.json
+ * The station card's "What it reported": wording and chart geometry for station_status.json
  * (built by ingest/scripts/jharkhand/station_status.py from the hourly readings of the CPCB feed).
  * Pure: no React, no MapLibre, no DOM.
  *
@@ -12,6 +12,8 @@ export interface PollutantCheck {
   first_day: string
   last_day: string
   days_with_data: number
+  /** Hourly readings each day of the window has, 0 to 24. */
+  hours: number[]
   /** Day numbers (0 = start_day) the "barely moved" check flagged. */
   flat: number[]
   /** Day numbers the "same value for hours" check flagged (a non-zero value repeated). */
@@ -33,6 +35,10 @@ export interface StationStatusFile {
   generated: string
   start_day: string
   n_days: number
+  /** Stations in the pull, the ones shown and their neighbours. */
+  stations_read: number
+  /** Day numbers on which none of those stations had any reading. */
+  days_no_station: number[]
   source: string
   rules: { A: string; B: string; C: string }
   stations: StationCheck[]
@@ -54,27 +60,54 @@ export function summaryLine(p: PollutantCheck, stationLastDay?: string): string 
   return parts.join(' · ')
 }
 
-export interface ChartGeometry {
-  /** SVG path of the daily mean, broken where a day has no mean. */
-  path: string
-  /** Where the "barely moved" days sit on the line. */
-  flat: { x: number; y: number }[]
-  /** x of the "same value for hours" days (drawn as ticks at the bottom). */
-  repeat: number[]
-  /** x of the "zero for hours" days (ticks at the bottom, in another colour). */
-  zero: number[]
-  min: number | null
-  max: number | null
+/** Hours a day needs before it gets a daily average (the same limit station_status.py uses). */
+export const FULL_DAY_HOURS = 18
+
+/** What a day looks like: enough hours, only some, none, or marked by one of our three checks. */
+export type DayState = 'full' | 'part' | 'none' | 'marked'
+
+export function dayStates(p: PollutantCheck): DayState[] {
+  const marked = new Set([...p.flat, ...p.repeat, ...p.zero])
+  return p.hours.map((h, i) => (h === 0 ? 'none' : marked.has(i) ? 'marked' : h >= FULL_DAY_HOURS ? 'full' : 'part'))
 }
 
-/** Geometry of the little chart: x by day number, y by daily mean (min at the bottom). */
-export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4): ChartGeometry {
+export const fullDays = (p: PollutantCheck): number => p.hours.filter((h) => h >= FULL_DAY_HOURS).length
+
+/** Neighbouring days in the same state, joined, so the strip draws without seams. */
+export function dayRuns(states: DayState[]): { from: number; length: number; state: DayState }[] {
+  const out: { from: number; length: number; state: DayState }[] = []
+  states.forEach((state, i) => {
+    const last = out[out.length - 1]
+    if (last && last.state === state) last.length += 1
+    else out.push({ from: i, length: 1, state })
+  })
+  return out
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Every third month start in the window, as a share (0 to 1) of its width. Only the first carries the year: the narrow panel has no room for two. */
+export function monthTicks(startDay: string, nDays: number): { at: number; label: string }[] {
+  const start = Date.parse(`${startDay}T00:00:00Z`)
+  const out: { at: number; label: string }[] = []
+  let months = 0
+  for (let i = 0; i < nDays; i++) {
+    const d = new Date(start + i * 86_400_000)
+    if (d.getUTCDate() !== 1) continue
+    if (months % 3 === 0) out.push({ at: i / nDays, label: out.length ? MONTHS[d.getUTCMonth()] : `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` })
+    months += 1
+  }
+  return out
+}
+
+/** Geometry of the daily-mean line: x by day number (the middle of that day's place in the strip), y by value, min at the bottom. */
+export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4): { path: string; min: number | null; max: number | null } {
   const n = p.mean.length
   const vals = p.mean.filter((v): v is number => v != null)
-  if (!n || !vals.length) return { path: '', flat: [], repeat: [], zero: [], min: null, max: null }
+  if (!n || !vals.length) return { path: '', min: null, max: null }
   const min = Math.min(...vals)
   const max = Math.max(...vals)
-  const x = (i: number) => (n > 1 ? (i / (n - 1)) * w : w / 2)
+  const x = (i: number) => ((i + 0.5) / n) * w
   const y = (v: number) => (max === min ? h / 2 : pad + (1 - (v - min) / (max - min)) * (h - 2 * pad))
   let path = ''
   let pen = false
@@ -86,8 +119,7 @@ export function chartGeometry(p: PollutantCheck, w: number, h: number, pad = 4):
     path += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`
     pen = true
   })
-  const flat = p.flat.filter((d) => p.mean[d] != null).map((d) => ({ x: x(d), y: y(p.mean[d] as number) }))
-  return { path, flat, repeat: p.repeat.map(x), zero: p.zero.map(x), min, max }
+  return { path, min, max }
 }
 
 /** "1 Nov 2025" from "2025-11-01". */

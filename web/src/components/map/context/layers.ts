@@ -213,13 +213,20 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
-  // Air monitors named in public records. Filled = coordinates published; white centre with a ring = position about (placed from the site's name).
+  // Districts whose manual stations have no published position: the whole district is tinted and counted, so no dot claims a place.
+  map.addLayer({ id: 'ctx-airmonitorareas-fill', type: 'fill', source: SRC.airmonitorareas, filter: ['==', ['geometry-type'], 'Polygon'],
+    layout: { visibility: vis('airmonitors') }, paint: { 'fill-color': '#F57C00', 'fill-opacity': 0.16 } })
+  map.addLayer({ id: 'ctx-airmonitorareas-line', type: 'line', source: SRC.airmonitorareas, filter: ['==', ['geometry-type'], 'Polygon'],
+    layout: { visibility: vis('airmonitors') }, paint: { 'line-color': '#C2620A', 'line-width': 1, 'line-dasharray': [3, 2] } })
+  // Air monitors named in public records, drawn only where a position is published.
   map.addLayer({ id: 'ctx-airmonitors', type: 'circle', source: SRC.airmonitors, layout: { visibility: vis('airmonitors') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 12, 7.5],
-      'circle-color': ['case', ['==', ['get', 'tier'], 'B'], '#FFFFFF', ['match', ['get', 'kind'], 'manual', '#F57C00', '#5E35B1']],
-      'circle-stroke-color': ['case', ['==', ['get', 'tier'], 'B'], '#5E35B1', '#FFFFFF'],
-      'circle-stroke-width': ['case', ['==', ['get', 'tier'], 'B'], 2.4, 1.5] } })
+      'circle-color': ['match', ['get', 'kind'], 'manual', '#F57C00', '#5E35B1'],
+      'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 } })
   if (font) {
+    map.addLayer({ id: 'ctx-airmonitorareas-label', type: 'symbol', source: SRC.airmonitorareas, filter: ['==', ['geometry-type'], 'Point'],
+      layout: { visibility: vis('airmonitors'), 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 11, 'text-max-width': 8, 'text-allow-overlap': true },
+      paint: { 'text-color': '#8A4300', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } })
     map.addLayer({ id: 'ctx-airmonitors-label', type: 'symbol', source: SRC.airmonitors, minzoom: 9.5,
       layout: { visibility: vis('airmonitors'), 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1.1],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },

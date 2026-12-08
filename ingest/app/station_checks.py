@@ -86,6 +86,13 @@ def zero_run_days(ts, values, run: int = REPEAT_HOURS) -> set[int]:
     return _run_days(ts, values, run, zero=True)
 
 
+def daily_hours(ts, values) -> dict[int, int]:
+    """How many hourly values each day number has."""
+    t, _ = _clean(ts, values)
+    days, counts = np.unique(((t + IST_OFFSET_S) // DAY_S).astype(int), return_counts=True)
+    return {int(d): int(n) for d, n in zip(days, counts)}
+
+
 def daily_means(ts, values, min_hours: int = 1) -> dict[int, float]:
     """Mean of the hourly values per day number, for days with at least min_hours values."""
     t, v = _clean(ts, values)

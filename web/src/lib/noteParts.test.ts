@@ -16,7 +16,7 @@ describe('a layer note in sections assigned by hand', () => {
     expect(noteParts('watertests', note('watertests'))!.limits[0]).toContain('does not show the water is safe')
     expect(noteParts('no2change', note('no2change'))!.limits).toContain('Clouds leave gaps in the averages.')
     expect(noteParts('rainchange', note('rainchange'))!.limits).toEqual(['One year says little about the climate.'])
-    expect(noteParts('airmonitors', note('airmonitors'))!.limits.join(' ')).toContain('a point does not mean it works')
+    expect(noteParts('airmonitors', note('airmonitors'))!.limits.join(' ')).toContain('does not mean it works')
   })
   it('leaves a note whole when the layer is not listed or its note has changed', () => {
     expect(noteParts('dams', note('dams'))).toBeNull()

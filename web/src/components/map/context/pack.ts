@@ -62,6 +62,7 @@ export const FILES = {
   brickyardoutlines: 'brickyardoutlines.geojson',
   coalplants: 'coalplants.geojson',
   airmonitors: 'airmonitors.geojson',
+  airmonitorareas: 'airmonitorareas.geojson', // districts with manual stations but no published position
 } as const
 /** Files the code itself needs (the state mask, district lookup and heat-detection dates). Everything else is given to
  *  MapLibre as a URL, so each layer loads on its own: one slow or missing file cannot hold up the rest. */

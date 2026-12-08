@@ -11,7 +11,7 @@ export const NOTE_SECTIONS: Partial<Record<CityContextLayerKey, { read: string[]
   watertests: { read: ['Coloured if', 'Click a well'], limits: ['Pale blue:', 'Only these wells', 'Arsenic and iron'] },
   no2change: { read: ['Sentinel-5P TROPOMI', 'Higher over'], limits: ['It is a column', 'Clouds leave gaps'] },
   rainchange: { read: ['CHIRPS (Funk', 'Its 1981 to 2020'], limits: ['One year says'] },
-  airmonitors: { read: [], limits: ['Monitors named only', 'Not a complete list'] },
+  airmonitors: { read: ['A dot is drawn'], limits: ['Not a complete list'] },
   monitors: { read: [], limits: ['A register of sites', 'No counts or readings'] },
   groundwater: { read: ['Click a block'], limits: ['The status is for the whole block'] },
 }
