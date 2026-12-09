@@ -89,7 +89,7 @@ def main() -> None:
                 "geometry": {"type": "Point", "coordinates": [round(lng, 5), round(lat, 5)]},
             })
     fc = {"type": "FeatureCollection", "features": feats,
-          "source": "PMGSY Rural Facilities Dataset, Ministry of Rural Development (2019-2021 survey); cleaned by Vayu Gati",
+          "source": "PMGSY Rural Dataset, Ministry of Rural Development (2019-2021 survey; omms.nic.in/Home/PMGSYRuralDataset), Government Open Data License - India; cleaned by Vayu Gati",
           "built": dt.date.today().isoformat()}
     (PACK / "facilities.geojson").write_text(json.dumps(fc, separators=(",", ":"), ensure_ascii=False))
     by = {}

@@ -360,7 +360,10 @@ journey: page load, pan and zoom across Dhanbad, Ranchi and Jamshedpur, satellit
 | **MapTiler requests in all** | **443** | **177** (-60%) |
 
 The free providers (AWS terrain, plus OpenFreeMap or Esri when used) have no quota. Esri World Imagery terms for a public site are not
-confirmed (check before launch). EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0) is a possible fallback, not wired in.
+fully confirmed (checked 10 Dec 2026): the item page says the layer is "licensed under the Esri Master License Agreement", not for exporting tiles
+for offline use, with the credit "Esri, Vantor, Earthstar Geographics, and the GIS User Community" (shown on the map and in the sources strip). Esri's own pages
+require that credit on or near the map; none says whether keyless access to the tile service is covered for a public site. Open: confirm with Esri,
+or, to make the use clearly licensed, register a free ArcGIS Location Platform account and use its key (the owner has not asked for a sign-up, so not done). EOX Sentinel-2 cloudless (10 m, CC BY-NC-SA 4.0) is a possible fallback, not wired in.
 
 ## "Around this site" (10 Nov 2026, wording revised the same day)
 

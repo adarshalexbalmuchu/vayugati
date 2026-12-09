@@ -18,7 +18,7 @@ ITIs** (4,937: high and higher secondary schools, degree colleges, ITIs; no prim
 **Markets, banks, fuel and bus stands** (3,792), **Block and panchayat headquarters** (4,229). Built by
 `ingest/scripts/jharkhand/pmgsy_facilities.py` from a public copy of the Ministry's Jharkhand file
 (github.com/pratapvardhan/rural-facilities-pmgsy), because omms.nic.in and geosadak-pmgsy.nic.in did not resolve from the build
-machine; replace with the official download when reachable. Cleaned only by dropping 106 points outside the state and 99 exact
+machine; replace with the official download when reachable (still not reachable on 10 Dec 2026). **Licence checked 10 Dec 2026:** the Ministry's OMMAS page says the PMGSY Rural Dataset is released under the Government Open Data License - India (data.gov.in/government-open-data-license-india), which allows reuse with attribution; its citation form is "PMGSY Rural Dataset, 2020, https://omms.nic.in/Home/PMGSYRuralDataset/", now used in the layer credit. The GitHub copy is a third party's copy of the same file, so the licence is the Ministry's. Cleaned only by dropping 106 points outside the state and 99 exact
 repeats. Partial by design, so no counts or rankings (the assistant is told the same).
 **What it covers (checked 8 Nov from the names):** a field survey, not a register of government institutions. Of 4,937 education points
 603 have names that mark government schools and about 94 look private, trust or mission run (DAV, St Mary's, Saraswati Vidya Mandir,
