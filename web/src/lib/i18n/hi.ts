@@ -233,4 +233,20 @@ export const HI: Record<string, string> = {
   'Likely pollution sources around Bokaro': 'बोकारो के आसपास प्रदूषण के संभावित स्रोत',
   'Where is ground water most over-used?': 'भूजल का सबसे ज़्यादा दोहन कहाँ हो रहा है?',
   'Take me to Jhumri Tilaiya': 'मुझे झुमरी तिलैया ले चलिए',
+
+  // the water card: where the traced water goes and what drains into it, and the ground at the point (10 Dec 2026); a Hindi reader should check them
+  'Downstream: what the water passes': 'नीचे की ओर: पानी किन चीज़ों के पास से गुज़रता है',
+  'Upstream: what drains into this point': 'ऊपर की ओर: इस बिंदु में क्या आकर मिलता है',
+  'Unnamed lake or pond': 'बिना नाम की झील या तालाब', Town: 'नगर', Village: 'गाँव', 'Protected area': 'संरक्षित क्षेत्र',
+  'Mine and quarry outlines': 'खदान और पत्थर खदान की रूपरेखा', 'Brick yards (OpenStreetMap)': 'ईंट भट्ठे (OpenStreetMap)',
+  'Nothing mapped lies on the land that drains to this point.': 'इस बिंदु तक पानी भेजने वाली ज़मीन पर नक्शे में कुछ दर्ज नहीं है।',
+  'Counted by each place’s centre point inside the blue area. Villages and towns are from Census 2011; mines, plants and yards are what is mapped, a partial list. Being upstream does not mean a place sends anything to this point.':
+    'हर जगह उसके केंद्र बिंदु से गिनी गई है, जो नीले क्षेत्र के भीतर हो। गाँव और नगर जनगणना 2011 से हैं; खदानें, संयंत्र और भट्ठे वही हैं जो नक्शे पर दर्ज हैं, यानी अधूरी सूची। ऊपर की ओर होने का मतलब यह नहीं कि कोई जगह इस बिंदु तक कुछ भेजती है।',
+  'The ground at this point': 'इस बिंदु पर की ज़मीन', 'Height above sea level': 'समुद्र तल से ऊँचाई', Steepness: 'ढलान की तीव्रता', 'Falls towards': 'ढलान किस ओर है',
+  'no clear direction: nearly level': 'कोई साफ़ दिशा नहीं: लगभग समतल',
+  'From the FABDEM elevation model, about 90 m: an estimate. Steepness classes: FAO (2006).': 'FABDEM ऊँचाई मॉडल से, लगभग 90 मीटर के खानों में: यह एक अनुमान है। ढलान के वर्ग: FAO (2006)।',
+  'Where does water from here go? What drains into it?': 'यहाँ से पानी कहाँ जाता है? इसमें क्या आकर मिलता है?',
+  Height: 'ऊँचाई', Ground: 'ज़मीन', 'above sea level': 'समुद्र तल से ऊपर', 'Not listed': 'सूची में नहीं',
+  'Flat to very gently sloping': 'समतल से बहुत हल्की ढलान', 'Gently sloping': 'हल्की ढलान', Sloping: 'ढलान', 'Strongly sloping': 'तेज़ ढलान', 'Moderately steep': 'मध्यम खड़ी', Steep: 'खड़ी', 'Very steep': 'बहुत खड़ी',
+  north: 'उत्तर', 'north-east': 'उत्तर-पूर्व', east: 'पूर्व', 'south-east': 'दक्षिण-पूर्व', south: 'दक्षिण', 'south-west': 'दक्षिण-पश्चिम', west: 'पश्चिम', 'north-west': 'उत्तर-पश्चिम',
 }

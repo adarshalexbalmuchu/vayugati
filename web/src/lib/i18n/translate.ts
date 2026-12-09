@@ -31,6 +31,61 @@ const LAND_HI: Record<string, string> = { 'tree cover': 'वृक्ष आव�
 const FOREST_HI: Record<string, string> = { 'very dense forest': 'अति सघन वन', 'moderately dense forest': 'मध्यम सघन वन', 'open forest': 'खुला वन' }
 const DISTRICT_HI = (name: string) => DISTRICTS_HI[name] ?? name
 
+/** The water card and the ground at a point (components/map/context/waterUseCard.ts, ViewControl.ts, lib/terrainAt.ts). */
+const COMPASS_HI: Record<string, string> = { north: 'उत्तर', 'north-east': 'उत्तर-पूर्व', east: 'पूर्व', 'south-east': 'दक्षिण-पूर्व', south: 'दक्षिण', 'south-west': 'दक्षिण-पश्चिम', west: 'पश्चिम', 'north-west': 'उत्तर-पश्चिम' }
+/** "under 2 %", "2 to 5 %", "over 60 %" */
+const rangeHi = (r: string): string | null => {
+  const a = r.match(/^(under|over) (\d+) %$/)
+  if (a) return a[1] === 'under' ? `${a[2]} % से कम` : `${a[2]} % से अधिक`
+  const b = r.match(/^(\d+) to (\d+) %$/)
+  return b ? `${b[1]} से ${b[2]} %` : null
+}
+/** One part of a line such as "3.2 km down, 0.4 km off the path, 1,200 people in 2011". */
+const detailPartHi = (p: string): string | null => {
+  if (p === 'at the start') return 'शुरुआत में'
+  if (p === 'the path runs through it') return 'रास्ता इसके बीच से गुज़रता है'
+  if (p === 'no one counted in 2011') return '2011 में कोई गिना नहीं गया'
+  let m = p.match(/^([\d.,]+) km down$/)
+  if (m) return `${m[1]} किमी आगे`
+  m = p.match(/^([\d.,]+) km off the path$/)
+  if (m) return `रास्ते से ${m[1]} किमी दूर`
+  m = p.match(/^([\d,]+) people in 2011$/)
+  if (m) return `2011 में ${m[1]} लोग`
+  m = p.match(/^on (.+)$/)
+  return m ? `${m[1]} पर` : null
+}
+const COUNTED = 'towns?|villages?|lakes? or ponds?|dams?|protected areas?|mines?, plants? or yards?'
+const COUNTED_HI: [RegExp, string][] = [
+  [/^towns?$/, 'नगर'], [/^villages?$/, 'गाँव'], [/^lakes? or ponds?$/, 'झील या तालाब'], [/^dams?$/, 'बाँध'], [/^protected areas?$/, 'संरक्षित क्षेत्र'], [/^mines?, plants? or yards?$/, 'खदानें, संयंत्र या भट्ठे'],
+]
+/** "2 towns, 5 villages and 1 dam" */
+const countedHi = (list: string): string | null => {
+  const pieces = list.match(new RegExp(`[\\d,]+ (?:${COUNTED})`, 'g'))
+  if (!pieces) return null
+  // nothing but the pieces and their joins may be left over
+  if (list.replace(new RegExp(`[\\d,]+ (?:${COUNTED})`, 'g'), '').replace(/[,\s]|and/g, '') !== '') return null
+  const out: string[] = []
+  for (const p of pieces) {
+    const at = p.indexOf(' ')
+    const kind = COUNTED_HI.find(([re]) => re.test(p.slice(at + 1)))
+    if (!kind) return null
+    out.push(`${p.slice(0, at)} ${kind[1]}`)
+  }
+  return out.length === 1 ? out[0] : `${out.slice(0, -1).join(', ')} और ${out[out.length - 1]}`
+}
+/** How far the traced water goes, as the cards say it. */
+const flowEndHi = (e: string): string | null => {
+  let m: RegExpMatchArray | null
+  if (e === 'out of Jharkhand at once: this point is at the state’s edge') return 'तुरंत झारखंड से बाहर चला जाता है: यह बिंदु राज्य की सीमा पर है'
+  if ((m = e.match(/^([\d.,]+) km, then it leaves Jharkhand$/))) return `${m[1]} किमी बहता है, फिर झारखंड से बाहर चला जाता है`
+  if ((m = e.match(/^([\d.,]+) km, to a low point with no outlet in the data$/))) return `${m[1]} किमी बहकर एक निचले बिंदु पर रुकता है, जिसका आँकड़ों में कोई निकास नहीं`
+  if ((m = e.match(/^([\d.,]+) km, to the edge of the mapped area$/))) return `${m[1]} किमी बहकर नक्शे के क्षेत्र के किनारे तक पहुँचता है`
+  if ((m = e.match(/^([\d.,]+) km \(path cut short\)$/))) return `${m[1]} किमी बहता है (रास्ता बीच में काटा गया)`
+  if ((m = e.match(/^about ([\d.,]+) km, then it leaves the area shown here$/))) return `लगभग ${m[1]} किमी बहता है, फिर यहाँ दिखाए इलाके से बाहर चला जाता है`
+  if ((m = e.match(/^about ([\d.,]+) km$/))) return `लगभग ${m[1]} किमी बहता है`
+  return null
+}
+
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Show all (\d+) districts$/, (m) => `सभी ${m[1]} ज़िले दिखाएँ`],
@@ -66,6 +121,41 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Tell me about (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} के बारे में बताइए` : null)],
   [/^Show coal mines and rivers in (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} में कोयला खदानें और नदियाँ दिखाएँ` : null)],
   [/^Where does the water from (.+) go\?$/, (m) => (district(m[1]) ? `${district(m[1])} का पानी कहाँ जाता है?` : null)],
+  // the water card: the lines under each place, the counts, the sentence at the top, the notes
+  [/^(?:at the start|the path runs through it|[\d.,]+ km down)(?:, (?:[\d.,]+ km down|[\d.,]+ km off the path|[\d,]+ people in 2011|no one counted in 2011|on .+))*$/, (m) => {
+    const parts = m[0].split(', ').map(detailPartHi)
+    return parts.every((p) => p != null) ? parts.join(', ') : null
+  }],
+  [/^and (\d+) more( further down)?$/, (m) => `और ${m[1]} अन्य${m[2] ? ' आगे' : ''}`],
+  [/^(and )?(\d+) without a name on the map$/, (m) => `${m[1] ? 'और ' : ''}${m[2]} नक्शे पर बिना नाम के`],
+  [/^Nothing mapped lies within (\d+) km of the path\.$/, (m) => `रास्ते के ${m[1]} किमी के भीतर नक्शे में कुछ दर्ज नहीं है।`],
+  [/^If something were spilled or let out at this point, the surface water would pass these, within (\d+) km of its path, in the order it reaches them\.$/, (m) => `अगर इस बिंदु पर कुछ गिरा या छोड़ा जाए, तो सतही पानी अपने रास्ते के ${m[1]} किमी के भीतर इन सबके पास से, पहुँचने के क्रम में, गुज़रेगा।`],
+  [/^The land inside the blue area sends its water here( \(and more beyond the mapped area\))?\.$/, (m) => `नीले क्षेत्र के भीतर की ज़मीन अपना पानी यहाँ भेजती है${m[1] ? ' (और नक्शे के क्षेत्र से बाहर की भी)' : ''}।`],
+  [/^The path is about ([\d.,]+) km long\. Only what is mapped is listed \(mines, plants and yards are a partial list\)\. It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding\.$/, (m) =>
+    `रास्ता लगभग ${m[1]} किमी लंबा है। केवल वही सूचीबद्ध है जो नक्शे पर दर्ज है (खदानों, संयंत्रों और भट्ठों की सूची अधूरी है)। यह दिखाता है कि सतही पानी कहाँ जाता है, कितना जाता है यह नहीं, और न यह कि कुछ नामित लोगों या जगहों तक पहुँचता है या नहीं: यह प्रदूषण या बाढ़ का माप नहीं है।`],
+  [/^Water that falls here runs (.+?)\. (?:Within (\d+) km of that path the map shows (.+)|The map shows nothing within (\d+) km of that path)\.$/, (m) => {
+    const end = flowEndHi(m[1])
+    if (end == null) return null
+    if (m[4]) return `यहाँ गिरा पानी ${end}। उस रास्ते के ${m[4]} किमी के भीतर नक्शे में कुछ दर्ज नहीं है।`
+    const list = countedHi(m[3])
+    return list == null ? null : `यहाँ गिरा पानी ${end}। उस रास्ते के ${m[2]} किमी के भीतर नक्शे में ${list} हैं।`
+  }],
+  [/^([\d,]+) \(largest: (.+)\)$/, (m) => `${m[1]} (सबसे बड़े: ${m[2]})`],
+  [/^(.+) and (\d+) more$/, (m) => `${m[1]} और ${m[2]} अन्य`],
+  // the ground at a point: steepness with its range, which way it faces, height
+  [/^(Flat to very gently sloping|Gently sloping|Sloping|Strongly sloping|Moderately steep|Steep|Very steep) \((.+)\)$/, (m) => {
+    const name = HI[m[1]]
+    const range = rangeHi(m[2])
+    return name && range ? `${name} (${range})` : null
+  }],
+  [/^(?:Slope )?(.+?)(?:, no clear direction|, faces (north|north-east|east|south-east|south|south-west|west|north-west))$/i, (m) => {
+    const range = rangeHi(m[1].toLowerCase())
+    if (!range) return null
+    return m[2] ? `${range}, ${COMPASS_HI[m[2].toLowerCase()]} की ओर` : `ढलान ${range}, कोई साफ़ दिशा नहीं`
+  }],
+  [/^about ([\d,]+) m$/, (m) => `लगभग ${m[1]} मीटर`],
+  [/^Height and ground are for (the middle of the circle|the point itself), from the FABDEM elevation model \(University of Bristol, 30 m, as it was in 2011 to 2015\): an estimate\. Steepness classes: FAO Guidelines for soil description \(2006\)\.$/, (m) =>
+    `ऊँचाई और ज़मीन ${m[1] === 'the point itself' ? 'इसी बिंदु' : 'गोले के बीच'} की है, FABDEM ऊँचाई मॉडल (University of Bristol, 30 मीटर, जैसा 2011 से 2015 में था) से: यह एक अनुमान है। ढलान के वर्ग: FAO Guidelines for soil description (2006)।`],
   [/^Legend \((\d+)\)$/, (m) => `${HI.Legend ?? 'Legend'} (${m[1]})`],
   [/^Show all (\d+) (tribes|castes)$/, (m) => `सभी ${m[1]} ${m[2] === 'tribes' ? 'जनजातियाँ' : 'जातियाँ'} दिखाएँ`],
   [/^limit ([\d.]+) mg\/L$/, (m) => `सीमा ${m[1]} mg/L`],

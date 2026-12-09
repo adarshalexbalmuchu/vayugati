@@ -48,3 +48,38 @@ describe('the chart headings in Hindi', () => {
     }
   })
 })
+
+describe('the water card and the ground at a point in Hindi', () => {
+  const english = [
+    'Downstream: what the water passes', 'Upstream: what drains into this point', 'The ground at this point', 'Height above sea level', 'Steepness', 'Falls towards', 'no clear direction: nearly level',
+    'Where does water from here go? What drains into it?', 'north-east', 'about 412 m', 'Strongly sloping (10 to 15 %)', 'Flat to very gently sloping (under 2 %)', 'Very steep (over 60 %)',
+    '5 to 10 %, faces north-east', 'Slope under 2 %, no clear direction',
+    'at the start', '3.2 km down, 0.4 km off the path, 1,200 people in 2011', '12.5 km down, no one counted in 2011', 'the path runs through it, 4 km down', '6 km down, on Damodar',
+    'and 3 more further down', 'and 2 more', '2 without a name on the map', 'and 1 without a name on the map', 'Unnamed lake or pond',
+    'Nothing mapped lies within 1 km of the path.', 'Nothing mapped lies on the land that drains to this point.',
+    'If something were spilled or let out at this point, the surface water would pass these, within 1 km of its path, in the order it reaches them.',
+    'The land inside the blue area sends its water here (and more beyond the mapped area).',
+    'The path is about 38.4 km long. Only what is mapped is listed (mines, plants and yards are a partial list). It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding.',
+    'Counted by each place’s centre point inside the blue area. Villages and towns are from Census 2011; mines, plants and yards are what is mapped, a partial list. Being upstream does not mean a place sends anything to this point.',
+    'Water that falls here runs 38.4 km, then it leaves Jharkhand. Within 1 km of that path the map shows 2 towns, 5 villages, 1 dam and 3 mines, plants or yards.',
+    'Water that falls here runs about 12 km, then it leaves the area shown here. The map shows nothing within 1 km of that path.',
+    'Water that falls here runs out of Jharkhand at once: this point is at the state’s edge. Within 1 km of that path the map shows 1 lake or pond.',
+    'Dhanbad, Jharia and 2 more', '48 (largest: Barwadih, Kenduadih, Putki)',
+    'Height and ground are for the point itself, from the FABDEM elevation model (University of Bristol, 30 m, as it was in 2011 to 2015): an estimate. Steepness classes: FAO Guidelines for soil description (2006).',
+    'From the FABDEM elevation model, about 90 m: an estimate. Steepness classes: FAO (2006).',
+  ]
+  it('leaves no sentence in English', () => {
+    for (const e of english) {
+      const hi = toHindi(e)
+      expect(hi, e).not.toBeNull()
+      expect((hi ?? '').replace('FAO Guidelines for soil description', '').replace('University of Bristol', ''), e).not.toMatch(/\b(the|and|of|km down|people|more|from|within)\b/)
+    }
+  })
+  it('keeps the figures', () => {
+    expect(toHindi('3.2 km down, 0.4 km off the path, 1,200 people in 2011')).toBe('3.2 किमी आगे, रास्ते से 0.4 किमी दूर, 2011 में 1,200 लोग')
+    expect(toHindi('Slope under 2 %, no clear direction')).toBe('ढलान 2 % से कम, कोई साफ़ दिशा नहीं')
+    expect(toHindi('5 to 10 %, faces north-east')).toBe('5 से 10 %, उत्तर-पूर्व की ओर')
+    expect(toHindi('Water that falls here runs 38.4 km, then it leaves Jharkhand. Within 1 km of that path the map shows 2 towns, 5 villages, 1 dam and 3 mines, plants or yards.'))
+      .toBe('यहाँ गिरा पानी 38.4 किमी बहता है, फिर झारखंड से बाहर चला जाता है। उस रास्ते के 1 किमी के भीतर नक्शे में 2 नगर, 5 गाँव, 1 बाँध और 3 खदानें, संयंत्र या भट्ठे हैं।')
+  })
+})
