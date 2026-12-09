@@ -415,14 +415,17 @@ export function removeAll(map: maplibregl.Map) {
 /** A one-pixel transparent picture, held in place of a picture that has not been asked for yet. */
 export const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
-const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-nightlights']
+const RASTER_IDS = ['ctx-surfacewater', 'ctx-surfacewater-lo', 'ctx-nightlights', 'ctx-terrainslope', 'ctx-terrainaspect', 'ctx-terrainwetness']
 const RASTER_SPLIT_ZOOM = 10.5
 const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A']] as const
-const RASTERS: { key: 'surfacewater' | 'nightlights'; id: string; meta: 'surface_water' | 'night_lights'; resampling?: 'nearest' | 'linear' }[] = [
+const RASTERS: { key: 'surfacewater' | 'nightlights' | 'terrainslope' | 'terrainaspect' | 'terrainwetness'; id: string; meta: 'surface_water' | 'night_lights' | 'terrain_slope' | 'terrain_aspect' | 'terrain_wetness'; resampling?: 'nearest' | 'linear' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
   { key: 'nightlights', id: 'ctx-nightlights', meta: 'night_lights', resampling: 'linear' }, // NASA Black Marble 2025, smooth when zoomed in
+  { key: 'terrainslope', id: 'ctx-terrainslope', meta: 'terrain_slope' }, // classes, so no blending between them
+  { key: 'terrainaspect', id: 'ctx-terrainaspect', meta: 'terrain_aspect' },
+  { key: 'terrainwetness', id: 'ctx-terrainwetness', meta: 'terrain_wetness' },
 ]
-interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; night_lights?: { image: string; image_lo?: string; coordinates?: [[number, number], [number, number], [number, number], [number, number]] } }
+interface RasterMeta { coordinates: [[number, number], [number, number], [number, number], [number, number]]; surface_water?: { image: string; image_lo?: string }; terrain_slope?: { image: string; image_lo?: string }; terrain_aspect?: { image: string; image_lo?: string }; terrain_wetness?: { image: string; image_lo?: string }; night_lights?: { image: string; image_lo?: string; coordinates?: [[number, number], [number, number], [number, number], [number, number]] } }
 const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so

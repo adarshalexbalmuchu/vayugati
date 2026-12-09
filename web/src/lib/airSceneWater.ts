@@ -21,6 +21,15 @@ export interface Catchment {
   cellDeg: number
 }
 
+/** Is this place on land whose water reaches the traced point (inside the catchment)? */
+export function catchmentContains(c: Catchment, lng: number, lat: number): boolean {
+  const k = Math.floor((lng - c.west) / c.cellDeg) - c.bounds.c0
+  const r = Math.floor((c.north - lat) / c.cellDeg) - c.bounds.r0
+  const w = c.bounds.c1 - c.bounds.c0 + 1
+  const h = c.bounds.r1 - c.bounds.r0 + 1
+  return r >= 0 && k >= 0 && r < h && k < w && c.mask[r * w + k] === 1
+}
+
 export interface WaterTrace {
   /** The point the trace starts from (the click, moved onto a stream next to it when there is one). */
   start: LonLat

@@ -64,6 +64,12 @@ export const CONTEXT_LAYER_DEFS = [
   { key: 'satellite', label: 'Satellite imagery', on: false, note: 'Satellite imagery: Esri World Imagery (Esri, Vantor, Earthstar Geographics, and the GIS User Community), about 1 m or finer in most places; its date varies by place.' },
   { key: 'elevation', label: 'Elevation (colours)', on: false,
     note: 'Height above sea level as colours: green low, then yellow and brown, pale high. For the whole state or, with a district open, stretched across that district\u2019s own range so its hills and valleys show; the legend gives the numbers. Height of the ground from FABDEM (University of Bristol), about 30 m, with trees and buildings taken out by its makers, as it was in 2011\u20132015: mine pits and dumps have changed since. Click the map for the height at a point.' },
+  { key: 'terrainslope', label: 'Slope (FABDEM, FAO 2006 classes)', on: false,
+    note: 'Slope: how steep the ground is, in per cent (rise over run), worked out from the FABDEM elevation model (University of Bristol; the ground as it was in 2011 to 2015; 30 m averaged to 90 m), drawn at about 180 m. The classes are the slope boundaries of the FAO Guidelines for soil description (2006); its four flattest classes are shown as one, under 2 %, because a 90 m model cannot tell them apart. An estimate from a model, not a survey: cliffs, quarries and embankments are smoothed.' },
+  { key: 'terrainaspect', label: 'Aspect (FABDEM)', on: false,
+    note: 'Aspect: the compass direction a slope faces, which is the direction it points downhill, so water on a south-facing slope runs south. Worked out from the FABDEM elevation model (University of Bristol; the ground as it was in 2011 to 2015; averaged to 90 m), drawn at about 180 m. Left blank where the ground is under 2 % slope, because a model of this size cannot give a reliable direction on nearly level ground. Warm colours face the midday sun (south and west). An estimate, not a survey.' },
+  { key: 'terrainwetness', label: 'Topographic Wetness Index (FABDEM)', on: false,
+    note: 'Topographic Wetness Index, ln(a / tan b) (Beven and Kirkby 1979): high where much water arrives from uphill over gentle ground (valley floors, hollows), low on hilltops and steep slopes. From the FABDEM elevation model (University of Bristol; the ground in 2011 to 2015; 90 m) with D-Infinity flow (Tarboton 1997), drawn at about 180 m. A relative index from terrain alone, not soil moisture, ground water or flooding; it does not know dams, canals or drains.' },
   { key: 'relief', label: 'Shaded relief and contours', on: false,
     note: 'Hill shading from FABDEM (University of Bristol), about 30 m, the ground with trees and buildings taken out, as it was in 2011\u20132015. Contour lines every 10 to 100 m (from zoom 9), when MapTiler is available, come from MapTiler\u2019s own heights, so they can differ a little from the shading.' },
   { key: 'protected', label: 'Protected areas', on: false,
@@ -196,7 +202,7 @@ export function labelParts(label: string): { name: string; detail: string } {
 
 export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
   { label: 'Boundaries', keys: ['districts', 'blocks', 'constituencies', 'localgov'] },
-  { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'relief', 'landcover', 'nightlights'] },
+  { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'terrainslope', 'terrainaspect', 'terrainwetness', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
   { label: 'Compare years', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
   { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange', 'airmonitors'] },
@@ -209,7 +215,7 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
-  nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
+  nightlights: '#E9B949', terrainslope: '#C98A3E', terrainaspect: '#E07A3F', terrainwetness: '#4388BC', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
   canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', planunits: '#7A5C9E', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
@@ -225,6 +231,9 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   satellite: ['Esri World Imagery'], // the imagery source adds its own credit to the map as well
   relief: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'MapTiler contours'],
   elevation: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'],
+  terrainslope: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'FAO Guidelines for soil description (2006)'],
+  terrainaspect: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'],
+  terrainwetness: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'Beven and Kirkby (1979); Tarboton (1997)'],
   protected: ['India-WRIS'],
   majorrivers: ['India-WRIS'],
   basins: ['India-WRIS'],
@@ -272,7 +281,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 /** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
 export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
   districts: 'Census 2011 and later open outlines',
-  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024',
+  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', terrainslope: '2011 to 2015', terrainaspect: '2011 to 2015', terrainwetness: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024',
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
   railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
   coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',
@@ -310,6 +319,34 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
   satellite: [],
   relief: [{ shape: 'line', color: '#6B4F2E', label: 'Contour line (10 to 100 m)' }],
   elevation: [], // the colour scale is drawn from the current range (see ViewControl.renderLegend)
+  terrainslope: [
+    { shape: 'area', color: '#EFEBD8', label: 'Under 2 % (flat to very gently sloping)' },
+    { shape: 'area', color: '#E4D8A0', label: '2 to 5 % (gently sloping)' },
+    { shape: 'area', color: '#D9B85F', label: '5 to 10 % (sloping)' },
+    { shape: 'area', color: '#C98A3E', label: '10 to 15 % (strongly sloping)' },
+    { shape: 'area', color: '#A8572E', label: '15 to 30 % (moderately steep)' },
+    { shape: 'area', color: '#7A2F23', label: '30 to 60 % (steep)' },
+    { shape: 'area', color: '#4A1620', label: 'Over 60 % (very steep)' },
+  ],
+  terrainaspect: [
+    { shape: 'area', color: '#3B6FB6', label: 'North' },
+    { shape: 'area', color: '#4FA3A5', label: 'North-east' },
+    { shape: 'area', color: '#7DB46C', label: 'East' },
+    { shape: 'area', color: '#C9D45B', label: 'South-east' },
+    { shape: 'area', color: '#E8B04B', label: 'South' },
+    { shape: 'area', color: '#E07A3F', label: 'South-west' },
+    { shape: 'area', color: '#C8553D', label: 'West' },
+    { shape: 'area', color: '#8E5CA8', label: 'North-west' },
+  ],
+  terrainwetness: [
+    { shape: 'area', color: '#F4F1E4', label: 'Under 6 (driest)' },
+    { shape: 'area', color: '#DCE8DD', label: '6 to 8' },
+    { shape: 'area', color: '#BAD9D4', label: '8 to 10' },
+    { shape: 'area', color: '#95C5D2', label: '10 to 12' },
+    { shape: 'area', color: '#6BA9CB', label: '12 to 14' },
+    { shape: 'area', color: '#4388BC', label: '14 to 16' },
+    { shape: 'area', color: '#1F5FA0', label: '16 and over (wettest)' },
+  ],
   protected: [{ shape: 'dash', color: '#1B5E20', label: 'Protected area (national park, sanctuary)' }],
   water: [
     { shape: 'area', color: '#3B82C4', label: 'Lake or reservoir (mapped)' },

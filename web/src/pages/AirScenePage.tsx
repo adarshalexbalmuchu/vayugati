@@ -21,6 +21,7 @@ import { loadLandcover } from '../components/map/context/pack'
 import { DRAPE_GROUPS, DRAPE_KEYS, LayerDrape, allOff } from '../lib/airSceneDrape'
 import { waterTestColor } from '../lib/contextLayers'
 import { waterChart } from '../components/map/context/waterChart'
+import { WaterUseSlab } from '../components/map/WaterUseSlab'
 import { CONTEXT_LAYER_DEFS, CONTEXT_SWATCH, type CityContextLayerKey, type CityContextVisibility } from '../lib/contextLayers'
 import { card, cardStyle, Kicker, ACCENT, MUTED, PanelButton, RULE, WindArrow, INK } from './airScenePanels'
 
@@ -470,6 +471,36 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     setWaterResult(null) // a new area is a new engine: nothing of the old trace is drawn any more
     setWaterError(null)
   }, [data])
+  /** Trace the water from a point on the ground and show the answer in the water card. */
+  const runTrace = (e: AirSceneEngine, lng: number, lat: number) => {
+    setFrontCard('water') // the answer to a tap is in the water card
+    setCardsHidden(false) // a tap asks a question: its answer is shown
+    setWaterError(null)
+    setWaterBusy(true)
+    traceWater(lng, lat, e.metresPerPixel())
+      .then((r) => {
+        if ('error' in r) {
+          setWaterError(r.error)
+          return
+        }
+        e.setWater({ start: r.start, path: r.path, flat: r.flat, overlay: paintCatchment(r.catchment, e.box()) })
+        setWaterResult(r)
+      })
+      .catch(() => setWaterError('The water flow data could not be loaded.'))
+      .finally(() => setWaterBusy(false))
+  }
+  // Opened from the map's "Where does water from here go?" (?water=1 with the circle's centre): Water is switched on and traced from the middle, once per area
+  const autoTraced = useRef('')
+  useEffect(() => {
+    const e = engine.current
+    if (!e || !data || params.get('water') !== '1' || cLat == null || cLon == null) return
+    const key = `${cLat},${cLon},${cKm}`
+    if (autoTraced.current === key) return
+    autoTraced.current = key
+    setFollowOn(true)
+    runTrace(e, cLon, cLat)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
   useEffect(() => {
     const e = engine.current
     if (!e) return
@@ -477,23 +508,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       e.setPicking(null)
       return
     }
-    e.setPicking(({ lng, lat }) => {
-      setFrontCard('water') // the answer to a tap is in the water card
-      setCardsHidden(false) // a tap asks a question: its answer is shown
-      setWaterError(null)
-      setWaterBusy(true)
-      traceWater(lng, lat, e.metresPerPixel())
-        .then((r) => {
-          if ('error' in r) {
-            setWaterError(r.error)
-            return
-          }
-          e.setWater({ start: r.start, path: r.path, flat: r.flat, overlay: paintCatchment(r.catchment, e.box()) })
-          setWaterResult(r)
-        })
-        .catch(() => setWaterError('The water flow data could not be loaded.'))
-        .finally(() => setWaterBusy(false))
-    })
+    e.setPicking(({ lng, lat }) => runTrace(e, lng, lat))
     return () => e.setPicking(null)
   }, [followOn, data])
   const clearWater = () => {
@@ -721,6 +736,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
                 </p>
               )}
               {waterResult.rivers.length > 0 && <p className="mt-1">Downstream it runs along: {waterResult.rivers.join(', then ')}.</p>}
+              {waterResult.areaKm2 >= 0.1 || waterResult.path.length > 2 ? <WaterUseSlab trace={waterResult} polygons={data?.polygons ?? null} base={PACK.replace(/\/$/, '')} /> : null}
               {waterResult.snapped && <p className="mt-1" style={{ color: MUTED }}>Your {narrow || isPhone() ? 'tap' : 'click'} was moved onto the stream next to it.</p>}
               {narrow ? (
                 <>

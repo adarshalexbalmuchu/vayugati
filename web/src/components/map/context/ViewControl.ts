@@ -23,6 +23,9 @@ import { YEAR_TOPICS, YEAR_VIEW_KEYS, type YearTopic, type YearViewKey } from '.
 import { addYearScene, loadYearTopic, removeYearScene, setYearPicture, type YearData } from './yearScene'
 import { loadLandsat, picOptions, showPic } from './landsat'
 import { clearNearCircle, drawNearCircle, loadNearData, renderNearCard, renderShapeCard, type NearSite } from './nearSite'
+import { analyseDownstream, analyseUpstream } from '../../../lib/waterUse'
+import { downstreamSummary, renderDownstream, renderUpstream } from './waterUseCard'
+import { ASPECT_NAMES, groundAt, groundWords, SLOPE_RANGES, type Ground } from '../../../lib/terrainAt'
 import { NODE_COUNTS, type Season, type Zone } from '../../../lib/siting'
 import { PLAN_MONITORS_ON } from '../../../lib/planMonitors'
 import { clearSiting, computePlan, drawSiting, loadSitingData, renderSitingCard, type SitingData } from './sitingCard'
@@ -43,7 +46,8 @@ import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BAS
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
-import { attachCircleDrag, type CircleDragHooks } from './circleDrag'
+import { attachCircleDrag, attachPointPick, type CircleDragHooks } from './circleDrag'
+import { attachPolygonDraw, type PolygonDraw } from './polygonDraw'
 import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY, applyOnDemand, demSourceSpec, lowEndDevice , setElevationRange, updateElevationColors } from './terrain'
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
@@ -80,7 +84,7 @@ const LEFT_WIDTH = '272px'
  *  population layer, whose note names the Forest Survey); names the source acronyms stand in for are listed here instead. */
 const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
   forestloss: 'forest trees tree woods deforestation', protected: 'forest park sanctuary wildlife', landcover: 'forest crops trees built-up esa worldcover',
-  waterbodies: 'tank pond lake census', surfacewater: 'lake river flood jrc', waterchange: 'lake river flood jrc', majorrivers: 'river', water: 'river lake stream',
+  terrainslope: 'steep slope gradient hill flat terrain fao', terrainaspect: 'aspect facing direction slope compass north south east west sun', terrainwetness: 'topographic wetness index twi twi wet damp hollow valley water collects d-infinity beven kirkby', waterbodies: 'tank pond lake census', surfacewater: 'lake river flood jrc', waterchange: 'lake river flood jrc', majorrivers: 'river', water: 'river lake stream',
   groundwater: 'water well cgwb borewell', watertests: 'water well fluoride nitrate cgwb', aquifers: 'water rock cgwb', monitors: 'water station',
   waterflow: 'follow water downhill drain catchment upstream', lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
   no2change: 'sentinel air pollution nitrogen', rainchange: 'chirps monsoon rainfall', services: 'pmgsy shop market bank fuel bus', localgov: 'pmgsy panchayat block office',
@@ -177,6 +181,15 @@ export class ViewControl implements maplibregl.IControl {
   /** What a click or a drag does while the circle tool is on (set by the component that owns the map) and the way to switch the drag off. */
   circleHooks: CircleDragHooks | null = null
   private circleDetach: (() => void) | null = null
+  /** the polygon being drawn point by point, so the note on the map can undo a corner or close it */
+  private polygon: PolygonDraw | null = null
+  /** "Around a point": its own tool, apart from the drawing tools. `pointHooks` says what a click on the map does (set by the component that owns the map). */
+  /** "Where does water from here go?": opens the 3D slab around the point with Water on (set by the component that owns the map). */
+  waterSlabHook: ((lng: number, lat: number, km: number) => void) | null = null
+  pointHooks: { inState: (lng: number, lat: number) => boolean; onPoint: (lng: number, lat: number) => void } | null = null
+  private pickingPoint = false
+  private pointDetach: (() => void) | null = null
+  private pointPainters: (() => void)[] = []
   /** told whenever picking a circle centre starts or stops (the icon in the map's control stack follows it) */
   onCirclePick: ((on: boolean) => void) | null = null
   private sitingBox: HTMLDivElement | null = null
@@ -201,6 +214,7 @@ export class ViewControl implements maplibregl.IControl {
   private hintDone: (() => void) | null = null
   private yearLoading = false
   private timeAutoplayed = false
+  private nearFitWatch: ResizeObserver | null = null
   private near: { site: NearSite; radiusKm: number; scopeFor: () => ((p: LngLat) => boolean) | undefined; seq: number } | null = null
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
@@ -485,6 +499,8 @@ export class ViewControl implements maplibregl.IControl {
         note.className = 'shrink-0 text-[10px]'
         this.layerNotes[key] = note
         row.append(input, sw, tx, note)
+        // Water flow is a tool, not a layer: it has no row in any list (the 3D view and the assistant start it); the switch is kept only to hold its state
+        if (key === 'waterflow') continue
         const line = document.createElement('div')
         line.className = 'flex items-center gap-1'
         line.setAttribute('data-layer-row', key)
@@ -1106,17 +1122,22 @@ export class ViewControl implements maplibregl.IControl {
     box.setAttribute('data-circle-card', '1')
     const close = () => { box.style.display = 'none' }
     let render: (data: NearData | null) => void
+    let ground: Ground | null = null
     if (circle) {
       const site: NearSite = { name: null, layerKey: 'circle', layerLabel: `${circle.km} km around the middle of the circle`, lng: circle.lon, lat: circle.lat }
       render = (data) => renderNearCard(box, {
-        site, radiusKm: circle.km, scopeName: null, circle: true, onRadius: () => {}, onClose: close,
+        site, radiusKm: circle.km, scopeName: null, circle: true, onRadius: () => {}, onClose: close, ground,
         result: data ? analyse(data, { center: { lng: circle.lon, lat: circle.lat }, radiusKm: circle.km }) : null,
       })
     } else render = (data) => renderShapeCard(box, data ? inShape(data, ring!) : null, close)
     render(null)
     col.put('slab', box)
     col.front('slab')
-    void loadNearData(this.pack.base).then((data) => { if (seq === this.circleSeq) render(data) })
+    void Promise.all([loadNearData(this.pack.base), circle ? groundAt(this.pack.base, circle.lon, circle.lat) : Promise.resolve(null)]).then(([data, g]) => {
+      if (seq !== this.circleSeq) return
+      ground = g
+      render(data)
+    })
   }
 
   /** True when the chat lives in the side column (wide screens with a side column), not in the floating dock. */
@@ -1300,9 +1321,6 @@ export class ViewControl implements maplibregl.IControl {
     if (this.layersDetails) {
       this.layersDetails.open = true
       layers.appendChild(this.layersDetails)
-      // water flow is a tool, not a layer: not offered here (the 3D view has its own "Follow water")
-      const flow = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')
-      if (flow) flow.style.display = 'none'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none' // the heading above says it
     }
@@ -1578,9 +1596,6 @@ export class ViewControl implements maplibregl.IControl {
     if (this.layersDetails) {
       this.layersDetails.open = true
       layers.appendChild(this.layersDetails)
-      // Follow water is offered here too (it was hidden): ticking it asks for a tap on the map
-      const flowText = this.layerInputs.waterflow?.closest<HTMLElement>('[data-layer-row]')?.querySelector<HTMLElement>('span.flex-1')
-      if (flowText) flowText.textContent = 'Follow water (then tap the map)'
       const summary = this.layersDetails.querySelector<HTMLElement>('summary')
       if (summary) summary.style.display = 'none'
       this.arrangeLayersForPhone(this.layersDetails)
@@ -2011,6 +2026,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Put a page of the phone panel away. Leaving Area also ends a drawing tool that was started from it (the map would stay in drawing mode). */
   private dropPage(id: string): void {
     if (id === 'area' && this.pickingCircle) this.stopCirclePick()
+    if (id === 'area' && this.pickingPoint) this.stopPointPick()
     this.col?.drop(id)
   }
 
@@ -2510,15 +2526,15 @@ export class ViewControl implements maplibregl.IControl {
     const hint = document.createElement('p')
     hint.className = hintClass
     const how: Record<Shape, string> = {
-      circle: `Drag from the middle outwards: the circle opens in 3D with what is inside it. ${tap} for the facts at a point.`,
-      box: `Drag from corner to corner. ${tap} for the facts at a point.`,
-      free: `Draw round the area in one stroke. ${tap} for the facts at a point.`,
+      circle: 'Drag from the middle outwards: the circle opens in 3D with what is inside it.',
+      box: 'Drag from corner to corner: the box opens in 3D with what is inside it.',
+      free: `${tap} each corner, then the first one again (or double-${tap.toLowerCase()}) to close it: it opens in 3D with what is inside it.`,
     }
     const made = (['circle', 'box', 'free'] as const).map((shape) => {
       const b = document.createElement('button')
       b.type = 'button'
-      b.textContent = { circle: 'Circle', box: 'Box', free: 'Free' }[shape]
-      b.setAttribute('aria-label', { circle: 'Draw a circle', box: 'Draw a box', free: 'Draw a free shape' }[shape])
+      b.textContent = { circle: 'Circle', box: 'Box', free: 'Polygon' }[shape]
+      b.setAttribute('aria-label', { circle: 'Draw a circle', box: 'Draw a box', free: 'Draw a polygon point by point' }[shape])
       b.setAttribute('data-draw', shape)
       b.addEventListener('click', () => {
         if (this.pickingCircle && this.drawShape === shape) this.stopCirclePick()
@@ -2541,13 +2557,37 @@ export class ViewControl implements maplibregl.IControl {
     }
     paint(false)
     this.stopCircleState = onCircleSlabState(paint)
-    return [title, row, hint]
+    // "Around a point" is its own tool: it is never started by, or mixed with, the drawing tools above
+    const point = document.createElement('button')
+    point.type = 'button'
+    point.textContent = 'Around a point'
+    point.setAttribute('data-point-tool', '')
+    point.setAttribute('aria-label', 'Around a point: facts about the place you click')
+    point.addEventListener('click', () => {
+      if (this.pickingPoint) this.stopPointPick()
+      else {
+        this.startPointPick()
+        onStart?.()
+      }
+    })
+    const pointHint = document.createElement('p')
+    pointHint.className = hintClass
+    pointHint.textContent = `${tap} anywhere on the map for what is around that point.`
+    const paintPoint = () => {
+      point.className = `${base} w-full ${this.pickingPoint ? 'border-accent-500 ring-2 ring-accent-500/30' : 'border-slate-300'}`
+      point.setAttribute('aria-pressed', String(this.pickingPoint))
+      pointHint.style.display = this.pickingPoint ? '' : 'none'
+    }
+    paintPoint()
+    this.pointPainters.push(paintPoint)
+    return [title, row, hint, point, pointHint]
   }
 
   /** Which shape the drawing tool draws. */
   drawShape: Shape = 'circle'
 
   startCirclePick(shape: Shape = this.drawShape) {
+    this.stopPointPick()
     this.drawShape = shape
     const map = this.map
     if (!alive(map)) return
@@ -2555,9 +2595,20 @@ export class ViewControl implements maplibregl.IControl {
     this.pickingCircle = true
     map.getCanvas().style.cursor = 'crosshair'
     this.circleDetach?.()
-    this.circleDetach = this.circleHooks ? attachCircleDrag(map, this.circleHooks, shape) : null
+    const hooks = this.circleHooks
+    if (!hooks) this.circleDetach = null
+    else if (shape === 'free') {
+      // the polygon is clicked out corner by corner (the map still pans), not dragged
+      const poly = attachPolygonDraw(map, hooks)
+      this.polygon = poly
+      this.circleDetach = () => { poly.detach(); this.polygon = null }
+    } else this.circleDetach = attachCircleDrag(map, hooks, shape)
     this.onCirclePick?.(true)
   }
+
+  /** The note on the map: take the last corner of the polygon away, or close it. */
+  polygonUndo() { this.polygon?.undo() }
+  polygonFinish() { this.polygon?.finish() }
 
   stopCirclePick() {
     this.pickingCircle = false
@@ -2566,6 +2617,33 @@ export class ViewControl implements maplibregl.IControl {
     const map = this.map
     if (alive(map)) map.getCanvas().style.cursor = ''
     this.onCirclePick?.(false)
+  }
+
+  get pointPicking() {
+    return this.pickingPoint
+  }
+
+  /** "Around a point": the next plain click on the map opens the card for that place. */
+  startPointPick() {
+    const map = this.map
+    if (!alive(map) || !this.pointHooks) return
+    if (this.pickingCircle) this.stopCirclePick()
+    if (this.modelKeys) this.onModel?.(false) // the point is picked on the flat map
+    this.pointDetach?.()
+    this.pickingPoint = true
+    map.getCanvas().style.cursor = 'crosshair'
+    this.pointDetach = attachPointPick(map, this.pointHooks)
+    for (const p of this.pointPainters) p()
+  }
+
+  stopPointPick() {
+    if (!this.pickingPoint && !this.pointDetach) return
+    this.pickingPoint = false
+    this.pointDetach?.()
+    this.pointDetach = null
+    const map = this.map
+    if (alive(map)) map.getCanvas().style.cursor = ''
+    for (const p of this.pointPainters) p()
   }
 
   /** "What is near this site?": open the card for a clicked mine, plant or yard (the radius starts at 5 km). `scopeFor` says, at the time of each
@@ -2580,12 +2658,16 @@ export class ViewControl implements maplibregl.IControl {
   closeNear() {
     const had = this.near != null
     this.near = null
+    this.nearFitWatch?.disconnect()
+    this.nearFitWatch = null
     this.nearPanel?.replaceChildren()
     clearNearCircle(this.map)
     if (had) this.syncDock()
   }
 
-  /** Move the view so the whole circle sits in the free space between the layers card and the dock (a phone: above the bottom sheet). */
+  /** Move the view so the whole circle sits in the middle of the space the map has, clear of the layers card and the dock (a phone: above the
+   *  bottom sheet). Opening the card changes how wide the map is, so the framing is done again once the map has taken its new size: a
+   *  framing made for the old size leaves the circle off to one side and cut off. */
   private fitNear() {
     const st = this.near
     const map = this.map
@@ -2593,12 +2675,30 @@ export class ViewControl implements maplibregl.IControl {
     const { lng, lat } = st.site
     const dLat = st.radiusKm / 110.574
     const dLng = st.radiusKm / (Math.cos((lat * Math.PI) / 180) * 111.32)
-    const wide = typeof window !== 'undefined' && window.innerWidth >= 768
-    const h = map.getContainer().clientHeight
-    map.fitBounds([[lng - dLng, lat - dLat], [lng + dLng, lat + dLat]], {
-      padding: this.frame(wide ? { top: 40, bottom: 60, left: 350, right: 400 } : { top: 70, bottom: Math.round(h * 0.6), left: 20, right: 20 }),
-      maxZoom: 14, duration: 700,
+    const frame = (duration: number) => {
+      const wide = typeof window !== 'undefined' && window.innerWidth >= 768
+      const h = map.getContainer().clientHeight
+      map.fitBounds([[lng - dLng, lat - dLat], [lng + dLng, lat + dLat]], {
+        padding: this.frame(wide ? { top: 40, bottom: 60, left: 350, right: 400 } : { top: 70, bottom: Math.round(h * 0.6), left: 20, right: 20 }),
+        maxZoom: 14, duration,
+      })
+    }
+    map.resize() // the layout may already have changed: frame for the size the map has now
+    frame(700)
+    this.nearFitWatch?.disconnect()
+    if (typeof ResizeObserver === 'undefined') return
+    const box = map.getContainer()
+    let last = `${box.clientWidth}x${box.clientHeight}`
+    const watch = new ResizeObserver(() => {
+      const now = `${box.clientWidth}x${box.clientHeight}`
+      if (now === last || !this.near || !alive(map)) return
+      last = now
+      map.resize()
+      frame(250)
     })
+    watch.observe(box)
+    this.nearFitWatch = watch
+    window.setTimeout(() => { if (this.nearFitWatch === watch) { watch.disconnect(); this.nearFitWatch = null } }, 2500)
   }
 
   private async refreshNear() {
@@ -2611,15 +2711,16 @@ export class ViewControl implements maplibregl.IControl {
     drawNearCircle(map, st.site, st.radiusKm)
     this.syncDock()
     this.fitNear()
-    const draw = (result: NearResult | null) =>
+    const draw = (result: NearResult | null, ground: Ground | null = null) =>
       renderNearCard(box, {
-        site: st.site, radiusKm: st.radiusKm, result, scopeName: this.selected,
+        site: st.site, radiusKm: st.radiusKm, result, ground, scopeName: this.selected,
+        onWater: () => this.waterSlabHook?.(st.site.lng, st.site.lat, Math.max(5, st.radiusKm)),
         onRadius: (km) => { st.radiusKm = km; void this.refreshNear() }, onClose: () => this.closeNear(),
       })
     draw(null)
-    const data = await loadNearData(this.pack.base)
+    const [data, ground] = await Promise.all([loadNearData(this.pack.base), groundAt(this.pack.base, center.lng, center.lat)])
     if (this.near !== st || seq !== st.seq) return
-    draw(analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() }))
+    draw(analyse(data, { center, radiusKm: st.radiusKm, self: { key: st.site.layerKey, name: st.site.name }, inScope: st.scopeFor() }), ground)
   }
 
   /** The siting card is offered for Dhanbad only: that is where the register of monitors (and so "far from a monitor") is known. */
@@ -2739,7 +2840,7 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** The answer for the clicked point, in plain words with its caveats. */
-  showWater(r: WaterResult) {
+  showWater(r: WaterResult, scope?: (p: LngLat) => boolean) {
     const panel = this.waterPanel
     if (!panel) return
     // the answer is a card in the side column: bring it forward, even when the chat tab is open (it started the trace)
@@ -2757,6 +2858,9 @@ export class ViewControl implements maplibregl.IControl {
     head.className = 'mb-1 pr-12 text-[10px] font-semibold uppercase tracking-widest text-slate-500 max-sm:flex max-sm:min-h-10 max-sm:items-center'
     head.textContent = 'Surface flow from this point'
     panel.appendChild(head)
+    const gist = document.createElement('p')
+    gist.className = 'mb-1.5 text-xs leading-snug text-slate-700'
+    panel.appendChild(gist)
     const row = (k: string, v: string) => {
       const d = document.createElement('div')
       d.className = 'flex items-baseline justify-between gap-3 py-0.5'
@@ -2798,6 +2902,52 @@ export class ViewControl implements maplibregl.IControl {
       n.textContent = `Your ${this.phone ? 'tap' : 'click'} was moved to the stream beside it.`
       panel.appendChild(n)
     }
+    // What the water passes downstream and what drains in from upstream: the use of the trace, read from the platform's own layers when they have loaded
+    const use = document.createElement('div')
+    use.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5'
+    panel.appendChild(use)
+    void loadNearData(this.pack.base).then((data) => {
+      if (!use.isConnected) return
+      const down = analyseDownstream(r.path, data, scope)
+      gist.textContent = downstreamSummary(ending[r.end], down)
+      renderDownstream(use, down)
+      const up = document.createElement('div')
+      up.className = 'mt-2 border-t border-slate-200/80 pt-1.5'
+      use.appendChild(up)
+      renderUpstream(up, analyseUpstream(r.inCatchment, data, { areaKm2: r.areaKm2, lowerBound: r.areaIsLowerBound }, scope))
+    })
+    // The ground at the point (height, steepness, which way it falls), read when it has loaded
+    const land = document.createElement('div')
+    land.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5'
+    panel.appendChild(land)
+    void groundAt(this.pack.base, r.lng, r.lat).then((g) => {
+      if (!g || !land.isConnected) return
+      const w = groundWords(g)
+      const h = document.createElement('p')
+      h.className = 'mb-0.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+      h.textContent = 'The ground at this point'
+      land.appendChild(h)
+      const landRow = (k: string, val: string) => {
+        const d = document.createElement('div')
+        d.className = 'flex items-baseline justify-between gap-3 py-0.5'
+        const a = document.createElement('span')
+        a.className = 'shrink-0 text-slate-500'
+        a.textContent = k
+        const b = document.createElement('span')
+        b.className = 'text-right font-medium text-slate-900'
+        b.textContent = val
+        d.append(a, b)
+        land.appendChild(d)
+      }
+      if (g.heightM != null) landRow('Height above sea level', w.height)
+      if (g.slope != null) landRow('Steepness', `${w.steep} (${SLOPE_RANGES[g.slope]})`)
+      if (g.aspect != null) landRow('Falls towards', ASPECT_NAMES[g.aspect])
+      else if (g.slope != null) landRow('Falls towards', 'no clear direction: nearly level')
+      const n = document.createElement('p')
+      n.className = 'mt-0.5 text-[10px] leading-snug text-slate-400'
+      n.textContent = 'From the FABDEM elevation model, about 90 m: an estimate. Steepness classes: FAO (2006).'
+      land.appendChild(n)
+    })
     // Ground water is not part of the flow estimate: show what the CGWB data says here, apart from it, when it has loaded.
     const gw = document.createElement('div')
     gw.className = 'mt-1.5 border-t border-slate-200/80 pt-1.5'
@@ -3179,6 +3329,8 @@ export class ViewControl implements maplibregl.IControl {
     this.panelsBtn?.remove()
     this.panelsBtn = null
     this.stopCircleState?.()
+    this.stopPointPick()
+    this.pointPainters = []
     this.back?.destroy()
     this.back = null
     if (this.phone) {
@@ -3410,6 +3562,28 @@ export class ViewControl implements maplibregl.IControl {
       sel.appendChild(o)
     }
     sel.value = this.selected ?? ''
+  }
+
+  /** Back to the framing a choice of place gives: the open district, or the whole state, in the space the panels leave free. The 3D tilt is kept
+   *  when the 3D button is on; a circle card that is open is framed instead. */
+  recenter(): void {
+    const map = this.map
+    if (!alive(map)) return
+    map.resize()
+    if (this.near) {
+      this.fitNear()
+      return
+    }
+    const f = this.selected ? this.districts.find((d) => d.properties?.name === this.selected) : undefined
+    if (f) {
+      if (this.stateMode) this.goToBounds(bboxOf(f.geometry))
+      else this.fitDistrictFlat(bboxOf(f.geometry))
+    } else if (this.stateMode) {
+      this.goToState()
+    } else {
+      const [w, s, e, n] = this.pack.regionBounds
+      map.fitBounds([[w, s], [e, n]], { padding: this.clear(30), pitch: 0, bearing: 0, duration: 1000 })
+    }
   }
 
   /** Show one district alone, with every layer inside it (flat, or tilted when the 3D button is on); null: the whole state. */

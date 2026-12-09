@@ -253,6 +253,8 @@ export class AirSceneEngine {
     this.labels.domElement.style.position = 'absolute'
     this.labels.domElement.style.inset = '0'
     this.labels.domElement.style.pointerEvents = 'none'
+    // its own stacking level: the renderer gives each name a z-index by distance, and those must not climb over the cards drawn on top of the 3D view
+    this.labels.domElement.style.zIndex = '0'
     container.appendChild(this.labels.domElement)
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 300, 400000)

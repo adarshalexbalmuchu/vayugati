@@ -3,19 +3,16 @@
  * single progress line of each report, and that nothing overflows sideways. Screenshots go to OUT (default: a temp folder).
  *   URL=http://localhost:5174/citizen-smoke.html npm run test:citizen
  */
-import { spawn } from 'node:child_process'
+import { launchChrome } from './lib/headless.mjs'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const URL = process.env.URL ?? 'http://localhost:5173/citizen-smoke.html'
 const OUT = process.env.OUT ?? join(tmpdir(), 'citizen-smoke-shots')
-const PORT = Number(process.env.PORT ?? 9671)
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 mkdirSync(OUT, { recursive: true })
-const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--window-size=390,844', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'citizen-smoke-'))}`, 'about:blank'], { stdio: 'ignore' })
-const done = (c) => { chrome.kill(); process.exit(c) }
+const { port: PORT, done } = await launchChrome({ name: 'citizen-smoke', size: '390,844', timeoutMs: 10 * 60_000, gl: 'none' })
 let targets
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch { /* */ } await sleep(500) }
 const page = targets?.find((t) => t.type === 'page')

@@ -43,7 +43,7 @@ const mapBox = (height = 0.62): Box | null => {
 }
 
 const WIDE: Step[] = [
-  { id: 'area', title: 'Area', text: 'Select a district, or draw a circle, box or free shape.', find: () => union([q('select[aria-label^="Show one district"]'), q('[data-draw="free"]')], 8) },
+  { id: 'area', title: 'Area', text: 'Select a district, or draw a circle, box or polygon.', find: () => union([q('select[aria-label^="Show one district"]'), q('[data-draw="free"]')], 8) },
   {
     id: 'layers', title: 'Layers', text: 'Switch water, forest, mining, town and other layers on or off. Each one states its source.',
     find: () => {

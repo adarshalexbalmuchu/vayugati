@@ -1,11 +1,12 @@
 /**
  * Circle slab, drag version: with the header's circle tool on, press where the centre should be, drag out to the radius you want and let go.
- * A live circle and its radius follow the pointer; on release the 3D slab of that circle opens. A plain click (no drag) still gives the
- * card with the radius box, for typing an exact size. The map's own drag-to-move is switched off while the tool is on.
+ * A live circle and its radius follow the pointer; on release the 3D slab of that circle opens. A plain click (no drag) opens nothing: the
+ * facts around a point have their own tool (attachPointPick below), so drawing a 3D area never opens them by mistake.
+ * The map's own drag-to-move is switched off while a drawing tool is on.
  */
 import type * as maplibregl from 'maplibre-gl'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing } from '../../../lib/airScene'
-import { boxRing, refusal, tidy, type Pt, type Shape } from '../../../lib/drawnShape'
+import { boxRing, refusal, type Pt } from '../../../lib/drawnShape'
 
 const SRC = 'vg-circle-draw'
 const LAYERS = ['vg-circle-draw-fill', 'vg-circle-draw-line', 'vg-circle-draw-centre']
@@ -14,11 +15,11 @@ const DRAG_PX = 8
 
 export interface CircleDragHooks {
   inState: (lng: number, lat: number) => boolean
-  /** A plain click on a point. */
-  onPoint: (lng: number, lat: number) => void
+  /** A plain click (no drag): nothing opens, this only lets the map know the click was the tool's, so it does not also open a popup. */
+  onClick: () => void
   /** A drag: the centre and the radius in km (between the smallest and largest allowed, in half kilometres). */
   onCircle: (lng: number, lat: number, km: number) => void
-  /** A box or free shape: its corners. */
+  /** A box or a polygon: its corners. */
   onShape: (ring: Pt[]) => void
 }
 
@@ -33,7 +34,8 @@ export function clampRadius(km: number): number {
   return Math.min(CIRCLE_MAX_KM, Math.max(CIRCLE_MIN_KM, Math.round(km * 2) / 2))
 }
 
-export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, shape: Shape = 'circle'): () => void {
+/** The circle and the box are dragged out; the polygon is drawn point by point (polygonDraw.ts). */
+export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, shape: 'circle' | 'box' = 'circle'): () => void {
   const el = map.getCanvasContainer()
   const host = map.getContainer()
   const wasPanning = map.dragPan.isEnabled()
@@ -45,7 +47,6 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
   let start: { x: number; y: number; lng: number; lat: number; id: number } | null = null
   let dragged = false
   let label: HTMLDivElement | null = null
-  let trail: Pt[] = []
   let fade = 0
 
   const clear = () => {
@@ -100,7 +101,6 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
     if (!hooks.inState(ll.lng, ll.lat)) return
     clear()
     start = { x: e.clientX, y: e.clientY, lng: ll.lng, lat: ll.lat, id: e.pointerId }
-    trail = [[ll.lng, ll.lat]]
     dragged = false
     try { el.setPointerCapture(e.pointerId) } catch { /* the pointer is gone */ }
   }
@@ -117,11 +117,7 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
       showLabel(e.clientX, e.clientY, `${km} km${raw > CIRCLE_MAX_KM ? ' (largest)' : raw < CIRCLE_MIN_KM ? ' (smallest)' : ''} · let go to open in 3D`)
       return
     }
-    if (shape === 'box') draw(boxRing([start.lng, start.lat], [ll.lng, ll.lat]))
-    else {
-      trail.push([ll.lng, ll.lat])
-      if (trail.length > 2) draw(trail)
-    }
+    draw(boxRing([start.lng, start.lat], [ll.lng, ll.lat]))
     showLabel(e.clientX, e.clientY, 'let go to open in 3D')
   }
 
@@ -131,7 +127,8 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
     start = null
     try { el.releasePointerCapture(e.pointerId) } catch { /* already released */ }
     if (!dragged) {
-      hooks.onPoint(s.lng, s.lat)
+      clear()
+      hooks.onClick()
       return
     }
     const ll = lngLatAt(e)
@@ -141,7 +138,7 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
       hooks.onCircle(s.lng, s.lat, km)
       return
     }
-    const ring = shape === 'box' ? boxRing([s.lng, s.lat], [ll.lng, ll.lat]) : tidy([...trail, [ll.lng, ll.lat]])
+    const ring = boxRing([s.lng, s.lat], [ll.lng, ll.lat])
     const why = refusal(ring)
     clear()
     if (!why) {
@@ -170,5 +167,36 @@ export function attachCircleDrag(map: maplibregl.Map, hooks: CircleDragHooks, sh
     clear()
     touched.forEach((n, i) => { n.style.touchAction = touchWas[i] })
     if (wasPanning) map.dragPan.enable()
+  }
+}
+
+/**
+ * "Around a point": the next plain click on the map (a press that moves less than a few pixels) gives the card for that point. Dragging still
+ * moves the map. This is its own tool, apart from the circle, box and polygon, which only ever draw an area for the 3D view.
+ */
+export function attachPointPick(map: maplibregl.Map, hooks: { inState: (lng: number, lat: number) => boolean; onPoint: (lng: number, lat: number) => void }): () => void {
+  const el = map.getCanvasContainer()
+  let start: { x: number; y: number; id: number } | null = null
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary) return
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  const up = (e: PointerEvent) => {
+    if (!start || e.pointerId !== start.id) return
+    const s = start
+    start = null
+    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) >= DRAG_PX) return
+    const r = el.getBoundingClientRect()
+    const ll = map.unproject([e.clientX - r.left, e.clientY - r.top])
+    if (hooks.inState(ll.lng, ll.lat)) hooks.onPoint(ll.lng, ll.lat)
+  }
+  const cancel = () => { start = null }
+  el.addEventListener('pointerdown', down)
+  el.addEventListener('pointerup', up)
+  el.addEventListener('pointercancel', cancel)
+  return () => {
+    el.removeEventListener('pointerdown', down)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', cancel)
   }
 }

@@ -16,14 +16,14 @@ export const HI: Record<string, string> = {
   // header, left panel, phone bar
   Jharkhand: 'झारखंड', 'Whole Jharkhand': 'पूरा झारखंड', '2D': '2D', Tilt: 'तिरछा', '3D': '3D', Compare: 'तुलना', 'Ask the map': 'नक्शे से पूछें', Ask: 'पूछें',
   Export: 'डाउनलोड', Sources: 'स्रोत', Hide: 'छिपाएँ', Show: 'दिखाएँ', Area: 'क्षेत्र', Layers: 'परतें', 'Map layers': 'नक्शे की परतें', 'Draw an area': 'क्षेत्र बनाएँ',
-  Circle: 'गोला', Box: 'चौकोर', Free: 'हाथ से', 'Plan monitors': 'मॉनिटर की योजना', 'Save map picture': 'नक्शे की तस्वीर सहेजें', Defaults: 'शुरुआती', 'All off': 'सब बंद',
+  Circle: 'गोला', Box: 'चौकोर', 'Plan monitors': 'मॉनिटर की योजना', 'Save map picture': 'नक्शे की तस्वीर सहेजें', Defaults: 'शुरुआती', 'All off': 'सब बंद',
   'Order and opacity': 'क्रम और गाढ़ापन', Legend: 'संकेत', Details: 'विवरण', 'Close panels': 'पैनल बंद करें', 'Show panels': 'पैनल दिखाएँ',
-  'Drag from the middle outwards: the circle opens in 3D with what is inside it. Click for the facts at a point.': 'बीच से बाहर की ओर खींचें: गोला 3D में खुलेगा, भीतर की चीज़ों के साथ। किसी बिंदु की जानकारी के लिए क्लिक करें।',
-  'Drag from corner to corner. Click for the facts at a point.': 'एक कोने से दूसरे कोने तक खींचें। किसी बिंदु की जानकारी के लिए क्लिक करें।',
-  'Draw round the area in one stroke. Click for the facts at a point.': 'क्षेत्र के चारों ओर एक बार में रेखा खींचें। किसी बिंदु की जानकारी के लिए क्लिक करें।',
-  'Drag from the middle outwards: the circle opens in 3D with what is inside it. Tap for the facts at a point.': 'बीच से बाहर की ओर खींचें: गोला 3D में खुलेगा, भीतर की चीज़ों के साथ। किसी बिंदु की जानकारी के लिए टैप करें।',
-  'Drag from corner to corner. Tap for the facts at a point.': 'एक कोने से दूसरे कोने तक खींचें। किसी बिंदु की जानकारी के लिए टैप करें।',
-  'Draw round the area in one stroke. Tap for the facts at a point.': 'क्षेत्र के चारों ओर एक बार में रेखा खींचें। किसी बिंदु की जानकारी के लिए टैप करें।',
+  'Drag from the middle outwards: the circle opens in 3D with what is inside it.': 'बीच से बाहर की ओर खींचें: गोला 3D में खुलेगा, भीतर की चीज़ों के साथ।',
+  'Drag from corner to corner: the box opens in 3D with what is inside it.': 'एक कोने से दूसरे कोने तक खींचें: यह 3D में खुलेगा, भीतर की चीज़ों के साथ।',
+  'Click each corner, then the first one again (or double-click) to close it: it opens in 3D with what is inside it.': 'हर कोने पर क्लिक करें, फिर पहले कोने पर दोबारा (या डबल-क्लिक) करके बंद करें: यह 3D में खुलेगा, भीतर की चीज़ों के साथ।',
+  'Tap each corner, then the first one again (or double-tap) to close it: it opens in 3D with what is inside it.': 'हर कोने पर टैप करें, फिर पहले कोने पर दोबारा (या डबल-टैप) करके बंद करें: यह 3D में खुलेगा, भीतर की चीज़ों के साथ।',
+  Polygon: 'बहुभुज',
+  'Around a point': 'किसी बिंदु के आसपास', 'Click anywhere on the map for what is around that point.': 'उस बिंदु के आसपास की जानकारी के लिए नक्शे पर कहीं भी क्लिक करें।', 'Tap anywhere on the map for what is around that point.': 'उस बिंदु के आसपास की जानकारी के लिए नक्शे पर कहीं भी टैप करें।',
 
   // layer groups
   Boundaries: 'सीमाएँ', 'Imagery and terrain': 'उपग्रह चित्र और भू-आकृति', Nature: 'प्रकृति', 'Change over time': 'समय के साथ बदलाव', 'Fire, air and rain': 'आग, हवा और वर्षा',
@@ -32,6 +32,7 @@ export const HI: Record<string, string> = {
   // layers
   'State and district outlines': 'राज्य और ज़िले की सीमाएँ', 'Land cover (European Space Agency, 2021)': 'भूमि आवरण (ESA WorldCover 2021)',
   'Night lights (NASA Black Marble 2025)': 'रात की रोशनी (NASA Black Marble 2025)', 'Satellite imagery': 'उपग्रह चित्र', 'Elevation (colours)': 'ऊँचाई (रंगों में)',
+  'Slope (FABDEM, FAO 2006 classes)': 'ढलान, स्लोप (FABDEM, FAO 2006 वर्ग)', 'Topographic Wetness Index (FABDEM)': 'भू-आकृतिक आर्द्रता सूचकांक, टीडब्ल्यूआई (FABDEM)', 'Aspect (FABDEM)': 'ढलान की दिशा, ऐस्पेक्ट (FABDEM)',
   'Shaded relief and contours': 'उभरी भू-आकृति और समोच्च रेखाएँ', 'Protected areas': 'संरक्षित क्षेत्र', 'Major rivers (India-WRIS)': 'प्रमुख नदियाँ (India-WRIS)',
   'River basins and sub-basins': 'नदी बेसिन और उप-बेसिन', 'Named streams and lakes (OpenStreetMap)': 'नाम वाली धाराएँ और झीलें (OpenStreetMap)', 'Canals (India-WRIS)': 'नहरें (India-WRIS)',
   'Ground water by block (Central Ground Water Board, 2025)': 'ब्लॉकवार भूजल (CGWB 2025)', 'Surface water over time (EU Joint Research Centre)': 'सतही जल समय के साथ (JRC)',

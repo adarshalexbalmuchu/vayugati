@@ -15,7 +15,10 @@
     "test:phone": "node scripts/phone-smoke.mjs",
     "test:cover": "node scripts/cover-smoke.mjs",
     "test:stack": "node scripts/stack-smoke.mjs",
-    "test:citizen": "node scripts/citizen-smoke.mjs"
+    "test:tools": "node scripts/tools-smoke.mjs",
+    "test:citizen": "node scripts/citizen-smoke.mjs",
+    "test:browser": "node scripts/run-browser-tests.mjs",
+    "test:browser:clean": "node scripts/kill-orphan-browsers.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",

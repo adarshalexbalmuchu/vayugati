@@ -114,5 +114,132 @@
    ]
   ],
   "source": "JRC Global Surface Water v1.4 transitions, 1984-2021 (European Commission JRC / Copernicus), 30 m, permanent water only, shown at about 90 m"
+ },
+ "terrain_slope": {
+  "image": "terrain_slope.png",
+  "size": [
+   3098,
+   2252
+  ],
+  "legend": [
+   {
+    "label": "Under 2 % (flat to very gently sloping)",
+    "color": "#EFEBD8"
+   },
+   {
+    "label": "2 to 5 % (gently sloping)",
+    "color": "#E4D8A0"
+   },
+   {
+    "label": "5 to 10 % (sloping)",
+    "color": "#D9B85F"
+   },
+   {
+    "label": "10 to 15 % (strongly sloping)",
+    "color": "#C98A3E"
+   },
+   {
+    "label": "15 to 30 % (moderately steep)",
+    "color": "#A8572E"
+   },
+   {
+    "label": "30 to 60 % (steep)",
+    "color": "#7A2F23"
+   },
+   {
+    "label": "Over 60 % (very steep)",
+    "color": "#4A1620"
+   }
+  ],
+  "breaks": [
+   2.0,
+   5.0,
+   10.0,
+   15.0,
+   30.0,
+   60.0
+  ],
+  "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), 30 m averaged to 90 m; slope and aspect by Horn's method; steepness classes from FAO Guidelines for soil description (2006), Table 7; shown at about 180 m"
+ },
+ "terrain_aspect": {
+  "image": "terrain_aspect.png",
+  "size": [
+   3098,
+   2252
+  ],
+  "legend": [
+   {
+    "label": "North",
+    "color": "#3B6FB6"
+   },
+   {
+    "label": "North-east",
+    "color": "#4FA3A5"
+   },
+   {
+    "label": "East",
+    "color": "#7DB46C"
+   },
+   {
+    "label": "South-east",
+    "color": "#C9D45B"
+   },
+   {
+    "label": "South",
+    "color": "#E8B04B"
+   },
+   {
+    "label": "South-west",
+    "color": "#E07A3F"
+   },
+   {
+    "label": "West",
+    "color": "#C8553D"
+   },
+   {
+    "label": "North-west",
+    "color": "#8E5CA8"
+   }
+  ],
+  "flat_below": 2.0,
+  "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), 30 m averaged to 90 m; slope and aspect by Horn's method; steepness classes from FAO Guidelines for soil description (2006), Table 7; shown at about 180 m"
+ },
+ "terrain_wetness": {
+  "image": "terrain_wetness.png",
+  "size": [
+   3098,
+   2252
+  ],
+  "legend": [
+   {
+    "label": "Under 6 (driest)",
+    "color": "#F4F1E4"
+   },
+   {
+    "label": "6 to 8",
+    "color": "#DCE8DD"
+   },
+   {
+    "label": "8 to 10",
+    "color": "#BAD9D4"
+   },
+   {
+    "label": "10 to 12",
+    "color": "#95C5D2"
+   },
+   {
+    "label": "12 to 14",
+    "color": "#6BA9CB"
+   },
+   {
+    "label": "14 to 16",
+    "color": "#4388BC"
+   },
+   {
+    "label": "16 and over (wettest)",
+    "color": "#1F5FA0"
+   }
+  ],
+  "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), 30 m averaged to 90 m; depressions filled (Barnes, Lehman and Mulla 2014), D-Infinity flow (Tarboton 1997), Topographic Wetness Index ln(a / tan b) (Beven and Kirkby 1979); shown at about 180 m"
  }
 }

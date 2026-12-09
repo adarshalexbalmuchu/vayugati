@@ -51,6 +51,7 @@ import { ViewControl } from './context/ViewControl'
 import { DistrictMarks, attachDistrictNameTip } from './context/districtMarks'
 import { alive, basinAt, bboxOf, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
+import { RecenterControl } from './context/RecenterControl'
 import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
@@ -259,7 +260,11 @@ export default function CityContextLayers({
         basin: (x: number, y: number) => basinAt(data?.basins, x, y),
       }
       followWater(map, pack.base, lng, lat, look, radiusCells)
-        .then((r) => ('error' in r ? ctrl.showWaterError(r.error) : ctrl.showWater(r)))
+        .then((r) => {
+          if ('error' in r) { ctrl.showWaterError(r.error); return }
+          const open = ctrl.selectedName
+          ctrl.showWater(r, open ? (p) => districtAt(data?.districts, p.lng, p.lat) === open : undefined)
+        })
         .catch((err) => { console.warn('[CityContextLayers] water', err); ctrl.showWaterError('The flow data could not be loaded.') })
     }
     traceWaterRef.current = traceWater
@@ -398,27 +403,24 @@ export default function CityContextLayers({
     // turned (the district 3D view), so it is hidden while the map is flat and north is up.
     const nav = new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true })
     map.addControl(nav, 'bottom-right')
+    // a way back when the map has been dragged away: the whole state, or the open district, framed again
+    const recentre = new RecenterControl(() => controlRef.current?.recenter())
+    map.addControl(recentre, 'bottom-right')
     // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
+      if (e.key === 'Escape' && ctrl.pointPicking) ctrl.stopPointPick()
     }
     ctrl.onCirclePick = (on) => {
-      setCircleHint(map.getContainer(), on, ctrl.drawShape, () => ctrl.stopCirclePick())
+      setCircleHint(map.getContainer(), on, ctrl.drawShape, () => ctrl.stopCirclePick(), { undo: () => ctrl.polygonUndo(), finish: () => ctrl.polygonFinish() })
       announceCircleSlab(on)
     }
     let packData: PackData | null = null // the layer data, for the circle tool (the map's own copy is in the effect above)
+    ctrl.waterSlabHook = (lng, lat, km) => openSlab(`/air-scene?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&km=${km}&water=1`)
     ctrl.circleHooks = {
       inState: (x, y) => polygonAt(packData?.state, x, y) != null,
-      // a plain click: the card for that point, with the radius box
-      onPoint: (lng, lat) => {
-        if (columnRef.current) circleClick.current = Date.now()
-        ctrl.stopCirclePick()
-        ctrl.hideInfo()
-        ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng, lat }, () => {
-          const open = controlRef.current?.selectedName
-          return open ? (p) => districtAt(packData?.districts, p.lng, p.lat) === open : undefined
-        })
-      },
+      // a plain click with a drawing tool: nothing opens (the facts around a point have their own button), and the map's popups stay shut for it
+      onClick: () => { circleClick.current = Date.now() },
       // a drag: the slab of that circle opens straight away, in this same tab (Back to map returns to it)
       onCircle: (lng, lat, km) => {
         ctrl.stopCirclePick()
@@ -427,6 +429,19 @@ export default function CityContextLayers({
       onShape: (ring) => {
         ctrl.stopCirclePick()
         openSlab(`/air-scene?shape=${shapeText(ring)}`)
+      },
+    }
+    // "Around a point": the card for the place clicked, with the radius box (its own tool, never started by the drawing tools)
+    ctrl.pointHooks = {
+      inState: (x, y) => polygonAt(packData?.state, x, y) != null,
+      onPoint: (lng, lat) => {
+        circleClick.current = Date.now()
+        ctrl.stopPointPick()
+        ctrl.hideInfo()
+        ctrl.showNear({ name: null, layerKey: 'point', layerLabel: 'A point you chose on the map', lng, lat }, () => {
+          const open = controlRef.current?.selectedName
+          return open ? (p) => districtAt(packData?.districts, p.lng, p.lat) === open : undefined
+        })
       },
     }
     const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
@@ -489,10 +504,12 @@ export default function CityContextLayers({
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
         map.removeControl(nav)
+        map.removeControl(recentre)
         stopCircleListen()
         announceCircleSlabReady(false)
         document.removeEventListener('keydown', onEsc)
         if (ctrl.circlePicking) ctrl.stopCirclePick()
+        ctrl.stopPointPick()
         map.removeControl(ctrl)
       } catch {
         // map already removed

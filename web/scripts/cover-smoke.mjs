@@ -7,19 +7,12 @@
  *   npm run dev            (one terminal)
  *   npm run test:cover     (another)
  */
-import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { launchChrome } from './lib/headless.mjs'
 
 const URL = process.env.URL ?? 'http://localhost:5173/map-smoke.html'
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const DISTRICT = process.env.DISTRICT ?? 'Ranchi'
-const PORT = 9448
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cover-smoke-'))}`, 'about:blank'], { stdio: 'ignore' })
-const done = (c) => { chrome.kill(); process.exit(c) }
+const { port: PORT, done } = await launchChrome({ name: 'cover-smoke', size: '1300,800', timeoutMs: 40 * 60_000, gl: 'auto' })
 let targets
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch { /* */ } await sleep(500) }
 const page = targets?.find((t) => t.type === 'page')

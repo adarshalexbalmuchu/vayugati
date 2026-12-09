@@ -10,21 +10,12 @@
  * Dependency-free: it talks to Chrome over the DevTools protocol with Node's own WebSocket. Software rendering is slow, so
  * the waits are long.
  */
-import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { launchChrome } from './lib/headless.mjs'
 
 const URL = process.env.URL ?? 'http://localhost:5173/map-smoke.html'
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const PORT = 9444
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const chrome = spawn(CHROME, [
-  '--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
-], { stdio: 'ignore' })
-const done = (code) => { chrome.kill(); process.exit(code) }
+const { port: PORT, done } = await launchChrome({ name: 'map-smoke', size: '1300,800', timeoutMs: 20 * 60_000, gl: 'auto' })
 
 let targets
 for (let i = 0; i < 40; i++) {
@@ -178,6 +169,12 @@ check('the 10 km radius re-reads the layers', await until(`[...document.querySel
 check('every section of the card names its source and nothing is turned into a percentage', (await js(`(()=>{const t=(document.querySelector('[data-near-card]')||{}).textContent||'';return (t.match(/Source/g)||[]).length>=3 && !/[0-9]%/.test(t.replace(/[0-9]+% of the yearly recharge/,''))})()`)) === true)
 await js(`document.querySelector('[data-near-card] button[aria-label="Close"]').click(); 1`)
 check('closing the card removes the circle', await js(`!window.__map.getLayer('ctx-near-line') && !window.__map.getSource('ctx-near') && document.querySelector('[data-near-card]').style.display==='none'`) === true)
+// the "back to the full view" button in the bottom-right corner brings a lost map back to the state
+await js(`window.__setVis(${JSON.stringify({ ...off, districts: true })}); window.__map.jumpTo({center:[78,14],zoom:4}); 1`)
+await sleep(800)
+check('the bottom-right corner has a "back to the full view" button', await js(`!!document.querySelector('[data-recenter] button')`) === true)
+await js(`document.querySelector('[data-recenter] button').click(); 1`)
+check('it brings a lost map back to the whole state', await until(`(()=>{const c=window.__map.getCenter(),z=window.__map.getZoom();return c.lng>84&&c.lng<88&&c.lat>22&&c.lat<25.5&&z>5.5&&z<9})()`, 20000))
 // the tree cover loss time slider: GPU layer, bar, play, pause, keys, drag, and the open district's own figures
 await js(`window.__setVis(${JSON.stringify({ ...off, districts: true, forestloss: true })}); window.__map.jumpTo({center:[85.3,22.15],zoom:10}); 1`)
 check('the tree cover loss layer is drawn by the GPU and the time bar appears', await until(`!!window.__map.getLayer('ctx-forestloss') && !!document.querySelector('[data-time-bar] [role=slider]')`, 40000))

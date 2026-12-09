@@ -10,19 +10,15 @@
  * FIXTURES holds <style-id>.json (MapTiler style files saved with the key replaced by DUMMYKEY) and tilejsons.json (a map of tile
  * description paths to their saved JSON). The script was written on 9 Nov 2026 to find which requests are wasted (see docs).
  */
-import { spawn } from 'node:child_process'
+import { launchChrome } from './lib/headless.mjs'
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const URL = process.env.URL ?? 'http://localhost:5174/map-smoke.html'
 const FIX = process.env.FIXTURES ?? ''
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const PORT = 9470
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--window-size=1300,800', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'req-profile-'))}`, 'about:blank'], { stdio: 'ignore' })
-const done = (code) => { chrome.kill(); process.exit(code) }
+const { port: PORT, done } = await launchChrome({ name: 'request-profile', size: '1300,800', timeoutMs: 15 * 60_000, gl: 'auto' })
 let targets
 for (let i = 0; i < 40; i++) {
   try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch { /* not up yet */ }

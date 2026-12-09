@@ -2,6 +2,7 @@ import circle from '@turf/circle'
 import type { FeatureCollection } from 'geojson'
 import * as maplibregl from '../../../lib/maplibre'
 import { RADII_KM, type NearData, type NearResult, type ShapeResult } from '../../../lib/nearSite'
+import { groundWords, type Ground } from '../../../lib/terrainAt'
 import { alive } from './geo'
 import { MASK_DISTRICT } from './ids'
 import { FILES } from './pack'
@@ -91,6 +92,10 @@ export interface NearView {
   onClose: () => void
   /** The card is for the circle shown in 3D: its radius is the circle's own, set in the 3D view. */
   circle?: boolean
+  /** What the ground is like at the point (or the middle of the circle): height, steepness and facing. Absent while it is read or if it cannot be. */
+  ground?: Ground | null
+  /** Trace the surface water from this point (what it passes downstream, what drains in). Absent for the circle. */
+  onWater?: () => void
 }
 
 const el = (tag: string, cls: string, text?: string) => {
@@ -134,6 +139,12 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     chips.append(b)
   }
   if (!v.circle) box.append(chips)
+  if (v.onWater && !v.circle) {
+    const w = el('button', 'focus-ring mt-2 w-full rounded-md border border-accent-500 px-2.5 py-1.5 text-left text-xs font-semibold text-accent-700 hover:bg-accent-50 max-sm:min-h-11', 'Where does water from here go? What drains into it?')
+    ;(w as HTMLButtonElement).type = 'button'
+    w.addEventListener('click', v.onWater)
+    box.append(w)
+  }
   if (v.scopeName) box.append(el('p', 'mt-1.5 text-[11px] leading-snug text-slate-500', `Showing only what is inside ${v.scopeName} district, the one that is open.`))
   const r = v.result
   if (!r) {
@@ -160,7 +171,15 @@ export function renderNearCard(box: HTMLElement, v: NearView): void {
     tile('Protected nature', protectedArea ? protectedArea.name : 'None', protectedArea ? (protectedArea.km === 0 ? (v.circle ? 'the middle is inside it' : 'the site is inside it') : here(distance(protectedArea.km))) : `within ${v.radiusKm} km`),
     tile('Ground water', r.block?.gwClass ?? 'Not listed', r.block ? `${r.block.name} block, 2025` : ''),
   )
+  if (v.ground) {
+    const words = groundWords(v.ground)
+    glance.append(
+      tile('Height', words.height, 'above sea level'),
+      tile('Ground', words.steep, words.facing),
+    )
+  }
   box.append(glance)
+  if (v.ground) box.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', `Height and ground are for ${v.circle ? 'the middle of the circle' : 'the point itself'}, from the FABDEM elevation model (University of Bristol, 30 m, as it was in 2011 to 2015): an estimate. Steepness classes: FAO Guidelines for soil description (2006).`))
 
   // ---- sections
   const section = (title: string, open: boolean) => {

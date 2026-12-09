@@ -108,7 +108,7 @@ shareable by link (a Terria-style "story"). First scenario: rainfall on a catchm
 (land cover from WorldCover; rain presets from ERA5/IMERG history). Every run is stamped "Simulation: what-if, not a
 forecast", lists its inputs and sources, and states its limits.
 
-**Phase 5: analysis (about 3 sessions).** Elevation profile along a drawn line, slope and aspect, viewshed, on FABDEM.
+**Phase 5: analysis (about 3 sessions).** Elevation profile along a drawn line, slope and aspect, viewshed, on FABDEM. (Slope, aspect and the Topographic Wetness Index: done 9 Dec 2026 as map layers (also draped on the 3D slab from the Layers list) and a ground readout on the Around and Follow-water cards, see JHARKHAND_CITY_PACK.md. Curvature left out: no published class limits.)
 
 **Phase 6: air quality (when monitors exist).** Wind from ERA5, boundary-layer height from Open-Meteo, and the
 [CAMS](https://glama.ai/mcp/connectors/io.github.whiteknightonhorse/apibase/tools/openmeteoaq.air.current)-based model

@@ -30,6 +30,10 @@ export interface WaterResult {
   flatKm: number | null
   flatDropM: number | null
   flatSpanKm: number | null
+  /** The drawn downstream path, start to end (cut where it leaves Jharkhand). */
+  path: [number, number][]
+  /** Is this place on land whose water reaches the point (inside the blue area)? */
+  inCatchment: (lng: number, lat: number) => boolean
 }
 
 export interface WaterLookups {
@@ -250,5 +254,11 @@ export async function followWater(
     flatKm: grid.flat ? flatKm : null, flatDropM: grid.meta.flatDropM ?? null, flatSpanKm: grid.meta.flatKm ?? null,
     nearRiver: nearestRiver(segs, start[0], start[1], 400),
     basin: look.basin(start[0], start[1]), district: look.district(start[0], start[1]),
+    path: coords,
+    inCatchment: (x, y) => {
+      const q = cellOf(grid, x, y)
+      if (!q || q.r < up.bounds.r0 || q.r > up.bounds.r1 || q.c < up.bounds.c0 || q.c > up.bounds.c1) return false
+      return up.mask[(q.r - up.bounds.r0) * (up.bounds.c1 - up.bounds.c0 + 1) + (q.c - up.bounds.c0)] === 1
+    },
   }
 }

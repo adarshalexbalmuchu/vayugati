@@ -11,21 +11,12 @@
  * Dependency-free: it talks to Chrome over the DevTools protocol with Node's own WebSocket. Software rendering is slow, so
  * the waits are long.
  */
-import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { launchChrome } from './lib/headless.mjs'
 
 const URL = process.env.URL ?? 'http://localhost:5173/map-smoke.html'
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const PORT = 9446
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const chrome = spawn(CHROME, [
-  '--headless=new', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--window-size=390,844', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'map-smoke-'))}`, 'about:blank',
-], { stdio: 'ignore' })
-const done = (code) => { chrome.kill(); process.exit(code) }
+const { port: PORT, done } = await launchChrome({ name: 'phone-smoke', size: '390,844', timeoutMs: 15 * 60_000, gl: 'auto' })
 
 let targets
 for (let i = 0; i < 40; i++) {
