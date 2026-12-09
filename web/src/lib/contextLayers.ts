@@ -118,6 +118,8 @@ export const CONTEXT_LAYER_DEFS = [
     note: '8 of the 12 Jharkhand iron and steel plants in Global Energy Monitor (September 2026) that it places exactly (seven operating, one planned): capacities, not output or emissions. Drawn as the OpenStreetMap industrial area the plant stands in, which may hold more than the plant; others are small rings.' },
   { key: 'cementplants', label: 'Cement plants (Global Energy Monitor)', on: false,
     note: '6 of the 7 Jharkhand cement plants in Global Energy Monitor (July 2026), placed exactly. One burns clinker in a kiln; five grind clinker, which raises dust. Capacities, not output or emissions. Drawn as the OpenStreetMap industrial area the plant stands in, which may hold more than the plant.' },
+  { key: 'planunits', label: 'Works named in the clean-air plans', on: false,
+    note: 'Seven works listed among the industrial units in the clean-air plans of Ranchi and Jamshedpur (JSPCB, September 2021) that could be tied to a mapped outline by name and place. The other listed units could not be placed; they are in the district panel. The outline is the OpenStreetMap area of the works and may hold more than the unit listed. A listing is not a finding about pollution.' },
   { key: 'renewables', label: 'Solar and hydro plants (Global Energy Monitor)', on: false,
     note: '15 solar and hydro plants from Global Energy Monitor (September 2026) placed exactly; not complete (12 projects placed only approximately, the one wind farm and small solar are left out). Drawn as an outline where OpenStreetMap maps a power plant area there, otherwise as a small ring.' },
   { key: 'coalplants', label: 'Coal power plants (Global Energy Monitor)', on: false,
@@ -202,14 +204,14 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Hazards', keys: ['seismic', 'floodextent'] },
   { label: 'People', keys: ['places', 'population', 'services'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
-  { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'brickyards', 'coalplants', 'renewables'] },
+  { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'planunits', 'brickyards', 'coalplants', 'renewables'] },
 ]
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', planunits: '#7A5C9E', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -256,6 +258,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   ironmines: ['Global Energy Monitor (CC BY 4.0)', 'Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)'],
   steelplants: ['Global Energy Monitor (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
   cementplants: ['Global Energy Monitor (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
+  planunits: ['JSPCB clean-air action plans, Ranchi and Jamshedpur (2021)', 'OpenStreetMap contributors (ODbL)', 'Global Energy Monitor (CC BY 4.0)'],
   renewables: ['Global Energy Monitor (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
   mining: ['Maus et al. 2022, PANGAEA (CC BY-SA 4.0)', 'OpenStreetMap contributors (ODbL)', 'Global Energy Monitor (CC BY 4.0)'],
   coalplants: ['Global Energy Monitor (CC BY 4.0)', 'OpenStreetMap contributors (ODbL)'],
@@ -273,7 +276,7 @@ export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
   railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
   coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',
-  cementplants: 'July 2026', renewables: 'September 2026', coalplants: 'July 2026', airmonitors: 'Public records, 2024 and later',
+  cementplants: 'July 2026', planunits: 'September 2021 plans', renewables: 'September 2026', coalplants: 'July 2026', airmonitors: 'Public records, 2024 and later',
   forestloss: '2001 to 2025', waterchange: '1990 to 2021', lightschange: '2013 to 2021', builtchange: '1990 to 2020',
   burnchange: '2005 to 2025', no2change: '2019 to 2025', rainchange: '1985 to 2025', floodextent: '2000 to 2018',
 }
@@ -391,6 +394,9 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'dot', color: '#5E35B1', label: 'Continuous monitor' },
     { shape: 'dot', color: '#F57C00', label: 'Manual station (sampled, results later)' },
     { shape: 'area', color: '#F9C795', label: 'District with manual stations, position not published' },
+  ],
+  planunits: [
+    { shape: 'area', color: '#7A5C9E', label: 'Works listed in a clean-air plan (2021)' },
   ],
   cementplants: [
     { shape: 'area', color: '#3F4650', label: 'Cement plant with kiln (makes clinker)' },

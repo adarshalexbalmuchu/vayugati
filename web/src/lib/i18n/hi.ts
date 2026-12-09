@@ -41,7 +41,7 @@ export const HI: Record<string, string> = {
   'Tested wells: fluoride and nitrate (Central Ground Water Board, 2024)': 'जाँचे गए कुएँ: फ्लोराइड और नाइट्रेट (CGWB 2024)', 'Large dams': 'बड़े बाँध', 'Towns and villages (Census 2011)': 'नगर और गाँव (जनगणना 2011)', 'Railways and stations': 'रेल लाइन और स्टेशन', 'Main roads': 'मुख्य सड़कें',
   'Power lines and substations': 'बिजली लाइनें और उपकेंद्र', 'Coal mines (Global Energy Monitor)': 'कोयला खदानें (Global Energy Monitor)', 'Mines and quarries (all minerals)': 'खदानें (सभी खनिज)',
   'Brick yards and clay pits (OpenStreetMap, partial)': 'ईंट भट्ठे और मिट्टी के गड्ढे (OpenStreetMap, अधूरा)', 'Iron ore mines (Global Energy Monitor)': 'लौह अयस्क खदानें (Global Energy Monitor)',
-  'Steel plants (Global Energy Monitor)': 'इस्पात संयंत्र (Global Energy Monitor)', 'Cement plants (Global Energy Monitor)': 'सीमेंट संयंत्र (Global Energy Monitor)',
+  'Steel plants (Global Energy Monitor)': 'इस्पात संयंत्र (Global Energy Monitor)', 'Cement plants (Global Energy Monitor)': 'सीमेंट संयंत्र (Global Energy Monitor)', 'Works named in the clean-air plans': 'स्वच्छ वायु योजनाओं में नामित कारखाने',
   'Solar and hydro plants (Global Energy Monitor)': 'सौर और पनबिजली संयंत्र (Global Energy Monitor)', 'Coal power plants (Global Energy Monitor)': 'कोयला बिजलीघर (Global Energy Monitor)',
   'Air monitors in Jharkhand': 'झारखंड के वायु मॉनिटर', 'Tree cover loss 2001–2025 (time-lapse)': 'वृक्ष आवरण की हानि 2001–2025 (साल-दर-साल)',
   'Surface water: before and after (EU Joint Research Centre)': 'सतही जल: पहले और बाद (JRC)', 'Night lights: before and after (NASA satellite)': 'रात की रोशनी: पहले और बाद (VIIRS)',

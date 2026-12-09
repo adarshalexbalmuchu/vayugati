@@ -12,7 +12,7 @@ export const REACH_TOUCH = 20
 
 const DISTRICT_FILL = 'ctx-districts-fill'
 /** Outlines of single sites. Many are only a few pixels across (a brick yard is about a hectare), so like dots they can be clicked from close by. */
-const SITE_AREAS = new Set(['ctx-brickyards', 'ctx-coaloutlines-fill', 'ctx-ironoutlines-fill', 'ctx-coalplantoutlines-fill', 'ctx-steelplantoutlines-fill', 'ctx-cementplantoutlines-fill', 'ctx-renewableoutlines-fill'])
+const SITE_AREAS = new Set(['ctx-brickyards', 'ctx-coaloutlines-fill', 'ctx-ironoutlines-fill', 'ctx-coalplantoutlines-fill', 'ctx-steelplantoutlines-fill', 'ctx-cementplantoutlines-fill', 'ctx-planunitoutlines-fill', 'ctx-renewableoutlines-fill'])
 
 /** Name labels, and the dot layer each one stands for (the label and the dot share their data). */
 export const LABEL_OF: Record<string, string> = {

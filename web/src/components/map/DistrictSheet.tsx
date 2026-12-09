@@ -18,6 +18,7 @@ import { currentHighlight, onHighlight, pickHighlight, setHighlight } from '../.
 import { compareDistricts } from '../../lib/compare'
 import { FIELD_DEFS, type FactField, type ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { loadProfiles, type ProfilesDoc } from './context/profiles'
+import { AirIndex, AirPart, PlanMonitors, PlanSources, Pm10Line, useCityPlan } from './AirPlan'
 
 const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
 const int = (v: number) => v.toLocaleString('en-IN')
@@ -205,6 +206,7 @@ function Communities({ doc, district }: { doc: ProfilesDoc; district: string }) 
 
 export default function DistrictSheet({ g, name, base, onClose, onBackToCompare }: { g: Geography | null; name: string; base: string; onClose: () => void; onBackToCompare?: () => void }) {
   const [doc, setDoc] = useState<ProfilesDoc | null>(null)
+  const { plan, doc: planDoc } = useCityPlan(base, name)
   const root = useRef<HTMLDivElement>(null)
   // opened from the ranking of districts: start at the part of the page the ranking was about, and offer the way back
   const fromCompare = fromCompareFor(name)
@@ -326,22 +328,51 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
           </Section>
 
           <Section meta={META.air} onDownload={get(['Air and power'])}>
-            <Figures items={[
-              { value: p.monitors_continuous_in_feed == null ? 'NA' : String(p.monitors_continuous_in_feed), label: 'monitors in the CPCB live feed' },
-              { value: p.monitors_manual_namp == null ? 'NA' : String(p.monitors_manual_namp), label: 'manual air monitors' },
-              { value: String(coal.length), label: 'coal power plants' },
-            ]} />
-            {coal.length > 0 && (
-              <Rows>{coal.map((x) => (
-                <li key={x.name} className="flex items-start justify-between gap-3 px-2.5 py-1.5">
-                  <span className="min-w-0 text-slate-600"><Go to={{ kind: 'coalplant', slug: recordSlug(x.name) }}>{x.name}</Go></span>
-                  <span className="shrink-0 font-semibold tabular-nums text-slate-900">{x.mw ? `${int(Math.round(x.mw))} MW` : 'NA'}</span>
-                </li>
-              ))}</Rows>
-            )}
-            {!!p.monitors_planned_jspcb && <p>{p.monitors_planned_jspcb === 1 ? '1 place here is' : `${p.monitors_planned_jspcb} places here are`} listed for new live monitors (JSPCB tender, February 2026)</p>}
-            {doc && <MonitorMap district={name} counts={Object.fromEntries(Object.entries(doc.districts).map(([n, x]) => [n, { live: x.monitors_continuous_in_feed ?? 0, manual: x.monitors_manual_namp ?? 0 }]))} />}
-            <From>{FIELD_DEFS.monitors_continuous.source} · {FIELD_DEFS.monitors_manual.source} · Global Energy Monitor (coal plants and their operating capacity)</From>
+            {(() => {
+              const coalRows = coal.length > 0 && (
+                <div>
+                  <Sub>Coal power plants</Sub>
+                  <Rows>{coal.map((x) => (
+                    <li key={x.name} className="flex items-start justify-between gap-3 px-2.5 py-1.5">
+                      <span className="min-w-0 text-slate-600"><Go to={{ kind: 'coalplant', slug: recordSlug(x.name) }}>{x.name}</Go></span>
+                      <span className="shrink-0 font-semibold tabular-nums text-slate-900">{x.mw ? `${int(Math.round(x.mw))} MW` : 'NA'}</span>
+                    </li>
+                  ))}</Rows>
+                </div>
+              )
+              const planned = !!p.monitors_planned_jspcb && <p>{p.monitors_planned_jspcb === 1 ? '1 place here is' : `${p.monitors_planned_jspcb} places here are`} listed for new live monitors (JSPCB tender, February 2026)</p>
+              const monitorMap = doc && <MonitorMap district={name} counts={Object.fromEntries(Object.entries(doc.districts).map(([n, x]) => [n, { live: x.monitors_continuous_in_feed ?? 0, manual: x.monitors_manual_namp ?? 0 }]))} />
+              // a district with a clean-air plan: three questions in order, each with a picture, and an index to jump between them
+              if (plan && planDoc) {
+                return (
+                  <>
+                    <AirIndex root={root} />
+                    <AirPart id="quality" title="How is the air?"><Pm10Line plan={plan} doc={planDoc} /></AirPart>
+                    <AirPart id="monitors" title="Who is measuring it?">
+                      <PlanMonitors plan={plan} live={p.monitors_continuous_in_feed} manual={p.monitors_manual_namp} />
+                      {planned}
+                      {monitorMap}
+                      {coalRows}
+                    </AirPart>
+                    <AirPart id="sources" title="What the plan names"><PlanSources plan={plan} /></AirPart>
+                  </>
+                )
+              }
+              return (
+                <>
+                  <Figures items={[
+                    { value: p.monitors_continuous_in_feed == null ? 'NA' : String(p.monitors_continuous_in_feed), label: p.monitors_continuous_in_feed === 1 ? 'monitor in the CPCB live feed' : 'monitors in the CPCB live feed' },
+                    { value: p.monitors_manual_namp == null ? 'NA' : String(p.monitors_manual_namp), label: p.monitors_manual_namp === 1 ? 'manual air monitor' : 'manual air monitors' },
+                    // a district with no coal plant does not give a third of the row to a zero
+                    ...(coal.length > 0 ? [{ value: String(coal.length), label: coal.length === 1 ? 'coal power plant' : 'coal power plants' }] : []),
+                  ]} />
+                  {coalRows}
+                  {planned}
+                  {monitorMap}
+                </>
+              )
+            })()}
+            <From>{FIELD_DEFS.monitors_continuous.source} · {FIELD_DEFS.monitors_manual.source}{coal.length > 0 ? ' · Global Energy Monitor (coal plants and their operating capacity)' : ''}</From>
           </Section>
         </>
       )}

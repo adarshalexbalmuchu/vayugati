@@ -85,6 +85,7 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     [`${SRC.coalplantoutlines}-fill`, `${SRC.coalplantoutlines}-line`, SRC.coalplantoutlines, 'coalplants', '#B23A48'],
     [`${SRC.steelplantoutlines}-fill`, `${SRC.steelplantoutlines}-line`, SRC.steelplantoutlines, 'steelplants', '#5C4B8A'],
     [`${SRC.cementplantoutlines}-fill`, `${SRC.cementplantoutlines}-line`, SRC.cementplantoutlines, 'cementplants', ['match', ['get', 'type'], 'integrated', '#3F4650', '#8D96A3']],
+    [`${SRC.planunitoutlines}-fill`, `${SRC.planunitoutlines}-line`, SRC.planunitoutlines, 'planunits', '#7A5C9E'],
     [`${SRC.renewableoutlines}-fill`, `${SRC.renewableoutlines}-line`, SRC.renewableoutlines, 'renewables', ['match', ['get', 'kind'], 'hydro', '#2A7FB8', '#D99400']],
     ['ctx-brickyards', 'ctx-brickyards-line', SRC.brickyardoutlines, 'brickyards', '#C2571A'],
   ]
@@ -235,6 +236,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       layout: { visibility: vis('coalplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10.5, 'text-offset': [0, 1.2],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
       paint: { 'text-color': '#7A2430', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.3 } })
+    // a works drawn as an outline is named on it
+    map.addLayer({ id: 'ctx-planunitoutlines-label', type: 'symbol', source: SRC.planunitoutlines, minzoom: 7,
+      layout: { visibility: vis('planunits'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 11, 'text-anchor': 'center', 'text-optional': true, 'text-max-width': 8 },
+      paint: { 'text-color': '#3E2A7A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } })
     map.addLayer({ id: 'ctx-cementplants-label', type: 'symbol', source: SRC.cementplants, minzoom: 9,
       layout: { visibility: vis('cementplants'), 'text-field': ['get', 'name'], 'text-font': font, 'text-size': 10, 'text-offset': [0, 1.1],
         'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },

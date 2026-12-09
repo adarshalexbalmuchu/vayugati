@@ -49,7 +49,7 @@ import type { ProfilesDoc as FactsDoc } from '../../lib/jhFacts'
 import { CONTEXT_PACKS, type LandcoverMeta, type PackData, loadLandcover, loadPack } from './context/pack'
 import { ViewControl } from './context/ViewControl'
 import { DistrictMarks, attachDistrictNameTip } from './context/districtMarks'
-import { alive, basinAt, districtAt, polygonAt } from './context/geo'
+import { alive, basinAt, bboxOf, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
 import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
@@ -619,7 +619,16 @@ export default function CityContextLayers({
       setModel(null) // it is shown on the map
       controlRef.current?.reveal()
       highlightFeatures(pack.base, h)
-        .then((found) => { if (seq === latest && alive(map)) { data = found; drawHighlight(map, found) } })
+        .then((found) => {
+          if (seq !== latest || !alive(map)) return
+          data = found
+          drawHighlight(map, found)
+          // a works is small at the scale of a district: come in on it
+          if (h.kind === 'unit' && found.features.length) {
+            const boxes = found.features.map((f) => bboxOf(f.geometry))
+            map.fitBounds([[Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1]))], [Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))]], { padding: 80, maxZoom: 15, duration: 700 })
+          }
+        })
         .catch((err) => console.warn('[CityContextLayers] highlight', err))
     }
     const redraw = () => { if (data && alive(map) && !map.getSource('ctx-highlight')) map.once('idle', () => { if (data && alive(map)) drawHighlight(map, data) }) }

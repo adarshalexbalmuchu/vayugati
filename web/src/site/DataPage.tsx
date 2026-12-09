@@ -27,6 +27,8 @@ const OSM: Entry[] = [
   ['steelplantoutlines.geojson', 'Outlines of steel plants.'],
   ['cementplantoutlines.geojson', 'Outlines of cement plants.'],
   ['renewableoutlines.geojson', 'Outlines of solar plants.'],
+  ['city_plans.json', 'What the clean-air plans for Dhanbad, Ranchi and Jamshedpur say: yearly PM10 from PRANA, monitors, places named for each source, and the industrial units in their tables.'],
+  ['planunitoutlines.geojson', 'Outlines of the plan-listed works that could be matched to a mapped outline.'],
 ]
 
 const GEM: Entry[] = [

@@ -1,0 +1,1512 @@
+{
+ "pm10": {
+  "years": [
+   "2017-18",
+   "2018-19",
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "limit": 60,
+  "source": "PRANA (Central Pollution Control Board), city page, read 8 December 2026"
+ },
+ "districts": {
+  "Ranchi": {
+   "district": "Ranchi",
+   "monitor_rows": {
+    "live": [
+     [
+      "The plan says are needed",
+      5,
+      "needed"
+     ],
+     [
+      "The plan listed",
+      1,
+      "listed"
+     ]
+    ],
+    "manual": [
+     [
+      "The plan says are needed",
+      3,
+      "needed"
+     ],
+     [
+      "The plan listed",
+      2,
+      "listed"
+     ]
+    ]
+   },
+   "city": "Ranchi",
+   "plan": "Comprehensive Clean Air Action Plan, Ranchi (Jharkhand State Pollution Control Board, September 2021)",
+   "short": "the 2021 clean-air plan",
+   "monitors": "Ranchi's clean-air plan (JSPCB, September 2021) says the city needs at least 5 live monitors and 3 manual ones. At that time it listed 1 live monitor (Van Bhawan) and 2 manual ones (Albert Ekka Chowk and Birsa Chowk).",
+   "places_table": "Table 17",
+   "places": [
+    [
+     "Traffic congestion",
+     "Shajanand Chowk, Kutchary Chowk, Lalpur Chowk, Kantatoli Chowk, Karbala Chowk, Ratu road Chowk, Argora Chowk"
+    ],
+    [
+     "Construction and demolition",
+     "Smart city site, Morhabadi area, Bariyatu, Kantatoli"
+    ],
+    [
+     "Pothole patches of roads",
+     "Kantatoli, Ratu road, Railway Station road, Morhabadi area"
+    ],
+    [
+     "Parking in non-designated areas",
+     "Main road, daily market, upper bazaar"
+    ],
+    [
+     "Brick kilns",
+     "Boreya, Rukka, Namkum"
+    ],
+    [
+     "Stone crushers",
+     "Ormanjhi, Namkom"
+    ],
+    [
+     "Residential complexes with no green space",
+     "Hinoo, Lalpur area, Mahatma Gandhi road"
+    ],
+    [
+     "Polluting industries",
+     "HEC, Usha Martin, rice mills, stone mining and crushers"
+    ],
+    [
+     "Cooking and burning fossil fuel",
+     "Sub-urban area of Ranchi"
+    ]
+   ],
+   "units_table": "Table 11",
+   "units_area": "in and around the Ranchi Municipal Corporation area",
+   "pm10": [
+    141,
+    116,
+    108,
+    105,
+    110,
+    107,
+    107,
+    107,
+    109
+   ],
+   "units": [
+    {
+     "n": 1,
+     "name": "M/s Foundry Forge Plant, HEC",
+     "address": "H.E.C., Dhurwa, Ranchi.",
+     "product": "Industry or processes involving foundry operations",
+     "sector": "Steel, metal and foundry",
+     "outline": true,
+     "site": "Heavy Engineering Corporation, Dhurwa"
+    },
+    {
+     "n": 2,
+     "name": "M/s Heavy Machine Building Plant, HEC",
+     "address": "H.E.C., Dhurwa, Ranchi.",
+     "product": "Engineering workshop, machine shop, fabrication shop, smithy shop, press shop",
+     "sector": "Engineering and vehicles",
+     "outline": true,
+     "site": "Heavy Engineering Corporation, Dhurwa"
+    },
+    {
+     "n": 3,
+     "name": "M/s Heavy Machine Tools Plant, HEC",
+     "address": "H.E.C., Dhurwa, Ranchi.",
+     "product": "Engineering workshop, machine shop, fabrication shop, smithy shop, press shop",
+     "sector": "Engineering and vehicles",
+     "outline": true,
+     "site": "Heavy Engineering Corporation, Dhurwa"
+    },
+    {
+     "n": 4,
+     "name": "M/s Usha Martin Limited (Wire Rope and Specialty Products Division)",
+     "address": "Tatisilwai, Ranchi",
+     "product": "Wire & Wire Rope",
+     "sector": "Steel, metal and foundry",
+     "outline": true,
+     "site": "Usha Martin works, Tatisilwai"
+    },
+    {
+     "n": 5,
+     "name": "M/s Usha Martin Limited (Specialty Products Division)",
+     "address": "Tatisilwai, Ranchi",
+     "product": "Conveyor Chord, Wire etc.",
+     "sector": "Steel, metal and foundry",
+     "outline": true,
+     "site": "Usha Martin works, Tatisilwai"
+    },
+    {
+     "n": 6,
+     "name": "M/s CAPTIVE POWER PLANT (2X10 MW), USHA MARTIN LIMITED.",
+     "address": "Tatisilwai, Ranchi",
+     "product": "Captive Power Plant.",
+     "sector": "Power",
+     "outline": true,
+     "site": "Usha Martin works, Tatisilwai"
+    },
+    {
+     "n": 7,
+     "name": "M/s Pengg Usha Martin Wires Pvt Limited",
+     "address": "Tatisilwai, Ranchi",
+     "product": "Wire Tempered Wire / Patented Wire",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 8,
+     "name": "M/s PRASAD EXPLOSIVES & CHEMICALS",
+     "address": "At: Pandra, P.O. Kamre, Dist. Ranchi",
+     "product": "Emulsion Matrix",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 9,
+     "name": "M/s Ammonia Supply Company.",
+     "address": "At.-Kamre, Dist.-Ranchi.",
+     "product": "Ammonia refilling.",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 10,
+     "name": "M/s Mineral Resources",
+     "address": "At.-Namkum Industrial Area, Po-Namkum, Ps-Namkum, Dist.-Ranchi",
+     "product": "Minerals grinding",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 11,
+     "name": "M/S Foundry of India",
+     "address": "Kokar Industrial Area, Mauza- Kokar, Ranchi",
+     "product": "Iron and Steel (Involving processing from ore/scrap/ integrated steel plants).",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 12,
+     "name": "M/s Rajesh Chemical Pvt. Ltd",
+     "address": "64/65, TUPUDANA INDUSTRIAL ESTATE. HATIA, RANCHI JHARKHAND",
+     "product": "Paints and varnishes (excluding blending/ Mixing).",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 13,
+     "name": "M/S SETHI RECLAIMERS",
+     "address": "AT- SIMALIYA, PO-RATU, RANCHI",
+     "product": "Tyre Pyrolysis Process",
+     "sector": "Waste processing"
+    },
+    {
+     "n": 14,
+     "name": "M/s MODERN ABATTOIR COMPLEX",
+     "address": "MODERN ABATTOIR COMPLEX, Arsande, Ranchi",
+     "product": "Slaughter house (as per notification S.O.270(E)dated 26.03.2001) and meat processing industries, bone mill, processing of animal horn, hoofs and other body parts",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 15,
+     "name": "M/S HINDUSTAN BATTERY",
+     "address": "KOKAR INDUSTRIAL AREA, RANCHI",
+     "product": "Lead re-processing & manufacturing including lead smelting.",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 16,
+     "name": "M/S DADHEECHI FOODS (P) LTD",
+     "address": "AT-5 TATISILWAI, INDUSTRIAL AREA, PHASE-I, RIADA, RANCHI",
+     "product": "Food and food processing (with more than 1o lakhs investment on plant & machinery).",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 17,
+     "name": "M/S CHHOTANAGPUR REFRACTORIES",
+     "address": "Ancillary industrial area",
+     "product": "Ceramic / refractory.",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 18,
+     "name": "M/S THE WAXPOL INDUSTRIES LTD.",
+     "address": "AT.- HB ROAD BOOTY, DIST.- RANCHI",
+     "product": "Brake fluid Shellac Gasket Cement Glass Cleaner-Polish Auto C1eaner Rubbing compound etc. Making unit.",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 19,
+     "name": "M/s Poddar Agrotech Pvt Ltd",
+     "address": "Tupudana Industrial Area,",
+     "product": "Lead re-processing & manufacturing including lead smelting.",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 20,
+     "name": "M/s UNIQUE SOLUTIONS",
+     "address": "140 A, TUPUDANA INDUSTRIAL AREA",
+     "product": "Glass molding units.",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 21,
+     "name": "M/s INDIAN OIL CORPORATION LIMITED, RANCHI DEPOT(NEW)",
+     "address": "INDIAN OIL CORPORATION LIMITED, RANCHI DEPOT(NEW), NAMKUM, RANCHI - 834010",
+     "product": "Oil Depot",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 22,
+     "name": "M/s Shree Shakambari Rice Mill Pvt. Ltd.",
+     "address": "Industrial Area, Tupudana, Hatia Ranchi",
+     "product": "Rice Mills",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 23,
+     "name": "M/s Neeraj Stone Works (Stone Mines)",
+     "address": "At+Mauza-Balsiring Po+Ps- Hatia, Dist.-Ranchi",
+     "product": "Stone Mines",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 24,
+     "name": "M/s Sri Lal Harinath Sahdeo",
+     "address": "Village- tupudana, P.o- Tupudana, P.S- Dhurwa, District-Ranchi",
+     "product": "Stone Mines",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 25,
+     "name": "M/s Niraj Kumar",
+     "address": "At.-Hardag, Po-Hatia, Dist.- Ranchi",
+     "product": "Stone Mines",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 26,
+     "name": "M/s Bhilai Chemicals (P) Ltd.",
+     "address": "At+Mauza-Tupudana Industrial Area, Po-Hatia, Dist.-Ranchi",
+     "product": "Coal Tar distination",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 27,
+     "name": "M/s T&T METALS PRIVATE LIMITED",
+     "address": "AT-TUPUDANA INDUSTRIAL AREA, PO-HATIA, DIST.- RANCHI",
+     "product": "MS Ingot.",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 28,
+     "name": "M/S S.S.H. AGROTECH (P) LTD",
+     "address": "PLOT NO: 19P/20/21P, TATISILWAI INDUSTRIAL AREA PHASE-II, RANCHI, JHARKHAND",
+     "product": "Rolling mill",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 29,
+     "name": "M/s Aarnav Powertech",
+     "address": "21P, Tatisilwai Industrial Area, Phase 1, Tatisilwai, RANCHI",
+     "product": "Unit Manufacturing Electrical Transformer",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 30,
+     "name": "M/s Hemkund gases",
+     "address": "plot 17P, phase-2, tatisilwai Industrial area",
+     "product": "Storage of Petroleum Product.",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 31,
+     "name": "M/s Bharat Minerals & Ceramic Industries",
+     "address": "Purulia Road, P.O. Mahilong, Ranchi",
+     "product": "Ceramic / refractory.",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 32,
+     "name": "M/s Fortune Infra Partners LLP",
+     "address": "86, 87B, 88, 89B, Khata No. 47, 98, Tupudana Ind. Area, Ranchi",
+     "product": "Galvanizing of steel structure",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 33,
+     "name": "M/s Miki Wire Works Pvt Ltd",
+     "address": "Mahilong Ranchi",
+     "product": "Wire drawing and wire netting",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 34,
+     "name": "M/s ULCAA MONOFRAX COMPANY",
+     "address": "47P & 48 ANCILLARY INDUSTRIAL AREA, TUPUDANA, HATIA, RANCHI-834003",
+     "product": "Ceramics and Refractories",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 35,
+     "name": "M/s Express Confectioners Pvt. Ltd",
+     "address": "At+P.O- Mahilong, Distt- Ranchi",
+     "product": "Bakery",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 36,
+     "name": "M/s BIRMA INDUSTRIAL & BUSINESS ENTERPRISE PVT LTD.",
+     "address": "56, TUPUDANA INDUSTRIAL AREA HATIA RANCHI-834003",
+     "product": "Engineering workshop,",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 37,
+     "name": "M/s SHIV GANGA ENTERPRISES",
+     "address": "52/53C, ANCILLARY INDUSTRIAL AREA P.O. HATIA RANCHI - 834003 JHARKHAND",
+     "product": "Engineering workshop,",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 38,
+     "name": "M/S CHORUS AGRO PRIVATE LIMITED",
+     "address": "INDUSTRIAL AREA TUPUDANA",
+     "product": "Parboiled Rice Mills",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 39,
+     "name": "M/s BOHRA SALES & SERVICES LTD.",
+     "address": "14-P, INDUSTRIAL AREA, KOKAR, RANCHI",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 40,
+     "name": "M/s SHRI RAM WIRE",
+     "address": "Industrial Area, Kokar",
+     "product": "Wire drawing (cold Process) and bailing straps.",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 41,
+     "name": "M/s SMV AGRO PRODUCTS PVT LTD",
+     "address": "At- Ara Gate, Mahilong, Namkum, Ranchi",
+     "product": "Parboiled Rice Mills",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 42,
+     "name": "M/s VICKY ENAMEL INDUSTRIES PVT. LTD.",
+     "address": "54/55 TUPUDANA INDUSTRIAL AREA HATIA",
+     "product": "Engineering workshop,",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 43,
+     "name": "M/S J. K. POLY PLAST",
+     "address": "Berwari, Childag, Ranchi",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 44,
+     "name": "M/s Shree Mahabir Refractories Works",
+     "address": "Ancillary Industrial Area Tupudana Hatia Ranchi 834003 (Jharkhand)",
+     "product": "Ceramics and Refractories",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 45,
+     "name": "M/s Bihar State Milk Co- op. Fed Ltd. Ranchi Dairy",
+     "address": "At+Mauza-Sector-02, HEC, PO-Dhurwa, Dist.-Ranchi",
+     "product": "Dairy and dairy products (small scale)",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 46,
+     "name": "M/S Garden Reach Shipbuilders & Engineers Ltd.",
+     "address": "Plant Plaza Road, Dhurwa, Ranchi",
+     "product": "Diesel Engine",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 47,
+     "name": "M/s PRAGATI CHEMICALS INDIA",
+     "address": "TIPUDANA INDUSTRIAL AREA",
+     "product": "Food and food processing including fruits and vegetable processing",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 48,
+     "name": "M/s Chaika Polymers Pvt. Ltd",
+     "address": "Plot No 45, 46 tupudana Indistrial Area, Ranchi-3",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 49,
+     "name": "M/S Balaji Food Products",
+     "address": "At - Industrial Areas, Tatisilwai, Distt - Ranchi",
+     "product": "Foods production",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 50,
+     "name": "M/s Pure & Sure Products II,Riada industrial estate",
+     "address": "Plot No - 54 & 55 (P), Phase - Tatisilwai, Ranchi",
+     "product": "Poultry feed and cattle feed",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 51,
+     "name": "M/s Mineral India",
+     "address": "At.-9P, Industrial Area, Kokar, Ranchi",
+     "product": "Minerals grinding",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 52,
+     "name": "M/s. Wali & Brothers Plastics",
+     "address": "Hutup, Ranchi.",
+     "product": "Reprocessing of waste plastic including PVC",
+     "sector": "Waste processing"
+    },
+    {
+     "n": 53,
+     "name": "M/s Nitcab Electric India Pvt. Ltd.",
+     "address": "8C, 9A, 9B, Namkum Industrial Area, Dist.-Ranchi",
+     "product": "Units manufacturing tubes, pipes, boxes tanks, etc. from plastics HDPE, LDPE, PVC",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 54,
+     "name": "M/s NATIONAL INDUSTRIAL CORPORATION",
+     "address": "TUPUDANA INDUSTRIAL AREA",
+     "product": "Engineering workshop, machine shop, fabrication shop, smithy shop, press shop",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 55,
+     "name": "M/s Ajanta Bottlers And Blenders (P) Ltd.",
+     "address": "96-99B + 105-107B, Tupudana Industrial Area, Hatia, Ranchi 834003",
+     "product": "IMFL Bottling.",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 56,
+     "name": "M/s MOREISH FOODS LIMITED",
+     "address": "48/49 Kokar Industrial Area, Ranchi - 834001",
+     "product": "Bakery",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 57,
+     "name": "M/s Ranchi Refractories (Ind) Pvt Ltd",
+     "address": "194(p), 195(p), 234(p), 238(p), Khata No.- 98, 59, 101, Mauza- Pugru",
+     "product": "Ceramics and Refractories",
+     "sector": "Ceramics and refractories"
+    },
+    {
+     "n": 58,
+     "name": "M/s Hatia Goods shed",
+     "address": "At- Hatia Good Shed, S.E. Railway, Hatia",
+     "product": "Railway sidings",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 59,
+     "name": "M/s SATYAM FLOUR MILL",
+     "address": "TUPUDANA",
+     "product": "Flour mills (dry process)",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 60,
+     "name": "M/s D & V ENTERPRISES",
+     "address": "DALADALI CHOWK",
+     "product": "Bakery /confectionery",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 61,
+     "name": "M/S HIRALAL INDUSTRIAL TECHNOLOGIES PRIVATE LIMITED",
+     "address": "TUPUDANA INDUSTRIAL AREA",
+     "product": "Ready mix cement concrete",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 62,
+     "name": "M/S SUBERNREKHA ENTERPRISES",
+     "address": "At- 6 New Ancillary Industrial Area,Tupudana,Hatia,Dist - Ranchi",
+     "product": "Steel Casting.",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 63,
+     "name": "M/s Shivalik Reclamation Pvt. ltd",
+     "address": "Tatisilwai industrial area phase II",
+     "product": "Tyre and Rubber industries.",
+     "sector": "Waste processing"
+    },
+    {
+     "n": 64,
+     "name": "M/s AMBITION ENTERPRISES PRIVATE LIMITED",
+     "address": "TATISILWAI INDUSTRIAL AREA - PHASE II",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 65,
+     "name": "M/s. JSMDC Limited Unit Tupudana Granite Plant",
+     "address": "At- Tupudana, PO-Hatia, Distt- Ranchi",
+     "product": "Cutting, sizing and polishing of marble stone",
+     "sector": "Stone and minerals"
+    },
+    {
+     "n": 66,
+     "name": "M/s Elite Food Products",
+     "address": "Industrial Area Plot No - 15 Tupudana",
+     "product": "Bakery /confectionery",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 67,
+     "name": "M/s SHLOK POLYMERS PRIVATE LIMITED",
+     "address": "Tupudana Industrial Area, PLOT NO. 148",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 68,
+     "name": "M/s Namkom Goods shed",
+     "address": "Namkom Goods Shed",
+     "product": "Railway sidings",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 69,
+     "name": "M/s Lakhota Plastic industries",
+     "address": "Lakhotia plastic industries 5 p Industrial area kokar ranchi",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 70,
+     "name": "M/s S.N. Polymer",
+     "address": "At+Mauza-Industrial Area Tatisilway, Phase II, Dist.- Ranchi",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 71,
+     "name": "M/s Shree Ambaji Food Products Pvt Ltd",
+     "address": "At+Mauza-Namkum Industrial Area, Namkum, Ranchi",
+     "product": "Flour mills (excluding Roller mills and domestic Atta Chakki).",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 72,
+     "name": "M/s Bharat Petroleum Corporation Limited",
+     "address": "Station Road, Chutia, Ranchi, Jharkhand-834001",
+     "product": "Oil Depot",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 73,
+     "name": "M/S WONDER PLASTO PACK INDUSTRIES",
+     "address": "TUPUDANA INDUSTRIAL AREA",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 74,
+     "name": "M/s SIMRAN POLYMER",
+     "address": "TATISILWAI IND. AREA, PHASE-2",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 75,
+     "name": "M/s Piska Goods shed",
+     "address": "Piska Railway station Ranchi",
+     "product": "Railway sidings",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 76,
+     "name": "M/s Deenbandhu Industries",
+     "address": "Tupudana Industrial Area, Hatia, Dist- Ranchi",
+     "product": "Flour mills (excluding Roller mills and domestic Atta Chakki).",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 77,
+     "name": "M/s SUPREME POLY PLAST",
+     "address": "AT - TATISILWAI INDUSTRIAL AREA PHASE II",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 78,
+     "name": "M/s DUCKBACK (INDIA) LIMITED Formerly BIHAR RUBBER CO. LTD",
+     "address": "INDUSTRIAL AREA KOKAR RANCHI",
+     "product": "Rubber goods industry (with gas operated baby boiler)",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 79,
+     "name": "M/S IMPERIAL AUTOMOBILES PRIVATE LIMITED",
+     "address": "29, Kokar Industrial Area, Kokar, Ranchi- 834001",
+     "product": "Railway sidings",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 80,
+     "name": "M/s Chhottanagpur Industries",
+     "address": "At- Industrial Area, Tupudana, P.O- Hatia, Distt- Ranchi",
+     "product": "Flour mills (excluding Roller mills and domestic Atta Chakki).",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 81,
+     "name": "M/S. Ram Kripal Singh Construction Pvt. Ltd.",
+     "address": "Industrial Area, Tupudana, Hatia, Ranchi",
+     "product": "Ready mix cement concrete",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 82,
+     "name": "M/s Popular Bakery",
+     "address": "Khata No.-67,98, Khesra No.-529(P),530(P), Mauza- Pugru, Tupudana Industrial Area.",
+     "product": "Bakery /confectionery",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 83,
+     "name": "M/s SHRI AMBAJI FOOD PRODUCTS PVT. LTD.",
+     "address": "Plot no.-10(P), Khata No.- 3745/96",
+     "product": "Flour mills (dry process)",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 84,
+     "name": "M/s OM SAI PLASTIC",
+     "address": "Plot no.-802, Khata no.-97, Mauza-Argora, Ranchi.",
+     "product": "Plastic Products.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 85,
+     "name": "M/S SAA VISHNU BAKERS (P) LTD.",
+     "address": "AT-HAZAM, PO-HATIA, DIST.- RANCHI",
+     "product": "Bakery and confectionery",
+     "sector": "Food and mills"
+    }
+   ]
+  },
+  "Purbi Singhbhum": {
+   "district": "Purbi Singhbhum",
+   "monitor_rows": {
+    "live": [
+     [
+      "The plan says are needed",
+      5,
+      "needed"
+     ],
+     [
+      "The plan listed",
+      0,
+      "listed"
+     ]
+    ],
+    "manual": [
+     [
+      "The plan says are needed",
+      3,
+      "needed"
+     ],
+     [
+      "The plan listed",
+      2,
+      "listed"
+     ]
+    ]
+   },
+   "city": "Jamshedpur",
+   "plan": "Comprehensive Clean Air Action Plan, Jamshedpur (Jharkhand State Pollution Control Board, September 2021)",
+   "short": "the 2021 clean-air plan",
+   "monitors": "Jamshedpur's clean-air plan (JSPCB, September 2021) says the city needs at least 5 live monitors and 3 manual ones. It then listed no live monitor and 2 manual ones (Bistupur and Golmuri).",
+   "places_table": "Table 12",
+   "places": [
+    [
+     "Traffic congestion",
+     "Bhalubasa Chowk, Adityapur, Mango Chowk and Bus Stand, Sakchi, Jugsalai, Tatanagar Railway Station Road, Bistupur"
+    ],
+    [
+     "Construction and demolition",
+     "Baridih, Mango, Sakchi, Bistupur, Adityapur and Gamharia region"
+    ],
+    [
+     "Commercial vehicles more than 15 years old",
+     "Mango, Jugsalai, Golmuri, Sakchi"
+    ],
+    [
+     "Pothole patches of roads",
+     "Mango, Jugsalai, Sakchi, Bistupur, Gobindpur, Bagbera area"
+    ],
+    [
+     "Parking in non-designated areas",
+     "Adityapur, Mango"
+    ],
+    [
+     "Brick kilns",
+     "Periphery of the city area"
+    ],
+    [
+     "Stone crushers",
+     "Outskirts of the city area"
+    ],
+    [
+     "Residential complexes with no green space",
+     "Baridih, Mango region, Bistupur, Bagbera area, Gobindpur"
+    ],
+    [
+     "Polluting industries",
+     "Adityapur region"
+    ],
+    [
+     "Cooking and burning fossil fuel",
+     "Mango, Golmuri, Gobindpur"
+    ]
+   ],
+   "units_table": "Table 11",
+   "units_area": "in the Jamshedpur agglomeration area",
+   "pm10": [
+    135,
+    121,
+    138,
+    96,
+    110,
+    126,
+    130,
+    144,
+    132
+   ],
+   "units": [
+    {
+     "n": 1,
+     "name": "Tata Goods Shed Stationof S E Railway",
+     "address": "Tata Goods Shed Station, Jamshedpur.",
+     "product": "Unloading & loading of iron ore/Coal/Cement/Slag , POL & SVOC - 5300 T/d",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 2,
+     "name": "UNITED ENGITECH (P)LTD.",
+     "address": "AT- GOLPAHARI, P.O.- TATANAGAR, JAMSHEDPUR, E.S.",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 3,
+     "name": "ASOKA INDUSTRIES",
+     "address": "B.D'COSTA ROAD, JUGSALAI, JAMSHEDPUR-6.",
+     "product": "Copper Casting - 100 MT/year",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 4,
+     "name": "EMPIRE INDUSTRIES",
+     "address": "M E SCHOOL ROAD, JUGSALAI, JAMSHEDPUR",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 5,
+     "name": "M/s Jind Industrial &Mfg. Works (P) Ltd,",
+     "address": "PRADHAN TOLA, BAGBERA, JAMSHEDPUR-831002",
+     "product": "Crow Bar - 300 MTM, Wire Drawaing - 250 MT/month, Barbed Wire - 350 MT/month, Welding Electrode - 50 MT/ month (As per CTE)",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 6,
+     "name": "Tatanagar Station",
+     "address": "Office Of The Station Director, Tatanagar Station",
+     "product": "STP",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 7,
+     "name": "TATANAGAR STEEL PRODUCTS",
+     "address": "PLOT NO-855 & 861, KHATA NO-230, NEAR GURUDWARA, SUNDERNAGAR JAMSHEDPUR",
+     "product": "-",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 8,
+     "name": "Electric Loco Shed, SouthEastern Railway, Tatanagar",
+     "address": "Electric Loco Shed",
+     "product": "Maintenance of Electric Locomotives - 223 Nos./m (As in application)",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 9,
+     "name": "M/s Paul & Co.",
+     "address": "Sunder Nagar, Jamshedpur.",
+     "product": "Electric switch & Machining of Auto Components",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 10,
+     "name": "Hi-Tech Plastic",
+     "address": "Haludbani, (Dattapara)",
+     "product": "(1) Plastic Sheet- 01 MT/day, (2) Plastic grannuals- 1100 Kg/d",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 11,
+     "name": "M. A. OIL",
+     "address": "M. E. School Road, Near Shiv Ghat, Jugsalai, Jamshedpur",
+     "product": "Empty drum- 24000 Nos./ annum",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 12,
+     "name": "Unique Spring & Plastic Works",
+     "address": "Vill- Bayangbil, Sundernagar, Jamshedpur",
+     "product": "Auto switches & spring- 5500 Nos./day",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 13,
+     "name": "SAI CYLINDERS PVT. LTD.",
+     "address": "Purihasa, Sundernagar, Jamshedpur",
+     "product": "Empty Gas Cylinders - 5000 Nos./day",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 14,
+     "name": "SHYAM ENTERPRISES",
+     "address": "Ramdas oil mill, Manifit, Telco, Jamshedpur-831004",
+     "product": "Wire Drawing",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 15,
+     "name": "TRF LIMITED",
+     "address": "11, STATION ROAD, BURMAMINES, JAMSHEDPUR- 831007",
+     "product": "Apron Feeder - 5 Nos., Crusher - 7 Nos., Side Arm Charger- 3 Nos., Technological Structure - 3024, Tripper - 4 Nos., Wagon Trippler - 5 Nos., Pully - 713, Plough Feeder - 4 Nos., Idler - 71857, Spares/ Mining - 1027 Items.",
+     "sector": "Engineering and vehicles",
+     "outline": true,
+     "site": "TRF Limited, Burmamines"
+    },
+    {
+     "n": 17,
+     "name": "AUTOMOTIVE AXLES LIMITED",
+     "address": "OLD KHAKARIPARA, CHHOTA GOVINDPUR,",
+     "product": "Drum Breaks - 240000 Nos./year, Tag Trailer Axles - 32000 Nos./year",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 18,
+     "name": "HINDUSTAN PETROLEUM CORPORATION LIMITED",
+     "address": "BURMAMINES,STATION ROAD,PO TATANAGAR,JAMSHEDP UR",
+     "product": "Petroleum Depot HSD â 4 x 350 KL, Petrol â 1 x 500 KL, 1 X 90 KL, 1 x 70 KL, Ethnol â 1 x 70 KL, LDO â 2 x 120 KL, Kerosene â 2 x 70 KL",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 19,
+     "name": "Tata Steel Downstream Products Limited",
+     "address": "Tata Steel Downstream Products Limited, Steel Service Centre, Inside Tube Division - Tata Steel, Burmamines, Jamshedpur",
+     "product": "Iron & Steel",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 20,
+     "name": "AUTO WORLD",
+     "address": "NEW KALIMATI ROAD, SAKCHI, JAMSHEDPUR",
+     "product": "Servicing of Yamaha Motor Cycle (Two Wheeler)",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 21,
+     "name": "M/s. Youth India Auto Components (Pvt) Ltd.",
+     "address": "Chhota Govindpur, Jamshedpur",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 22,
+     "name": "MOTHER TRADING AND SALES",
+     "address": "GADRA CHHOTAGOVINDPUR JAMSHEDPUR",
+     "product": "Plastic Sheet- 350 Kg/day",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 23,
+     "name": "Tata Autocomp Systems Limited",
+     "address": "Plot no.5532,Bay 9 & 10,Outer Complex,Tata motors Ltd,Jamshedpur,Jharkhand.",
+     "product": "Sheet Molding Compound Molded parts- 250 MT/ Month",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 24,
+     "name": "Air Water India Private Limited (Unit-I)",
+     "address": "Near 'L' Town Gate, Sakchi, Jamshedpur - 831001.",
+     "product": "Gaseous Oxygen - 1715 TPD, Gaseous Nitrogen - 750 TPD, Liquid Oxygen- 15 TPD , Medical Oxygen - 10 TPD",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 25,
+     "name": "National Engineering Works",
+     "address": "5 & 6, Mills & Godown Area, Jamshedpur",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 26,
+     "name": "PAUL And COMPANY",
+     "address": "BAYANGBIL SUNDERNAGAR JAMSHEDPUR",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 27,
+     "name": "THE ALCOR (A UNIT OF SRP OIL (P) LTD.",
+     "address": "HOLDING NO-4 RAMDAS BHATTA, BISTUPUR JMAMSHEDPUR",
+     "product": "Fooding, Lodging & Boarding Facility (Ac Rooms) :- 60 Superior rooms & 5 Suites (i) Meals - 400 No./day , (ii) Snacks - 300 Nos./day (iii) Soft Drinks- 100 Nos./day (iv) Mineral Water - 150 Nos.day",
+     "sector": "Hotels, housing and shops"
+    },
+    {
+     "n": 28,
+     "name": "NEW ERA COATINGS LLP",
+     "address": "Plant - 1, 2nd Bay (Old Frame Shop), Inside Tata Motors Campus, Telco",
+     "product": "CED Coating of Auto Components at Vehicles - 480 Sets/day (As per CTO)",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 29,
+     "name": "HOTEL CENTRE POINT",
+     "address": "2 INNER CIRCLE ROAD",
+     "product": "Bed capacity- 45 AC Rooms.",
+     "sector": "Hotels, housing and shops"
+    },
+    {
+     "n": 30,
+     "name": "SEWAGE treatment & DISPOSAL PLANT (SDP), Jamshedpur - 17",
+     "address": "SEWAGE DISPOSAL PLANT, C/O TATA MOTORS LTD., BARIDIH,",
+     "product": "STP",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 31,
+     "name": "The Sonnet",
+     "address": "Inner Circle Road, Contractors area",
+     "product": "A.C Rooms- 65 Nos.",
+     "sector": "Hotels, housing and shops"
+    },
+    {
+     "n": 32,
+     "name": "P&M INFRASTRUCTURES LTD",
+     "address": "JUGSALAI, BISTUPUR, JAMSHEDPUR, JHARKHAND",
+     "product": "Mall",
+     "sector": "Hotels, housing and shops"
+    },
+    {
+     "n": 33,
+     "name": "VIRAT INDUSTRIES",
+     "address": "BAJNADIH, P.O.- LUABASA, P.S.- GOVINDPUR, JAMSHEDPUR",
+     "product": "6 BT Cylinder Block- 90 Nos./day",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 34,
+     "name": "JAMIPOL LIMITED",
+     "address": "NAMDIH ROAD",
+     "product": "Desulphurising Compound - 30,000 MT/year, Cored Wire- 1000 MT/Month",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 35,
+     "name": "Colony (Town) Water Purification Plant",
+     "address": "COLONY (Town) WATER FILTRATION PLANT, TATA Motors Ltd., Jamshedpur City:JAMSHEDPUR Block:BAHRAGORA District:EAST SINGHBUM Pin:831004",
+     "product": "Treated Water fo Colony Supply - 4.27 MGD",
+     "sector": "Railways, water and sewage"
+    },
+    {
+     "n": 36,
+     "name": "INDUSTRIAL ENERGY LIMITED",
+     "address": "Industrial Energy Limited, POWER HOUSE # 6 (Inside Tata Steel Works), Sakchi, Jamshedpur – 831001",
+     "product": "Electricity",
+     "sector": "Power"
+    },
+    {
+     "n": 38,
+     "name": "1290 TPD ASU, Tata Steel Limited",
+     "address": "Long Tom Area, Behind NML, Burmamines",
+     "product": "Oxygen- 2550 TPD, Nitrogen - 4343 TPD, Argon - 102.5 TPD (As per CTE issued to the unit )",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 39,
+     "name": "Tata Toyo Radiator Ltd",
+     "address": "TATA TOYO RADIATOR LTD",
+     "product": "Radiator- 200 Nos./day",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 40,
+     "name": "M/s BMW Industries Ltd.",
+     "address": "Ramdas Oil Mill Compound, Manifit",
+     "product": "Slitting, Cut to length and corrugation- 6000 MT/ Month",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 41,
+     "name": "AIR WATER INDIA PRIVATE LIMITED (Unit-II)",
+     "address": "Near 'L' Town Gate, (adjacent to Garamnala) Beside Vishwakarma Technical Institute. Sakchi.",
+     "product": "Gaseous Oxygen- 1400TPD, Gaseous Nitrogen - 1850 TPD, Liquid and gaseous Argon - 40 TPD, Liquid Oxygen - 40 TPD, Liquid Nitrogen - 90 TPD and Medical Oxygen - 30 TPD (as per CTE)",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 42,
+     "name": "JUSCO BATCHING PLANT",
+     "address": "JAMSHEDPUR UTILITIES AND SERVICES COMPANY LIMITED, Circut House Area, Northern Town, Jamshedpur",
+     "product": "Concrete mixture- 1000 MT/ Day",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 43,
+     "name": "Linde India Limited",
+     "address": "Mona Road, Burmamines, Jamshedpur 831007",
+     "product": "Refilling of O2 - 165000 m3/ m, Argon Mixture - 60,000 m3/m, Nitrogen - 5000 m3/m.",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 44,
+     "name": "YAZAKI INDIA PRIVATE LIMITED",
+     "address": "PLOT NO. 5532, BAY 10 & 11, INSIDE TATA MOTORS LTD.",
+     "product": "Electric Swith",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 45,
+     "name": "K.B. PLASTIC",
+     "address": "59, Tatanagar Mills & Godown Area, Burmamines, Jamshedpur",
+     "product": "Plastic sheet bag & Tirpal-1.5 MT/day",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 46,
+     "name": "SRI DASHMESH ENGG WORKS",
+     "address": "GADRA JAMSHEDPUR",
+     "product": "Machining & grinding- 11 T/ d",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 47,
+     "name": "Linde India Limited 225 TPD Plant",
+     "address": "225 TPD Plant, Linde India Limited",
+     "product": "Gaseous Oxygen 225 TPD",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 48,
+     "name": "S S AUTOMOTIVE",
+     "address": "NEAR GANESH MANDIR",
+     "product": "-",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 49,
+     "name": "R K Construction",
+     "address": "Namdih Road Near Burma Mines Jamshedpur",
+     "product": "Ready mix concrete- 100 MT/d",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 50,
+     "name": "Linde India limited (IGP)",
+     "address": "Long Tom Area, Bumamaines, Jamshedpur, Jharkhand",
+     "product": "Industrial Gas.",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 51,
+     "name": "Linde India Limited(2550 TPD Plant)",
+     "address": "Linde India Limited, 2550 TPD Plant, Long Tom Area,Behind NML, Burmamines, Jamshedpur-07",
+     "product": "G.O. - 2550 TPD, Argon - 4343 TPD, Argon - 102.5 TPD",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 52,
+     "name": "Radhe Engineering Works",
+     "address": "Plot No. 5695, 5697, 5690, 5987, 5698, 5699 & 602, Mouza: Jojobera, P.S. Govindpur, District: East Singhbhum, Jamshedpur, Jharkhand",
+     "product": "Short Blasting of casted block- 75600 Nos./yr",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 53,
+     "name": "Jamshedpur Roller Flour Mill (P) Ltd",
+     "address": "Sundernagar",
+     "product": "Atta, Maida & Suzee- 50 MT/ d",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 54,
+     "name": "M/s Tatanagar Cold Storage Co. Pvt. Ltd",
+     "address": "N- ROAD, EAST BISTUPUR, JAMSHEDPUR",
+     "product": "ICE Block-10 T/day & Cold storage- 750 MT/day",
+     "sector": "Food and mills"
+    },
+    {
+     "n": 55,
+     "name": "Balaji Industry",
+     "address": "Vill- Kharbani, P.S Govindpur",
+     "product": "-",
+     "sector": "Other"
+    },
+    {
+     "n": 56,
+     "name": "LINDE INDIA LTD. JM- PGP",
+     "address": "Linde India Limited, PGP Plant, Long Tom Area, Burmamines, Jamshedpur 831007",
+     "product": "Medical Oxygen - 1.00 Lac Cum/ month, Industrial Oxygen - 2.00 Lac Cum/ month, Argon Mixture - 2.00 Lac Cum/month & Nitrogen - 25,000 Cum/ month",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 57,
+     "name": "M/s Delux Plastic",
+     "address": "Plot No.- 63, 64, Mauza- Kitadih, Parsudih, Dist- East Singhbhum.",
+     "product": "Plastic",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 58,
+     "name": "RASHI POLYPACK",
+     "address": "9 Sakchi Mills Area, Jamshedpur, East Singhbhum",
+     "product": "Carry Bags",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 59,
+     "name": "M/s Sarkar & Company",
+     "address": "Namdih Road Near Burma Mines Jamshedpur",
+     "product": "Ready Mix Cement Concrete",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 60,
+     "name": "M/s Leading Construction",
+     "address": "Namdih Road Near Burma Mines Jamshedpur",
+     "product": "Ready Mix Cement Concrete",
+     "sector": "Cement and concrete"
+    },
+    {
+     "n": 61,
+     "name": "M/s Eastern Synpacs",
+     "address": "Kalimati, Govindpur, Jojobera, Jamshedpur.",
+     "product": "Nails- 300 MT/month, Suspension Assembly- 900 Pcs/m",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 62,
+     "name": "M/s Adient India Private Limited.",
+     "address": "Plot No.- 2909(P), P.O.- Telco Works, Village- 19, JNAC, Jojobera, Jamshedpur.",
+     "product": "Assembling of Seat- 9680/ Month",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 63,
+     "name": "PENWAL PLASTIC PVT LTD",
+     "address": "Professor Lane, Old Purulia Road, Mango, Jamshedpur",
+     "product": "Plastic Auto Components- 125 Kg/d",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 64,
+     "name": "UNISON RETREADS",
+     "address": "PLOT NO. 1653,1654,KHATA NO. 29. DIMNA ROAD, MANGO, EAST SINGHBHUM",
+     "product": "Tyre - 20 Nos./day",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 65,
+     "name": "M/s A.K.Trader",
+     "address": "Road No.- 17, Mango, Jamshedpur, E.S.",
+     "product": "Plastic granules.",
+     "sector": "Plastics and rubber"
+    },
+    {
+     "n": 66,
+     "name": "M/s STP LIMITED",
+     "address": "MIRZADIH, DIMNA ROAD, P.O.- M.G.M. MEDICAL COLLAGE, JAMSHEDPUR",
+     "product": "Coal Tar",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 67,
+     "name": "M/s RSPL Ltd.",
+     "address": "Bhilaipahari, Jamshedpur, East Singhbhum",
+     "product": "Detergent Powder",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 68,
+     "name": "TATA INTERNATIONAL DLT PRIVATE LIMITED",
+     "address": "PLOT NO 385/386/387/336/586/587/ 33 8/339/340",
+     "product": "Manufacturing & Painting of Body of Tippers, Trailers, - 3000 nos./year",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 69,
+     "name": "FOUNDRY MINERALS & CHEMICAL CO.",
+     "address": "ROAD NO.- 15, JAWAHARNAGAR, MANGO, JAMSHEDPUR- 832110",
+     "product": "Foundry Flux - 25,00000 No./day",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 70,
+     "name": "SARDUL AUTO WORKS (P) LTD",
+     "address": "ROAD NO. -12, JAWAHARNAGAR, P.O.- AZAD NAGAR, MANGO, JAMSHEDPUR",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 71,
+     "name": "M/s SRG IRON & STEEL (P) LTD,",
+     "address": "Gerua, P.O.- Patamda, Dimna, Jamshedpur",
+     "product": "Agriculture Equipment",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 72,
+     "name": "S.I. ENTERPRISES",
+     "address": "ROAD NO.- 17, GREEN VALLEY ZAKIRNAGAR, MANGO, JAMSHEDPUR",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 73,
+     "name": "JINDAL FORGING PRIVATE LIMITED",
+     "address": "Jawahar Nagar, Mango, Jamshedpur",
+     "product": "Auto Component",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 74,
+     "name": "M/s ASK Chemicals India Pvt. Ltd.",
+     "address": "Road No.- 16, Jawaharnagar, Mango, Jamshedpur.",
+     "product": "Metafinish G21 â 2MT/day",
+     "sector": "Chemicals, explosives and fuel"
+    },
+    {
+     "n": 75,
+     "name": "Synergy Power Equipment Private limited",
+     "address": "Road No.-17, Jawahar Nagar, Mango, Jamshedpur",
+     "product": "Transformer",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 76,
+     "name": "Ashiana Anantara",
+     "address": "Ashiana Anantara, N.H.-33, Pardih, P.O. & P.S., Mango, Jamshedpur.",
+     "product": "Housing Flat - 450 Nos. (As per I/R)",
+     "sector": "Hotels, housing and shops"
+    },
+    {
+     "n": 77,
+     "name": "M/s Tata Steel Ltd.",
+     "address": "Sakchi, Jamshedpur, Telco, Jamshedpur.",
+     "product": "Steel - 9.7 MTPA",
+     "sector": "Steel, metal and foundry",
+     "outline": true,
+     "site": "Tata Steel works, Sakchi"
+    },
+    {
+     "n": 78,
+     "name": "M/s Tata Motors Ltd.",
+     "address": "Telco, Jamshedpur.",
+     "product": "Heavy Vehicle Engine & Asembling",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 79,
+     "name": "M/s Tata Blue Scope",
+     "address": "At: Bara,PO:Agrico,Jamshedpur -831009",
+     "product": "1) Zinc Alumunium Coated Steel Strips (Galvalue / Zinc Column - 100,000 TPY 2) Polyester Paint Coated Strip - 150,000 TPY",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 80,
+     "name": "M/s Tinplate Co. of India Ltd.",
+     "address": "Golmuri, Jamshedpur Jharkhand",
+     "product": "",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 81,
+     "name": "M/s Tata Cummins",
+     "address": "Tata Cummins Private Limited,Cummins Road,Telco Township,District Purvi Singhbhum,Police Station Telco,Block Jamshedpur(NA).Pin No",
+     "product": "Diesel Engine & its Components - 15,000 MT/month (",
+     "sector": "Engineering and vehicles"
+    },
+    {
+     "n": 82,
+     "name": "M/s Timken India Ltd.",
+     "address": "BARA, P.O.- AGRICO, JAMSHEDPUR-831009",
+     "product": "Iron Briquette -42 MT/month",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 83,
+     "name": "M/s Nuvoco Vistas Corporation",
+     "address": "JOJOBERA, RAHARGORA, JAMSHEDPUR",
+     "product": "PSC Cement- 3.2 MTPA, PPC Cement- 1.4 MTPA",
+     "sector": "Cement and concrete",
+     "outline": true,
+     "site": "Nuvoco Vistas cement plant, Jojobera"
+    },
+    {
+     "n": 84,
+     "name": "M/s Tata Power Ltd.",
+     "address": "Rahargora, Jamshedpur.",
+     "product": "Unit-5- Electricity- 120 MW & Unit- 1 to 4- 427.5 MW",
+     "sector": "Power",
+     "outline": true,
+     "site": "Tata Power power plant, Jojobera"
+    },
+    {
+     "n": 85,
+     "name": "M/s ISWP Ltd.",
+     "address": "Indira Nagar, Jamshedpur.",
+     "product": "Bolts & Nuts - 610 MT/ month, Wire Rod - 18000 MT/month, Wire - 6000 MT/month (As p[er Appl.)",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 86,
+     "name": "M/s JEMCO Ltd.",
+     "address": "Telco Works,Jamshepur- 831004, A Division of ISWP",
+     "product": "Nails 600 MT/month",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 87,
+     "name": "M/s Tata Pigment Ltd.",
+     "address": "Bistpur, Jamshedpur.",
+     "product": "Inorganic Synthetic Red & Yellow Iron Oxide Pigments (Prime) â 4470 T/Year",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 88,
+     "name": "M/s Steel Strips Wheel",
+     "address": "Jojobera, Chhota Govindpur, East Singhbhum, Jharkhand",
+     "product": "Automotive Wheels (Steel Wheels)- 3500 Nos./day (Existing), Capacity after expansion â 5,500 Nos./ day",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 89,
+     "name": "M/s CRM Bara",
+     "address": "Cold Rolling Mills Complex (CRMC), Bara, Jamshedpur",
+     "product": "HR Coil â 2,50,000 TPA, HR Pickled Coil â 50,000 TPA",
+     "sector": "Steel, metal and foundry"
+    },
+    {
+     "n": 90,
+     "name": "M/s Tata Steel Ltd. (Tube Division)",
+     "address": "Namdih Road, Burmamines, Jamshedpur.",
+     "product": "Standard Tubes- 235000 MT/ Y, Precision Tubes85000 MT/Y",
+     "sector": "Steel, metal and foundry",
+     "outline": true,
+     "site": "Tata Steel Tube Division, Burmamines"
+    }
+   ]
+  },
+  "Dhanbad": {
+   "district": "Dhanbad",
+   "monitor_rows": {
+    "live": [
+     [
+      "The plan listed",
+      1,
+      "listed"
+     ],
+     [
+      "The plan said would follow",
+      4,
+      "needed"
+     ]
+    ],
+    "manual": [
+     [
+      "The plan listed",
+      5,
+      "listed"
+     ]
+    ]
+   },
+   "city": "Dhanbad",
+   "plan": "Action Plan for Dhanbad (Government of Jharkhand, written in 2019-20)",
+   "short": "the Dhanbad action plan",
+   "monitors": "Dhanbad's action plan (written in 2019-20) lists 5 manual monitors and 1 live monitor, at Digwadih. It says 4 more live ones would follow: two sanctioned by the ministry, one shared with the Central Pollution Control Board and one from the national clean-air fund.",
+   "places_table": "the table of sources",
+   "places": [
+    [
+     "Traffic congestion",
+     "Bank More, Station road, Steel gate, Hirapur, Saraidhela"
+    ],
+    [
+     "Construction and demolition",
+     "Saraidhela, Barwadda, Steel gate"
+    ],
+    [
+     "Open-cast mining and coal carried in uncovered vehicles",
+     "Barora, Block-II, Govindpur, Katras, Sijua, Kusunda, Bastacolla, Putki Balihari, Eastern Jharia, Lodna, Western Jharia, Chanch Victoria areas of BCCL"
+    ],
+    [
+     "Pothole patches of roads",
+     "Kusunda, near Hirak more"
+    ],
+    [
+     "Parking in non-designated areas",
+     "Bank More, Hirapur, Court more, Jharia, Shramik Chowk"
+    ],
+    [
+     "Brick kilns",
+     "Rajganj-Tetulmari-Mahuda"
+    ],
+    [
+     "Stone crushers",
+     "Bagsuma and Rangdih (Govindpur), Moko (Baliapur)"
+    ],
+    [
+     "Residential complexes with no green space",
+     "Hirapur, Jharudih, Steel Gate, Jai Prakash Nagar, Bank More, Rangatand, Dhowatand"
+    ],
+    [
+     "Polluting industries",
+     "Coal mines, Hard Coke (Govindpur), Soft Coke (Govindpur)"
+    ],
+    [
+     "Burning fossil fuel for cooking",
+     "Telipara, Damodarpur, Jharia"
+    ]
+   ],
+   "pm10": [
+    315,
+    252,
+    211,
+    198,
+    235,
+    203,
+    144,
+    171,
+    135
+   ]
+  }
+ }
+}

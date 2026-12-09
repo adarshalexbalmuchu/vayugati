@@ -39,7 +39,7 @@ Every chart says its point in one sentence, and the picture shows that sentence.
 | Show the time (true spacing) | Done on the monitor card |
 | Show each trend (small panels) | Yes: forest loss by year for each district, 2001 to 2025. Needs the publisher's caution about comparing early and late years |
 | Show the seasons | Not yet: we hold about one year of readings |
-| Show the shortfall (plan against actual) | Not yet: we hold no target figures. Worth finding the city clean-air plan targets for Dhanbad |
+| Show the shortfall (plan against actual) | Done for monitors in Dhanbad, Ranchi and Jamshedpur (9 Dec 2026): what each plan lists and says it needs, beside the live-feed count. Yearly PM10 against the national limit of 60 is drawn for the same three. The plans' PM10 targets are not shown |
 | Show the range | Not yet: needs many years or many monitors |
 
 ## Counts in headings

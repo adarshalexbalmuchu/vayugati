@@ -84,7 +84,7 @@ const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
   groundwater: 'water well cgwb borewell', watertests: 'water well fluoride nitrate cgwb', aquifers: 'water rock cgwb', monitors: 'water station',
   waterflow: 'follow water downhill drain catchment upstream', lightschange: 'viirs light electricity', nightlights: 'viirs light electricity', builtchange: 'ghsl houses buildings urban', burnchange: 'modis fire burn',
   no2change: 'sentinel air pollution nitrogen', rainchange: 'chirps monsoon rainfall', services: 'pmgsy shop market bank fuel bus', localgov: 'pmgsy panchayat block office',
-  coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem',
+  coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem', planunits: 'clean air plan works factory industry hec usha martin tata trf jamshedpur ranchi',
   coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia ranchi jamshedpur adityapur bistupur golmuri', population: 'people census density',
 }
 
@@ -1011,7 +1011,9 @@ export class ViewControl implements maplibregl.IControl {
     }
     const hl = currentHighlight()
     if (hl && hl.district === this.selected) {
-      key.push(hl.kind === 'town'
+      key.push(hl.kind === 'unit'
+        ? { shape: 'area', color: '#5C4B8A', label: `${hl.name} (outline from OpenStreetMap)` }
+        : hl.kind === 'town'
         ? { shape: 'area', color: TOWN_AREA_COLOR, label: hl.town }
         : { shape: 'area', color: hl.kind === 'class' ? groundWaterColor(hl.category) : '#0F172A', label: hl.kind === 'class' ? `Ground water ${hl.category} blocks (CGWB, 2025)` : `${hl.block} block` })
     }

@@ -693,6 +693,16 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     if (district) rows.push(['District', district])
     note = props.note ? String(props.note) : 'Outline as compiled by Global Energy Monitor.'
     source = 'Global Energy Monitor, Coal Mine Boundaries and Methane Sources v1.0.2 (CC BY 4.0).'
+  } else if (layerId === 'ctx-planunitoutlines-fill') {
+    // the plan rows standing on this works (the map hands a list over as text)
+    let listed: { name?: string; product?: string; address?: string }[] = []
+    try { const v: unknown = typeof props.units === 'string' ? JSON.parse(props.units) : props.units; if (Array.isArray(v)) listed = v } catch { /* none */ }
+    eyebrow = 'Works listed in a clean-air plan'
+    title = String(props.name || 'Works')
+    for (const u of listed) rows.push([String(u.name ?? '').replace(/^M\/s\.?\s+/i, ''), String(u.product ?? 'product not stated')])
+    if (district) rows.push(['District', district])
+    note = 'The plan lists these as industrial units; a listing is not a finding about pollution, and the plan is from 2021. The outline is the area mapped in OpenStreetMap, which may hold more than the units listed.'
+    source = `${String(props.plan ?? 'JSPCB clean-air action plan')}. Outline: OpenStreetMap contributors (ODbL).`
   } else if (layerId === 'ctx-seismic-fill') {
     eyebrow = 'Earthquake zone'
     title = `Zone ${props.zone}`

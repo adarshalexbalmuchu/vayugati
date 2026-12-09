@@ -61,6 +61,7 @@ export const FILES = {
   renewableoutlines: 'renewableoutlines.geojson',
   brickyardoutlines: 'brickyardoutlines.geojson',
   coalplants: 'coalplants.geojson',
+  planunitoutlines: 'planunitoutlines.geojson', // outlines of the industrial units a city clean-air plan lists that could be placed (ingest/scripts/jharkhand/plan_units.py)
   townareas: 'townareas.geojson', // towns with a boundary (ingest/scripts/jharkhand/town_areas.py)
   airmonitors: 'airmonitors.geojson',
   airmonitorareas: 'airmonitorareas.geojson', // districts with manual stations but no published position
