@@ -79,41 +79,56 @@ function thin(path: [number, number][], stepKm: number): { p: [number, number]; 
   return out
 }
 
-const BUCKET_DEG = 0.01 // about 1.1 km: a feature within CORRIDOR_KM of a path point is in the same or a neighbouring bucket
+const BUCKET_DEG = 0.01 // about 1.1 km: a feature within CORRIDOR_KM of a path segment is in a cell the segment touches or a neighbouring cell
 
 interface PathPt { p: [number, number]; at: number }
+/** One piece of the path between two consecutive vertices, with the distance along the path at its start and its length. */
+interface Seg { a: [number, number]; b: [number, number]; at: number; km: number }
 export interface Corridor {
   pts: PathPt[]
   /** every vertex of the path (not thinned), with the distance along it: the town boundaries are tested against these */
   raw: PathPt[]
   box: [number, number, number, number]
   lengthKm: number
-  buckets: Map<string, PathPt[]>
+  /** the continuous path: every piece between two vertices, in the grid cells its bounding box covers (points are measured to these pieces, not to sampled points) */
+  buckets: Map<string, Seg[]>
 }
 
 const bucketKey = (bx: number, by: number) => `${bx},${by}`
 
 export function corridorOf(path: [number, number][]): Corridor {
   const pts = thin(path, 0.25)
-  const xs = pts.map((q) => q.p[0])
-  const ys = pts.map((q) => q.p[1])
+  const raw = thin(path, 0)
+  // the box is taken from every vertex: one taken from the thinned points can fall up to a quarter of a kilometre short of the path
+  const xs = raw.map((q) => q.p[0])
+  const ys = raw.map((q) => q.p[1])
   const padLat = CORRIDOR_KM / R_LAT
   const padLng = CORRIDOR_KM / (Math.cos((Math.min(...ys) * Math.PI) / 180) * R_LNG_EQ)
-  const buckets = new Map<string, PathPt[]>()
-  for (const q of pts) {
-    const key = bucketKey(Math.floor(q.p[0] / BUCKET_DEG), Math.floor(q.p[1] / BUCKET_DEG))
+  const buckets = new Map<string, Seg[]>()
+  const add = (cx: number, cy: number, sg: Seg) => {
+    const key = bucketKey(cx, cy)
     const list = buckets.get(key)
-    if (list) list.push(q)
-    else buckets.set(key, [q])
+    if (list) list.push(sg)
+    else buckets.set(key, [sg])
+  }
+  for (let i = 0; i + 1 < raw.length; i++) {
+    const a = raw[i], b = raw[i + 1]
+    const sg: Seg = { a: a.p, b: b.p, at: a.at, km: b.at - a.at }
+    const x0 = Math.floor(Math.min(a.p[0], b.p[0]) / BUCKET_DEG), x1 = Math.floor(Math.max(a.p[0], b.p[0]) / BUCKET_DEG)
+    const y0 = Math.floor(Math.min(a.p[1], b.p[1]) / BUCKET_DEG), y1 = Math.floor(Math.max(a.p[1], b.p[1]) / BUCKET_DEG)
+    for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) add(cx, cy, sg)
   }
   return {
-    pts, raw: thin(path, 0), buckets,
+    pts, raw, buckets,
     box: [Math.min(...xs) - padLng, Math.min(...ys) - padLat, Math.max(...xs) + padLng, Math.max(...ys) + padLat],
     lengthKm: pts.length ? pts[pts.length - 1].at : 0,
   }
 }
 
-/** The closest path point to (lng, lat) when it is within about CORRIDOR_KM: its distance (km) and how far along the path it is. */
+/**
+ * The closest the path comes to (lng, lat), measured to the path as a continuous line (to the nearest point on any piece between two vertices, not to the
+ * nearest vertex or sampled point), when that is within about CORRIDOR_KM: its distance (km) and how far along the path that nearest point is.
+ */
 function closest(c: Corridor, lng: number, lat: number): { km: number; at: number } | null {
   if (lng < c.box[0] || lng > c.box[2] || lat < c.box[1] || lat > c.box[3]) return null
   const k = Math.cos((lat * Math.PI) / 180) * R_LNG_EQ
@@ -125,11 +140,16 @@ function closest(c: Corridor, lng: number, lat: number): { km: number; at: numbe
     for (let dy = -1; dy <= 1; dy++) {
       const list = c.buckets.get(bucketKey(bx + dx, by + dy))
       if (!list) continue
-      for (const q of list) {
-        const d = Math.hypot((q.p[0] - lng) * k, (q.p[1] - lat) * R_LAT)
+      for (const sg of list) {
+        // flat plane scaled for the latitude, as the town test does
+        const ax = (sg.a[0] - lng) * k, ay = (sg.a[1] - lat) * R_LAT
+        const ex = (sg.b[0] - sg.a[0]) * k, ey = (sg.b[1] - sg.a[1]) * R_LAT
+        const len2 = ex * ex + ey * ey
+        const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * ex + ay * ey) / len2))
+        const d = Math.hypot(ax + t * ex, ay + t * ey)
         if (d < best) {
           best = d
-          at = q.at
+          at = sg.at + t * sg.km
         }
       }
     }

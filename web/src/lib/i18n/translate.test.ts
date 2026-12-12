@@ -56,7 +56,7 @@ describe('the water card and the ground at a point in Hindi', () => {
     '5 to 10 %, faces north-east', 'Slope under 2 %, no clear direction',
     'at the start', '3.2 km down, 0.4 km off the path, 1,200 people in 2011', '12.5 km down, no one counted in 2011', 'the path runs through it, 4 km down', '6 km down, on Damodar',
     '93.6 km down, boundary 0.4 km off the path, 13,513 people in 2011', '14.8 km down, centre point 0.9 km off the path (no boundary mapped), 26,981 people in 2011',
-    'and 3 more further down', 'and 2 more', '2 without a name on the map', 'and 1 without a name on the map', 'Unnamed lake or pond',
+    'and 3 more further down', 'and 2 more', 'Show fewer', '2 without a name on the map', 'and 1 without a name on the map', 'Unnamed lake or pond',
     'Nothing mapped lies within 1 km of the path.', 'Nothing mapped lies on the land that drains to this point.',
     'Mapped features within 1 km of the modelled surface-water path, ordered by distance downstream.',
     'If something were spilled or let out at this point, the surface water would pass these, within 1 km of its path, in the order it reaches them.',
@@ -76,6 +76,10 @@ describe('the water card and the ground at a point in Hindi', () => {
       expect(hi, e).not.toBeNull()
       expect((hi ?? '').replace('FAO Guidelines for soil description', '').replace('University of Bristol', ''), e).not.toMatch(/\b(the|and|of|km down|people|more|from|within)\b/)
     }
+  })
+  it('turns the list buttons both ways', () => {
+    expect(toHindi('Show fewer')).toBe('कम दिखाएँ')
+    expect(toHindi('and 85 more further down')).toBe('और 85 अन्य आगे')
   })
   it('keeps the figures', () => {
     expect(toHindi('3.2 km down, 0.4 km off the path, 1,200 people in 2011')).toBe('3.2 किमी आगे, रास्ते से 0.4 किमी दूर, 2011 में 1,200 लोग')

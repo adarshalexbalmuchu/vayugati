@@ -130,6 +130,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     const parts = m[0].split(', ').map(detailPartHi)
     return parts.every((p) => p != null) ? parts.join(', ') : null
   }],
+  [/^Show fewer$/, () => 'कम दिखाएँ'],
   [/^and (\d+) more( further down)?$/, (m) => `और ${m[1]} अन्य${m[2] ? ' आगे' : ''}`],
   [/^(and )?(\d+) without a name on the map$/, (m) => `${m[1] ? 'और ' : ''}${m[2]} नक्शे पर बिना नाम के`],
   [/^Nothing mapped lies within (\d+) km of the path\.$/, (m) => `रास्ते के ${m[1]} किमी के भीतर नक्शे में कुछ दर्ज नहीं है।`],

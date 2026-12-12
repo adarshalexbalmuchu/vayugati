@@ -225,3 +225,46 @@ describe('town boundaries with holes, touching and damaged rings', () => {
     expect(h!.at).toBeLessThan(9)
   })
 })
+
+describe('distance to the continuous path, not to sampled points', () => {
+  const empty: NearData = { places: fc([]), rivers: [fc([])], lakes: fc([]), dams: fc([]), protectedAreas: fc([]), blocks: fc([]), sites: [] }
+  const withVillages = (vs: Feature[]): NearData => ({ ...empty, places: fc(vs) })
+  it('lists a village beside the middle of a long piece between two vertices, with its true gap and place along the path', () => {
+    const long: [number, number][] = [[86.0, 23.0], [86.0, 23.027]] // one piece about 3 km long: the old test measured to its two ends only
+    const r = analyseDownstream(long, withVillages([pt(86.003, 23.0135, { name: 'Mid village', kind: 'village', pop: 10 })]))
+    expect(r.villages).toHaveLength(1)
+    expect(r.villages[0].offKm).toBeCloseTo(0.3, 1)
+    expect(r.villages[0].alongKm).toBeCloseTo(1.5, 1)
+  })
+  it('measures beyond the end of the path to the end itself, not to an imagined extension', () => {
+    const r = analyseDownstream(path, withVillages([pt(86.0, 23.2045, { name: 'Past the end', kind: 'village', pop: 10 }), pt(86.0, 23.215, { name: 'Too far past the end', kind: 'village', pop: 10 })]))
+    expect(r.villages.map((v) => v.name)).toEqual(['Past the end'])
+    expect(r.villages[0].alongKm).toBeCloseTo(r.pathKm, 0)
+  })
+  it('keeps the search box around every vertex: a bend that falls between thinned samples still counts', () => {
+    // a path north along 86.00 E with a one-vertex bend 0.4 km east at 23.1 N (vertices every 0.05 km, so the thinned samples every 0.25 km can miss the bend)
+    const bent: [number, number][] = []
+    for (let i = 0; i <= 400; i++) { const lat = 23.0 + i * 0.00045; bent.push([i === 222 ? 86.004 : 86.0, lat]) }
+    const village = pt(86.004 + 0.0088, 23.0 + 222 * 0.00045, { name: 'Beside the bend', kind: 'village', pop: 10 }) // about 0.9 km east of the bend
+    const r = analyseDownstream(bent, withVillages([village]))
+    expect(r.villages).toHaveLength(1)
+    expect(r.villages[0].offKm).toBeLessThanOrEqual(1)
+  })
+  it('reports the same gap whichever way the vertices are sampled', () => {
+    const dense = analyseDownstream(path, withVillages([pt(86.002, 23.0503, { name: 'V', kind: 'village', pop: 1 })]))
+    const sparse = analyseDownstream([path[0], path[100], path[200]], withVillages([pt(86.002, 23.0503, { name: 'V', kind: 'village', pop: 1 })]))
+    expect(sparse.villages[0].offKm).toBe(dense.villages[0].offKm)
+    expect(sparse.villages[0].alongKm).toBeCloseTo(dense.villages[0].alongKm, 1)
+  })
+  it('keeps the 1 km limit exact: a village just inside the limit is listed (shown as 1.0 km), one just outside is not', () => {
+    // the app\u2019s own flat-plane scale at 23.05 N: 1 km east is 1 / (cos(lat) x 111.32) degrees of longitude
+    const perKm = 1 / (Math.cos((23.05 * Math.PI) / 180) * 111.32)
+    const north: [number, number][] = [[86.0, 23.0], [86.0, 23.1]]
+    const r = analyseDownstream(north, withVillages([
+      pt(86.0 + 0.999 * perKm, 23.05, { name: 'Just inside', kind: 'village', pop: 1 }),
+      pt(86.0 + 1.001 * perKm, 23.05, { name: 'Just outside', kind: 'village', pop: 1 }),
+    ]))
+    expect(r.villages.map((v) => v.name)).toEqual(['Just inside'])
+    expect(r.villages[0].offKm).toBe(1)
+  })
+})

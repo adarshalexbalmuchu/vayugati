@@ -238,3 +238,33 @@ describe('the revised downstream town test, across many start points', () => {
     console.log(`centre test against boundary test over ${runs.length} start points: towns added ${added}, towns dropped ${dropped}, runs changed ${runsChanged}\n${examples.join('\n')}`)
   })
 })
+
+describe('village distances use the continuous path (real files)', () => {
+  const villages = places.features.filter((f) => f.properties?.kind === 'village' && f.geometry?.type === 'Point')
+  it('lists the two Sikni villages that lie within 1 km of the path but between its sampled points (Ranki Kalan, Kutmu)', () => {
+    const sikni = pathFrom([84.61131, 23.72299])!
+    const names = analyseDownstream(sikni, data).villages.map((v) => v.name)
+    expect(names).toContain('Ranki Kalan')
+    expect(names).toContain('Kutmu')
+  })
+  it('agrees with a brute-force distance to the densified path on every village in the corridor box, for 20 real traces', () => {
+    let checked = 0
+    for (const r of allRuns.filter((_, i) => i % 30 === 0).slice(0, 20)) {
+      const listed = new Map<string, number[]>()
+      for (const v of analyseDownstream(r.path, data).villages) listed.set(v.name as string, [...(listed.get(v.name as string) ?? []), v.offKm])
+      const dense = densify(r.path, 0.03)
+      const xs = r.path.map((q) => q[0]), ys = r.path.map((q) => q[1])
+      for (const f of villages) {
+        const p = (f.geometry as Geometry & { coordinates: Position }).coordinates
+        if (p[0] < Math.min(...xs) - 0.03 || p[0] > Math.max(...xs) + 0.03 || p[1] < Math.min(...ys) - 0.03 || p[1] > Math.max(...ys) + 0.03) continue
+        let best = Infinity
+        for (const q of dense) { if (Math.abs(q[0] - p[0]) > 0.03 || Math.abs(q[1] - p[1]) > 0.03) continue; const d = hav(p, q); if (d < best) best = d }
+        checked++
+        const name = (f.properties?.name as string) ?? 'Village'
+        if (best < 0.95) expect(listed.has(name), `${r.name}/${name}: ${best.toFixed(3)} km from the path but not listed`).toBe(true)
+        if (best > 1.05) expect((listed.get(name) ?? []).every((off) => off <= 1.05), `${r.name}/${name}`).toBe(true)
+      }
+    }
+    expect(checked).toBeGreaterThan(1000)
+  }, 300_000)
+})

@@ -24,17 +24,36 @@ function heading(text: string, sub: string): HTMLElement {
   return box
 }
 
-/** A group of rows: a small title, then up to SHOWN lines (name left, detail right) and "and N more". */
+/**
+ * A group of rows: a small title, then the first SHOWN lines (name left, detail right). When there are more, the line "and N more" is a button that
+ * opens the rest of the list in the same order (every name is reachable) and, once open, reads "Show fewer". The rest is built on the first opening.
+ */
 function group(title: string, rows: { name: string; detail: string }[], moreText: (n: number) => string, unnamed = 0): HTMLElement | null {
   if (!rows.length && !unnamed) return null
   const g = el('div', 'mt-1.5')
   g.append(el('p', 'text-[11px] font-medium text-slate-700', title))
-  for (const r of rows.slice(0, SHOWN)) {
+  const line = (r: { name: string; detail: string }) => {
     const row = el('div', 'py-0.5')
     row.append(el('p', 'text-xs font-medium leading-snug text-slate-900', r.name), el('p', 'text-[11px] leading-snug text-slate-500', r.detail))
-    g.append(row)
+    return row
   }
-  if (rows.length > SHOWN) g.append(el('p', 'py-0.5 text-[11px] text-slate-500', moreText(rows.length - SHOWN)))
+  for (const r of rows.slice(0, SHOWN)) g.append(line(r))
+  if (rows.length > SHOWN) {
+    const rest = rows.slice(SHOWN)
+    const label = moreText(rest.length)
+    const more = el('div', '')
+    more.hidden = true
+    const btn = el('button', 'block py-0.5 text-left text-[11px] text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800', label) as HTMLButtonElement
+    btn.type = 'button'
+    btn.setAttribute('aria-expanded', 'false')
+    btn.addEventListener('click', () => {
+      if (!more.childElementCount) more.append(...rest.map(line))
+      more.hidden = !more.hidden
+      btn.setAttribute('aria-expanded', String(!more.hidden))
+      btn.textContent = more.hidden ? label : 'Show fewer'
+    })
+    g.append(more, btn)
+  }
   if (unnamed) g.append(el('p', 'py-0.5 text-[11px] text-slate-500', `${rows.length ? 'and ' : ''}${unnamed} without a name on the map`))
   return g
 }
