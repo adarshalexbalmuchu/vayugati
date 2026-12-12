@@ -9,7 +9,6 @@
  * along a terrain-based path (90 m), not a pollution, flood or health assessment, and the card says so. The distances are straight-line on a
  * flat plane, good to well under 1 % over the lengths involved.
  */
-import { townBoundaryIndex, townCorridorHit, townKey, type TownRelation } from './townCorridor'
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import { siteCenter, type LngLat, type NearData } from './nearSite'
 
@@ -30,7 +29,13 @@ export interface PathHit {
   offKm: number
   pop?: number | null
   extra?: string
-  townRelation?: TownRelation
+  /**
+   * Towns only: how the town met the corridor.
+   *  - 'through': the path crosses the town's boundary (or starts inside it); offKm is 0
+   *  - 'near': the boundary lies within CORRIDOR_KM of the path; offKm is the gap between the boundary and the path
+   *  - 'centre': the town has no mapped boundary, so its centre point was tested; offKm is the distance of that point
+   */
+  how?: 'through' | 'near' | 'centre'
 }
 
 export interface DownstreamResult {
@@ -77,8 +82,10 @@ function thin(path: [number, number][], stepKm: number): { p: [number, number]; 
 const BUCKET_DEG = 0.01 // about 1.1 km: a feature within CORRIDOR_KM of a path point is in the same or a neighbouring bucket
 
 interface PathPt { p: [number, number]; at: number }
-interface Corridor {
+export interface Corridor {
   pts: PathPt[]
+  /** every vertex of the path (not thinned), with the distance along it: the town boundaries are tested against these */
+  raw: PathPt[]
   box: [number, number, number, number]
   lengthKm: number
   buckets: Map<string, PathPt[]>
@@ -86,7 +93,7 @@ interface Corridor {
 
 const bucketKey = (bx: number, by: number) => `${bx},${by}`
 
-function corridorOf(path: [number, number][]): Corridor {
+export function corridorOf(path: [number, number][]): Corridor {
   const pts = thin(path, 0.25)
   const xs = pts.map((q) => q.p[0])
   const ys = pts.map((q) => q.p[1])
@@ -100,7 +107,7 @@ function corridorOf(path: [number, number][]): Corridor {
     else buckets.set(key, [q])
   }
   return {
-    pts, buckets,
+    pts, raw: thin(path, 0), buckets,
     box: [Math.min(...xs) - padLng, Math.min(...ys) - padLat, Math.max(...xs) + padLng, Math.max(...ys) + padLat],
     lengthKm: pts.length ? pts[pts.length - 1].at : 0,
   }
@@ -178,6 +185,161 @@ function hitOf(c: Corridor, g: Geometry | null | undefined): { km: number; at: n
   return best
 }
 
+// ---- towns: the path against the town's boundary -------------------------------------------------------------------------------
+// A town is an area, not a point: its centre can be a kilometre from a river that runs along its edge. Where the town has a mapped boundary the path
+// is tested against the boundary itself (exact segment against segment, on a flat plane scaled for the latitude); the centre point is the fallback.
+
+interface XY { x: number; y: number }
+
+function ringContainsXY(ring: XY[], p: XY): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    if (ring[i].y > p.y !== ring[j].y > p.y && p.x < ((ring[j].x - ring[i].x) * (p.y - ring[i].y)) / (ring[j].y - ring[i].y) + ring[i].x) inside = !inside // eslint-disable-line no-mixed-operators
+  }
+  return inside
+}
+
+/** Where segment a-b meets segment c-d: the position along a-b (0 to 1) of the crossing, or null if they do not cross. Parallel segments are left to the distance test. */
+function crossAt(a: XY, b: XY, c: XY, d: XY): number | null {
+  const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y
+  const den = rx * sy - ry * sx
+  if (den === 0) return null
+  const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den
+  const u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / den
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null
+}
+
+/** Distance from p to segment a-b, and where along a-b the nearest point is (0 to 1). */
+function pointToSegment(p: XY, a: XY, b: XY): { d: number; t: number } {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const len2 = dx * dx + dy * dy
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+  return { d: Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)), t }
+}
+
+/** Why a ring cannot be used, or null if it can. Touching (a shared vertex, an enclave sharing an edge) is normal in survey boundaries and accepted; a proper self-crossing, an open ring, no area or a non-number is not. */
+export function ringProblem(ring: Position[] | undefined): 'short' | 'not a number' | 'not closed' | 'no area' | 'crosses itself' | null {
+  if (!Array.isArray(ring) || ring.length < 4) return 'short'
+  if (!ring.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]))) return 'not a number'
+  const f = ring[0], l = ring[ring.length - 1]
+  if (f[0] !== l[0] || f[1] !== l[1]) return 'not closed'
+  let area2 = 0
+  for (let i = 1; i < ring.length; i++) area2 += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1]
+  const orient = (a: Position, b: Position, c: Position) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+  const n = ring.length - 1
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[i + 1]
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue // the first and last edges meet at the closing vertex
+      const c = ring[j], d = ring[j + 1]
+      if (orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0) return 'crosses itself'
+    }
+  }
+  if (area2 === 0) return 'no area'
+  return null
+}
+
+interface Poly { shell: Position[]; holes: Position[][] }
+export interface BoundaryCheck { polys: Poly[]; problems: string[] }
+const checked = new WeakMap<object, BoundaryCheck>()
+
+/**
+ * The usable polygons of a town boundary, with what was left out and why. A polygon whose outer ring is unusable is left out altogether (the town then
+ * falls back to its centre point). A hole that is unusable or lies outside its outer ring is left out and the polygon kept (so an enclave is then counted
+ * as part of the town, the cautious side for a screening list). Checked once per boundary.
+ */
+export function checkBoundary(g: Geometry | null | undefined): BoundaryCheck {
+  if (!g) return { polys: [], problems: ['no geometry'] }
+  const hit = checked.get(g)
+  if (hit) return hit
+  const polys: Poly[] = [], problems: string[] = []
+  for (const rings of polygons(g)) {
+    const bad = ringProblem(rings[0])
+    if (bad) { problems.push(`outer ring ${bad}`); continue }
+    const shell = rings[0], holes: Position[][] = []
+    const sxy = shell.map((q) => ({ x: q[0], y: q[1] }))
+    for (const h of rings.slice(1)) {
+      const hb = ringProblem(h)
+      // a hole sits inside its outer ring; vertices lying on the outer ring (a shared edge) are tested by a point just inside the hole's first edge
+      const inside = !hb && h.some((q) => ringContainsXY(sxy, { x: q[0], y: q[1] })) && h.filter((q) => !ringContainsXY(sxy, { x: q[0], y: q[1] })).length <= h.length / 2
+      if (hb || !inside) problems.push(`hole ${hb ?? 'outside the outer ring'}`)
+      else holes.push(h)
+    }
+    polys.push({ shell, holes })
+  }
+  const out = { polys, problems }
+  checked.set(g, out)
+  return out
+}
+
+/** The outer rings of a town boundary that can be used (see checkBoundary). */
+export function usableRings(g: Geometry | null | undefined): Position[][] {
+  return checkBoundary(g).polys.map((p) => p.shell)
+}
+
+/**
+ * The path against a town boundary: whether the path runs through it (touches or crosses it, or starts inside it and not in one of its holes), and
+ * otherwise how far the boundary is from the path and how far along the path the two come closest. Null when the boundary is not within CORRIDOR_KM,
+ * or the geometry has no usable polygon. Holes (enclaves that are not part of the town) count as edges of the town; a path wholly inside a hole is not through.
+ */
+export function townHit(c: Corridor, g: Geometry | null | undefined): { km: number; at: number; through: boolean } | null {
+  const polys = checkBoundary(g).polys
+  if (!polys.length) return null
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const p of polys) for (const q of p.shell) { if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0]; if (q[1] < minY) minY = q[1]; if (q[1] > maxY) maxY = q[1] }
+  if (maxX < c.box[0] || minX > c.box[2] || maxY < c.box[1] || minY > c.box[3]) return null
+  const lat0 = (minY + maxY) / 2
+  const kx = Math.cos((lat0 * Math.PI) / 180) * R_LNG_EQ
+  const proj = (lng: number, lat: number): XY => ({ x: (lng - minX) * kx, y: (lat - minY) * R_LAT })
+  const padX = CORRIDOR_KM / kx, padY = CORRIDOR_KM / R_LAT
+  const lo = { x: minX - padX, y: minY - padY }, hi = { x: maxX + padX, y: maxY + padY }
+  const xy = polys.map((p) => ({ shell: p.shell.map((q) => proj(q[0], q[1])), holes: p.holes.map((h) => h.map((q) => proj(q[0], q[1]))) }))
+  const edgeRings = xy.flatMap((p) => [p.shell, ...p.holes])
+  const raw = c.raw
+  let best: { km: number; at: number } | null = null
+  for (let i = 0; i < raw.length; i++) {
+    const a = raw[i], b = raw[Math.min(i + 1, raw.length - 1)]
+    // only the stretch of path near the town's box matters
+    if (Math.max(a.p[0], b.p[0]) < lo.x || Math.min(a.p[0], b.p[0]) > hi.x || Math.max(a.p[1], b.p[1]) < lo.y || Math.min(a.p[1], b.p[1]) > hi.y) continue
+    const pa = proj(a.p[0], a.p[1]), pb = proj(b.p[0], b.p[1])
+    const segKm = b.at - a.at
+    // the path starts inside the town (only the first vertex can start inside without crossing the boundary on the way in)
+    if (i === 0 && xy.some((p) => ringContainsXY(p.shell, pa) && !p.holes.some((h) => ringContainsXY(h, pa)))) return { km: 0, at: 0, through: true }
+    let tCross: number | null = null
+    for (const ring of edgeRings) {
+      for (let k = 1; k < ring.length; k++) {
+        const t = crossAt(pa, pb, ring[k - 1], ring[k])
+        if (t != null && (tCross == null || t < tCross)) tCross = t
+      }
+    }
+    if (tCross != null) return { km: 0, at: a.at + tCross * segKm, through: true }
+    if (i === raw.length - 1) continue
+    for (const ring of edgeRings) {
+      for (let k = 1; k < ring.length; k++) {
+        const cand = [
+          { ...pointToSegment(pa, ring[k - 1], ring[k]), t: 0 },
+          { ...pointToSegment(pb, ring[k - 1], ring[k]), t: 1 },
+          (() => { const r = pointToSegment(ring[k - 1], pa, pb); return { d: r.d, t: r.t } })(),
+          (() => { const r = pointToSegment(ring[k], pa, pb); return { d: r.d, t: r.t } })(),
+        ]
+        for (const cd of cand) if (!best || cd.d < best.km) best = { km: cd.d, at: a.at + cd.t * segKm }
+      }
+    }
+  }
+  if (!best || best.km > CORRIDOR_KM) return null
+  // a path that only touches the boundary (along an edge, or at a vertex) is through it
+  return best.km < 1e-9 ? { km: 0, at: best.at, through: true } : { ...best, through: false }
+}
+
+const townKey = (f: Feature): string => `${str(f.properties?.name) ?? ''}|${str(f.properties?.district) ?? ''}`
+
+/** Town boundaries by town name and district (two towns share a name, in different districts). */
+function townOutlines(data: NearData): Map<string, Feature> {
+  const out = new Map<string, Feature>()
+  for (const f of data.townAreas?.features ?? []) if (f.geometry) out.set(townKey(f), f)
+  return out
+}
+
 function along(c: Corridor, fc: FeatureCollection, inScope?: (p: LngLat) => boolean): { f: Feature; h: { km: number; at: number } }[] {
   const out: { f: Feature; h: { km: number; at: number } }[] = []
   for (const f of fc.features) {
@@ -196,29 +358,38 @@ const toHit = ({ f, h }: { f: Feature; h: { km: number; at: number } }, fallback
   name: str(f.properties?.name) ?? fallback, alongKm: round1(h.at), offKm: round1(h.km), pop: num(f.properties?.pop), extra,
 })
 
+/** The towns met by the path: by their boundary where they have one, by their centre point where they have none. */
+function downstreamTowns(c: Corridor, data: NearData, inScope?: (p: LngLat) => boolean): PathHit[] {
+  const outlines = townOutlines(data)
+  const out: PathHit[] = []
+  for (const f of data.places.features) {
+    if (f.properties?.kind === 'village' || f.geometry?.type !== 'Point') continue
+    const centre = { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }
+    if (inScope && !inScope(centre)) continue
+    const area = outlines.get(townKey(f))
+    const useArea = area != null && checkBoundary(area.geometry).polys.length > 0
+    let hit: { km: number; at: number; how: 'through' | 'near' | 'centre' } | null = null
+    if (useArea) {
+      const h = townHit(c, area!.geometry)
+      if (h) hit = { km: h.km, at: h.at, how: h.through ? 'through' : 'near' }
+    } else {
+      const h = closest(c, centre.lng, centre.lat)
+      if (h && h.km <= CORRIDOR_KM) hit = { ...h, how: 'centre' }
+    }
+    if (hit) out.push({ name: str(f.properties?.name) ?? 'Town', alongKm: round1(hit.at), offKm: round1(hit.km), pop: num(f.properties?.pop), how: hit.how })
+  }
+  return out.sort((a, b) => a.alongKm - b.alongKm)
+}
+
 /** What lies within CORRIDOR_KM of the traced path, in the order the water reaches it. `inScope` keeps to the open district. */
 export function analyseDownstream(path: [number, number][], data: NearData, inScope?: (p: LngLat) => boolean): DownstreamResult {
   const c = corridorOf(path)
-  const places = along(c, { ...data.places, features: data.places.features.filter(f => f.properties?.kind === 'village') }, inScope)
-  const outlines = townBoundaryIndex(data.townAreas)
-  const seen = new Set<string>()
-  const towns: PathHit[] = []
-  for (const f of data.places.features) {
-    if (f.properties?.kind === 'village' || f.geometry?.type !== 'Point') continue
-    const p = { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }
-    if (inScope && !inScope(p)) continue // retain existing district scope rule
-    const key = townKey(f)
-    if (seen.has(key)) continue
-    seen.add(key)
-    const h = townCorridorHit(path, f, outlines.get(key) ?? [], CORRIDOR_KM)
-    if (h) towns.push({ ...toHit({ f, h }, 'Town'), townRelation: h.relation })
-  }
-  towns.sort((a,b) => a.alongKm-b.alongKm)
+  const villages = along(c, { type: 'FeatureCollection', features: data.places.features.filter((f) => f.properties?.kind === 'village') }, inScope)
   return {
     corridorKm: CORRIDOR_KM,
     pathKm: round1(c.lengthKm),
-    towns,
-    villages: places.filter((p) => p.f.properties?.kind === 'village').map((p) => toHit(p, 'Village')),
+    towns: downstreamTowns(c, data, inScope),
+    villages: villages.map((p) => toHit(p, 'Village')),
     lakes: along(c, data.lakes, inScope).map((p) => toHit(p, null)),
     dams: along(c, data.dams, inScope).map((p) => toHit(p, 'Dam', str(p.f.properties?.river) ?? undefined)),
     protectedAreas: along(c, data.protectedAreas, inScope).map((p) => toHit(p, 'Protected area', str(p.f.properties?.category) ?? undefined)),

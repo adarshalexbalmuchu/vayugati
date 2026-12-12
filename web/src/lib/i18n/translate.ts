@@ -51,6 +51,10 @@ const detailPartHi = (p: string): string | null => {
   if (m) return `रास्ते से ${m[1]} किमी दूर`
   m = p.match(/^([\d,]+) people in 2011$/)
   if (m) return `2011 में ${m[1]} लोग`
+  m = p.match(/^boundary ([\d.,]+) km off the path$/)
+  if (m) return `सीमा रास्ते से ${m[1]} किमी दूर`
+  m = p.match(/^centre point ([\d.,]+) km off the path \(no boundary mapped\)$/)
+  if (m) return `केंद्र बिंदु रास्ते से ${m[1]} किमी दूर (सीमा नक्शे में नहीं)`
   m = p.match(/^on (.+)$/)
   return m ? `${m[1]} पर` : null
 }
@@ -122,17 +126,18 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Show coal mines and rivers in (.+)$/, (m) => (district(m[1]) ? `${district(m[1])} में कोयला खदानें और नदियाँ दिखाएँ` : null)],
   [/^Where does the water from (.+) go\?$/, (m) => (district(m[1]) ? `${district(m[1])} का पानी कहाँ जाता है?` : null)],
   // the water card: the lines under each place, the counts, the sentence at the top, the notes
-  [/^(?:at the start|the path runs through it|[\d.,]+ km down)(?:, (?:[\d.,]+ km down|[\d.,]+ km off the path|[\d,]+ people in 2011|no one counted in 2011|on .+))*$/, (m) => {
+  [/^(?:at the start|the path runs through it|[\d.,]+ km down)(?:, (?:[\d.,]+ km down|[\d.,]+ km off the path|boundary [\d.,]+ km off the path|centre point [\d.,]+ km off the path \(no boundary mapped\)|[\d,]+ people in 2011|no one counted in 2011|on .+))*$/, (m) => {
     const parts = m[0].split(', ').map(detailPartHi)
     return parts.every((p) => p != null) ? parts.join(', ') : null
   }],
   [/^and (\d+) more( further down)?$/, (m) => `और ${m[1]} अन्य${m[2] ? ' आगे' : ''}`],
   [/^(and )?(\d+) without a name on the map$/, (m) => `${m[1] ? 'और ' : ''}${m[2]} नक्शे पर बिना नाम के`],
   [/^Nothing mapped lies within (\d+) km of the path\.$/, (m) => `रास्ते के ${m[1]} किमी के भीतर नक्शे में कुछ दर्ज नहीं है।`],
+  [/^Mapped features within (\d+) km of the modelled surface-water path, ordered by distance downstream\.$/, (m) => `मॉडल किए गए सतही-जल रास्ते के ${m[1]} किमी के भीतर नक्शे में दर्ज चीज़ें, नीचे की ओर दूरी के क्रम में।`],
   [/^If something were spilled or let out at this point, the surface water would pass these, within (\d+) km of its path, in the order it reaches them\.$/, (m) => `अगर इस बिंदु पर कुछ गिरा या छोड़ा जाए, तो सतही पानी अपने रास्ते के ${m[1]} किमी के भीतर इन सबके पास से, पहुँचने के क्रम में, गुज़रेगा।`],
   [/^The land inside the blue area sends its water here( \(and more beyond the mapped area\))?\.$/, (m) => `नीले क्षेत्र के भीतर की ज़मीन अपना पानी यहाँ भेजती है${m[1] ? ' (और नक्शे के क्षेत्र से बाहर की भी)' : ''}।`],
-  [/^The path is about ([\d.,]+) km long\. Only what is mapped is listed \(mines, plants and yards are a partial list\)\. It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding\.$/, (m) =>
-    `रास्ता लगभग ${m[1]} किमी लंबा है। केवल वही सूचीबद्ध है जो नक्शे पर दर्ज है (खदानों, संयंत्रों और भट्ठों की सूची अधूरी है)। यह दिखाता है कि सतही पानी कहाँ जाता है, कितना जाता है यह नहीं, और न यह कि कुछ नामित लोगों या जगहों तक पहुँचता है या नहीं: यह प्रदूषण या बाढ़ का माप नहीं है।`],
+  [/^The path is about ([\d.,]+) km long\. Only what is mapped is listed \(mines, plants and yards are a partial list\)\. A town is tested by its mapped boundary \(which can take in farmland or forest\) where it has one, otherwise \(and for every village\) by its centre point\. Population is Census 2011 for the whole settlement, not the corridor\. It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding\.$/, (m) =>
+    `रास्ता लगभग ${m[1]} किमी लंबा है। केवल वही सूचीबद्ध है जो नक्शे पर दर्ज है (खदानों, संयंत्रों और भट्ठों की सूची अधूरी है)। नगर की जाँच उसकी नक्शे में दर्ज सीमा (जिसमें खेत या जंगल भी आ सकते हैं) से होती है जहाँ सीमा है, अन्यथा (और हर गाँव की) उसके केंद्र बिंदु से। जनसंख्या पूरी बस्ती की 2011 की जनगणना की है, केवल गलियारे की नहीं। यह दिखाता है कि सतही पानी कहाँ जाता है, कितना जाता है यह नहीं, और न यह कि कुछ नामित लोगों या जगहों तक पहुँचता है या नहीं: यह प्रदूषण या बाढ़ का माप नहीं है।`],
   [/^Water that falls here runs (.+?)\. (?:Within (\d+) km of that path the map shows (.+)|The map shows nothing within (\d+) km of that path)\.$/, (m) => {
     const end = flowEndHi(m[1])
     if (end == null) return null

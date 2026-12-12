@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Feature, FeatureCollection } from 'geojson'
 import type { NearData } from './nearSite'
-import { analyseDownstream, analyseUpstream, CORRIDOR_KM } from './waterUse'
+import { analyseDownstream, analyseUpstream, checkBoundary, CORRIDOR_KM, corridorOf, ringProblem, townHit } from './waterUse'
+import type { Geometry } from 'geojson'
 
 const pt = (lng: number, lat: number, props: Record<string, unknown>): Feature => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: [lng, lat] } })
 const poly = (ring: [number, number][], props: Record<string, unknown>): Feature => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring] } })
@@ -80,5 +81,147 @@ describe('what drains into a point, upstream', () => {
   it('keeps to the open district when told to', () => {
     const only = analyseUpstream(inside, data, { areaKm2: 1, lowerBound: false }, (p) => p.lat < 23.1)
     expect(only.towns).toEqual([])
+  })
+})
+
+// ---- towns tested by their boundary --------------------------------------------------------------------------------------------
+const box = (w: number, s: number, e: number, n: number): [number, number][] => [[w, s], [e, s], [e, n], [w, n], [w, s]]
+const town = (name: string, district: string, lng: number, lat: number) => pt(lng, lat, { name, district, kind: 'town', pop: 5000 })
+const area = (name: string, district: string, ring: [number, number][]) => poly(ring, { name, district })
+// at 23 N one degree of longitude is about 102.4 km, so 0.0045 degrees is about 0.46 km
+const withTowns = (places: Feature[], areas: Feature[] | undefined): NearData => ({ ...data, places: fc(places), townAreas: areas ? fc(areas) : undefined })
+
+describe('towns are tested by their boundary where they have one', () => {
+  const places = [
+    town('Crossed', 'D1', 86.03, 23.05), // centre 3 km east of the path, but the boundary runs across it
+    town('Beside', 'D1', 86.012, 23.10), // centre 1.2 km east: outside the 1 km test by centre; the boundary is 0.46 km off
+    town('Away', 'D1', 86.04, 23.12), // boundary 2.0 km off: not listed
+    town('Unmapped', 'D1', 86.003, 23.14), // no boundary mapped: centre point 0.3 km off
+    town('Unmapped far', 'D1', 86.02, 23.14), // no boundary mapped: centre point 2 km off
+  ]
+  const areas = [
+    area('Crossed', 'D1', box(85.995, 23.04, 86.035, 23.06)),
+    area('Beside', 'D1', box(86.0045, 23.095, 86.02, 23.105)),
+    area('Away', 'D1', box(86.02, 23.115, 86.05, 23.125)),
+  ]
+  const r = analyseDownstream(path, withTowns(places, areas))
+  const by = (n: string) => r.towns.find((t) => t.name === n)
+  it('lists a town the path runs through, with a gap of 0, even when its centre is far from the path', () => {
+    expect(by('Crossed')).toMatchObject({ how: 'through', offKm: 0 })
+    expect(by('Crossed')!.alongKm).toBeCloseTo(4.4, 0) // the path meets the boundary at 23.04 N, 4.4 km along
+  })
+  it('lists a town whose boundary is within the corridor even when its centre is not, and gives the boundary gap', () => {
+    expect(by('Beside')).toMatchObject({ how: 'near' })
+    expect(by('Beside')!.offKm).toBe(0.5) // shown to 0.1 km
+    // unrounded, against the spherical figure (111.195 km a degree, scaled by the cosine of the latitude)
+    const exact = townHit(corridorOf(path), { type: 'Polygon', coordinates: [box(86.0045, 23.095, 86.02, 23.105)] })
+    expect(exact!.km).toBeCloseTo(0.0045 * 111.195 * Math.cos((23.1 * Math.PI) / 180), 2)
+  })
+  it('leaves out a town whose boundary is further than the corridor', () => {
+    expect(by('Away')).toBeUndefined()
+  })
+  it('keeps the centre point for a town with no boundary, and says so', () => {
+    expect(by('Unmapped')).toMatchObject({ how: 'centre' })
+    expect(by('Unmapped far')).toBeUndefined()
+  })
+  it('lists them in the order the water reaches them, each once', () => {
+    expect(r.towns.map((t) => t.name)).toEqual(['Crossed', 'Beside', 'Unmapped'])
+  })
+  it('falls back to the centre point for every town when no boundaries are loaded', () => {
+    const none = analyseDownstream(path, withTowns(places, undefined))
+    expect(none.towns.map((t) => `${t.name}:${t.how}`)).toEqual(['Unmapped:centre'])
+  })
+  it('falls back to the centre point when a boundary is damaged', () => {
+    const bad = withTowns(places, [area('Unmapped', 'D1', [[86, 23], [86.1, 23]] as [number, number][]), area('Beside', 'D1', [[Number.NaN, 23.1], [86, 23.1], [86, 23.2], [86, 23.1]] as [number, number][])])
+    const out = analyseDownstream(path, bad)
+    expect(out.towns.find((t) => t.name === 'Unmapped')?.how).toBe('centre')
+    expect(out.towns.find((t) => t.name === 'Beside')).toBeUndefined() // centre 1.2 km away and its boundary cannot be used
+  })
+  it('keeps two towns of the same name in different districts apart', () => {
+    const two = analyseDownstream(path, withTowns(
+      [town('Twin', 'D1', 86.001, 23.03), town('Twin', 'D2', 86.4, 23.03)],
+      [area('Twin', 'D1', box(85.999, 23.029, 86.003, 23.031)), area('Twin', 'D2', box(86.399, 23.029, 86.401, 23.031))],
+    ))
+    expect(two.towns).toHaveLength(1)
+    expect(two.towns[0].how).toBe('through')
+  })
+  it('counts a path that starts inside a town as running through it', () => {
+    const inside = analyseDownstream(path, withTowns([town('Start', 'D1', 86.0, 23.0)], [area('Start', 'D1', box(85.99, 22.99, 86.01, 23.01))]))
+    expect(inside.towns[0]).toMatchObject({ how: 'through', offKm: 0, alongKm: 0 })
+  })
+  it('measures the gap on both sides of the 1 km line', () => {
+    const c = corridorOf(path)
+    expect(townHit(c, box(86.0095, 23.1, 86.02, 23.11).length ? { type: 'Polygon', coordinates: [box(86.0095, 23.1, 86.02, 23.11)] } : null)).not.toBeNull() // 0.97 km
+    expect(townHit(c, { type: 'Polygon', coordinates: [box(86.0105, 23.1, 86.02, 23.11)] })).toBeNull() // 1.07 km
+  })
+})
+
+// ---- holes, touching rings and damaged rings (the Dhanbad case) ------------------------------------------------------------------
+// The first version merged to main rejected any outline whose holes touch the outer ring or whose rings meet at a vertex. Dhanbad's outline (a city of
+// 1.16 million) has two such holes, so the city was never listed. Touching is normal in survey boundaries and must be accepted; a real fault must be reported.
+type XY2 = [number, number]
+const rect = (x1: number, y1: number, x2: number, y2: number): XY2[] => [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]]
+const polyOf = (...rings: XY2[][]): Geometry => ({ type: 'Polygon', coordinates: rings })
+const c0 = corridorOf(path)
+
+describe('town boundaries with holes, touching and damaged rings', () => {
+  // an outline like Dhanbad's: an outer ring with one hole that shares an edge with it and one hole inside it
+  const dhanbadLike = polyOf(rect(85.97, 23.04, 86.05, 23.12), rect(85.97, 23.05, 85.985, 23.07), rect(86.02, 23.08, 86.03, 23.09))
+  it('accepts holes that share an edge or a corner with the outer ring', () => {
+    expect(checkBoundary(dhanbadLike).problems).toEqual([])
+    expect(checkBoundary(dhanbadLike).polys[0].holes).toHaveLength(2)
+    expect(checkBoundary(polyOf(rect(0, 0, 1, 1), rect(0, 0, 0.5, 0.5))).problems).toEqual([]) // hole sharing a corner and two edges
+  })
+  it('lists the town the path runs through, as the first version could not', () => {
+    expect(townHit(c0, dhanbadLike)).toMatchObject({ through: true, km: 0 })
+  })
+  it('does not count a path wholly inside a hole as running through the town', () => {
+    const withHole = polyOf(rect(85.9, 22.9, 86.1, 23.3), rect(85.9985, 23.09, 86.0015, 23.11)) // a hole 0.33 km wide
+    const inHole = corridorOf(path.filter((q) => q[1] >= 23.095 && q[1] <= 23.105)) // a path that starts and stays inside it
+    const h = townHit(inHole, withHole)
+    expect(h).toMatchObject({ through: false })
+    expect(h!.km).toBeLessThan(0.2) // the hole's edge, about 0.17 km from the path
+  })
+  it('counts a path that touches a boundary along an edge as through', () => {
+    expect(townHit(c0, polyOf(rect(86.0, 23.05, 86.02, 23.1)))).toMatchObject({ through: true, km: 0 })
+  })
+  it('finds the nearest point on a long edge, not only its vertices', () => {
+    const h = townHit(c0, polyOf(rect(86.005, 22.9, 86.03, 23.3)))
+    expect(h).toMatchObject({ through: false })
+    expect(h!.km).toBeCloseTo(0.005 * 111.195 * Math.cos((23.1 * Math.PI) / 180), 2)
+  })
+  it('names what is wrong with a ring', () => {
+    expect(ringProblem(rect(0, 0, 1, 1))).toBeNull()
+    expect(ringProblem([[0, 0], [1, 1], [0, 0]])).toBe('short')
+    expect(ringProblem(rect(0, 0, 1, 1).slice(0, -1).concat([[0.5, 0.5]]))).toBe('not closed')
+    expect(ringProblem([[0, 0], [1, 0], [Number.NaN, 1], [0, 0]])).toBe('not a number')
+    expect(ringProblem([[0, 0], [1, 1], [2, 2], [0, 0]])).toBe('no area')
+    expect(ringProblem([[0, 0], [1, 1], [0, 1], [1, 0], [0, 0]])).toBe('crosses itself') // a bow tie
+  })
+  it('leaves out a polygon with a damaged outer ring, and reports it', () => {
+    const bow = polyOf([[85.99, 23.08], [86.01, 23.12], [85.99, 23.12], [86.01, 23.08], [85.99, 23.08]])
+    expect(checkBoundary(bow).polys).toHaveLength(0)
+    expect(checkBoundary(bow).problems).toEqual(['outer ring crosses itself'])
+    expect(townHit(c0, bow)).toBeNull() // so the town is tested by its centre point instead
+  })
+  it('keeps the polygon but leaves out a damaged hole or a hole outside the outer ring, and reports it', () => {
+    const g = polyOf(rect(85.97, 23.04, 86.05, 23.12), rect(86.5, 23.5, 86.6, 23.6), [[85.98, 23.05], [85.99, 23.06], [85.98, 23.06]])
+    const chk = checkBoundary(g)
+    expect(chk.polys).toHaveLength(1)
+    expect(chk.polys[0].holes).toHaveLength(0)
+    expect(chk.problems).toEqual(['hole outside the outer ring', 'hole short'])
+  })
+  it('uses the centre point for a town whose boundary cannot be used, and says so', () => {
+    const town = pt(86.003, 23.1, { name: 'Damaged', kind: 'town', district: 'D1', pop: 5000 })
+    const bow = poly([[85.99, 23.08], [86.01, 23.12], [85.99, 23.12], [86.01, 23.08], [85.99, 23.08]], { name: 'Damaged', district: 'D1' })
+    const r = analyseDownstream(path, { ...data, places: fc([town]), townAreas: fc([bow]) })
+    expect(r.towns[0]).toMatchObject({ name: 'Damaged', how: 'centre' })
+  })
+  it('handles a path that crosses a town at a different orientation and place', () => {
+    const east: [number, number][] = [[85.25, 23.35], [85.3, 23.35], [85.35, 23.35], [85.45, 23.35]]
+    const h = townHit(corridorOf(east), polyOf(rect(85.33, 23.34, 85.37, 23.39)))
+    expect(h).toMatchObject({ through: true, km: 0 })
+    expect(h!.at).toBeGreaterThan(8) // 85.25 to 85.33 E at 23.35 N is about 8.2 km
+    expect(h!.at).toBeLessThan(9)
   })
 })

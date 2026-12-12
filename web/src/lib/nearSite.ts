@@ -22,8 +22,6 @@ export interface NearSource {
 
 export interface NearData {
   places: FeatureCollection
-  /** Census-linked town outlines, for downstream screening only. */
-  townAreas?: FeatureCollection
   /** Rivers and streams by name (several files, each a FeatureCollection of lines). */
   rivers: FeatureCollection[]
   lakes: FeatureCollection
@@ -31,6 +29,8 @@ export interface NearData {
   protectedAreas: FeatureCollection
   blocks: FeatureCollection
   sites: NearSource[]
+  /** Boundaries of the 205 towns that have one (townareas.geojson), joined to `places` by town name and district. Optional: without it every town is tested by its centre point. */
+  townAreas?: FeatureCollection
 }
 
 export interface NearOptions {
