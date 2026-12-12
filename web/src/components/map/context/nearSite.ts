@@ -36,12 +36,12 @@ export function loadNearData(base: string): Promise<NearData> {
   let p = dataCache.get(base)
   if (!p) {
     p = (async () => {
-      const [places, majorrivers, rivers, lakes, dams, protectedAreas, blocks, ...sites] = await Promise.all([
-        getFc(base, 'places'), getFc(base, 'majorrivers'), getFc(base, 'rivers'), getFc(base, 'water'), getFc(base, 'dams'), getFc(base, 'protected'), getFc(base, 'blocks'),
+      const [places, townAreas, majorrivers, rivers, lakes, dams, protectedAreas, blocks, ...sites] = await Promise.all([
+        getFc(base, 'places'), getFc(base, 'townareas'), getFc(base, 'majorrivers'), getFc(base, 'rivers'), getFc(base, 'water'), getFc(base, 'dams'), getFc(base, 'protected'), getFc(base, 'blocks'),
         ...SITE_LAYERS.map((s) => getFc(base, s.file)),
       ])
       return {
-        places, rivers: [majorrivers, rivers], lakes, dams, protectedAreas, blocks,
+        places, townAreas, rivers: [majorrivers, rivers], lakes, dams, protectedAreas, blocks,
         // every site list is a list of what is mapped, never a total (volunteer maps; places GEM only roughly is left out)
         sites: SITE_LAYERS.map((s, i) => ({ key: s.key, label: s.label, partial: true, fc: sites[i] })),
       }

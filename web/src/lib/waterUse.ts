@@ -9,6 +9,7 @@
  * along a terrain-based path (90 m), not a pollution, flood or health assessment, and the card says so. The distances are straight-line on a
  * flat plane, good to well under 1 % over the lengths involved.
  */
+import { townBoundaryIndex, townCorridorHit, townKey, type TownRelation } from './townCorridor'
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import { siteCenter, type LngLat, type NearData } from './nearSite'
 
@@ -29,6 +30,7 @@ export interface PathHit {
   offKm: number
   pop?: number | null
   extra?: string
+  townRelation?: TownRelation
 }
 
 export interface DownstreamResult {
@@ -197,11 +199,25 @@ const toHit = ({ f, h }: { f: Feature; h: { km: number; at: number } }, fallback
 /** What lies within CORRIDOR_KM of the traced path, in the order the water reaches it. `inScope` keeps to the open district. */
 export function analyseDownstream(path: [number, number][], data: NearData, inScope?: (p: LngLat) => boolean): DownstreamResult {
   const c = corridorOf(path)
-  const places = along(c, data.places, inScope)
+  const places = along(c, { ...data.places, features: data.places.features.filter(f => f.properties?.kind === 'village') }, inScope)
+  const outlines = townBoundaryIndex(data.townAreas)
+  const seen = new Set<string>()
+  const towns: PathHit[] = []
+  for (const f of data.places.features) {
+    if (f.properties?.kind === 'village' || f.geometry?.type !== 'Point') continue
+    const p = { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }
+    if (inScope && !inScope(p)) continue // retain existing district scope rule
+    const key = townKey(f)
+    if (seen.has(key)) continue
+    seen.add(key)
+    const h = townCorridorHit(path, f, outlines.get(key) ?? [], CORRIDOR_KM)
+    if (h) towns.push({ ...toHit({ f, h }, 'Town'), townRelation: h.relation })
+  }
+  towns.sort((a,b) => a.alongKm-b.alongKm)
   return {
     corridorKm: CORRIDOR_KM,
     pathKm: round1(c.lengthKm),
-    towns: places.filter((p) => p.f.properties?.kind !== 'village').map((p) => toHit(p, 'Town')),
+    towns,
     villages: places.filter((p) => p.f.properties?.kind === 'village').map((p) => toHit(p, 'Village')),
     lakes: along(c, data.lakes, inScope).map((p) => toHit(p, null)),
     dams: along(c, data.dams, inScope).map((p) => toHit(p, 'Dam', str(p.f.properties?.river) ?? undefined)),
