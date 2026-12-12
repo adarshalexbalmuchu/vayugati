@@ -22,6 +22,8 @@ export interface NearSource {
 
 export interface NearData {
   places: FeatureCollection
+  /** Census-linked town outlines, for downstream screening only. */
+  townAreas?: FeatureCollection
   /** Rivers and streams by name (several files, each a FeatureCollection of lines). */
   rivers: FeatureCollection[]
   lakes: FeatureCollection

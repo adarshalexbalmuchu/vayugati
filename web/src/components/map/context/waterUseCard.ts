@@ -43,9 +43,9 @@ const alongText = (h: PathHit) => `${h.alongKm < 0.1 ? 'at the start' : `${km(h.
 const popText = (h: PathHit) => (h.pop == null ? '' : h.pop === 0 ? ', no one counted in 2011' : `, ${people(h.pop)} people in 2011`)
 
 export function renderDownstream(into: HTMLElement, d: DownstreamResult): void {
-  into.append(heading('Downstream: what the water passes', `If something were spilled or let out at this point, the surface water would pass these, within ${CORRIDOR_KM} km of its path, in the order it reaches them.`))
+  into.append(heading('Downstream: what the water passes', `Mapped features within ${CORRIDOR_KM} km of the modelled surface-water path, ordered by distance downstream.`))
   const groups = [
-    group('Towns', d.towns.map((t) => ({ name: t.name ?? 'Town', detail: alongText(t) + popText(t) })), (n) => `and ${n} more further down`),
+    group('Towns', d.towns.map((t) => ({ name: t.name ?? 'Town', detail: alongText(t) + (t.townRelation === 'intersects' ? ', intersects mapped town outline' : t.townRelation === 'boundary-near' ? ', town outline within 1 km' : ', centre-point fallback') + popText(t) })), (n) => `and ${n} more further down`),
     group('Villages', d.villages.map((t) => ({ name: t.name ?? 'Village', detail: alongText(t) + popText(t) })), (n) => `and ${n} more further down`),
     group('Lakes and reservoirs', d.lakes.map((t) => ({ name: t.name ?? 'Unnamed lake or pond', detail: t.offKm === 0 ? `the path runs through it, ${km(t.alongKm)} km down` : alongText(t) })), (n) => `and ${n} more`),
     group('Dams', d.dams.map((t) => ({ name: t.name ?? 'Dam', detail: `${km(t.alongKm)} km down${t.extra ? `, on ${t.extra}` : ''}` })), (n) => `and ${n} more`),
@@ -54,7 +54,7 @@ export function renderDownstream(into: HTMLElement, d: DownstreamResult): void {
   ].filter((g): g is HTMLElement => g != null)
   if (!groups.length) into.append(el('p', 'text-xs text-slate-600', `Nothing mapped lies within ${CORRIDOR_KM} km of the path.`))
   else groups.forEach((g) => into.append(g))
-  into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', `The path is about ${km(d.pathKm)} km long. Only what is mapped is listed (mines, plants and yards are a partial list). It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding.`))
+  into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', `The path is about ${km(d.pathKm)} km long. Town outlines are used where valid and matched; otherwise the mapped centre is used. Villages use points. Population is Census 2011 for the whole settlement, not the corridor. Only what is mapped is listed (mines, plants and yards are a partial list). It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding.`))
 }
 
 export function renderUpstream(into: HTMLElement, u: UpstreamResult): void {
