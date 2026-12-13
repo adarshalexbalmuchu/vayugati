@@ -421,7 +421,7 @@ export class ViewControl implements maplibregl.IControl {
     st.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
     st.textContent = 'Map layers'
     const count = document.createElement('span')
-    count.className = 'text-[11px] font-semibold tabular-nums text-slate-700'
+    count.className = 'text-[11px] font-semibold tabular-nums text-accent-700'
     this.layerCount = count
     sum.append(st, count)
     wrap.appendChild(sum)
@@ -1290,7 +1290,8 @@ export class ViewControl implements maplibregl.IControl {
       b.title = title
       return b
     }
-    const heading = (text: string) => make('p', 'text-[11px] font-bold uppercase tracking-widest text-slate-500', text)
+    // the platform's blue, with a short rule beside it
+    const heading = (text: string) => make('p', 'border-l-[3px] border-accent-500 pl-2 text-[11px] font-bold uppercase leading-none tracking-widest text-accent-700', text)
     const tool = 'focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50'
     const wide = 'focus-ring w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50'
     const cmp = this.el.querySelector<HTMLButtonElement>('[data-compare-button]')
