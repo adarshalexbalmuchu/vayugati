@@ -19,7 +19,7 @@ export const HI: Record<string, string> = {
   ...HI_COMPARE,
   // header, left panel, phone bar
   Jharkhand: 'झारखंड', 'Whole Jharkhand': 'पूरा झारखंड', '2D': '2D', Tilt: 'तिरछा', '3D': '3D', Compare: 'तुलना', 'Ask the map': 'नक्शे से पूछें', Ask: 'पूछें',
-  Export: 'डाउनलोड', Sources: 'स्रोत', Hide: 'छिपाएँ', Show: 'दिखाएँ', Area: 'क्षेत्र', Layers: 'परतें', 'Map layers': 'नक्शे की परतें', 'Draw an area': 'क्षेत्र बनाएँ',
+  Export: 'डाउनलोड', Sources: 'स्रोत', Feedback: 'सुझाव', Hide: 'छिपाएँ', Show: 'दिखाएँ', Area: 'क्षेत्र', Layers: 'परतें', 'Map layers': 'नक्शे की परतें', 'Draw an area': 'क्षेत्र बनाएँ',
   Circle: 'गोला', Box: 'चौकोर', 'Plan monitors': 'मॉनिटर की योजना', 'Save map picture': 'नक्शे की तस्वीर सहेजें', Defaults: 'शुरुआती', 'All off': 'सब बंद',
   'Order and opacity': 'क्रम और गाढ़ापन', Legend: 'संकेत', Details: 'विवरण', 'Close panels': 'पैनल बंद करें', 'Show panels': 'पैनल दिखाएँ',
   'Drag from the middle outwards: the circle opens in 3D with what is inside it.': 'बीच से बाहर की ओर खींचें: गोला 3D में खुलेगा, भीतर की चीज़ों के साथ।',

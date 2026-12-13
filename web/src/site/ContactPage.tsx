@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
+import { CONTACT_EMAIL } from '../lib/contact'
 import { BTN_PRIMARY, Band, Em, Lead, PageHero, TEXT_LINK } from './ui'
 
 const LINKEDIN = 'https://www.linkedin.com/in/adarshalexbalmuchu/'
-const EMAIL = 'adarshbalmuchu@gmail.com'
+const EMAIL = CONTACT_EMAIL
 
 const mail = (subject: string, body: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 const REPORT = mail('Vayu Gati: report a problem', 'Where I saw it (the page address, or the layer and place):\n\nWhat looked wrong:\n\nWhat I expected:\n')

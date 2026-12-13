@@ -1,5 +1,6 @@
 import { linkToSlab, onCircleSlabState } from '../../../lib/circleSlabBus'
 import { isSlabGroundKey, slabGroundAfter, slabGroundTicks } from '../../../lib/slabGround'
+import { CONTACT_EMAIL } from '../../../lib/contact'
 import { exportMenu, type ExportItem } from './exportMenu'
 import { layerCard } from './layerCard'
 import { closeReport, showReport } from './report'
@@ -1372,9 +1373,20 @@ export class ViewControl implements maplibregl.IControl {
       },
     })
     // where everything on screen comes from: at the foot of the left panel
-    const foot = make('div', 'shrink-0 border-t border-slate-200 p-3')
+    const foot = make('div', 'grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 p-3')
     sources.className = wide
-    foot.appendChild(sources)
+    // feedback goes by email (the address on the Contact page); the map's page address is put in so the view can be found again
+    const feedback = make('a', wide + ' text-center') as HTMLAnchorElement
+    feedback.textContent = 'Feedback'
+    feedback.title = 'Send a suggestion or report a problem by email'
+    feedback.setAttribute('data-feedback', '1')
+    feedback.href = '#'
+    feedback.addEventListener('click', (e) => {
+      e.preventDefault()
+      const body = 'What I would like to say (a suggestion, something that looks wrong, a question):\n\n\n\nThe map page I was on:\n' + window.location.href + '\n'
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('DISUM feedback')}&body=${encodeURIComponent(body)}`
+    })
+    foot.append(sources, feedback)
     inner.appendChild(foot)
     // the guided look around the map (components/map/MapTour.tsx) opens again from here
     const guide = button(tool, 'Guide', 'A brief walkthrough of the map')
