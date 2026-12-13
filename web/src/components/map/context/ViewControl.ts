@@ -1371,6 +1371,20 @@ export class ViewControl implements maplibregl.IControl {
         const slab = document.querySelector('[data-slab="embedded"] [data-slab-credits]')?.textContent
         return (slab ? slab.split('; ') : (this.sourceList?.textContent ?? '').split(' · ')).filter(Boolean)
       },
+    }, {
+      // the list is a page in the right-hand column, like the district and compare pages
+      show: (card) => {
+        if (this.panelsHidden) this.setPanelsHidden(false)
+        this.setShut('right', false)
+        this.dockable('sources', card, map.getContainer())
+        this.col?.front('sources')
+        this.col?.showDetails()
+      },
+      hide: (card) => {
+        this.docked.delete('sources')
+        this.col?.drop('sources', card)
+        card.remove()
+      },
     })
     // where everything on screen comes from: at the foot of the left panel
     const foot = make('div', 'grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 p-3')

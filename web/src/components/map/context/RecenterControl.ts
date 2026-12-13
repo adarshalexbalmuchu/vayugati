@@ -12,20 +12,22 @@ export class RecenterControl implements maplibregl.IControl {
     box.className = 'maplibregl-ctrl maplibregl-ctrl-group'
     box.setAttribute('data-recenter', '')
     // a small compass: N, E, S and W round a needle. The dial turns with the map so N always points to true north.
-    box.style.cssText = 'width:56px;height:56px;border-radius:28px'
+    box.style.cssText = 'width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.92);border:1px solid rgba(66,43,27,.25);box-shadow:0 1px 3px rgba(66,43,27,.14);backdrop-filter:blur(4px);overflow:hidden'
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'focus-ring'
-    b.style.cssText = 'width:56px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center'
+    b.style.cssText = 'width:38px;height:38px;border-radius:19px;background:transparent;display:flex;align-items:center;justify-content:center'
     b.title = 'Back to the full view (the needle points north)'
     b.setAttribute('aria-label', 'Back to the full view of the map: the open district, or the whole state. The compass shows which way is north.')
-    const t = (x: number, y: number, ch: string, fill: string) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="9" font-weight="700" fill="${fill}" font-family="Inter,system-ui,sans-serif">${ch}</text>`
+    // the platform's own ink (the logo's dark brown): a thin ring, a red north needle and N like any compass, the south half left open
+    const ink = '#422B1B'
+    const red = '#C62828'
+    const t = (x: number, y: number, ch: string, op: number, fill = ink) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${fill}" fill-opacity="${op}" font-family="Inter,system-ui,sans-serif">${ch}</text>`
     b.innerHTML =
-      '<svg width="52" height="52" viewBox="0 0 44 44" aria-hidden="true"><g data-dial>' +
-      '<circle cx="22" cy="22" r="20" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' +
-      t(22, 10, 'N', '#B91C1C') + t(35.5, 25, 'E', '#475569') + t(22, 39.5, 'S', '#475569') + t(8.5, 25, 'W', '#475569') +
-      '<path d="M22 13.5 26 22 22 20.4 18 22Z" fill="#B91C1C"/>' +
-      '<path d="M22 30.5 18 22 22 23.6 26 22Z" fill="#fff" stroke="#334155" stroke-width="1.3" stroke-linejoin="round"/></g></svg>'
+      '<svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><g data-dial>' +
+      t(22, 9.5, 'N', 1, red) + t(36, 25, 'E', 0.5) + t(22, 40.5, 'S', 0.5) + t(8, 25, 'W', 0.5) +
+      `<path d="M22 13 25.6 22 22 20.2 18.4 22Z" fill="${red}"/>` +
+      `<path d="M22 31 18.4 22 22 23.8 25.6 22Z" fill="none" stroke="${ink}" stroke-opacity=".55" stroke-width="1.2" stroke-linejoin="round"/></g></svg>`
     b.addEventListener('click', this.go)
     this.dial = b.querySelector('[data-dial]')
     box.appendChild(b)

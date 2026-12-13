@@ -5,6 +5,11 @@
  * Added to the dictionary in hi.ts; tests in translate.test.ts check these against the English they translate.
  */
 export const HI_COMPARE: Record<string, string> = {
+  // the Sources page
+  'Where it comes from': 'कहाँ से आया', 'On this map now': 'अभी इस नक्शे पर', Figures: 'आँकड़े', 'Rivers, dams and water': 'नदियाँ, बाँध और पानी',
+  'Read more': 'और पढ़ें', 'Show less': 'कम दिखाएँ', Elevation: 'ऊँचाई', Forest: 'वन', 'Coal power plants': 'कोयला बिजलीघर', 'Air monitors': 'वायु मॉनिटर',
+  Outlines: 'सीमाएँ', 'Rivers and basins': 'नदियाँ और बेसिन', Canals: 'नहरें', 'Protected areas': 'संरक्षित क्षेत्र', 'Ground water by block': 'ब्लॉकवार भूजल',
+  Descriptions: 'विवरण', 'NA: no verified government figure found.': 'NA: कोई सत्यापित सरकारी आँकड़ा नहीं मिला।',
   // the card itself
   'Look at': 'देखें', 'Whole state': 'पूरा राज्य', 'Compare two years': 'दो वर्षों की तुलना', Left: 'बायाँ', Right: 'दायाँ',
   'What the colours mean': 'रंगों का मतलब', 'How to read this': 'इसे कैसे पढ़ें', 'About this map': 'इस नक्शे के बारे में', 'About these pictures': 'इन चित्रों के बारे में',

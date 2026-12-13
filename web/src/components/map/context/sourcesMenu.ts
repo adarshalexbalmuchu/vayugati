@@ -1,6 +1,8 @@
 /**
- * New desktop layout: the header's "Sources" button. One list, always there: what is on the map now, then where every figure comes
- * from. (The short source name under each section of a panel stays.) Plain DOM, like the other header buttons.
+ * New desktop layout: the "Sources" button at the foot of the left panel. It opens a page in the right-hand column (the same place the
+ * district and compare pages open): what is on the map now, then where every figure comes from, one figure to a block with its name
+ * on top and the source below. Long source notes are cut to three lines with "Read more". (The short source name under each section
+ * of a panel stays.) Plain DOM, like the other cards.
  */
 import { loadGeography } from '../../../lib/geography'
 import type { ProfilesDoc } from './profiles'
@@ -15,6 +17,12 @@ export interface SourcesContext {
   base: string
 }
 
+/** Where the page goes: the caller docks it in the right-hand column and takes it away again. */
+export interface SourcesHost {
+  show: (card: HTMLElement) => void
+  hide: (card: HTMLElement) => void
+}
+
 const el = (tag: string, cls: string, text?: string) => {
   const n = document.createElement(tag)
   n.className = cls
@@ -27,80 +35,112 @@ const FIGURES: [string, string][] = [
   ['coal_plants', 'Coal power plants'], ['monitors', 'Air monitors'], ['groundwater', 'Ground water'], ['outline', 'Outlines'],
 ]
 
-export function sourcesMenu(button: HTMLButtonElement, ctx: SourcesContext): () => void {
-  let box: HTMLElement | null = null
+/** Notes longer than this are cut to three lines until "Read more" is pressed. */
+const LONG = 170
+
+/** One figure: its name above, its source below. */
+function entry(label: string, text: string): HTMLElement {
+  const li = el('li', 'py-2.5 first:pt-0 last:pb-0')
+  li.appendChild(el('p', 'text-[12px] font-semibold text-slate-900', label))
+  const p = el('p', 'mt-0.5 text-[12px] leading-[1.55] text-slate-600', text)
+  p.setAttribute('data-no-translate', '1')
+  li.appendChild(p)
+  if (text.length > LONG) {
+    p.classList.add('line-clamp-3')
+    const more = el('button', 'focus-ring mt-0.5 rounded text-[11px] font-semibold text-accent-700 hover:underline', 'Read more')
+    more.setAttribute('type', 'button')
+    more.addEventListener('click', () => {
+      const cut = p.classList.toggle('line-clamp-3')
+      more.textContent = cut ? 'Read more' : 'Show less'
+    })
+    li.appendChild(more)
+  }
+  return li
+}
+
+/** What is on the map now: the credits, one to a line. */
+function creditLine(text: string): HTMLElement {
+  const li = el('li', 'py-1.5 text-[12px] leading-snug text-slate-700 first:pt-0 last:pb-0', text)
+  li.setAttribute('data-no-translate', '1')
+  return li
+}
+
+export function sourcesMenu(button: HTMLButtonElement, ctx: SourcesContext, host: SourcesHost): () => void {
+  let card: HTMLElement | null = null
   const close = () => {
-    box?.remove()
-    box = null
+    if (card) host.hide(card)
+    card = null
     button.setAttribute('aria-expanded', 'false')
-    document.removeEventListener('pointerdown', outside, true)
     window.removeEventListener('keydown', escape, true)
   }
-  const outside = (e: Event) => { if (box && !box.contains(e.target as Node) && e.target !== button) close() }
-  // taken before anything else on the page hears it: Escape closes this list only
-  const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close() } }
+  // Escape closes this page only
+  const escape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    const t = e.target as HTMLElement | null
+    if (t && /^(input|textarea|select)$/i.test(t.tagName)) return
+    e.stopImmediatePropagation()
+    close()
+  }
 
-  const heading = (text: string) => el('h2', 'mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-widest text-slate-500 first:mt-0', text)
-  const item = (label: string, text: string) => {
-    const li = el('li', '')
-    li.append(el('span', 'font-semibold text-slate-800', `${label}: `), document.createTextNode(text))
-    return li
+  const section = (title: string, list: HTMLElement, note?: string) => {
+    const s = el('section', 'border-t border-slate-200 px-3.5 py-3')
+    s.appendChild(el('h3', 'mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500', title))
+    s.appendChild(list)
+    if (note) s.appendChild(el('p', 'mt-2.5 text-[11px] leading-snug text-slate-500', note))
+    return s
   }
 
   const open = () => {
-    box = el('div', 'fixed right-3 top-14 z-[60] max-h-[calc(100dvh-5rem)] w-[26rem] overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 text-[12px] leading-snug text-slate-600 shadow-card-lg')
-    // from a button on the left, the list opens beside it, level with the button's foot
-    const r = button.getBoundingClientRect()
-    if (r.left < window.innerWidth / 2) {
-      box.className = box.className.replace('right-3 top-14', '')
-      box.style.left = `${Math.round(r.right + 8)}px`
-      box.style.bottom = `${Math.max(8, Math.round(window.innerHeight - r.bottom))}px`
-      box.style.maxHeight = `${Math.round(r.bottom - 64)}px`
-    }
-    box.setAttribute('role', 'dialog')
-    box.setAttribute('aria-label', 'Sources')
-    box.setAttribute('data-sources-menu', '1')
-    box.setAttribute('data-no-translate', '1')
-    box.appendChild(heading('On screen now'))
-    const now = el('ul', 'space-y-1')
-    for (const line of ctx.onScreen()) now.appendChild(el('li', '', line))
-    box.appendChild(now)
+    const c = el('div', 'overflow-hidden rounded-lg border border-slate-200 bg-white text-xs text-slate-700')
+    c.setAttribute('role', 'region')
+    c.setAttribute('aria-label', 'Sources')
+    c.setAttribute('data-sources-card', '1')
 
-    box.appendChild(heading('Figures'))
-    const list = el('ul', 'space-y-2')
+    const head = el('div', 'flex items-start justify-between gap-2 px-3.5 pb-3 pt-3')
+    const titles = el('div', 'min-w-0')
+    titles.append(el('p', 'text-[10px] font-semibold uppercase tracking-widest text-slate-500', 'Where it comes from'), el('h2', 'mt-0.5 text-base font-bold leading-tight text-slate-900', 'Sources'))
+    const x = el('button', 'focus-ring -mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100', '×')
+    x.setAttribute('type', 'button')
+    x.setAttribute('aria-label', 'Close')
+    x.addEventListener('click', close)
+    head.append(titles, x)
+    c.appendChild(head)
+
+    const now = el('ul', 'divide-y divide-slate-100')
+    for (const line of ctx.onScreen()) now.appendChild(creditLine(line))
+    c.appendChild(section('On this map now', now))
+
+    const figures = el('ul', 'divide-y divide-slate-100')
     const doc = ctx.profiles()
-    for (const [key, label] of FIGURES) if (doc?.sources[key]) list.appendChild(item(label, doc.sources[key]))
-    box.appendChild(list)
     const name = ctx.district()
     const note = name ? doc?.districts[name]?.area_note : null
-    if (note) box.appendChild(el('p', 'mt-2', `${name}, area: ${note}`))
-    box.appendChild(el('p', 'mt-2', 'NA: no verified government figure found.'))
+    if (note) figures.appendChild(entry(`Area of ${name}`, note))
+    for (const [key, label] of FIGURES) if (doc?.sources[key]) figures.appendChild(entry(label, doc.sources[key]))
+    c.appendChild(section('Figures', figures, 'NA: no verified government figure found.'))
 
     const water = el('div', '')
-    box.appendChild(water)
-    const mine = box
+    c.appendChild(water)
     void loadGeography(ctx.base).then((g) => {
-      if (box !== mine) return
-      water.appendChild(heading('Rivers, dams and water'))
-      const ul = el('ul', 'space-y-2')
+      if (card !== c) return
+      const ul = el('ul', 'divide-y divide-slate-100')
       ul.append(
-        item('Rivers and basins', g.sources.rivers),
-        item('Large dams', `${g.sources.dams}. Values as registered; the owner is sometimes a short office code.`),
-        item('Canals', g.sources.canals),
-        item('Protected areas', g.sources.protected),
-        item('Ground water by block', `${g.sources.ground_water}. Bands: Ground Water Resource Estimation Committee (2015), used by CGWB, which also checks them against water-level trends.`),
-        item('Descriptions', `${g.sources.quotes}. Spelling is as on the page.`),
+        entry('Rivers and basins', g.sources.rivers),
+        entry('Large dams', `${g.sources.dams}. Values as registered; the owner is sometimes a short office code.`),
+        entry('Canals', g.sources.canals),
+        entry('Protected areas', g.sources.protected),
+        entry('Ground water by block', `${g.sources.ground_water}. Bands: Ground Water Resource Estimation Committee (2015), used by CGWB, which also checks them against water-level trends.`),
+        entry('Descriptions', `${g.sources.quotes}. Spelling is as on the page.`),
       )
-      water.appendChild(ul)
+      water.appendChild(section('Rivers, dams and water', ul))
     }).catch(() => {})
-    document.body.appendChild(box)
+
+    card = c
+    host.show(c)
     button.setAttribute('aria-expanded', 'true')
-    document.addEventListener('pointerdown', outside, true)
     window.addEventListener('keydown', escape, true)
   }
 
-  button.setAttribute('aria-haspopup', 'dialog')
   button.setAttribute('aria-expanded', 'false')
-  button.addEventListener('click', () => (box ? close() : open()))
+  button.addEventListener('click', () => (card ? close() : open()))
   return close
 }
