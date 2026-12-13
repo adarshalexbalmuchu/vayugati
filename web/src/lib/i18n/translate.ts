@@ -4,6 +4,7 @@
  * alone altogether: the report, the sources list, the assistant's chat.
  */
 import { DISTRICTS_HI, HI } from './hi'
+import { PATTERNS_COMPARE } from './hiCompare'
 
 export type Lang = 'en' | 'hi'
 const KEY = 'vg-lang'
@@ -92,6 +93,7 @@ const flowEndHi = (e: string): string | null => {
 
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
+  ...PATTERNS_COMPARE.map(([re, make]): [RegExp, (m: RegExpMatchArray) => string | null] => [re, (m) => make(m, district, (t) => known(t) ?? t)]),
   [/^Show all (\d+) districts$/, (m) => `सभी ${m[1]} ज़िले दिखाएँ`],
   [/^Largest (tribe|caste) here: (.+), ([\d,]+) people$/, (m) => `यहाँ की सबसे बड़ी ${m[1] === 'tribe' ? 'जनजाति' : 'जाति'}: ${m[2]}, ${m[3]} लोग`],
   [/^Largest town here: (.+), ([\d,]+) people$/, (m) => `यहाँ का सबसे बड़ा नगर: ${m[1]}, ${m[2]} लोग`],

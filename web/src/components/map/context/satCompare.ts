@@ -25,8 +25,11 @@ export class SatCompare {
   private centred = true
   private watch: MutationObserver | null = null
   private frac = 0.5
+  /** Where the line was when a time-lapse started: during Play the moving picture fills the map, and the line comes back where it was. */
+  private beforePlay: number | null = null
   private left: string
   private minesOn: boolean
+  private outlinesOn: boolean
   private right: string
   private stateGeom: Geometry | null = null
   private sync = () => {
@@ -39,12 +42,15 @@ export class SatCompare {
     private map: maplibregl.Map,
     private opts: {
       base: string; scope: () => Geometry | null; left: string; right: string; mines: boolean
+      /** Whether the state and district outlines are on (they are drawn on this side too, as on the main map). */
+      outlines?: boolean
       /** Instead of satellite years: fill the look-alike map with your own picture for the left side (and name both sides in words). */
       custom?: { addLeft: (clone: maplibregl.Map) => void; labels: { left: string; right: string }; glyphs?: string; /** Draw another left picture (a key). */ update?: (clone: maplibregl.Map, left: string) => void; /** The words for a picture's key. */ label?: (key: string) => string }
     },
   ) {
     this.left = opts.left
     this.minesOn = opts.mines
+    this.outlinesOn = opts.outlines ?? true
     this.right = opts.right
     const box = map.getContainer()
     const host = document.createElement('div')
@@ -129,6 +135,7 @@ export class SatCompare {
         this.addMines()
       }
       this.setScope()
+      this.addOutlines()
       this.sync()
     })
   }
@@ -158,6 +165,44 @@ export class SatCompare {
     const before = c.getLayer('cover') ? 'cover' : undefined
     c.addLayer({ id: 'mining-fill', type: 'fill', source: 'mining', layout: { visibility: vis }, paint: { 'fill-color': mineralColorExpression(), 'fill-opacity': 0.5 } }, before)
     c.addLayer({ id: 'mining-line', type: 'line', source: 'mining', layout: { visibility: vis }, paint: { 'line-color': mineralColorExpression(), 'line-width': 1.1 } }, before)
+  }
+
+  /** The district and state outlines, in the same colours and widths as the main map, so both sides can be read against the same lines. They sit on top of the pictures and the cover. */
+  private addOutlines(): void {
+    const c = this.clone
+    if (!alive(c) || c.getSource('outline-districts')) return
+    const vis = this.outlinesOn ? 'visible' : 'none'
+    c.addSource('outline-districts', { type: 'geojson', data: `${this.opts.base}/districts.geojson` })
+    c.addSource('outline-state', { type: 'geojson', data: `${this.opts.base}/state.geojson` })
+    c.addLayer({ id: 'outline-districts', type: 'line', source: 'outline-districts', layout: { visibility: vis },
+      paint: { 'line-color': '#5B4A3A', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 10, 1.4], 'line-opacity': 0.8 } })
+    c.addLayer({ id: 'outline-state', type: 'line', source: 'outline-state', layout: { visibility: vis },
+      paint: { 'line-color': '#2E2219', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.6] } })
+  }
+
+  setOutlines(on: boolean): void {
+    this.outlinesOn = on
+    const c = this.clone
+    if (!alive(c)) return
+    for (const id of ['outline-districts', 'outline-state']) if (c.getLayer(id)) c.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
+  }
+
+  /** Draw the left picture again (its set of pictures changed). */
+  redraw(): void {
+    if (this.opts.custom && alive(this.clone)) this.opts.custom.update?.(this.clone, this.left)
+  }
+
+  setPlaying(on: boolean): void {
+    if (on && this.beforePlay == null) {
+      this.beforePlay = this.frac
+      this.setFraction(0, true)
+      this.handle.style.display = 'none'
+    } else if (!on && this.beforePlay != null) {
+      const back = this.beforePlay
+      this.beforePlay = null
+      this.handle.style.display = ''
+      this.setFraction(back)
+    }
   }
 
   setMines(on: boolean): void {

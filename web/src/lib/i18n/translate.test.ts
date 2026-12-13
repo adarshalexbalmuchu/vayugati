@@ -3,6 +3,14 @@ import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS } from '../contextLayers'
 import { DISTRICTS_HI, HI } from './hi'
 import { toHindi } from './translate'
 import { forestHeading, groundWaterHeading, groupHeading, landHeading, monitorHeading, rankHeading } from '../charts'
+import { YEAR_TOPICS } from '../../components/map/context/yearTopics'
+import builtRaw from '../../../public/city-packs/jharkhand/built.json?raw'
+import burnRaw from '../../../public/city-packs/jharkhand/burn.json?raw'
+import lightsRaw from '../../../public/city-packs/jharkhand/lights.json?raw'
+import no2Raw from '../../../public/city-packs/jharkhand/no2.json?raw'
+import rainRaw from '../../../public/city-packs/jharkhand/rain.json?raw'
+import waterRaw from '../../../public/city-packs/jharkhand/water.json?raw'
+import floodextentRaw from '../../../public/city-packs/jharkhand/floodextent.json?raw'
 import raw from '../../../public/city-packs/jharkhand/district_profiles.json?raw'
 
 describe('the Hindi of the map', () => {
@@ -87,5 +95,28 @@ describe('the water card and the ground at a point in Hindi', () => {
     expect(toHindi('5 to 10 %, faces north-east')).toBe('5 से 10 %, उत्तर-पूर्व की ओर')
     expect(toHindi('Water that falls here runs 38.4 km, then it leaves Jharkhand. Within 1 km of that path the map shows 2 towns, 5 villages, 1 dam and 3 mines, plants or yards.'))
       .toBe('यहाँ गिरा पानी 38.4 किमी बहता है, फिर झारखंड से बाहर चला जाता है। उस रास्ते के 1 किमी के भीतर नक्शे में 2 नगर, 5 गाँव, 1 बाँध और 3 खदानें, संयंत्र या भट्ठे हैं।')
+  })
+
+  it('has Hindi for every word of the compare-two-years cards', () => {
+    const manifests = [builtRaw, burnRaw, lightsRaw, no2Raw, rainRaw, waterRaw, floodextentRaw]
+    const english: string[] = []
+    for (const t of Object.values(YEAR_TOPICS)) {
+      english.push(t.kicker, t.heading, t.explain, t.limits, t.source, t.caution, ...t.key_.map((k) => k[1]), ...t.places.flatMap((p) => [p.label, p.note]))
+      if (t.brighten) english.push(t.brighten.label, t.brighten.note)
+    }
+    for (const text of manifests) {
+      const doc = JSON.parse(text) as { years: { note?: string }[] }
+      english.push(...doc.years.map((y) => y.note ?? '').filter(Boolean))
+    }
+    expect(english.filter((t) => toHindi(t) == null)).toEqual([])
+  })
+
+  it('says the changing sentences of the tree cover loss card in Hindi', () => {
+    expect(toHindi('Jharkhand · 2001\u20132025')).toBe('झारखंड · 2001\u20132025')
+    expect(toHindi('Ranchi district · 2001\u20132025')).toBe('राँची ज़िला · 2001\u20132025')
+    expect(toHindi('Tree cover lost between 2001 and 2023')).toContain('2001 से 2023')
+    expect(toHindi('Up 573 ha from 2022. Click a bar to see another year.')).toContain('573 हेक्टेयर अधिक')
+    expect(toHindi('2023: 724 ha')).toBe('2023: 724 हेक्टेयर')
+    expect(toHindi('Temporarily hidden during comparison: Major rivers (India-WRIS), Towns and villages (Census 2011). They come back when you close it.')).toContain('तुलना के दौरान')
   })
 })

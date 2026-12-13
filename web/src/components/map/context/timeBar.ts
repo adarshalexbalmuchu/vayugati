@@ -2,6 +2,7 @@ import { Playback, SPEEDS, clampTime, displayYear, timeForKey, type TimeRange } 
 import { glassify } from './dom'
 import { picLabel, picSource, type PicOption } from './landsat'
 import { FOREST_LOST, type ForestMeta } from './timeLayer'
+import { COMPARABLE_FROM, LossChart, lossSeries } from './lossChart'
 
 /**
  * The time bar of the "Change over time" layer. Two views share it: the tree cover loss map (2001 to 2025, played over time) and a
@@ -36,6 +37,8 @@ export interface TimeBarOptions {
   toggleMines: () => void
   /** Close the time view altogether (switch the layer off). */
   onClose: () => void
+  /** The time-lapse of the pictures started or stopped (the comparison line steps aside while it plays). */
+  onPlaying?: (on: boolean) => void
 }
 
 const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0 + m.years })
@@ -47,12 +50,16 @@ const EXPLAIN_COMPARE_SHORT = 'Drag the line: the earlier year is on the left, t
 const EXPLAIN_YEAR = 'Only the loss of the year shown is bright pink, with an amber glow. Loss from earlier years is faint, so you can see where it happened this year.'
 const EXPLAIN_COMPARE = 'Drag the line: the earlier year is on the left, the later on the right. Zoom in on a mine or clearing (the buttons fly to some).'
 
-/** The plain words behind the tree cover loss map: what it counts, and why no yearly totals are shown (Global Forest Watch: data before 2015 are not consistent with later years). */
+/** The plain words behind the tree cover loss map: what it counts, and why yearly bars start in 2015 (Global Forest Watch: data before 2015 are not consistent with later years). */
 const aboutLoss = (canopyPct: number) =>
   `Tree cover means trees taller than 5 m with at least ${canopyPct}% canopy in 2000 (the definition used by FAO and by the Forest Survey of India); data: Hansen et al. (University of Maryland, Google, USGS, NASA) through Global Forest Watch, 30 m. ` +
-  'Loss means the trees were removed or destroyed in that year: felling, mining, fire, harvest or storms. It is not the same as deforestation, plantations and tree crops are included, and regrowth is not netted off. ' +
-  'Where loss happened can be read from the map. How much was lost in one year cannot be compared with another year: the satellites and the method changed (Landsat 8 from 2013, new detection from 2011 and 2015), and Global Forest Watch says the data before 2015 are not consistent with later years. So no yearly totals or bars are shown.'
+  'Loss means the trees were removed or destroyed in that year: felling, mining, fire, harvest or storms. It is not the same as deforestation, plantations and tree crops are included, and regrowth is not netted off.\n\n' +
+  'Where loss happened can be read from the map. How much was lost in one year can be compared with another only from 2015: the satellites and the method changed (new detection from 2011, Landsat 8 from 2013), and Global Forest Watch says the data before 2015 are not consistent with later years. So the yearly bars start in 2015, and the map before then shows where loss happened, not how much. The bars are hectares of tree cover lost in each year, counted on the 30 m pixels of the dataset inside the state or district outline (district outlines are approximate).'
 
+/** The look of the district sheet: small grey capitals for a section, bold titles, blue text links, thin rules between sections. */
+export const SUB = 'text-[10px] font-semibold uppercase tracking-widest text-slate-500'
+export const LINK = 'focus-ring text-[13px] font-semibold text-accent-600 hover:underline'
+export const TOGGLE = 'focus-ring rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-700 hover:bg-slate-50'
 const el = (tag: string, cls: string, text?: string) => {
   const n = document.createElement(tag)
   n.className = cls
@@ -79,6 +86,13 @@ export class TimeBar {
   private fill: HTMLDivElement
   private year: HTMLSpanElement
   private total: HTMLSpanElement
+  private chart!: LossChart
+  private chartHost!: HTMLElement
+  private chartKey = ''
+  private readSection!: HTMLDivElement
+  private cTimer = 0
+  private cPlay!: HTMLButtonElement
+  private rightSel: HTMLSelectElement | null = null
   private caption: HTMLSpanElement
   private source: HTMLSpanElement
   private explain: HTMLParagraphElement
@@ -87,6 +101,9 @@ export class TimeBar {
   private collapsed = false
   private body!: HTMLDivElement
   private tabsEl!: HTMLDivElement
+  private titlesEl!: HTMLDivElement
+  private titleEl!: HTMLHeadingElement
+  private subEl!: HTMLParagraphElement
   private miniLabel!: HTMLSpanElement
   private foldBtn!: HTMLButtonElement
   private aboutText!: HTMLParagraphElement
@@ -108,24 +125,26 @@ export class TimeBar {
     this.range = LOSS_RANGE(meta)
     this.pb = new Playback(this.range)
 
-    const root = el('div', 'absolute bottom-[calc(var(--src-bar-h,0px)+0.75rem)] max-md:bottom-[calc(var(--src-bar-h,0px)+4.5rem)] left-3 right-3 z-10 mx-auto flex max-w-[640px] flex-col gap-1.5 rounded-xl px-3 py-2 text-slate-800 md:left-1/2 md:right-auto md:w-[min(640px,calc(100%-30rem))] md:-translate-x-1/2 md:mx-0') as HTMLDivElement
+    const root = el('div', 'absolute bottom-[calc(var(--src-bar-h,0px)+0.75rem)] max-md:bottom-[calc(var(--src-bar-h,0px)+4.5rem)] left-3 right-3 z-10 mx-auto flex max-w-[640px] flex-col gap-3 rounded-xl px-4 py-3 text-slate-800 md:left-1/2 md:right-auto md:w-[min(640px,calc(100%-30rem))] md:-translate-x-1/2 md:mx-0') as HTMLDivElement
     root.setAttribute('data-time-bar', '1')
     root.setAttribute('role', 'group')
     root.setAttribute('aria-label', 'Change over time')
 
-    // what to look at: the two views
-    const tabs = el('div', 'flex items-center gap-1 rounded-lg bg-slate-200/70 p-0.5 text-[11px] font-semibold')
+    // the title block (eyebrow, name, one line of what is shown), the fold and close buttons, then the two views as underlined tabs like the district sheet
+    const tabs = el('div', 'flex border-b border-slate-300')
     const mk = (m: TimeMode, label: string) => {
-      const b = el('button', 'focus-ring min-w-0 flex-1 truncate rounded-md px-2 py-1', label) as HTMLButtonElement
+      const b = el('button', 'focus-ring min-w-0 flex-1 truncate border-b-2 pb-2 text-xs font-semibold', label) as HTMLButtonElement
       b.type = 'button'
       b.addEventListener('click', () => this.setMode(m))
       tabs.appendChild(b)
       return b
     }
-    this.tabBtns = { loss: mk('loss', this.phone ? 'Tree cover loss' : 'Tree cover loss, 2001\u20132025'), compare: mk('compare', this.phone ? 'Compare pictures' : 'Compare satellite pictures') }
-    const head = el('div', 'flex items-center gap-1.5')
-    head.append(tabs)
-    tabs.classList.add('min-w-0', 'flex-1')
+    this.tabBtns = { loss: mk('loss', 'Loss over time'), compare: mk('compare', 'Compare pictures') }
+    const head = el('div', 'flex items-start gap-2')
+    this.titlesEl = el('div', 'min-w-0 flex-1') as HTMLDivElement
+    this.titleEl = el('h2', 'text-xl font-bold leading-tight text-slate-900') as HTMLHeadingElement
+    this.subEl = el('p', 'mt-0.5 text-[13px] text-slate-500') as HTMLParagraphElement
+    this.titlesEl.append(el('p', `${SUB} mb-0.5`, 'Change over time'), this.titleEl, this.subEl)
     const closeBtn = el('button', 'focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-base leading-none text-slate-700 hover:bg-white') as HTMLButtonElement
     closeBtn.type = 'button'
     closeBtn.textContent = '\u00D7'
@@ -139,14 +158,14 @@ export class TimeBar {
     fold.type = 'button'
     fold.addEventListener('click', () => { this.setCollapsed(!this.collapsed); this.opts.onFold?.(this.collapsed) })
     this.foldBtn = fold
-    head.append(this.miniLabel, fold, closeBtn)
-    root.appendChild(head)
+    head.append(this.titlesEl, this.miniLabel, fold, closeBtn)
+    root.append(head, tabs)
 
     // where to look, and the mines beside the loss
-    const chips = el('div', 'flex flex-wrap items-center gap-1.5 text-[11px]')
-    chips.append(el('span', 'text-slate-500', 'Look at'))
+    const chips = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-1.5')
+    chips.append(el('span', `${SUB} w-full`, 'Look at'))
     for (const p of opts.places ?? []) {
-      const b = el('button', 'focus-ring rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white', p.label) as HTMLButtonElement
+      const b = el('button', LINK, p.label) as HTMLButtonElement
       b.type = 'button'
       b.addEventListener('click', () => {
         this.placeNote = p.note || null
@@ -155,12 +174,12 @@ export class TimeBar {
       })
       chips.appendChild(b)
     }
-    const viewBtn = el('button', 'focus-ring rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white') as HTMLButtonElement
+    const viewBtn = el('button', `${TOGGLE} ml-auto`) as HTMLButtonElement
     viewBtn.type = 'button'
     viewBtn.addEventListener('click', () => this.setView(this.view === 'all' ? 'year' : 'all'))
     this.viewBtn = viewBtn
     chips.appendChild(viewBtn)
-    const mines = el('button', 'focus-ring ml-auto rounded-full border border-slate-300 bg-white/70 px-2 py-0.5 font-medium text-slate-700 hover:bg-white') as HTMLButtonElement
+    const mines = el('button', TOGGLE) as HTMLButtonElement
     mines.type = 'button'
     mines.addEventListener('click', () => {
       opts.toggleMines()
@@ -192,8 +211,8 @@ export class TimeBar {
     trackWrap.appendChild(this.track)
 
     const readout = el('div', 'flex w-[4.5rem] shrink-0 flex-col items-end leading-none')
-    this.year = el('span', 'text-[28px] font-bold tabular-nums tracking-tight text-slate-900') as HTMLSpanElement
-    this.speedBtn = el('button', 'focus-ring mt-1 rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-white/60') as HTMLButtonElement
+    this.year = el('span', 'text-[34px] font-bold tabular-nums tracking-tight text-slate-900') as HTMLSpanElement
+    this.speedBtn = el('button', 'focus-ring mt-1.5 rounded-md border border-slate-300 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50') as HTMLButtonElement
     this.speedBtn.type = 'button'
     this.speedBtn.setAttribute('aria-label', 'Playback speed')
     this.speedBtn.addEventListener('click', () => {
@@ -217,7 +236,9 @@ export class TimeBar {
         if (!g) { g = document.createElement('optgroup'); g.label = p.group; groups.set(p.group, g); sel.appendChild(g) }
         g.appendChild(new Option(p.label, p.key, false, p.key === value))
       }
+      if (side === 'right') this.rightSel = sel
       sel.addEventListener('change', () => {
+        this.stopComparePlay()
         if (side === 'left') this.compareLeft = sel.value
         else this.compareRight = sel.value
         this.opts.onCompareYears(this.compareLeft, this.compareRight)
@@ -232,38 +253,54 @@ export class TimeBar {
     const lsPics = pics.filter((p) => p.key.startsWith('ls'))
     this.compareLeft = (lsPics[0] ?? pics[0]).key
     this.compareRight = (lsPics[lsPics.length - 1] ?? pics[pics.length - 1]).key
-    compareRow.append(pick('Left', 'left', pics, this.compareLeft), pick('Right', 'right', pics, this.compareRight))
+    this.cPlay = el('button', 'focus-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white shadow transition-transform active:scale-95') as HTMLButtonElement
+    this.cPlay.type = 'button'
+    this.cPlay.addEventListener('click', () => this.toggleComparePlay())
+    compareRow.append(pick('Left', 'left', pics, this.compareLeft), pick('Right', 'right', pics, this.compareRight), this.cPlay)
+    this.paintComparePlay()
     this.compareRow = compareRow
     root.appendChild(compareRow)
 
     // the figures, and a plain sentence on what the picture means
-    const foot = el('div', 'flex flex-col gap-0.5 text-[11px] leading-tight')
-    this.total = el('span', 'font-medium tabular-nums text-slate-800') as HTMLSpanElement
-    const sub = el('div', 'flex items-baseline justify-between gap-2 text-slate-500')
-    this.caption = el('span', 'truncate') as HTMLSpanElement
-    this.source = el('span', 'shrink-0 text-slate-400') as HTMLSpanElement
+    const foot = el('div', 'flex flex-col gap-3 text-[12px] leading-snug')
+    this.total = el('span', 'text-[13px] font-semibold text-slate-800') as HTMLSpanElement
+    const sub = el('div', 'flex items-baseline justify-between gap-2 text-[10px] leading-snug text-slate-500')
+    this.caption = el('span', 'min-w-0') as HTMLSpanElement
+    this.source = el('span', 'shrink-0') as HTMLSpanElement
     sub.append(this.caption, this.source)
-    this.explain = el('p', 'mt-0.5 border-t border-slate-200/80 pt-1 text-[11px] leading-snug text-slate-600') as HTMLParagraphElement
+    this.explain = el('p', 'text-[12px] leading-snug text-slate-600') as HTMLParagraphElement
+    this.readSection = el('div', 'border-t border-slate-200 pt-3') as HTMLDivElement
+    this.readSection.append(el('p', `${SUB} mb-1.5`, 'How to read this'), this.explain)
     // the long part (where the pictures come from, and why colours differ) is folded away so the bar stays small
     this.about = document.createElement('details')
     this.about.className = 'text-[11px] text-slate-600'
     const summary = el('summary', 'focus-ring cursor-pointer select-none text-slate-500 hover:text-slate-800', 'About this map')
     this.aboutSummary = summary
-    this.aboutText = el('p', 'mt-1 max-h-24 overflow-y-auto leading-snug') as HTMLParagraphElement
+    this.aboutText = el('p', 'mt-1.5 whitespace-pre-line text-[12px] leading-snug text-slate-600') as HTMLParagraphElement
+    this.aboutText.setAttribute('data-about-text', '1')
     this.about.append(summary, this.aboutText)
-    foot.append(this.total, sub, this.explain, this.about)
+    this.chart = new LossChart((y) => this.scrub(y))
+    if (this.phone) {
+      const d = el('details', 'text-[12px] text-slate-700') as HTMLDetailsElement
+      d.append(el('summary', 'focus-ring cursor-pointer select-none py-2 text-sm font-semibold text-accent-700', `Loss each year since ${COMPARABLE_FROM}`), this.chart.root)
+      this.chartHost = d
+    } else {
+      this.chartHost = this.chart.root
+      this.chartHost.classList.add('border-t', 'border-slate-200', 'pt-3')
+    }
+    foot.append(this.total, this.chartHost, this.readSection, sub, this.about)
     if (this.phone) {
       const more = el('details', 'text-[12px] text-slate-700') as HTMLDetailsElement
       more.setAttribute('data-time-more', '1')
       row.classList.add('mt-2') // the year marker reaches above the track: clear of the two views
-      this.speedBtn.classList.remove('mt-1')
+      this.speedBtn.classList.remove('mt-1.5')
       chips.classList.add('pb-1')
       chips.appendChild(this.speedBtn)
       more.append(el('summary', 'focus-ring cursor-pointer select-none py-3 text-sm font-semibold text-accent-700', 'Places and options'), chips)
       foot.insertBefore(more, this.about)
     }
     root.appendChild(foot)
-    const body = el('div', 'flex flex-col gap-1.5') as HTMLDivElement
+    const body = el('div', 'flex flex-col gap-3') as HTMLDivElement
     body.append(...(this.phone ? [] : [chips]), row, compareRow, foot)
     root.appendChild(body)
     this.body = body
@@ -351,6 +388,7 @@ export class TimeBar {
   setMode(mode: TimeMode): void {
     if (mode === this.mode) return
     this.stop()
+    this.stopComparePlay()
     this.mode = mode
     this.pb = new Playback(this.range, this.range.end)
     this.placeNote = null
@@ -361,6 +399,7 @@ export class TimeBar {
       this.total.style.display = mode === 'compare' ? 'none' : ''
       this.speedBtn.style.display = mode === 'compare' ? 'none' : ''
     }
+    this.chartHost.style.display = mode === 'loss' ? '' : 'none'
     this.buildScale()
     this.opts.onMode(mode, this.pb.t, this.compareRight)
     if (mode === 'compare') this.opts.onCompareYears(this.compareLeft, this.compareRight)
@@ -396,10 +435,57 @@ export class TimeBar {
     const on = this.opts.minesOn()
     this.minesBtn.textContent = on ? 'Hide mines' : 'Show mines'
     this.minesBtn.setAttribute('aria-pressed', String(on))
-    this.minesBtn.className = `focus-ring ml-auto rounded-full border px-2 py-0.5 font-medium ${on ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-300 bg-white/70 text-slate-700 hover:bg-white'}`
+    this.minesBtn.className = `focus-ring rounded-md border px-2.5 py-1 text-[12px] font-semibold ${on ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`
+  }
+
+  /** The time-lapse of the pictures: the left one stays, the right one steps through the later pictures of its kind (Landsat, or Sentinel-2), one every 1.8 s. */
+  private toggleComparePlay(): void {
+    if (this.cTimer) { this.stopComparePlay(); return }
+    const pics = this.opts.pics
+    const group = pics.find((p) => p.key === this.compareRight)?.group
+    const family = pics.filter((p) => p.group === group)
+    const last = family.length - 1
+    const li = family.findIndex((p) => p.key === this.compareLeft)
+    const at = family.findIndex((p) => p.key === this.compareRight)
+    const step = (i: number) => {
+      this.compareRight = family[i].key
+      if (this.rightSel) this.rightSel.value = this.compareRight
+      this.opts.onCompareYears(this.compareLeft, this.compareRight)
+      this.syncText()
+      this.render(true)
+    }
+    let i = at >= last || at <= li ? li + 1 : at + 1
+    if (i > last) i = last
+    step(i)
+    if (i >= last) { this.paintComparePlay(); return }
+    this.cTimer = window.setInterval(() => {
+      const n = family.findIndex((p) => p.key === this.compareRight) + 1
+      step(Math.min(n, last))
+      if (n >= last) this.stopComparePlay()
+    }, 1800)
+    this.paintComparePlay()
+    this.opts.onPlaying?.(true)
+  }
+
+  private stopComparePlay(): void {
+    const was = this.cTimer !== 0
+    if (this.cTimer) window.clearInterval(this.cTimer)
+    this.cTimer = 0
+    this.paintComparePlay()
+    if (was) this.opts.onPlaying?.(false)
+  }
+
+  private paintComparePlay(): void {
+    if (!this.cPlay) return
+    const playing = this.cTimer !== 0
+    this.cPlay.setAttribute('aria-label', playing ? 'Pause the time-lapse' : 'Play the years one after another')
+    this.cPlay.innerHTML = playing
+      ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="8.4" y="1" width="3.6" height="12" rx="1" fill="currentColor"/></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>'
   }
 
   destroy(): void {
+    this.stopComparePlay()
     document.removeEventListener('keydown', this.escape)
     this.stop()
     this.root.remove()
@@ -421,7 +507,7 @@ export class TimeBar {
     this.track.setAttribute('aria-valuemax', String(this.range.end - 1))
     this.ticks.replaceChildren()
     // a phone's track is short (very short held sideways): three evenly spaced years
-    const marks = this.mode === 'loss' ? (this.phone ? [0, 12, n - 1] : [0, 4, 9, 14, 19, n - 1]) : [0, 2, 4, 6, 9]
+    const marks = this.mode === 'loss' ? (this.phone ? [0, 12, n - 1] : [0, 8, 16, n - 1]) : [0, 2, 4, 6, 9]
     for (const m of marks) this.ticks.appendChild(el('span', '', String(this.range.start + m)))
     this.layoutBars()
   }
@@ -437,6 +523,7 @@ export class TimeBar {
     this.collapsed = on
     this.body.style.display = on ? 'none' : ''
     this.tabsEl.style.display = on ? 'none' : ''
+    this.titlesEl.style.display = on ? 'none' : ''
     this.miniLabel.classList.toggle('hidden', !on)
     this.root.style.width = on ? 'min(360px, calc(100% - 1.5rem))' : ''
     this.foldBtn.setAttribute('aria-expanded', String(!on))
@@ -450,8 +537,7 @@ export class TimeBar {
     const scope = this.lastScope
     if (this.mode === 'loss') {
       this.caption.textContent = `${scope ? `${scope} district` : 'Jharkhand'} · Hansen et al. / Global Forest Watch, 30 m`
-      this.caption.title = aboutLoss(meta.canopy_pct)
-      this.aboutText.textContent = aboutLoss(meta.canopy_pct)
+        this.aboutText.textContent = aboutLoss(meta.canopy_pct)
       this.source.textContent = 'satellite estimate'
       this.explain.textContent = this.view === 'year' ? EXPLAIN_YEAR : this.placeNote ?? (this.phone ? EXPLAIN_LOSS_SHORT : EXPLAIN_LOSS)
     } else if (this.mode === 'compare') {
@@ -462,12 +548,14 @@ export class TimeBar {
       this.explain.textContent = this.phone ? EXPLAIN_COMPARE_SHORT : EXPLAIN_COMPARE
       this.aboutText.textContent = picSource(this.compareLeft, this.compareRight)
     }
+    this.titleEl.textContent = this.mode === 'compare' ? 'Compare satellite pictures' : 'Tree cover loss'
+    this.subEl.textContent = this.mode === 'compare' ? `${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : `${scope ? `${scope} district` : 'Jharkhand'} \u00B7 2001\u20132025`
     this.miniLabel.textContent = this.mode === 'compare' ? `Comparing ${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : 'Tree cover loss, 2001\u20132025'
     this.aboutSummary.textContent = this.mode === 'compare' ? 'About these pictures' : 'About this map'
     this.viewBtn.style.display = this.mode === 'loss' ? '' : 'none'
     this.viewBtn.textContent = this.view === 'all' ? 'Just this year' : 'All loss so far'
     this.viewBtn.setAttribute('aria-pressed', String(this.view === 'year'))
-    const tab = (m: TimeMode) => `focus-ring min-w-0 flex-1 truncate rounded-md px-2 py-1 transition ${this.mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`
+    const tab = (m: TimeMode) => `focus-ring min-h-9 min-w-0 flex-1 truncate border-b-2 pb-2 text-xs font-semibold ${this.mode === m ? 'border-accent-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`
     for (const m of ['loss', 'compare'] as const) {
       this.tabBtns[m].className = tab(m)
       this.tabBtns[m].setAttribute('aria-pressed', String(this.mode === m))
@@ -531,6 +619,13 @@ export class TimeBar {
       this.track.setAttribute('aria-valuetext', `${yr}`)
     }
     if (this.mode === 'loss') {
+      const place = this.lastScope ?? 'Jharkhand'
+      const shown = yr >= COMPARABLE_FROM ? yr : null
+      const key = `${place}|${shown}`
+      if (key !== this.chartKey) {
+        this.chartKey = key
+        this.chart.show(lossSeries(this.opts.meta, this.lastScope ?? null), this.lastScope ? `${this.lastScope} district` : 'Jharkhand', shown)
+      }
       this.total.textContent = this.view === 'year'
         ? `${yr}: tree cover lost in this year (earlier years faint)`
         : yr <= this.range.start ? `Tree cover lost in ${yr}` : `Tree cover lost between ${this.range.start} and ${yr}`

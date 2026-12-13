@@ -34,6 +34,10 @@ export interface YearTopic {
   from: string
   key_: [string, string][]
   places: YearPlace[]
+  /** Whether the card offers Play (the right picture stepping through the years). Only where there are many years and the change builds up: night lights. */
+  timelapse: boolean
+  /** A second set of pictures with a stretch of ours, offered as a switch (night lights: the faint light of small towns and roads). */
+  brighten?: { folder: string; label: string; note: string }
 }
 
 export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
@@ -50,6 +54,7 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
       { label: 'Chandil dam (1992)', lng: 86.02, lat: 22.975, zoom: 10.2, note: 'Chandil dam, completed in 1992 (National Register of Large Dams): its reservoir is not there in 1990 and shows from 2000 on.' },
       { label: 'Panchkhero dam (2014)', lng: 85.85, lat: 24.35, zoom: 11.2, note: 'Panchkhero dam, completed in 2014 (National Register of Large Dams): its reservoir is not there in 2010 and shows from 2015 on.' },
     ],
+    timelapse: false,
   },
   lightschange: {
     key: 'lightschange', prefix: 'ctx-lc-', manifest: 'lights.json', folder: 'lights', resampling: 'linear',
@@ -65,6 +70,11 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
       { label: 'Jamshedpur', lng: 86.2, lat: 22.8, zoom: 9, note: 'Jamshedpur and the steel works around it.' },
       { label: 'Dhanbad and Bokaro', lng: 86.2, lat: 23.7, zoom: 8.6, note: 'The Dhanbad and Bokaro coalfields and towns.' },
     ],
+    timelapse: true,
+    brighten: {
+      folder: 'lights_bright', label: 'Brighten dim lights',
+      note: 'Makes faint lights easier to see, so small towns and roads show up. Nothing is added or removed. The colours now mean less light than before, so keep the same setting for both years.',
+    },
   },
   builtchange: {
     key: 'builtchange', prefix: 'ctx-bc-', manifest: 'built.json', folder: 'built', resampling: 'nearest',
@@ -80,6 +90,7 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
       { label: 'Jamshedpur', lng: 86.2, lat: 22.8, zoom: 10, note: 'Jamshedpur, Adityapur and the steel works.' },
       { label: 'Dhanbad', lng: 86.45, lat: 23.8, zoom: 10, note: 'Dhanbad and the Jharia coalfield towns.' },
     ],
+    timelapse: false,
   },
   burnchange: {
     key: 'burnchange', prefix: 'ctx-bn-', manifest: 'burn.json', folder: 'burn', resampling: 'nearest',
@@ -94,6 +105,7 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
       { label: 'Saranda forest', lng: 85.4, lat: 22.2, zoom: 8.8, note: 'The Saranda forest and the iron ore belt in West Singhbhum.' },
       { label: 'Hazaribagh', lng: 85.37, lat: 23.99, zoom: 9, note: 'Hazaribagh and the hills around it.' },
     ],
+    timelapse: false,
   },
   no2change: {
     key: 'no2change', prefix: 'ctx-no-', manifest: 'no2.json', folder: 'no2', resampling: 'linear',
@@ -109,6 +121,7 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
       { label: 'Dhanbad and Bokaro', lng: 86.2, lat: 23.7, zoom: 8.4, note: 'The Dhanbad and Bokaro coalfields, steel works and power plants.' },
       { label: 'Ranchi', lng: 85.33, lat: 23.35, zoom: 8.8, note: 'Ranchi, the state capital.' },
     ],
+    timelapse: false,
   },
   rainchange: {
     key: 'rainchange', prefix: 'ctx-rn-', manifest: 'rain.json', folder: 'rain', resampling: 'linear',
@@ -120,5 +133,6 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
     caution: 'Estimated over cells about 5.5 km wide. One year says little about the climate.', from: 'CHIRPS (Climate Hazards Center)',
     key_: [['#001137', 'least rain'], ['#0AAB1E', 'some'], ['#E7EB05', 'more'], ['#FF4A2D', 'much'], ['#E90000', 'most']],
     places: [],
+    timelapse: false,
   },
 }

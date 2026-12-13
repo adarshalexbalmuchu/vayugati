@@ -13,8 +13,14 @@ the picture shows the product as published; a value of 0 is dark. The colour sca
 (only the colours of the ramp are ours; they are the same as the NASA Black Marble layer, so the two can be compared by eye). The brightness of a place can change with the
 satellite's own settings and with new light types (LEDs look different to this sensor), so a place getting brighter means more light seen, not necessarily more activity.
 Output: web/public/city-packs/jharkhand/lights/<piece>_<year>.png and lights.json.
+
+`--bright` builds the second set, lights_bright/ and lights_bright.json, for the card's "Brighten dim lights" switch: the same data, the same 0 to 60 range and the same ramp, with
+a gamma of 0.5 (the square root of the value, applied to the value before the ramp), so the faint light of small towns and roads is not lost in the dark end of the ramp. This is a display stretch of ours, the same for
+every year and said on the card; nothing is added, removed or thresholded. 
 """
 from __future__ import annotations
+
+import sys
 
 import ee_pieces as P
 
@@ -25,10 +31,16 @@ PALETTE = ["090D1C", "1E2860", "AA692D", "FAC34B", "FFFAE4"]
 NOTES = {2013: "2013 is the first full year of this series."}
 
 
+BRIGHT = "--bright" in sys.argv
+GAMMA = 0.5  # only for the brightened set
+
+
 def picture(year: int):
     img = ee.ImageCollection("NOAA/VIIRS/DNB/ANNUAL_V21").filter(ee.Filter.eq("system:index", f"{year}0101")).first().select("average_masked")
-    return img.visualize(min=0, max=60, palette=PALETTE).updateMask(img.gt(0))
+    # `visualize` refuses a gamma together with a palette, so the stretch is applied to the value first: 60 * (value / 60) ** GAMMA, inside the same 0 to 60 range
+    shown = img.divide(60).clamp(0, 1).pow(GAMMA).multiply(60) if BRIGHT else img
+    return shown.visualize(min=0, max=60, palette=PALETTE).updateMask(img.gt(0))
 
 
 if __name__ == "__main__":
-    P.build("lights", YEARS, picture, 500, "VIIRS Day/Night Band annual composites v2.1 (Earth Observation Group, Colorado School of Mines; Elvidge et al. 2021), via Google Earth Engine", NOTES)
+    P.build("lights_bright" if BRIGHT else "lights", YEARS, picture, 500, "VIIRS Day/Night Band annual composites v2.1 (Earth Observation Group, Colorado School of Mines; Elvidge et al. 2021), via Google Earth Engine", NOTES)

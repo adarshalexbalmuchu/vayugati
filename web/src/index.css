@@ -404,3 +404,6 @@ html[data-vg-layout="phone"] [data-slab="embedded"] [role="toolbar"] select { wi
   .vg-tour-hole { transition-duration: 0s !important; animation: none !important; }
   .vg-tour-cursor-x { display: none; }
 }
+
+/* "About this map" opens in full in the side column (the column scrolls); only a card floating over the map keeps a short, scrolling box. */
+[data-time-bar]:not([data-docked="1"]) [data-about-text] { max-height: 6rem; overflow-y: auto; }

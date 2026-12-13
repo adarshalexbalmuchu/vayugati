@@ -360,6 +360,7 @@ export class ViewControl implements maplibregl.IControl {
     void this.syncYearView(v)
     this.timeBar?.syncMines()
     this.compare?.setMines(v.mining)
+    this.compare?.setOutlines(v.districts)
     const nOn = Object.values(v).filter(Boolean).length
     if (this.barCount) this.barCount.textContent = nOn ? ` · ${nOn}` : ''
     if (this.layerCount) this.layerCount.textContent = this.left ? `${nOn} on` : `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
@@ -2319,6 +2320,7 @@ export class ViewControl implements maplibregl.IControl {
         minesOn: () => this.wanted().mining,
         toggleMines: () => this.userChange({ mining: !this.wanted().mining }),
         onClose: () => this.onChange({ forestloss: false }),
+        onPlaying: (on) => this.compare?.setPlaying(on),
       })
       this.dockable('view', bar.root, map.getContainer())
       this.timeBar = bar
@@ -2359,6 +2361,7 @@ export class ViewControl implements maplibregl.IControl {
       const topic = YEAR_TOPICS[want as YearViewKey]
       const data = await loadYearTopic(this.pack.base, topic)
       if (!data || !alive(map) || !this.wanted()[want as YearViewKey] || this.yearView) return
+      data.set.folder = topic.folder // the brightened set is off each time the card opens
       this.suspendOverlays('year', [])
       const base = this.pack.base
       const first = data.set.years[0].key
@@ -2366,7 +2369,7 @@ export class ViewControl implements maplibregl.IControl {
       let leftYear = first
       addYearScene(map, base, topic, data, last)
       const compare = new SatCompare(map, {
-        base, scope: () => this.selectedGeometry(), left: first, right: last, mines: false,
+        base, scope: () => this.selectedGeometry(), left: first, right: last, mines: false, outlines: this.wanted().districts,
         custom: {
           addLeft: (clone) => addYearScene(clone, base, topic, data, leftYear, labelFont(map)), update: (clone, l) => setYearPicture(clone, base, topic, data, l),
           label: (k) => k, labels: { left: first, right: last }, glyphs: map.getStyle()?.glyphs as string | undefined,
@@ -2385,16 +2388,22 @@ export class ViewControl implements maplibregl.IControl {
           }
         },
         onClose: () => this.onChange({ [want]: false }),
+        onPlaying: (on) => compare.setPlaying(on),
+        onBrighten: (on) => {
+          data.set.folder = on && topic.brighten ? topic.brighten.folder : topic.folder
+          setYearPicture(map, base, topic, data, view.right)
+          compare.redraw()
+        },
         onFold: (folded) => this.phone?.setSize(folded ? 'peek' : 'half'), // a folded card leaves the panel nearly empty: bring it down
         places: [
-          { label: 'Whole state', note: '', go: () => { const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: this.frame({ top: 40, bottom: 260, left: 360, right: 40 }), duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
+          { label: 'Whole state', note: '', go: () => { if (this.selected) this.selectDistrict(null, false); const [w, s, e, n] = this.pack.regionBounds; map.fitBounds([[w, s], [e, n]], { padding: this.frame({ top: 40, bottom: 260, left: 360, right: 40 }), duration: 1600, pitch: 0, bearing: 0, maxZoom: 8 }) } },
           ...topic.places.map((p) => ({ label: p.label, note: p.note, go: fly(p.lng, p.lat, p.zoom) })),
         ],
       })
       this.yearView = view
       this.yearClose = () => this.onChange({ [want]: false })
       this.awayNote = document.createElement('p')
-      this.awayNote.className = 'px-3 pb-2 text-xs leading-snug text-slate-600'
+      this.awayNote.className = 'border-t border-slate-200 pt-3 text-[11px] leading-snug text-slate-500'
       view.bar.root.appendChild(this.awayNote)
       this.paintAwayNote()
       this.dockable('view', view.bar.root, map.getContainer())
@@ -2429,7 +2438,7 @@ export class ViewControl implements maplibregl.IControl {
         this.minesAddedByPictures = true
         this.onChange({ mining: true })
       }
-      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: rightPic, right: rightPic, mines: true })
+      if (!this.compare) this.compare = new SatCompare(map, { base: this.pack.base, scope: () => this.selectedGeometry(), left: rightPic, right: rightPic, mines: true, outlines: this.wanted().districts })
     } else {
       this.compare?.destroy()
       this.compare = null
@@ -2442,11 +2451,11 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** While two pictures are compared, every other layer is put aside (the left side is a plain second map, so a layer left on would show on the right
-   *  side only). They come back, checked as before, when the last comparison ends. `keep` lists layers that stay (the mines, for satellite pictures). */
+   *  side only). They come back, checked as before, when the last comparison ends. `keep` lists layers that stay (the mines, for satellite pictures); the district outlines always stay, as both sides draw them. */
   private suspendOverlays(owner: string, keep: CityContextLayerKey[]) {
     this.suspendOwners.add(owner)
     const v = this.wanted()
-    const exempt = new Set<string>(['forestloss', ...YEAR_VIEW_KEYS, ...keep])
+    const exempt = new Set<string>(['forestloss', 'districts', ...YEAR_VIEW_KEYS, ...keep]) // the outlines stay: they are drawn on both sides
     const add = (Object.keys(v) as CityContextLayerKey[]).filter((k) => v[k] && !exempt.has(k) && !this.suspended.includes(k))
     this.suspended.push(...add)
     if (add.length) this.onChange(Object.fromEntries(add.map((k) => [k, false])))
@@ -2494,6 +2503,7 @@ export class ViewControl implements maplibregl.IControl {
     const fit = (name: string | null) => () => {
       const map = this.map
       if (!alive(map)) return
+      if (!name && this.selected) this.selectDistrict(null, false) // "Whole state" also leaves an open district
       const f = name ? this.districts.find((d) => d.properties?.name === name) : undefined
       const [w, s, e, n] = f ? bboxOf(f.geometry) : this.pack.regionBounds
       const wide = map.getContainer().clientWidth >= 768
