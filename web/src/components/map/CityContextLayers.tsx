@@ -52,6 +52,7 @@ import { DistrictMarks, attachDistrictNameTip } from './context/districtMarks'
 import { alive, basinAt, bboxOf, districtAt, polygonAt } from './context/geo'
 import { setCircleHint } from './context/circleSlabHint'
 import { RecenterControl } from './context/RecenterControl'
+import { setMapCoords } from '../../lib/mapCoords'
 import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
@@ -413,7 +414,17 @@ export default function CityContextLayers({
     const away = (e: { originalEvent?: unknown }) => { if (e.originalEvent) { movedAway = true; paintRecentre() } }
     const framed = (e: { originalEvent?: unknown }) => { if (!e.originalEvent) { movedAway = false; paintRecentre() } }
     for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) map.on(ev, away)
+    const needle = () => recentre.setView(map.getBearing())
+    needle()
+    map.on('rotate', needle)
     map.on('moveend', framed)
+    // latitude and longitude for the header: under the pointer while it is over the map, the middle of the map otherwise
+    const centreCoords = () => { const c = map.getCenter(); setMapCoords({ lat: c.lat, lng: c.lng, at: 'centre' }) }
+    const pointerCoords = (e: maplibregl.MapMouseEvent) => setMapCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng, at: 'pointer' })
+    centreCoords()
+    map.on('mousemove', pointerCoords)
+    map.getCanvas().addEventListener('mouseleave', centreCoords)
+    map.on('moveend', centreCoords)
     // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
@@ -500,7 +511,12 @@ export default function CityContextLayers({
       setModel(null)
       try {
         for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) map.off(ev, away)
+        map.off('rotate', needle)
         map.off('moveend', framed)
+        map.off('mousemove', pointerCoords)
+        map.off('moveend', centreCoords)
+        map.getCanvas().removeEventListener('mouseleave', centreCoords)
+        setMapCoords(null)
         map.removeControl(recentre)
         stopCircleListen()
         announceCircleSlabReady(false)

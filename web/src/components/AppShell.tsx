@@ -10,6 +10,7 @@ import PlaceButton from './map/PlaceButton'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
+import { formatCoords, useMapCoords } from '../lib/mapCoords'
 import { fetchJhWeather, weatherView } from '../lib/jhWeather'
 import { initOfflineSync } from '../lib/offlineSync'
 import { useAsync } from '../lib/useAsync'
@@ -62,6 +63,23 @@ function CitySwitcher() {
  *  latest MET Norway reading, see fetchCityWeatherNow), re-fetched every
  *  10 min. Renders nothing when weather ingest has nothing from the last
  *  3 h, rather than showing an old value as current. */
+/** Latitude and longitude under the pointer on the map (the middle of the map on a phone or when the pointer is off the map). */
+function HeaderCoords() {
+  const c = useMapCoords()
+  if (!c) return null
+  const text = formatCoords(c.lat, c.lng)
+  return (
+    <div
+      className="hidden items-center gap-2 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-700 shadow-sm backdrop-blur-sm md:flex"
+      title={c.at === 'pointer' ? 'Latitude and longitude under the pointer (WGS 84)' : 'Latitude and longitude of the middle of the map (WGS 84)'}
+      aria-label={`${c.at === 'pointer' ? 'Pointer' : 'Map centre'}: ${text}`}
+    >
+      <span className="text-[10px] font-medium text-slate-500">{c.at === 'pointer' ? 'Pointer' : 'Centre'}</span>
+      <span className="min-w-[10.5rem]">{text}</span>
+    </div>
+  )
+}
+
 function HeaderWeather() {
   const { map: city } = useCity()
   return city.mapFirst ? <JharkhandWeather /> : <CityWeather />
@@ -369,6 +387,7 @@ function TopBar({
         <div className="ml-auto flex items-center gap-1.5">
           <CitySwitcher />
           {cityMap.mapFirst && <LangToggle />}
+          {cityMap.mapFirst && <HeaderCoords />}
           <HeaderWeather />
           {!DELHI_ON ? null : !profile && PUBLIC_DASHBOARD ? (
             <button type="button" onClick={() => navigate('/login')} className="focus-ring rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white/40">

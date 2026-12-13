@@ -379,7 +379,7 @@ export default function MapAssistant({
       {open && slot && createPortal(panel, slot)}
       {!open && launcher && createPortal(
         <button type="button" onClick={() => onOpenChange(true)} data-ask-launcher
-          className="focus-ring absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-medium text-white shadow-card-lg hover:bg-accent-600 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-4 md:[.has-compass_&]:right-14">
+          className="focus-ring absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-medium text-white shadow-card-lg hover:bg-accent-600 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-4 md:[.has-compass_&]:right-[5.5rem]">
           <MapSparkIcon className="h-5 w-5" /> Ask the map
         </button>,
         container,
