@@ -399,21 +399,20 @@ export default function CityContextLayers({
     if (!alive(map) || !pack || !showViewControl) return
     const ctrl = new ViewControl(pack, () => visibleRef.current, (patch) => changeRef.current(patch))
     map.addControl(ctrl, 'top-left')
-    // Compass and tilt indicator: drag to tilt/turn, click to reset north. It only matters once the map is tilted or
-    // turned (the district 3D view), so it is hidden while the map is flat and north is up.
-    const nav = new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true })
-    map.addControl(nav, 'bottom-right')
     // a way back when the map has been dragged away: the whole state, or the open district, framed again
     const recentre = new RecenterControl(() => controlRef.current?.recenter())
     map.addControl(recentre, 'bottom-right')
     // it shows once the visitor moves the map away (a drag or a zoom they made), and goes when a place or the full view has framed it again
+    // One button for both uses (it replaces the separate compass and tilt indicator): it shows when the visitor has dragged, zoomed, turned or tilted the map,
+    // and a click frames the place again, north up. The tilt of the 3D button is kept (recenter in ViewControl).
     let movedAway = false
-    let tilted = false // the tilt and compass indicator is showing: it takes the place of the full-view button until the map is flat and north is up again
-    const paintRecentre = () => recentre.setShown(movedAway && !tilted)
+    const paintRecentre = () => {
+      recentre.setShown(movedAway)
+      map.getContainer().classList.toggle('has-compass', movedAway) // the Ask the map button steps aside for it (it shares the bottom-right corner)
+    }
     const away = (e: { originalEvent?: unknown }) => { if (e.originalEvent) { movedAway = true; paintRecentre() } }
     const framed = (e: { originalEvent?: unknown }) => { if (!e.originalEvent) { movedAway = false; paintRecentre() } }
-    map.on('dragstart', away)
-    map.on('zoomstart', away)
+    for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) map.on(ev, away)
     map.on('moveend', framed)
     // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
@@ -456,18 +455,6 @@ export default function CityContextLayers({
     const stopCircleListen = onCircleSlabToggle(() => (ctrl.circlePicking ? ctrl.stopCirclePick() : ctrl.startCirclePick()))
     document.addEventListener('keydown', onEsc)
     announceCircleSlabReady(true)
-    const compass = map.getContainer().querySelector('.maplibregl-ctrl-compass')?.parentElement ?? null
-    const syncCompass = () => {
-      const shown = map.getPitch() > 1 || Math.abs(map.getBearing()) > 1
-      if (compass) compass.style.display = shown ? '' : 'none'
-      // the Ask the map button steps aside for the compass (it shares the bottom-right corner)
-      map.getContainer().classList.toggle('has-compass', shown)
-      tilted = shown
-      paintRecentre()
-    }
-    syncCompass()
-    map.on('pitch', syncCompass)
-    map.on('rotate', syncCompass)
     controlRef.current = ctrl
     ctrl.onSelect = (name) => {
       if (name) marksRef.current?.clear()
@@ -512,12 +499,8 @@ export default function CityContextLayers({
       setProfileSlots(null)
       setModel(null)
       try {
-        map.off('pitch', syncCompass)
-        map.off('rotate', syncCompass)
-        map.off('dragstart', away)
-        map.off('zoomstart', away)
+        for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) map.off(ev, away)
         map.off('moveend', framed)
-        map.removeControl(nav)
         map.removeControl(recentre)
         stopCircleListen()
         announceCircleSlabReady(false)
