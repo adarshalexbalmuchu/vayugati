@@ -1387,10 +1387,11 @@ export class ViewControl implements maplibregl.IControl {
       },
     })
     // where everything on screen comes from: at the foot of the left panel
-    const foot = make('div', 'grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 p-3')
-    sources.className = wide
+    const small = 'focus-ring h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50'
+    const foot = make('div', 'grid shrink-0 grid-cols-2 gap-1.5 border-t border-slate-200 px-3 py-2')
+    sources.className = small
     // feedback goes by email (the address on the Contact page); the map's page address is put in so the view can be found again
-    const feedback = make('a', wide + ' text-center') as HTMLAnchorElement
+    const feedback = make('a', small + ' inline-flex items-center justify-center') as HTMLAnchorElement
     feedback.textContent = 'Feedback'
     feedback.title = 'Send a suggestion or report a problem by email'
     feedback.setAttribute('data-feedback', '1')
