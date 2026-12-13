@@ -13,7 +13,7 @@ export default function PlatformPage() {
         }
         lead="Published data on the state's air, water, land and people, gathered in one place and open to anyone."
       >
-        <Link to="/command" className={BTN_PRIMARY}>
+        <Link to="/disum" className={BTN_PRIMARY}>
           Open the map
         </Link>
       </PageHero>

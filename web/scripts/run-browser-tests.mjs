@@ -11,7 +11,7 @@ const ALL = [
   ['map', 'map-smoke.mjs', '/map-smoke.html'],
   ['phone', 'phone-smoke.mjs', '/map-smoke.html'],
   ['stack', 'stack-smoke.mjs', '/map-smoke.html'],
-  ['tools', 'tools-smoke.mjs', '/command'],
+  ['tools', 'tools-smoke.mjs', '/disum'],
   ['cover', 'cover-smoke.mjs', '/map-smoke.html'],
 ]
 const only = process.env.SUITES?.split(',')

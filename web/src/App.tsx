@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import RequireRole from './components/RequireRole'
 import { AuthProvider, roleHome, useAuth } from './lib/auth'
@@ -38,6 +38,12 @@ const GeographyPage = lazy(() => import('./pages/GeographyPage'))
 // the dashboard pages that are open to everyone while PUBLIC_DASHBOARD is on (lib/publicDashboard.ts)
 const dashboard = (page: React.ReactNode) => (PUBLIC_DASHBOARD ? page : <RequireRole allow={['commander', 'admin']}>{page}</RequireRole>)
 
+// "/command" was the map's address before 14 Dec 2026; links and bookmarks to it go to "/disum" with the query and hash kept
+function ToDisum() {
+  const { search, hash } = useLocation()
+  return <Navigate to={`/disum${search}${hash}`} replace />
+}
+
 // "/app" -> the logged-in user's home view, or the public map / sign-in
 function Home() {
   const { session, profile, loading } = useAuth()
@@ -45,7 +51,7 @@ function Home() {
     return <div className="flex h-screen items-center justify-center text-gray-500">Loading…</div>
   }
   // public dashboard: a visitor goes straight to the map; staff still sign in at /login
-  if (!session || !profile) return <Navigate to={PUBLIC_DASHBOARD ? '/command' : '/login'} replace />
+  if (!session || !profile) return <Navigate to={PUBLIC_DASHBOARD ? '/disum' : '/login'} replace />
   return <Navigate to={roleHome(profile.role)} replace />
 }
 
@@ -87,9 +93,11 @@ export default function App() {
             {import.meta.env.DEV && <Route path="/air-scene-dev" element={<AirScenePage />} />}
             {import.meta.env.DEV && <Route path="/command-dev" element={<CommandView />} />}
             <Route path="/app" element={<Home />} />
-            {!DELHI_ON && DELHI_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to="/command" replace />} />)}
+            {!DELHI_ON && DELHI_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to="/disum" replace />} />)}
             {DELHI_ON && <Route path="/login" element={<Login />} />}
-            <Route path="/command" element={dashboard(<CommandView />)} />
+            {/* The map's address is /disum (14 Dec 2026, owner). The old /command address keeps working: it sends on to /disum with the query and hash kept. */}
+            <Route path="/disum" element={dashboard(<CommandView />)} />
+            <Route path="/command" element={<ToDisum />} />
             {DELHI_ON && (
               <>
             <Route

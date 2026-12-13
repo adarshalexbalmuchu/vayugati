@@ -322,7 +322,7 @@ function TopBar({
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
-    document.title = subtitle ? `${subtitle} · Vayu Gati` : 'Vayu Gati'
+    document.title = subtitle ? `${subtitle} · DISUM by Vayugati` : 'DISUM by Vayugati'
   }, [subtitle])
 
   return (
@@ -354,22 +354,15 @@ function TopBar({
           <LogoMark className="h-12 w-20" />
         </button>
 
-        {/* Bilingual action-verb tagline (Sept 2026, direct request) — the
-            product's own documented Hindi identity line ("Jankari se
-            Karyavahi Tak", already the subtitle in
-            docs/vayu-gati-product-plan-v2.md), shown next to the logo on
-            every page rather than per-page content, since it's brand
-            identity, not something a specific page owns. Hidden below sm:
-            (a phone-width header has no room for logo + tagline + a page's
-            own controls all at once) — the logo alone still identifies the
-            product at that width. */}
-        <div data-tagline className="hidden flex-shrink-0 flex-col justify-center leading-tight sm:flex">
-          <span className="text-[11px] font-semibold text-slate-600">From information to Action</span>
-          <span className="text-[11px] font-semibold text-slate-500">जानकारी से कार्रवाई तक</span>
+        {/* The platform's name (14 Dec 2026, owner): DISUM, Data Intelligence for Spatial Understanding and Mapping, after the Vayugati logo.
+            The full form is hidden on a phone, where the name alone fits. */}
+        <div data-platform-name className="flex flex-shrink-0 flex-col justify-center leading-tight">
+          <span className="font-wordmark text-[22px] font-extrabold leading-none tracking-[0.03em] text-[#422B1B]">DISUM</span>
+          <span className="hidden text-[11px] font-semibold text-slate-600 sm:block">Data Intelligence for Spatial Understanding and Mapping</span>
         </div>
 
         <div className="min-w-0 flex-1">
-          {headerContent ?? <span className="truncate text-[15px] font-bold tracking-tight text-slate-900 max-sm:hidden">Vayu Gati</span>}
+          {headerContent ?? <span className="truncate text-[15px] font-bold tracking-tight text-slate-900 max-sm:hidden">DISUM</span>}
           {cityMap.mapFirst && <PlaceButton />}
         </div>
 
@@ -466,10 +459,10 @@ export default function AppShell({
     ? profile.role === 'field_officer'
       ? '/field'
       : profile.role === 'commander' || profile.role === 'admin'
-        ? '/command'
+        ? '/disum'
         : '/citizen'
     : PUBLIC_DASHBOARD
-      ? '/command'
+      ? '/disum'
       : '/'
   const { map: shellCity } = useCity()
   const railItems = railItemsForRole(profile?.role, homePath, shellCity.mapFirst === true)

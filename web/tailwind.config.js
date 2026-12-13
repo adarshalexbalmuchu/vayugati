@@ -94,6 +94,8 @@ export default {
         // Marketing site only; the app UI stays on `sans`.
         site: ['"DM Sans"', 'Inter', 'system-ui', 'sans-serif'],
         display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        // DISUM wordmark: heavy rounded letters to echo the Vayu Gati logo.
+        wordmark: ['Rubik', 'Inter', 'system-ui', 'sans-serif'],
         sans: [
           '"Segoe UI Variable"',
           '"Segoe UI"',

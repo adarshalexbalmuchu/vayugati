@@ -21,7 +21,7 @@ export function roleHome(role: Role): string {
       return '/field'
     case 'commander':
     case 'admin':
-      return '/command'
+      return '/disum'
     default:
       return '/citizen'
   }

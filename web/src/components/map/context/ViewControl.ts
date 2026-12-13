@@ -1940,7 +1940,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** Tell the phone header which place is open (the whole state, or a district). */
   private announcePlace(): void {
-    if (!this.phone) return
+    // told on every screen size: the phone header shows the place, and the page's tab title follows it (pages/CommandView.tsx)
     window.dispatchEvent(new CustomEvent('vg:place', { detail: { district: this.selected, region: this.pack.regionLabel } }))
   }
 

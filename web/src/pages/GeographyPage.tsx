@@ -67,7 +67,7 @@ export default function GeographyPage() {
   useEffect(() => {
     window.scrollTo(0, 0)
     const named = g && kind ? [...g.rivers, ...g.dams, ...g.districts, ...g.basins].find((x) => x.slug === slug) : null
-    document.title = named ? `${'label' in named ? named.label : named.name} · Jharkhand geography` : 'Jharkhand geography · Vayu Gati'
+    document.title = named ? `${'label' in named ? named.label : named.name} · Jharkhand geography` : 'Jharkhand geography · DISUM by Vayugati'
   }, [g, kind, slug])
   const subject = kind && kind in KINDS ? { kind: kind as LearnKind, slug } : null
 
@@ -76,7 +76,7 @@ export default function GeographyPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 text-sm">
           <Link to="/geography" className="focus-ring font-semibold text-slate-900">Jharkhand geography</Link>
-          <Link to="/command" className="focus-ring text-accent-600">Open the map</Link>
+          <Link to="/disum" className="focus-ring text-accent-600">Open the map</Link>
         </div>
       </header>
       <main className="mx-auto max-w-2xl space-y-3 px-4 py-4">

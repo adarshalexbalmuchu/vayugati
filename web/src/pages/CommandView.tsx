@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
@@ -60,10 +60,17 @@ const noWard = () => {}
 function MapDashboard() {
   const [layout] = useState(layoutMode)
   const basemapReady = useBasemapReady() // the header and page draw at once; the map waits for the provider's key
+  // The tab title follows the map: the open district, or the whole state (the map announces its place with the "vg:place" event)
+  const [district, setDistrict] = useState<string | null>(null)
+  useEffect(() => {
+    const listen = (e: Event) => setDistrict((e as CustomEvent<{ district: string | null }>).detail?.district ?? null)
+    window.addEventListener('vg:place', listen)
+    return () => window.removeEventListener('vg:place', listen)
+  }, [])
   return (
-    <AppShell subtitle="Overview" headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
+    <AppShell subtitle={district ?? 'Jharkhand map'} headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <h1 className="sr-only">Vayu Gati map</h1>
+        <h1 className="sr-only">DISUM map</h1>
         {basemapReady ? (
           <OverviewChoroplethMap wards={[]} selectedWardId={null} onSelectWard={noWard} reviewCount={0} openReportCount={0} coverage={null} showViewControl hideAqiOverlays />
         ) : (

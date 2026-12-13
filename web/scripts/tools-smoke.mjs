@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * The map tools on the full desktop page (/command): Circle, Box and Polygon only ever draw an area for the 3D view, "Around a point" is its own
- * button, the polygon is drawn corner by corner, and the bottom-right button brings the map back. Opens /command in headless Chrome.
+ * The map tools on the full desktop page (/disum): Circle, Box and Polygon only ever draw an area for the 3D view, "Around a point" is its own
+ * button, the polygon is drawn corner by corner, and the bottom-right button brings the map back. Opens /disum in headless Chrome.
  *
  *   npm run dev            (in one terminal)
- *   URL=http://localhost:5198/command npm run test:tools   (in another)
+ *   URL=http://localhost:5198/disum npm run test:tools   (in another)
  *
  * Needs Chrome (set CHROME to its path if it is not in the usual place) and a dev server without a map key. Dependency-free: it talks to
  * Chrome over the DevTools protocol with Node's own WebSocket.
  */
 import { launchChrome } from './lib/headless.mjs'
 
-const URL = process.env.URL ?? 'http://localhost:5173/command'
+const URL = process.env.URL ?? 'http://localhost:5173/disum'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const { port: PORT, done } = await launchChrome({ name: 'tools-smoke', size: '1440,1000', timeoutMs: 15 * 60_000, gl: 'auto' })

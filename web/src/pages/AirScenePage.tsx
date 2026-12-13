@@ -367,7 +367,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
   const no2Note = shared?.no2.years.find((y) => y.key === no2Year)?.note
 
   useEffect(() => {
-    if (!embed) document.title = '3D slab'
+    if (!embed) document.title = '3D slab · DISUM by Vayugati'
     Promise.all([loadShared(), getJson<AreaInfo[]>(`${SCENE}districts/index.json`)])
       .then(([sh, list]) => {
         setShared(sh)
@@ -1132,7 +1132,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       <div className={`absolute right-3 top-3 z-10 flex max-h-[calc(100vh-4.5rem)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto max-[899px]:top-14 max-[899px]:max-h-[calc(100vh-9rem)] ${sheet === 'slab' ? '' : 'max-[899px]:hidden'}`}>
         <div className={`${card}`} style={cardStyle}>
           <div className="flex items-center justify-between gap-2">
-            <Link to={import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? '/command-dev?city=dhanbad' : '/command'} className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
+            <Link to={import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? '/command-dev?city=dhanbad' : '/disum'} className="text-[11px] font-medium hover:underline" style={{ color: ACCENT }}>
               ← Back to map
             </Link>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Beta</span>
