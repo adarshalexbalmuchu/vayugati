@@ -28,7 +28,7 @@ import {
   type TerrainGrid,
 } from './airScene'
 import { pickFree, type ViewBox } from './viewInset'
-import { loadAerial, screenSharpness, wholeAreaSide } from './airSceneAerial'
+import { isPhone, screenSharpness, startAerial, wholeAreaSide } from './airSceneAerial'
 import { SquareObjects, type SquareIndex } from './airSceneSquares'
 import { SharpGround } from './airSceneDetail'
 
@@ -196,7 +196,8 @@ export class AirSceneEngine {
   private sun!: THREE.DirectionalLight
   private sky!: THREE.HemisphereLight
   /** the sharp aerial picture, once loaded: the ground wears it, and so do the roofs */
-  private aerial: { canvas: HTMLCanvasElement; texture: THREE.Texture } | null = null
+  private aerial: { canvas: HTMLCanvasElement; texture: THREE.Texture; done: Promise<void> } | null = null
+  private aerialLoading: Promise<{ canvas: HTMLCanvasElement; texture: THREE.Texture; done: Promise<void> } | null> | null = null
   /** buildings and trees: outside `world`, so the vertical stretch moves their ground but never stretches the things themselves */
   private objects: SquareObjects | null = null
   /**
@@ -681,6 +682,8 @@ export class AirSceneEngine {
     if (mode === 'aerial') {
       const a = await this.loadAerialPicture()
       if (this.disposed || !a) return
+      // the NO2 picture is drawn over the finished aerial picture; without NO2 the picture is shown at once and sharpens
+      if (no2Year) await a.done
       const tex = no2Year ? await this.groundTexture(`aerial|no2-${no2Year}`, () => this.data.imagery.overNo2(a.canvas, no2Year)) : a.texture
       if (this.disposed || !tex) return
       this.imageMat.map = tex
@@ -733,16 +736,29 @@ export class AirSceneEngine {
 
   // ---------- buildings and trees ----------
 
-  private async loadAerialPicture(): Promise<{ canvas: HTMLCanvasElement; texture: THREE.Texture } | null> {
-    if (this.aerial) return this.aerial
-    const canvas = await loadAerial(this.data.imagery.bbox, wholeAreaSide(this.renderer.capabilities.maxTextureSize))
-    if (this.disposed) return null
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
-    this.textures.set('aerial', texture)
-    this.aerial = { canvas, texture }
-    return this.aerial
+  /** The whole-area aerial picture: a coarse one is there within a moment and it sharpens as tiles arrive (`done` settles when it is complete). */
+  private loadAerialPicture(): Promise<{ canvas: HTMLCanvasElement; texture: THREE.Texture; done: Promise<void> } | null> {
+    if (this.aerial) return Promise.resolve(this.aerial)
+    if (this.aerialLoading) return this.aerialLoading
+    const refresh = () => {
+      const t = this.aerial?.texture
+      if (!t || this.disposed) return
+      t.needsUpdate = true
+      this.touch()
+    }
+    this.aerialLoading = (async () => {
+      const { canvas, done } = await startAerial(this.data.imagery.bbox, wholeAreaSide(this.renderer.capabilities.maxTextureSize), refresh, !isPhone())
+      if (this.disposed) return null
+      const texture = new THREE.CanvasTexture(canvas)
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+      this.textures.set('aerial', texture)
+      this.aerial = { canvas, texture, done }
+      void done.then(refresh)
+      return this.aerial
+    })()
+    this.aerialLoading.catch(() => { this.aerialLoading = null }) // a failed load can be tried again
+    return this.aerialLoading
   }
 
   /** Show (or take away) buildings and trees. They load in squares around the point looked at, once the view is close. */
