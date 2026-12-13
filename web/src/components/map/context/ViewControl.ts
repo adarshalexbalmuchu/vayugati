@@ -1387,7 +1387,7 @@ export class ViewControl implements maplibregl.IControl {
       },
     })
     // where everything on screen comes from: at the foot of the left panel
-    const small = 'focus-ring h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50'
+    const small = 'focus-ring h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 hover:bg-slate-50'
     const foot = make('div', 'grid shrink-0 grid-cols-2 gap-1.5 border-t border-slate-200 px-3 py-2')
     sources.className = small
     // feedback goes by email (the address on the Contact page); the map's page address is put in so the view can be found again
