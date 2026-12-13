@@ -10,7 +10,7 @@ import PlaceButton from './map/PlaceButton'
 import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
-import { formatCoords, useMapCoords } from '../lib/mapCoords'
+import { formatCoords, goToCoords, parseCoords, useMapCoords } from '../lib/mapCoords'
 import { fetchJhWeather, weatherView } from '../lib/jhWeather'
 import { initOfflineSync } from '../lib/offlineSync'
 import { useAsync } from '../lib/useAsync'
@@ -63,20 +63,50 @@ function CitySwitcher() {
  *  latest MET Norway reading, see fetchCityWeatherNow), re-fetched every
  *  10 min. Renders nothing when weather ingest has nothing from the last
  *  3 h, rather than showing an old value as current. */
-/** Latitude and longitude under the pointer on the map (the middle of the map on a phone or when the pointer is off the map). */
+/** Latitude and longitude under the pointer on the map (the middle of the map when the pointer is off the map). A click lets the visitor
+ *  type a point; the map goes there and marks it. */
 function HeaderCoords() {
   const c = useMapCoords()
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
   if (!c) return null
-  const text = formatCoords(c.lat, c.lng)
+  const shown = formatCoords(c.lat, c.lng)
+  const go = () => {
+    const r = parseCoords(text)
+    if ('error' in r) { setErr(r.error); return }
+    goToCoords(r.lat, r.lng)
+    setEditing(false); setErr('')
+  }
+  const box = 'hidden items-center gap-2 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-700 shadow-sm backdrop-blur-sm md:flex'
+  if (editing) {
+    return (
+      <form className={`${box} relative`} onSubmit={(e) => { e.preventDefault(); go() }}>
+        <label htmlFor="vg-coords" className="text-[10px] font-medium text-slate-500">Go to</label>
+        <input
+          id="vg-coords" autoFocus value={text} onChange={(e) => { setText(e.target.value); setErr('') }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { setEditing(false); setErr('') } }}
+          onBlur={() => { if (!text.trim()) setEditing(false) }}
+          placeholder="23.34, 85.31" inputMode="decimal" autoComplete="off" spellCheck={false} data-no-translate
+          aria-invalid={err ? true : undefined}
+          className="h-6 w-[10.5rem] rounded border border-slate-300 bg-white px-1.5 text-xs font-semibold text-slate-800 outline-none focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30"
+        />
+        <button type="submit" className="focus-ring rounded px-1.5 py-0.5 text-[11px] font-semibold text-accent-700 hover:bg-accent-50">Go</button>
+        <button type="button" onClick={() => { setEditing(false); setErr('') }} className="focus-ring rounded px-1 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-slate-100" aria-label="Cancel">✕</button>
+        {err && <p role="alert" className="absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[11px] font-medium text-red-700 shadow-card-lg ring-1 ring-red-200">{err}</p>}
+      </form>
+    )
+  }
   return (
-    <div
-      className="hidden items-center gap-2 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-700 shadow-sm backdrop-blur-sm md:flex"
-      title={c.at === 'pointer' ? 'Latitude and longitude under the pointer (WGS 84)' : 'Latitude and longitude of the middle of the map (WGS 84)'}
-      aria-label={`${c.at === 'pointer' ? 'Pointer' : 'Map centre'}: ${text}`}
+    <button
+      type="button" className={`${box} focus-ring cursor-text hover:bg-white`}
+      onClick={() => { setText(`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`); setEditing(true) }}
+      title={`${c.at === 'pointer' ? 'Latitude and longitude under the pointer' : 'Latitude and longitude of the middle of the map'} (WGS 84). Click to type a point and go there.`}
+      aria-label={`${c.at === 'pointer' ? 'Pointer' : 'Map centre'}: ${shown}. Click to type a latitude and longitude.`}
     >
       <span className="text-[10px] font-medium text-slate-500">{c.at === 'pointer' ? 'Pointer' : 'Centre'}</span>
-      <span className="min-w-[10.5rem]">{text}</span>
-    </div>
+      <span className="min-w-[10.5rem] text-left">{shown}</span>
+    </button>
   )
 }
 

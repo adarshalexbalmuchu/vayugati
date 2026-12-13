@@ -425,6 +425,21 @@ export default function CityContextLayers({
     map.on('mousemove', pointerCoords)
     map.getCanvas().addEventListener('mouseleave', centreCoords)
     map.on('moveend', centreCoords)
+    // a point typed into the header: fly there and mark it (one mark at a time; Esc or a new point clears it)
+    let mark: maplibregl.Marker | null = null
+    const onGoto = (e: Event) => {
+      const d = (e as CustomEvent<{ lat: number; lng: number }>).detail
+      mark?.remove()
+      const el = document.createElement('div')
+      el.setAttribute('data-goto-mark', '')
+      el.title = `${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}`
+      el.style.cssText = 'width:18px;height:18px;border-radius:9px;background:#B91C1C;border:3px solid #fff;box-shadow:0 0 0 1.5px #B91C1C,0 2px 6px rgba(0,0,0,.35)'
+      mark = new maplibregl.Marker({ element: el }).setLngLat([d.lng, d.lat]).addTo(map)
+      map.flyTo({ center: [d.lng, d.lat], zoom: Math.max(map.getZoom(), 11), duration: 1200 })
+    }
+    const clearMark = (e: KeyboardEvent) => { if (e.key === 'Escape' && mark) { mark.remove(); mark = null } }
+    window.addEventListener('vg:goto', onGoto)
+    window.addEventListener('keydown', clearMark)
     // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
@@ -517,6 +532,9 @@ export default function CityContextLayers({
         map.off('moveend', centreCoords)
         map.getCanvas().removeEventListener('mouseleave', centreCoords)
         setMapCoords(null)
+        window.removeEventListener('vg:goto', onGoto)
+        window.removeEventListener('keydown', clearMark)
+        mark?.remove()
         map.removeControl(recentre)
         stopCircleListen()
         announceCircleSlabReady(false)
