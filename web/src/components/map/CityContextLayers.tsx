@@ -407,8 +407,11 @@ export default function CityContextLayers({
     const recentre = new RecenterControl(() => controlRef.current?.recenter())
     map.addControl(recentre, 'bottom-right')
     // it shows once the visitor moves the map away (a drag or a zoom they made), and goes when a place or the full view has framed it again
-    const away = (e: { originalEvent?: unknown }) => { if (e.originalEvent) recentre.setShown(true) }
-    const framed = (e: { originalEvent?: unknown }) => { if (!e.originalEvent) recentre.setShown(false) }
+    let movedAway = false
+    let tilted = false // the tilt and compass indicator is showing: it takes the place of the full-view button until the map is flat and north is up again
+    const paintRecentre = () => recentre.setShown(movedAway && !tilted)
+    const away = (e: { originalEvent?: unknown }) => { if (e.originalEvent) { movedAway = true; paintRecentre() } }
+    const framed = (e: { originalEvent?: unknown }) => { if (!e.originalEvent) { movedAway = false; paintRecentre() } }
     map.on('dragstart', away)
     map.on('zoomstart', away)
     map.on('moveend', framed)
@@ -459,6 +462,8 @@ export default function CityContextLayers({
       if (compass) compass.style.display = shown ? '' : 'none'
       // the Ask the map button steps aside for the compass (it shares the bottom-right corner)
       map.getContainer().classList.toggle('has-compass', shown)
+      tilted = shown
+      paintRecentre()
     }
     syncCompass()
     map.on('pitch', syncCompass)
