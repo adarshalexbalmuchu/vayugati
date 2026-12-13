@@ -406,6 +406,12 @@ export default function CityContextLayers({
     // a way back when the map has been dragged away: the whole state, or the open district, framed again
     const recentre = new RecenterControl(() => controlRef.current?.recenter())
     map.addControl(recentre, 'bottom-right')
+    // it shows once the visitor moves the map away (a drag or a zoom they made), and goes when a place or the full view has framed it again
+    const away = (e: { originalEvent?: unknown }) => { if (e.originalEvent) recentre.setShown(true) }
+    const framed = (e: { originalEvent?: unknown }) => { if (!e.originalEvent) recentre.setShown(false) }
+    map.on('dragstart', away)
+    map.on('zoomstart', away)
+    map.on('moveend', framed)
     // Circle slab: the header's circle button starts and stops picking a centre; the note and Esc live here with the map
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ctrl.circlePicking) ctrl.stopCirclePick()
@@ -503,6 +509,9 @@ export default function CityContextLayers({
       try {
         map.off('pitch', syncCompass)
         map.off('rotate', syncCompass)
+        map.off('dragstart', away)
+        map.off('zoomstart', away)
+        map.off('moveend', framed)
         map.removeControl(nav)
         map.removeControl(recentre)
         stopCircleListen()

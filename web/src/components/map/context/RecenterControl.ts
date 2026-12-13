@@ -1,7 +1,7 @@
 import type * as maplibregl from 'maplibre-gl'
 
 /** A button in the map's bottom-right corner that puts the map back where a choice of place would have put it: the open district, or the whole
- *  state, framed in the space the panels leave free (north up, flat if the map was not tilted on purpose). For when the map has been dragged away. */
+ *  state, framed in the space the panels leave free (north up, flat if the map was not tilted on purpose). It is only there once the map has been dragged or zoomed away. */
 export class RecenterControl implements maplibregl.IControl {
   private box: HTMLDivElement | null = null
   constructor(private readonly go: () => void) {}
@@ -24,8 +24,14 @@ export class RecenterControl implements maplibregl.IControl {
       '<path d="M10 18.5 6 10 10 11.6 14 10Z" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/></svg>'
     b.addEventListener('click', this.go)
     box.appendChild(b)
+    box.style.display = 'none' // shown only once the map has been moved away (setShown)
     this.box = box
     return box
+  }
+
+  /** On when the visitor has dragged or zoomed the map away from the framed view; off when the view is framed again. */
+  setShown(on: boolean): void {
+    if (this.box) this.box.style.display = on ? '' : 'none'
   }
 
   onRemove(): void {
