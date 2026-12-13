@@ -49,6 +49,14 @@ export function sourcesMenu(button: HTMLButtonElement, ctx: SourcesContext): () 
 
   const open = () => {
     box = el('div', 'fixed right-3 top-14 z-[60] max-h-[calc(100dvh-5rem)] w-[26rem] overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 text-[12px] leading-snug text-slate-600 shadow-card-lg')
+    // from a button on the left, the list opens beside it, level with the button's foot
+    const r = button.getBoundingClientRect()
+    if (r.left < window.innerWidth / 2) {
+      box.className = box.className.replace('right-3 top-14', '')
+      box.style.left = `${Math.round(r.right + 8)}px`
+      box.style.bottom = `${Math.max(8, Math.round(window.innerHeight - r.bottom))}px`
+      box.style.maxHeight = `${Math.round(r.bottom - 64)}px`
+    }
     box.setAttribute('role', 'dialog')
     box.setAttribute('aria-label', 'Sources')
     box.setAttribute('data-sources-menu', '1')

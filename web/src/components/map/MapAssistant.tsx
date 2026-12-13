@@ -49,15 +49,16 @@ interface Msg {
   moved?: boolean
 }
 
-/** The assistant's icon: a map pin with a four-point spark where its dot would be, and a small spark beside it. It says "the map
- *  thinks" without the speech bubble every chatbot uses. */
-function MapSparkIcon({ className }: { className?: string }) {
+/** The assistant's face: a map pin with two eyes and a small smile, and a spark above it. It is a helper for the map, not a speech bubble. */
+function AskMascot({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path d="M19 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C8.54 20.19 3 14.99 3 10a8 8 0 0 1 16 0z"
-        fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M11 5.4 12.3 8.7 15.6 10 12.3 11.3 11 14.6 9.7 11.3 6.4 10 9.7 8.7z" fill="currentColor" />
-      <path d="M19.5 1.5 20.2 3.3 22 4 20.2 4.7 19.5 6.5 18.8 4.7 17 4 18.8 3.3z" fill="currentColor" />
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <path d="M24 44c-1.2 0-12-10.2-12-20.2C12 16.5 17.4 11 24 11s12 5.5 12 12.8C36 33.8 25.2 44 24 44z" className="fill-accent-500" />
+      <ellipse cx="24" cy="23" rx="8.2" ry="7.6" fill="#fff" />
+      <circle cx="21" cy="22" r="1.7" fill="#1e293b" />
+      <circle cx="27" cy="22" r="1.7" fill="#1e293b" />
+      <path d="M20.6 25.6c1.8 1.9 4.9 1.9 6.8 0" fill="none" stroke="#1e293b" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M38 4.5 39.4 8.1 43 9.5 39.4 10.9 38 14.5 36.6 10.9 33 9.5 36.6 8.1z" className="fill-accent-500" />
     </svg>
   )
 }
@@ -378,9 +379,9 @@ export default function MapAssistant({
       {sideResults && results.length > 0 && resultsSlot && createPortal(resultsPanel, resultsSlot)}
       {open && slot && createPortal(panel, slot)}
       {!open && launcher && createPortal(
-        <button type="button" onClick={() => onOpenChange(true)} data-ask-launcher
-          className="focus-ring absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-medium text-white shadow-card-lg hover:bg-accent-600 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-4 md:[.has-compass_&]:right-[5.5rem]">
-          <MapSparkIcon className="h-5 w-5" /> Ask the map
+        <button type="button" onClick={() => onOpenChange(true)} data-ask-launcher title="Ask the map" aria-label="Ask the map: ask about a place or a district, or tell the map what to show"
+          className="focus-ring group absolute bottom-[calc(var(--src-bar-h,0px)+4rem)] left-3 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-card-lg ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:ring-accent-500 md:bottom-[calc(var(--src-bar-h,0px)+0.75rem)] md:left-auto md:right-[0.625rem] md:[.has-compass_&]:bottom-[calc(var(--src-bar-h,0px)+5.25rem)]">
+          <AskMascot className="h-12 w-12" />
         </button>,
         container,
       )}

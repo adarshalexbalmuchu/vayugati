@@ -971,6 +971,7 @@ export class ViewControl implements maplibregl.IControl {
   /** Open or close the chat in the dock. */
   setChatOpen(open: boolean) {
     this.chatOpen = open
+    if (open && this.panelsHidden) this.setPanelsHidden(false) // the round button in the corner brings the panels back
     if (open) this.setShut('right', false)
     if (open && this.selected && !this.sideChat()) this.dockTab = 'ask'
     this.col?.setChatOpen(open)
@@ -1355,18 +1356,7 @@ export class ViewControl implements maplibregl.IControl {
       cmp.title = 'Compare the 24 districts'
       tools.push(cmp)
     }
-    // the assistant is asked from the header: it is there whatever is on screen, the 3D view included
-    const ask = button(tool, 'Ask the map', 'Ask about a place or a district, or tell the map what to show')
-    ask.setAttribute('data-ask-button', '1')
-    ask.addEventListener('click', () => {
-      const open = !this.chatOpen || this.shut.right || this.panelsHidden
-      if (open && this.panelsHidden) this.setPanelsHidden(false)
-      if (open) this.setShut('right', false)
-      this.onAsk?.(open)
-    })
-    this.askBtn = ask
-    this.paintAsk()
-    tools.push(ask)
+    // the assistant is asked from the round button in the map's bottom-right corner (MapAssistant), not from here
     const get = button(tool, 'Export', 'Take away a map picture, a district report or the figures')
     get.setAttribute('data-export-button', '1')
     this.closeExport = exportMenu(get, () => this.exportItems())
@@ -1381,6 +1371,11 @@ export class ViewControl implements maplibregl.IControl {
         return (slab ? slab.split('; ') : (this.sourceList?.textContent ?? '').split(' · ')).filter(Boolean)
       },
     })
+    // where everything on screen comes from: at the foot of the left panel
+    const foot = make('div', 'shrink-0 border-t border-slate-200 p-3')
+    sources.className = wide
+    foot.appendChild(sources)
+    inner.appendChild(foot)
     // the guided look around the map (components/map/MapTour.tsx) opens again from here
     const guide = button(tool, 'Guide', 'A brief walkthrough of the map')
     guide.setAttribute('data-guide-button', '1')
@@ -1393,7 +1388,7 @@ export class ViewControl implements maplibregl.IControl {
       end.push(this.panelsBtn)
     }
     const divider = () => make('span', 'h-5 w-px shrink-0 bg-slate-200')
-    const row = [view, divider(), group(...tools), group(get, sources, guide), divider(), group(...end)]
+    const row = [view, divider(), group(...tools), group(get, guide), divider(), group(...end)]
     header.replaceChildren(...row)
     // a tab on each panel's inner edge; it stays on the map's edge when the panel is closed (above the 3D view too)
     const stage = map.getContainer().parentElement

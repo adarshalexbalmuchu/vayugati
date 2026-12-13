@@ -706,7 +706,7 @@ export default function CityContextLayers({
       resultsSlot={resultsSlot}
       open={chatOpen}
       onOpenChange={setChatOpen}
-      launcher={leftPanel == null && phoneBar == null}
+      launcher
       phone={phoneBar != null}
       layers={CONTEXT_LAYER_DEFS.map((d) => ({ key: d.key, label: d.label, note: d.note }))}
       profiles={factsDoc}

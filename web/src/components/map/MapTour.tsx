@@ -58,7 +58,7 @@ const WIDE: Step[] = [
   { id: 'map', title: 'Details', text: 'Click a district, town, mine or river to open its details.', find: () => mapBox() },
   { id: 'view', title: 'Views', text: 'Use a flat map, a tilted view or a 3D model of a district.', find: () => union([buttonNamed('2D'), buttonNamed('Tilt'), buttonNamed('3D')], 6) },
   { id: 'compare', title: 'Compare', text: 'Compare the 24 districts side by side.', find: () => union([q('[data-compare-button]')], 6) },
-  { id: 'ask', title: 'Ask the map', text: 'Ask a question in plain language, or tell the map what to show.', find: () => union([q('[data-ask-button]')], 6) },
+  { id: 'ask', title: 'Ask the map', text: 'Ask a question in plain language, or tell the map what to show.', find: () => union([q('[data-ask-launcher]')], 6) },
   { id: 'take', title: 'Export and sources', text: 'Export a map picture, a district report or the figures. Sources lists where everything comes from.', find: () => union([q('[data-export-button]'), buttonNamed('Sources')], 6) },
   { id: 'guide', title: 'Guide', text: 'Reopen this walkthrough at any time.', find: () => union([q('[data-guide-button]')], 6) },
 ]
