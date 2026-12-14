@@ -223,6 +223,13 @@ export interface RegionFlow {
   exits: Crossing[]
 }
 
+/** Is the point on a cell marked in a mask over `bounds` (as returned by `regionFlow` and `rasterRegion`)? */
+export function maskContains(g: HydroGrid, m: { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } }, lng: number, lat: number): boolean {
+  const q = cellOf(g, lng, lat)
+  if (!q || q.r < m.bounds.r0 || q.r > m.bounds.r1 || q.c < m.bounds.c0 || q.c > m.bounds.c1) return false
+  return m.mask[(q.r - m.bounds.r0) * (m.bounds.c1 - m.bounds.c0 + 1) + (q.c - m.bounds.c0)] === 1
+}
+
 /** Cells whose centre lies inside the rings (even-odd rule), as a mask over the box `bounds`. Rings are [lng, lat] lists. */
 export function rasterRegion(g: HydroGrid, rings: [number, number][][]): { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } } | null {
   const { west, north, cellDeg, ncol, nrow } = g.meta

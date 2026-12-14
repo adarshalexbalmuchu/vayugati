@@ -8,7 +8,7 @@ import { captureMap } from './capture'
 import type { Pt, Shape } from '../../../lib/drawnShape'
 import { composePicture, trimTo, type KeyEntry } from '../../../lib/mapPicture'
 import { currentHighlight, setHighlight } from '../../../lib/mapHighlight'
-import { districtSlug } from '../../../lib/airScene'
+import { circleRing, districtSlug } from '../../../lib/airScene'
 import { loadHydro, onHydroProgress } from '../../../lib/hydro'
 import { applyLayerStack } from './stack'
 import { STORAGE_KEY, defaultStack, dragInStack, isDefaultStack, moveInStack, placeEnd, placeRelative, sanitizeStack, withOpacity, type LayerStack } from '../../../lib/layerStack'
@@ -42,7 +42,8 @@ import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
-import { type WaterResult } from '../waterTool'
+import { type RegionWaterResult, type WaterResult } from '../waterTool'
+import { renderRegionWater } from './regionWaterCard'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
@@ -220,6 +221,8 @@ export class ViewControl implements maplibregl.IControl {
   private waterWrap: HTMLDivElement | null = null
   /** Removes the water overlays from the map (set by the component that owns the map). */
   waterClear: (() => void) | null = null
+  /** Set by the map component: trace the water of an area (rings of [lng, lat]) and call back with the answer. */
+  regionWaterTrace: ((name: string, rings: [number, number][][]) => void) | null = null
   /** Told when a district is opened or closed (the component that owns the map clears its district marks). */
   onSelect: ((name: string | null) => void) | null = null
   /** Traces the water at a point (set by the component that owns the map; the optional number is the snap radius in cells). */
@@ -1136,10 +1139,13 @@ export class ViewControl implements maplibregl.IControl {
     render(null)
     col.put('slab', box)
     col.front('slab')
+    const shapeRings: [number, number][][] = circle ? [circleRing(circle.lat, circle.lon, circle.km, 90) as [number, number][]] : [ring!.map((p) => [p[0], p[1]] as [number, number])]
+    const shapeName = circle ? `The ${circle.km} km circle` : 'The drawn area'
     void Promise.all([loadNearData(this.pack.base), circle ? groundAt(this.pack.base, circle.lon, circle.lat) : Promise.resolve(null)]).then(([data, g]) => {
       if (seq !== this.circleSeq) return
       ground = g
       render(data)
+      box.append(this.regionWaterButton(() => this.startRegionWater(shapeName, shapeRings)))
     })
   }
 
@@ -2282,6 +2288,7 @@ export class ViewControl implements maplibregl.IControl {
       map.once('moveend', () => this.waterTrace?.(lng, lat, 14))
     } else {
       this.setWaterStatus('Tap a point on the map. You will see the area whose water reaches it, and the path the water takes from it.')
+      if (this.selected && this.waterPanel) this.waterPanel.appendChild(this.regionWaterButton(() => this.startDistrictWater()))
       // a phone: the panel must leave the map free to tap (a chat that asked for this is stepped down to half)
       if (this.phone) this.phone.setSize(this.col?.chatShowing ? 'half' : 'peek')
     }
@@ -2295,6 +2302,64 @@ export class ViewControl implements maplibregl.IControl {
     this.clearWater()
     const map = this.map
     if (alive(map)) map.getCanvas().style.cursor = ''
+  }
+
+  /** The button that asks where an area's water comes from. */
+  private regionWaterButton(go: () => void): HTMLElement {
+    const wrap = document.createElement('div')
+    wrap.className = 'mt-2 border-t border-slate-200/80 pt-2'
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute('data-region-water', '')
+    b.className = 'focus-ring w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50'
+    b.textContent = 'Where does this area\u2019s water come from?'
+    b.addEventListener('click', go)
+    wrap.appendChild(b)
+    return wrap
+  }
+
+  /** The water of an area: the streams that bring it in and take it out, with dams, canals and what lies on the land above. */
+  startRegionWater(name: string, rings: [number, number][][]) {
+    const map = this.map
+    if (!alive(map)) return
+    this.waterOn = true
+    this.syncMask()
+    if (!this.wanted().waterflow) this.onChange({ waterflow: true })
+    this.setWaterStatus(`Tracing where the water of ${name} comes from (the first time this loads about 10 MB of terrain data)…`)
+    this.regionWaterTrace?.(name, rings)
+  }
+
+  /** The open district's water, from the water card's button. */
+  startDistrictWater() {
+    const g = this.selectedGeometry()
+    if (!g || !this.selected) return
+    const rings = g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []
+    this.startRegionWater(this.selected, rings as [number, number][][])
+  }
+
+  /** The answer for an area. */
+  showRegionWater(r: RegionWaterResult) {
+    const panel = this.waterPanel
+    if (!panel) return
+    this.col?.showDetails()
+    requestAnimationFrame(() => {
+      const box = panel.closest<HTMLElement>('[data-side-details]')
+      if (box) box.scrollTop += panel.getBoundingClientRect().top - box.getBoundingClientRect().top - 10
+    })
+    panel.replaceChildren()
+    panel.classList.add('relative')
+    panel.appendChild(this.waterClose())
+    const body = document.createElement('div')
+    panel.appendChild(body)
+    body.append(Object.assign(document.createElement('p'), { className: 'text-xs text-slate-500', textContent: 'Reading the dams, canals and places…' }))
+    void Promise.all([
+      loadNearData(this.pack.base),
+      fetch(`${this.pack.base}/${FILES.canals}`).then((x) => (x.ok ? x.json() : null)).catch(() => null),
+    ]).then(([data, canals]) => {
+      if (!body.isConnected) return
+      body.replaceChildren()
+      renderRegionWater(body, r, data, canals)
+    })
   }
 
   /** A close button for the water card (the card is the only control: there is no Follow water button). */

@@ -30,7 +30,7 @@ import { CompareDistricts } from './CompareDistricts'
 import { useNavigate } from 'react-router-dom'
 import * as maplibregl from '../../lib/maplibre'
 import { elevationAt } from '../../lib/elevation'
-import { clearWaterOverlay, followWater } from './waterTool'
+import { clearWaterOverlay, followRegionWater, followWater } from './waterTool'
 import { CONTEXT_LAYER_DEFS, normalizeBaseImages } from '../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../lib/contextLayers'
 import { useState } from 'react'
@@ -121,6 +121,7 @@ export default function CityContextLayers({
   /** Order and opacity of the layers: the viewer's (kept by the control) once it exists, else the default. */
   const restack = (m: maplibregl.Map, v: CityContextVisibility) =>
     controlRef.current ? controlRef.current.applyStack(v) : applyLayerStack(m, defaultStack(), v)
+  const traceRegionWaterRef = useRef<((name: string, rings: [number, number][][]) => void) | null>(null)
   const traceWaterRef = useRef<((lng: number, lat: number, radiusCells?: number) => void) | null>(null)
   // The "Ask the map" assistant (React, portalled into the map container). Actions run through the same
   // controls the viewer uses: the layer switches and the district picker.
@@ -270,6 +271,23 @@ export default function CityContextLayers({
         .catch((err) => { console.warn('[CityContextLayers] water', err); ctrl.showWaterError('The flow data could not be loaded.') })
     }
     traceWaterRef.current = traceWater
+    /** Trace the water of an area (a district or a drawn shape) and show the answer on the water card. */
+    const traceRegionWater = (name: string, rings: [number, number][][]) => {
+      const ctrl = controlRef.current
+      if (!ctrl) return
+      const look = {
+        inState: (x: number, y: number) => !data?.state || polygonAt(data.state, x, y) != null,
+        district: (x: number, y: number) => districtAt(data?.districts, x, y),
+        basin: (x: number, y: number) => basinAt(data?.basins, x, y),
+      }
+      followRegionWater(map, pack.base, name, rings, look)
+        .then((r) => {
+          if ('error' in r) { ctrl.showWaterError(r.error); return }
+          ctrl.showRegionWater(r)
+        })
+        .catch((err) => { console.warn('[CityContextLayers] region water', err); ctrl.showWaterError('The flow data could not be loaded.') })
+    }
+    traceRegionWaterRef.current = traceRegionWater
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (Date.now() - circleClick.current < 400) return // the circle tool has just answered this click
       if (justTappedHandle()) return // the panel's handle was just tapped: this click is not for the map
@@ -514,6 +532,7 @@ export default function CityContextLayers({
     setCompareSlot(ctrl.compareSlot)
     ctrl.waterClear = () => { if (alive(map)) clearWaterOverlay(map) }
     ctrl.waterTrace = (lng, lat, r) => traceWaterRef.current?.(lng, lat, r)
+    ctrl.regionWaterTrace = (name, rings) => traceRegionWaterRef.current?.(name, rings)
     setChatSlot(ctrl.chatSlot)
     setResultsSlot(ctrl.resultsSlot)
     if (map.getSource(SRC.state)) ctrl.afterLayersAdded()

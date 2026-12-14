@@ -1,5 +1,6 @@
 import type * as maplibregl from 'maplibre-gl'
-import { cellOf, followDownstream, isFlat, loadHydro, lngLatOf, snapToStream, upstreamOf } from '../../lib/hydro'
+import { cellAreaKm2, cellOf, followDownstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
+import { distinctRivers, nameCrossings, type NamedCrossing } from '../../lib/regionWater'
 
 /**
  * "Follow water": click a point on the Jharkhand map; the map shows the area whose water reaches it (upstream catchment) and
@@ -46,8 +47,10 @@ const CATCH = 'ctx-water-catch'
 const PATH = 'ctx-water-path'
 const POINT = 'ctx-water-point'
 const FLAT = 'ctx-water-flat'
-export const WATER_LAYER_IDS = [POINT, `${PATH}-flow`, FLAT, `${PATH}-line`, `${PATH}-casing`, CATCH]
-export const WATER_SOURCE_IDS = [POINT, PATH, FLAT, CATCH]
+const ENTRY = 'ctx-water-entry'
+const EXIT = 'ctx-water-exit'
+export const WATER_LAYER_IDS = [ENTRY, EXIT, POINT, `${PATH}-flow`, FLAT, `${PATH}-line`, `${PATH}-casing`, CATCH]
+export const WATER_SOURCE_IDS = [ENTRY, EXIT, POINT, PATH, FLAT, CATCH]
 
 // ---- India-WRIS river names ------------------------------------------------------------------------------------------
 
@@ -136,7 +139,7 @@ export function clearWaterOverlay(map: maplibregl.Map): void {
   for (const id of WATER_SOURCE_IDS) if (map.getSource(id)) map.removeSource(id)
 }
 
-function drawCatchment(map: maplibregl.Map, up: ReturnType<typeof upstreamOf>, west: number, north: number, cellDeg: number): void {
+function drawCatchment(map: maplibregl.Map, up: Pick<Upstream, 'mask' | 'bounds'>, west: number, north: number, cellDeg: number): void {
   const w = up.bounds.c1 - up.bounds.c0 + 1
   const h = up.bounds.r1 - up.bounds.r0 + 1
   // A very large catchment is drawn from every k-th cell, so the picture stays a few megapixels.
@@ -260,5 +263,81 @@ export async function followWater(
       if (!q || q.r < up.bounds.r0 || q.r > up.bounds.r1 || q.c < up.bounds.c0 || q.c > up.bounds.c1) return false
       return up.mask[(q.r - up.bounds.r0) * (up.bounds.c1 - up.bounds.c0 + 1) + (q.c - up.bounds.c0)] === 1
     },
+  }
+}
+
+// ---- a region: where its water comes from ---------------------------------------------------------------------------------
+
+export interface RegionWaterResult {
+  name: string
+  /** Land in the region, km2 (counted from the grid). */
+  regionKm2: number
+  /** Land outside the region that sends water in, km2, inside the mapped box. */
+  inflowKm2: number
+  /** The inflow land reaches the edge of the grid, or the search was cut short: the real area is larger. */
+  areaIsLowerBound: boolean
+  entries: NamedCrossing[]
+  exits: NamedCrossing[]
+  /** From each of the largest exits, the path the water takes downstream, cut where it leaves Jharkhand. */
+  exitPaths: { exit: NamedCrossing; path: [number, number][]; end: 'leaves-state' | 'sink' | 'edge' | 'limit'; lengthKm: number }[]
+  inInflow: (lng: number, lat: number) => boolean
+  inRegion: (lng: number, lat: number) => boolean
+}
+
+const EXIT_PATHS = 3
+/** Only the largest crossings get a marker: a district has dozens of small ones and they would hide the map. */
+const MARKS = 12
+
+/** The streams that bring water into a region (a district or a drawn shape, as [lng, lat] rings) and the ones that take it out. */
+export async function followRegionWater(
+  map: maplibregl.Map, base: string, name: string, rings: [number, number][][], look: WaterLookups,
+): Promise<RegionWaterResult | { error: string }> {
+  const grid = await loadHydro(base)
+  const region = rasterRegion(grid, rings)
+  if (!region) return { error: 'That area is outside the mapped flow grid.' }
+  const flow = regionFlow(grid, region)
+  const segs = await loadRivers(base)
+  const riverAt = (lng: number, lat: number) => nearestRiver(segs, lng, lat, 400)
+  const entries = nameCrossings(flow.entries, riverAt)
+  const exits = nameCrossings(flow.exits, riverAt)
+
+  let regionKm2 = 0
+  const w = region.bounds.c1 - region.bounds.c0 + 1
+  for (let r = region.bounds.r0; r <= region.bounds.r1; r++) {
+    const a = cellAreaKm2(grid, r)
+    for (let c = 0; c < w; c++) if (region.mask[(r - region.bounds.r0) * w + c] === 1) regionKm2 += a
+  }
+
+  const exitPaths: RegionWaterResult['exitPaths'] = distinctRivers(exits, EXIT_PATHS).map((exit) => {
+    const down = followDownstream(grid, exit.r, exit.c)
+    const coords: [number, number][] = []
+    let leaves = false
+    let lengthKm = 0
+    for (const c of down.cells) {
+      const p = lngLatOf(grid, c.r, c.c)
+      if (coords.length > 0 && !look.inState(p[0], p[1])) { leaves = true; break }
+      if (coords.length > 0) lengthKm += kmBetween(coords[coords.length - 1], p)
+      coords.push(p)
+    }
+    return { exit, path: coords, end: leaves ? 'leaves-state' as const : down.end, lengthKm }
+  })
+
+  clearWaterOverlay(map)
+  if (flow.mask.length) drawCatchment(map, flow, grid.meta.west, grid.meta.north, grid.meta.cellDeg)
+  const marks = (list: NamedCrossing[]) => ({ type: 'FeatureCollection' as const, features: [...list].sort((a, b) => b.areaKm2 - a.areaKm2).slice(0, MARKS).map((x) => ({ type: 'Feature' as const, properties: { name: x.river ?? '' }, geometry: { type: 'Point' as const, coordinates: [x.lng, x.lat] } })) })
+  map.addSource(ENTRY, { type: 'geojson', data: marks(entries) })
+  map.addLayer({ id: ENTRY, type: 'circle', source: ENTRY, paint: { 'circle-radius': 5, 'circle-color': '#FFFFFF', 'circle-stroke-color': '#1D4ED8', 'circle-stroke-width': 2.5 } })
+  map.addSource(EXIT, { type: 'geojson', data: marks(exits) })
+  map.addLayer({ id: EXIT, type: 'circle', source: EXIT, paint: { 'circle-radius': 5, 'circle-color': '#FFFFFF', 'circle-stroke-color': '#D97706', 'circle-stroke-width': 2.5 } })
+  if (exitPaths.length) {
+    map.addSource(PATH, { type: 'geojson', data: { type: 'FeatureCollection', features: exitPaths.filter((p) => p.path.length > 1).map((p) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p.path } })) } })
+    map.addLayer({ id: `${PATH}-casing`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 6 } })
+    map.addLayer({ id: `${PATH}-line`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B3C7D', 'line-width': 3 } })
+  }
+  return {
+    name, regionKm2, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
+    entries, exits, exitPaths,
+    inInflow: (lng, lat) => flow.mask.length > 0 && maskContains(grid, flow, lng, lat),
+    inRegion: (lng, lat) => maskContains(grid, region, lng, lat),
   }
 }

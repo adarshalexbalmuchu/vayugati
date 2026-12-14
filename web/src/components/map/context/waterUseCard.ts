@@ -8,17 +8,17 @@ import { type DownstreamResult, type PathHit, type UpstreamResult, CORRIDOR_KM }
  * limits said where they apply. Pure DOM: the numbers come from lib/waterUse.ts.
  */
 
-const el = (tag: string, cls: string, text?: string) => {
+export const el = (tag: string, cls: string, text?: string) => {
   const n = document.createElement(tag)
   n.className = cls
   if (text != null) n.textContent = text
   return n
 }
-const km = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 })
-const people = (n: number) => n.toLocaleString('en-IN')
+export const km = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 1 })
+export const people = (n: number) => n.toLocaleString('en-IN')
 const SHOWN = 5
 
-function heading(text: string, sub: string): HTMLElement {
+export function heading(text: string, sub: string): HTMLElement {
   const box = el('div', 'mb-1')
   box.append(el('p', 'text-[10px] font-semibold uppercase tracking-widest text-slate-500', text), el('p', 'mt-0.5 text-[11px] leading-snug text-slate-600', sub))
   return box
@@ -28,7 +28,7 @@ function heading(text: string, sub: string): HTMLElement {
  * A group of rows: a small title, then the first SHOWN lines (name left, detail right). When there are more, the line "and N more" is a button that
  * opens the rest of the list in the same order (every name is reachable) and, once open, reads "Show fewer". The rest is built on the first opening.
  */
-function group(title: string, rows: { name: string; detail: string }[], moreText: (n: number) => string, unnamed = 0): HTMLElement | null {
+export function group(title: string, rows: { name: string; detail: string }[], moreText: (n: number) => string, unnamed = 0): HTMLElement | null {
   if (!rows.length && !unnamed) return null
   const g = el('div', 'mt-1.5')
   g.append(el('p', 'text-[11px] font-medium text-slate-700', title))
@@ -83,8 +83,8 @@ export function renderDownstream(into: HTMLElement, d: DownstreamResult): void {
   into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', `The path is about ${km(d.pathKm)} km long. Only what is mapped is listed (mines, plants and yards are a partial list). A town is tested by its mapped boundary (which can take in farmland or forest) where it has one, otherwise (and for every village) by its centre point. Population is Census 2011 for the whole settlement, not the corridor. It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding.`))
 }
 
-export function renderUpstream(into: HTMLElement, u: UpstreamResult): void {
-  into.append(heading('Upstream: what drains into this point', `The land inside the blue area sends its water here${u.lowerBound ? ' (and more beyond the mapped area)' : ''}.`))
+export function renderUpstream(into: HTMLElement, u: UpstreamResult, subject: 'point' | 'area' = 'point'): void {
+  into.append(heading(`Upstream: what drains into this ${subject}`, `The land inside the blue area sends its water ${subject === 'area' ? 'into the area' : 'here'}${u.lowerBound ? ' (and more beyond the mapped area)' : ''}.`))
   const rows: HTMLElement[] = []
   const line = (k: string, v: string) => {
     const d = el('div', 'py-0.5')
@@ -99,9 +99,9 @@ export function renderUpstream(into: HTMLElement, u: UpstreamResult): void {
     const names = s.items.filter((n): n is string => n != null)
     line(s.label, `${people(s.items.length)}${names.length ? ` (${names.slice(0, 3).join(', ')}${s.items.length > 3 ? ', ...' : ''})` : ''}`)
   }
-  if (!rows.length) into.append(el('p', 'text-xs text-slate-600', 'Nothing mapped lies on the land that drains to this point.'))
+  if (!rows.length) into.append(el('p', 'text-xs text-slate-600', `Nothing mapped lies on the land that drains to this ${subject}.`))
   else rows.forEach((r) => into.append(r))
-  into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', 'Counted by each place’s centre point inside the blue area. Villages and towns are from Census 2011; mines, plants and yards are what is mapped, a partial list. Being upstream does not mean a place sends anything to this point.'))
+  into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', `Counted by each place’s centre point inside the blue area. Villages and towns are from Census 2011; mines, plants and yards are what is mapped, a partial list. Being upstream does not mean a place sends anything to this ${subject}.`))
 }
 
 /** One plain sentence for the top of the card: how far the water goes and what is mapped within the corridor of its path. */
