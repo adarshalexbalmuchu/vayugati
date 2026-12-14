@@ -4,7 +4,7 @@
  * it is not an exposure, health or pollution assessment, and the panel says so.
  *
  * Distances are measured from the site's point (for an outline, the centre of its bounding box) to the nearest point of each
- * feature, on a flat plane around the site (good to well under 1% at 10 km). A feature inside the circle at any point counts.
+ * feature, on a flat plane around the site (good to well under 1% at 30 km: about 0.2% from latitude drift). A feature inside the circle at any point counts.
  */
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import { bboxOfRing, touches, type Pt } from './drawnShape'
@@ -65,7 +65,7 @@ export interface NearResult {
 const R_LAT = 110.574 // km per degree of latitude near 23.5 N
 const R_LNG_EQ = 111.32
 
-export const RADII_KM = [2, 5, 10] as const
+export const RADII_KM = [2, 5, 10, 30] as const
 
 interface Hit { km: number; at: LngLat }
 
