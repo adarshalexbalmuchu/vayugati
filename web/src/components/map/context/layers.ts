@@ -6,7 +6,7 @@ import { BASEMAP_LAYER_FLAG } from '../../../lib/basemaps'
 import type { FeatureCollection } from 'geojson'
 import { buildColumns, COLUMN_NEAR_FROM_ZOOM, type ColumnKind } from '../../../lib/columns'
 import { WATER_LAYER_IDS, WATER_SOURCE_IDS } from '../waterTool'
-import { MINERAL_CLASSES, POPULATION_BREAKS, POPULATION_COLORS, WATER_TEST_COLORS } from '../../../lib/contextLayers'
+import { MINERAL_CLASSES, POPULATION_BREAKS, POPULATION_COLORS, TOWN_AREA_COLOR, WATER_TEST_COLORS } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { COLUMN_DEFS, COLUMN_LAYER_IDS, DISTRICT_SELECTED, LAYERS, MASK_COLOR, MASK_DISTRICT, MASK_STATE, SRC } from './ids'
 import { EMPTY_FC, FILES, type LandcoverMeta, NEEDED, type PackData } from './pack'
@@ -168,6 +168,11 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     layout: { visibility: vis('power') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 3.5], 'circle-color': '#8E44AD', 'circle-stroke-color': '#fff',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 8, 1] } })
+  // each town's own boundary (the 205 towns that have one), under the dots and names; villages have no published boundary, only a point
+  map.addLayer({ id: 'ctx-places-area-fill', type: 'fill', source: SRC.townareas, minzoom: 7, layout: { visibility: vis('places') },
+    paint: { 'fill-color': TOWN_AREA_COLOR, 'fill-opacity': 0.28 } })
+  map.addLayer({ id: 'ctx-places-area-line', type: 'line', source: SRC.townareas, minzoom: 7, layout: { visibility: vis('places') },
+    paint: { 'line-color': '#9A7B0A', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.6, 12, 1.6] } })
   map.addLayer({ id: 'ctx-places-village', type: 'circle', source: SRC.places, filter: ['==', ['get', 'kind'], 'village'],
     minzoom: 10, layout: { visibility: vis('places') },
     paint: { 'circle-radius': 2.2, 'circle-color': '#5B4A3A', 'circle-opacity': 0.8 } })
