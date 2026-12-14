@@ -2332,7 +2332,11 @@ export class ViewControl implements maplibregl.IControl {
     void loadHydro(this.pack.base).catch(() => { /* reported when a point is traced */ })
     // On a slow connection the first answer waits for the download: say how far it is.
     const stop = onHydroProgress((f) => {
-      if (this.waterPanel && !this.waterPanel.querySelector('dl, [data-answer]') && f < 1) this.setWaterStatus(`Loading the terrain flow data for the first time: ${Math.round(f * 100)}%`)
+      if (this.waterPanel && !this.waterPanel.querySelector('dl, [data-answer]') && f < 1) {
+        this.setWaterStatus(`Loading the terrain flow data for the first time: ${Math.round(f * 100)}%`)
+        // the status replaces the panel, and with it the district button: put it back
+        if (lng == null && this.selected) this.waterPanel.appendChild(this.regionWaterButton(() => this.startDistrictWater()))
+      }
       if (f >= 1) stop()
     })
     if (lng != null && lat != null) {
