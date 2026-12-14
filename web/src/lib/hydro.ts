@@ -196,6 +196,178 @@ export function upstreamOf(g: HydroGrid, r: number, c: number, maxCells = 15_000
   return { mask, bounds: { r0, r1, c0, c1 }, cells, areaKm2: area, touchesEdge, truncated: top > 0 }
 }
 
+// ---- a region: where water comes in and where it leaves ---------------------------------------------------------------
+
+/** One stream crossing the edge of a region: the cell just outside (coming in) or just inside (going out), with the land that drains to it. */
+export interface Crossing {
+  r: number
+  c: number
+  lng: number
+  lat: number
+  /** Drainage area at the crossing, km2, from the stored flow accumulation (0 when below the stored threshold). */
+  areaKm2: number
+}
+
+export interface RegionFlow {
+  /** 1 for every cell outside the region whose water ends up inside it, in the box `bounds` (as for `Upstream`). */
+  mask: Uint8Array
+  bounds: { r0: number; r1: number; c0: number; c1: number }
+  /** Land outside the region that sends water in, km2, inside the mapped grid. */
+  inflowAreaKm2: number
+  /** The inflow land reaches the edge of the grid, or the search was cut short: the real area is larger. */
+  touchesEdge: boolean
+  truncated: boolean
+  /** Streams of at least `minKm2` crossing in, largest first; crossings within `mergeCells` of a larger one are merged into it. */
+  entries: Crossing[]
+  /** Streams of at least `minKm2` leaving the region, largest first. */
+  exits: Crossing[]
+}
+
+/** Cells whose centre lies inside the rings (even-odd rule), as a mask over the box `bounds`. Rings are [lng, lat] lists. */
+export function rasterRegion(g: HydroGrid, rings: [number, number][][]): { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } } | null {
+  const { west, north, cellDeg, ncol, nrow } = g.meta
+  let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity
+  for (const ring of rings) for (const [x, y] of ring) {
+    if (x < minLng) minLng = x
+    if (x > maxLng) maxLng = x
+    if (y < minLat) minLat = y
+    if (y > maxLat) maxLat = y
+  }
+  if (!Number.isFinite(minLng)) return null
+  const c0 = Math.max(0, Math.floor((minLng - west) / cellDeg))
+  const c1 = Math.min(ncol - 1, Math.floor((maxLng - west) / cellDeg))
+  const r0 = Math.max(0, Math.floor((north - maxLat) / cellDeg))
+  const r1 = Math.min(nrow - 1, Math.floor((north - minLat) / cellDeg))
+  if (c1 < c0 || r1 < r0) return null
+  const w = c1 - c0 + 1
+  const mask = new Uint8Array(w * (r1 - r0 + 1))
+  const xs: number[] = []
+  for (let r = r0; r <= r1; r++) {
+    const lat = north - (r + 0.5) * cellDeg
+    xs.length = 0
+    for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [x1, y1] = ring[j]
+        const [x2, y2] = ring[i]
+        if ((y1 > lat) !== (y2 > lat)) xs.push(x1 + ((lat - y1) / (y2 - y1)) * (x2 - x1))
+      }
+    }
+    xs.sort((a, b) => a - b)
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const from = Math.max(c0, Math.ceil((xs[k] - west) / cellDeg - 0.5))
+      const to = Math.min(c1, Math.floor((xs[k + 1] - west) / cellDeg - 0.5))
+      for (let c = from; c <= to; c++) mask[(r - r0) * w + (c - c0)] = 1
+    }
+  }
+  return { mask, bounds: { r0, r1, c0, c1 } }
+}
+
+/**
+ * Where the water of a region comes from and where it leaves, over the same flow grid as `upstreamOf`. The region is given as a mask over
+ * `bounds` (see `rasterRegion`). Inflow land is every cell outside the region whose water reaches it: start from the outside cells that
+ * flow into the region and walk uphill. Water that leaves and comes back counts once, as inside.
+ */
+export function regionFlow(g: HydroGrid, region: { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } }, o: { minKm2?: number; mergeCells?: number; maxCells?: number } = {}): RegionFlow {
+  const { nrow, ncol } = g.meta
+  const minKm2 = o.minKm2 ?? 10
+  const mergeCells = o.mergeCells ?? 6
+  const maxCells = o.maxCells ?? 15_000_000
+  const { r0: br0, r1: br1, c0: bc0, c1: bc1 } = region.bounds
+  const bw = bc1 - bc0 + 1
+  const inside = (r: number, c: number) => r >= br0 && r <= br1 && c >= bc0 && c <= bc1 && region.mask[(r - br0) * bw + (c - bc0)] === 1
+
+  const visited = new Uint8Array(nrow * ncol)
+  let stack = new Uint32Array(1 << 16)
+  let top = 0
+  const push = (idx: number) => {
+    if (top === stack.length) {
+      const bigger = new Uint32Array(stack.length * 2)
+      bigger.set(stack)
+      stack = bigger
+    }
+    stack[top++] = idx
+  }
+  const entriesRaw: Crossing[] = []
+  const exitsRaw: Crossing[] = []
+  const cross = (r: number, c: number): Crossing => {
+    const [lng, lat] = lngLatOf(g, r, c)
+    return { r, c, lng, lat, areaKm2: accKm2(g, r, c) }
+  }
+  // seeds: outside cells that flow into the region; and exits: inside cells that flow out of it
+  for (let r = br0; r <= br1; r++) {
+    for (let c = bc0; c <= bc1; c++) {
+      if (!inside(r, c)) continue
+      const d = g.dir[r * ncol + c]
+      if (d !== 0) {
+        const nr = r + DR[d]
+        const nc = c + DC[d]
+        if (nr < 0 || nr >= nrow || nc < 0 || nc >= ncol || !inside(nr, nc)) {
+          const x = cross(r, c)
+          if (x.areaKm2 >= minKm2) exitsRaw.push(x)
+        }
+      }
+      for (let k = 1; k <= 8; k++) {
+        const nr = r + DR[k]
+        const nc = c + DC[k]
+        if (nr < 0 || nr >= nrow || nc < 0 || nc >= ncol || inside(nr, nc)) continue
+        const nidx = nr * ncol + nc
+        if (g.dir[nidx] === OPPOSITE[k] && visited[nidx] === 0) {
+          visited[nidx] = 1
+          push(nidx)
+          const x = cross(nr, nc)
+          if (x.areaKm2 >= minKm2) entriesRaw.push(x)
+        }
+      }
+    }
+  }
+  const rowArea = new Float64Array(nrow)
+  for (let i = 0; i < nrow; i++) rowArea[i] = cellAreaKm2(g, i)
+  let cells = 0
+  let area = 0
+  let touchesEdge = false
+  let r0 = nrow, r1 = -1, c0 = ncol, c1 = -1
+  while (top > 0 && cells < maxCells) {
+    const idx = stack[--top]
+    const cr = (idx / ncol) | 0
+    const cc = idx - cr * ncol
+    cells++
+    area += rowArea[cr]
+    if (cr < r0) r0 = cr
+    if (cr > r1) r1 = cr
+    if (cc < c0) c0 = cc
+    if (cc > c1) c1 = cc
+    if (cr === 0 || cc === 0 || cr === nrow - 1 || cc === ncol - 1) touchesEdge = true
+    for (let d = 1; d <= 8; d++) {
+      const nr = cr + DR[d]
+      const nc = cc + DC[d]
+      if (nr < 0 || nr >= nrow || nc < 0 || nc >= ncol) continue
+      const nidx = nr * ncol + nc
+      if (visited[nidx] === 0 && g.dir[nidx] === OPPOSITE[d] && !inside(nr, nc)) {
+        visited[nidx] = 1
+        push(nidx)
+      }
+    }
+  }
+  const merge = (list: Crossing[]): Crossing[] => {
+    const out: Crossing[] = []
+    for (const x of [...list].sort((a, b) => b.areaKm2 - a.areaKm2)) {
+      if (!out.some((y) => Math.abs(y.r - x.r) <= mergeCells && Math.abs(y.c - x.c) <= mergeCells)) out.push(x)
+    }
+    return out
+  }
+  if (cells === 0) {
+    return { mask: new Uint8Array(0), bounds: { r0: 0, r1: -1, c0: 0, c1: -1 }, inflowAreaKm2: 0, touchesEdge: false, truncated: false, entries: [], exits: merge(exitsRaw) }
+  }
+  const w = c1 - c0 + 1
+  const h = r1 - r0 + 1
+  const mask = new Uint8Array(w * h)
+  for (let rr = r0; rr <= r1; rr++) {
+    const base = rr * ncol
+    for (let cc = c0; cc <= c1; cc++) if (visited[base + cc]) mask[(rr - r0) * w + (cc - c0)] = 1
+  }
+  return { mask, bounds: { r0, r1, c0, c1 }, inflowAreaKm2: area, touchesEdge, truncated: top > 0, entries: merge(entriesRaw), exits: merge(exitsRaw) }
+}
+
 // ---- loading -------------------------------------------------------------------------------------------------------
 
 // Progress of the first download (about 10 MB), for a "Loading terrain data: 40%" message on a slow connection.
