@@ -104,7 +104,7 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Switch on, then click anywhere: the land that drains to that point and the path surface water takes downstream until it leaves Jharkhand. Surface flow only, from terrain (FABDEM, University of Bristol, 90 m; checked against four large dams\u2019 catchments, within 5%): it does not show ground water or springs, ignores dams, canals and pumping, and can go wrong at reservoirs. The panel adds the block\u2019s ground water status (CGWB). Rivers: India-WRIS. You can also ask the assistant.' },
   { key: 'dams', label: 'Large dams', on: false,
     note: 'Large dams in the National Register of Large Dams (Central Water Commission), via India-WRIS: height, year, reservoir size, purpose and owner. Reservoir size is left out for six dams where official records disagree. Smaller dams are not in the register.' },
-  { key: 'places', label: 'Towns and villages (Census 2011)', on: true,
+  { key: 'places', label: 'Towns and villages (Census 2011)', on: false,
     note: '227 of the 228 towns and 32,073 of the 32,394 villages of the Census of India 2011. People and households are from the Census\u2019s Primary Census Abstract; positions and areas from the Census directories in India-WRIS (Ministry of Jal Shakti). Villages appear from zoom 10. Points are village centres and approximate. Click one for its Scheduled Tribe and Scheduled Caste counts too (Primary Census Abstract 2011).' },
   { key: 'railways', label: 'Railways and stations', on: false,
     note: 'Railway lines, coal sidings and stations from OpenStreetMap (3 Nov 2026).' },
@@ -164,7 +164,7 @@ export const TOWN_AREA_COLOR = '#F2D45C'
 export type CityContextLayerKey = (typeof CONTEXT_LAYER_DEFS)[number]['key']
 export type CityContextVisibility = Record<CityContextLayerKey, boolean>
 
-/** Default visibility (the Command overview uses it as is): outlines and the towns and villages with their boundaries; the rest is switched on by the reader (owner, 14 Dec 2026). */
+/** Default visibility (the Command overview uses it as is): the state and district outlines only; the reader switches the rest on (owner, 14 Dec 2026). */
 export const DEFAULT_CONTEXT_VISIBLE = Object.fromEntries(
   CONTEXT_LAYER_DEFS.map((d) => [d.key, d.on]),
 ) as CityContextVisibility
