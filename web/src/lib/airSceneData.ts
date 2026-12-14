@@ -10,3 +10,8 @@ const PUBLIC_FILES = 'https://adarshalexbalmuchu.github.io/vayugati-slab-data/'
 const explicit = import.meta.env.VITE_AIR_SCENE_BASE as string | undefined
 
 export const SCENE_BASE: string = explicit ? explicit.replace(/\/*$/, '/') : PUBLIC_FILES
+
+/** Where the buildings-and-trees squares are read from. Usually the same place; VITE_AIR_OBJECTS_BASE (for example "/air-scene/") reads them from
+ *  local files while the rest of the slab still comes from the public repository, to try a district before its squares are uploaded. */
+const objectsExplicit = import.meta.env.VITE_AIR_OBJECTS_BASE as string | undefined
+export const OBJECTS_BASE: string = objectsExplicit ? objectsExplicit.replace(/\/*$/, '/') : SCENE_BASE

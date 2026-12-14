@@ -10,7 +10,7 @@ import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAeri
 import { AirSceneEngine, DEFAULT_EXAGGERATION, DEFAULT_WIND_SPEED, WIND_SPEEDS, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import type { ViewBox } from '../lib/viewInset'
 import { imageryFor, type LandsatIndex, type No2Index } from '../lib/airSceneImagery'
-import { SCENE_BASE } from '../lib/airSceneData'
+import { OBJECTS_BASE, SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, ringBox, tilesNeeded, type Box, type TileIndex } from '../lib/airSceneTiles'
 import { centreOf, parseShape } from '../lib/drawnShape'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
@@ -38,6 +38,7 @@ function nowInIndia(): string {
 /** The layers that are on when a slab opens. */
 const START_LAYERS: Partial<CityContextVisibility> = { districts: true, majorrivers: true, coalmines: true, airmonitors: true, places: true }
 const SCENE = SCENE_BASE // the public storage bucket (see lib/airSceneData.ts)
+const OBJECTS = OBJECTS_BASE // buildings and trees: the same place, unless told to read local files
 type Geo = { features: { geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }[] }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -420,13 +421,13 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     setWantObjects(false)
     if (!slug) return
     let live = true
-    getJson<ObjectArea[]>(`${SCENE}objects/index.json`)
+    getJson<ObjectArea[]>(`${OBJECTS}objects/index.json`)
       .then(async (list) => {
         const hit = list.find((e) => (cLat == null || cLon == null ? e.name === slug : cLon >= e.bbox[0] && cLon <= e.bbox[2] && cLat >= e.bbox[1] && cLat <= e.bbox[3]))
         if (!hit) return
-        const index = await getJson<ObjectSquares['index']>(`${SCENE}objects/${hit.squares}`)
+        const index = await getJson<ObjectSquares['index']>(`${OBJECTS}objects/${hit.squares}`)
         if (!live) return
-        setAvailable({ index, base: `${SCENE}objects/${hit.squares.replace(/index\.json$/, '')}` })
+        setAvailable({ index, base: `${OBJECTS}objects/${hit.squares.replace(/index\.json$/, '')}` })
         setWantObjects(cKm != null && cKm <= OBJECTS_AUTO_KM)
       })
       .catch(() => {}) // no prepared data: the slab is as before
@@ -897,7 +898,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           {available && (
             // near the top, where it is seen without scrolling the panel
             <div className="mt-3 rounded-lg p-2.5" style={{ border: `1px solid ${ACCENT}` }}>
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={wantObjects} onChange={(e) => setWantObjects(e.target.checked)} style={{ accentColor: ACCENT }} /> Show buildings and trees (trial)</label>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={wantObjects} onChange={(e) => setWantObjects(e.target.checked)} style={{ accentColor: ACCENT }} /> Show buildings and trees (beta)</label>
               {!(cKm != null && cKm <= OBJECTS_AUTO_KM) && <p className="ml-6 text-[11px]" style={{ color: MUTED }}>Zoom in close to see them.</p>}
               {objects && (
                 <>
