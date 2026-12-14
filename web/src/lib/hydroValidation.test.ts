@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { damCatchment } from './regionWater'
+import { nearestRiver, type Seg } from '../components/map/waterTool'
 import { accKm2, cellOf, followDownstream, snapToStream, upstreamOf, type HydroGrid } from './hydro'
 
 /**
@@ -42,5 +44,25 @@ describe.skipIf(!have)('flow grid against published dam catchments', () => {
     expect(d.end).toBe('sink') // the model does not route water through a dam
     expect(accKm2(g, last.r, last.c)).toBeGreaterThan(10000)
     expect(accKm2(g, last.r, last.c)).toBeLessThan(11500)
+  })
+
+  it('places dams on their own river, or leaves them out', () => {
+    const dams = JSON.parse(readFileSync('public/city-packs/jharkhand/dams.geojson', 'utf8')) as { features: { geometry: { coordinates: number[] }; properties: { name: string; river?: string } }[] }
+    const rivers = JSON.parse(readFileSync('public/city-packs/jharkhand/majorrivers.geojson', 'utf8')) as { features: { properties: { name?: string }; geometry: { type: string; coordinates: number[][] | number[][][] } }[] }
+    const segs: Seg[] = []
+    for (const f of rivers.features) {
+      const parts = (f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates]) as number[][][]
+      for (const part of parts) for (let i = 0; i + 1 < part.length; i++) segs.push({ x0: part[i][0], y0: part[i][1], x1: part[i + 1][0], y1: part[i + 1][1], name: String(f.properties?.name ?? '') })
+    }
+    const riverAt = (x: number, y: number) => nearestRiver(segs, x, y, 1000)
+    const got: Record<string, number | null> = {}
+    for (const f of dams.features) {
+      const r = damCatchment(g, { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], river: f.properties.river ?? null }, riverAt)
+      got[f.properties.name] = r ? Math.round(r.areaKm2) : null
+    }
+    writeFileSync('/private/tmp/claude-501/s/084655228251/scratchpad/damcatch.json', JSON.stringify(got, null, 1))
+    expect(got.Konar ?? 0).toBeGreaterThan(900)
+    expect(got.Maithon ?? 0).toBeGreaterThan(5800)
+    expect(got['Panchet Hill'] ?? null).toBeNull() // the model's grid is not reliable at that reservoir
   })
 })

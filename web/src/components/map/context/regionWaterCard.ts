@@ -1,8 +1,7 @@
 import { analyseDownstream, analyseUpstream } from '../../../lib/waterUse'
-import type { NearData } from '../../../lib/nearSite'
-import { canalsFor, damsFor, groupCrossings, nearestDam, type CrossingGroup } from '../../../lib/regionWater'
-import type { FeatureCollection } from 'geojson'
+import { blockCounts, canalsFor, damsFor, fmtKm2 as fmt, groupCrossings, nearestDam, regionGist, type CrossingGroup } from '../../../lib/regionWater'
 import type { RegionWaterResult } from '../waterTool'
+import type { RegionBundle } from './regionWaterData'
 import { downstreamSummary, el, group, heading, km, people, renderDownstream, renderUpstream } from './waterUseCard'
 
 /**
@@ -18,30 +17,18 @@ const ENDING: Record<RegionWaterResult['exitPaths'][number]['end'], (len: string
   limit: (l) => `${l} km (path cut short)`,
 }
 
-const fmt = (n: number) => (n >= 100 ? Math.round(n).toLocaleString('en-IN') : n >= 10 ? n.toFixed(0) : n.toFixed(1))
-
 function row(k: string, v: string): HTMLElement {
   const d = el('div', 'flex items-baseline justify-between gap-3 py-0.5')
   d.append(el('span', 'shrink-0 text-slate-500', k), el('span', 'text-right font-medium text-slate-900', v))
   return d
 }
 
-export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, data: NearData, canals: FeatureCollection | null): void {
+export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, bundle: RegionBundle): void {
+  const { data, canals, extras } = bundle
   into.append(el('p', 'mb-1 pr-12 text-[10px] font-semibold uppercase tracking-widest text-slate-500', 'Where this area’s water comes from'))
   const inG = groupCrossings(r.entries)
   const outG = groupCrossings(r.exits)
-  const sentence = (g: CrossingGroup[]) => {
-    const n = g.filter((x) => x.river != null).map((x) => x.river as string)
-    const small = g.find((x) => x.river == null)?.count ?? 0
-    return [
-      n.length ? `${n.length === 1 ? 'the' : n.length} major ${n.length === 1 ? 'river' : 'rivers'} (${n.slice(0, 4).join(', ')}${n.length > 4 ? ` and ${n.length - 4} more` : ''})` : null,
-      small ? `${small} smaller ${small === 1 ? 'stream' : 'streams'}` : null,
-    ].filter(Boolean).join(' and ')
-  }
-  const gist = (inG.length
-    ? `${r.name} gets surface water from ${r.areaIsLowerBound ? 'at least ' : 'about '}${fmt(r.inflowKm2)} km² of land outside it, brought in by ${sentence(inG)}.`
-    : `In the model no stream of any size enters ${r.name} from outside: the water that reaches it falls on it.`)
-    + (outG.length ? ` Water leaves it by ${sentence(outG)}.` : '')
+  const gist = regionGist(r.name, r.inflowKm2, r.areaIsLowerBound, r.entries, r.exits)
   into.append(el('p', 'mb-1.5 text-xs leading-snug text-slate-700', gist))
   into.append(row('Land in the area', `${fmt(r.regionKm2)} km²`))
   into.append(row('Land outside it that sends water in', inG.length ? `${r.areaIsLowerBound ? 'at least ' : ''}${fmt(r.inflowKm2)} km²` : 'none counted'))
@@ -59,14 +46,14 @@ export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, data:
   const dams = damsFor(data.dams, r.inRegion, r.inInflow)
   const damRows = (where: 'inside' | 'upstream') => dams.filter((d) => d.where === where).map((d) => ({
     name: d.name,
-    detail: [d.river ? `on ${d.river}` : null, d.storageMcm != null ? `${fmt(d.storageMcm)} million m³ stored when full` : null, d.heightM != null ? `${fmt(d.heightM)} m high` : null, d.year ? `built ${d.year}` : null, d.purpose, d.owner].filter(Boolean).join(', '),
+    detail: [d.river ? `on ${d.river}` : null, extras.damCatch.has(d.name) ? `land draining to it about ${fmt(extras.damCatch.get(d.name)!.areaKm2)} km² (modelled)` : null, d.storageMcm != null ? `${fmt(d.storageMcm)} million m³ stored when full` : null, d.heightM != null ? `${fmt(d.heightM)} m high` : null, d.year ? `built ${d.year}` : null, d.purpose, d.owner].filter(Boolean).join(', '),
   }))
   const dIn = group('Large dams in the area', damRows('inside'), (n) => `and ${n} more`)
   const dUp = group('Large dams on the land above it', damRows('upstream'), (n) => `and ${n} more`)
   if (dIn) into.append(dIn)
   if (dUp) into.append(dUp)
   if (!dIn && !dUp) into.append(el('p', 'mt-1.5 text-[11px] text-slate-600', 'No large dam from the National Register of Large Dams stands in the area or on the land above it.'))
-  if (dams.length) into.append(el('p', 'mt-0.5 text-[10px] leading-snug text-slate-400', 'Figures as published in the National Register of Large Dams (CWC). The model does not know how a dam is run: what it releases, or holds back, is not shown.'))
+  if (dams.length) into.append(el('p', 'mt-0.5 text-[10px] leading-snug text-slate-400', 'Storage, height, year and owner as published in the National Register of Large Dams (CWC). The land draining to a dam is the grid’s estimate, shown only where the dam sits on its own mapped river. The model does not know how a dam is run: what it releases, or holds back, is not shown.'))
 
   if (canals) {
     const hits = canalsFor(canals, r.inRegion, r.inInflow)
@@ -85,6 +72,29 @@ export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, data:
       into.append(g)
       into.append(el('p', 'mt-0.5 text-[10px] leading-snug text-slate-400', 'India-WRIS canal map, counted by named canal. The model does not route water through canals: it shows where canals are, not where they take water from or put it back.'))
     } else into.append(el('p', 'mt-1.5 text-[11px] text-slate-600', 'No canal on the India-WRIS map runs in the area or on the land above it.'))
+  }
+
+  // River basins, ground water and land cover
+  {
+    const sec = el('div', 'mt-2 border-t border-slate-200/80 pt-1.5')
+    sec.append(heading('Basins, ground water and land', 'Which river basins and ground water blocks the area and the land above it touch, and what covers the land.'))
+    const lines = (title: string, list: string[]) => list.length && sec.append(row(title, list.join('; ')))
+    lines('River basins of the area', extras.basins.area)
+    if (inG.length) lines('River basins of the land above', extras.basins.inflow.filter((b) => !extras.basins.area.includes(b)))
+    const blockLine = (title: string, list: typeof extras.blocks.area) => {
+      if (!list.length) return
+      const counts = blockCounts(list).map((c) => `${c.n} ${c.cls.toLowerCase()}`).join(', ')
+      sec.append(row(title, `${list.length} ${list.length === 1 ? 'block' : 'blocks'}: ${counts}`))
+    }
+    blockLine('Ground water blocks the area touches', extras.blocks.area)
+    if (inG.length) blockLine('Blocks on the land above', extras.blocks.inflow.filter((b) => !extras.blocks.area.some((x) => x.name === b.name && x.district === b.district)))
+    const worst = [...extras.blocks.area, ...extras.blocks.inflow].filter((b) => b.gwClass === 'Over-exploited').filter((b, i, all) => all.findIndex((x) => x.name === b.name && x.district === b.district) === i)
+    if (worst.length) sec.append(el('p', 'mt-0.5 text-[11px] leading-snug text-slate-600', `Rated over-exploited: ${worst.slice(0, 6).map((b) => `${b.name}${b.district ? ` (${b.district})` : ''}`).join(', ')}${worst.length > 6 ? ` and ${worst.length - 6} more` : ''}.`)) 
+    const cover = (title: string, parts: { label: string; pct: number }[] | null) => parts && parts.length && sec.append(row(title, parts.slice(0, 4).map((p) => `${p.label} ${p.pct}%`).join(', ')))
+    cover('Land cover of the area (estimate)', extras.landcover.area)
+    if (inG.length) cover('Land cover of the land above (estimate)', extras.landcover.inflow)
+    sec.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'Basins: India-WRIS. Blocks and their ratings: Central Ground Water Board, 2025; a block is counted if any part of it lies in the area or on the land above (sampled about every 700 m). Land cover: ESA WorldCover 2021, our count from the map’s land cover picture, an estimate. Ground water is not part of the surface-flow estimate.'))
+    into.append(sec)
   }
 
   // What lies on the land that sends water in

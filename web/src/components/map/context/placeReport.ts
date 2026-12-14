@@ -26,7 +26,7 @@ async function getPoints(base: string, file: string): Promise<{ at: At; props: R
 
 /** The land cover picture's pixels, read once (about 38 MB in memory) the first time a report asks for them. */
 let landcoverPixels: Promise<ImageData | null> | null = null
-function readLandcover(base: string, url: string): Promise<ImageData | null> {
+export function readLandcover(base: string, url: string): Promise<ImageData | null> {
   landcoverPixels ??= (async () => {
     const res = await fetch(url)
     if (!res.ok) return null

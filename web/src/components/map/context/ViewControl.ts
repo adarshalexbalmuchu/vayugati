@@ -42,8 +42,10 @@ import * as maplibregl from '../../../lib/maplibre'
 import type { Feature } from 'geojson'
 import { basemapProvider, maptilerKey } from '../../../lib/basemaps'
 import { setSelectedDistrict } from '../../../lib/jhSelection'
-import { type RegionWaterResult, type WaterResult } from '../waterTool'
+import { computeRegionWater, type RegionWaterResult, type WaterResult } from '../waterTool'
+import { regionWaterFacts, waterRows, type RegionWaterFacts } from '../../../lib/regionWaterReport'
 import { renderRegionWater } from './regionWaterCard'
+import { loadRegionBundle } from './regionWaterData'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
@@ -54,7 +56,7 @@ import { DEM_LIGHT_SOURCE, DEM_SOURCE, EXAGGERATION_3D, MAPVIEW_DEM_SOURCE, SKY,
 import { COLUMN_DEFS, DISTRICT_SELECTED, MASK_DISTRICT, SRC_KEYS, columnLayerIds } from './ids'
 import { chevronIcon, glassify } from './dom'
 import { groundwaterAt } from './groundwater'
-import { alive, bboxOf, districtAt, labelFont, maskOutside } from './geo'
+import { alive, bboxOf, districtAt, labelFont, maskOutside, polygonAt } from './geo'
 
 function loadStack(): LayerStack {
   try {
@@ -93,6 +95,8 @@ const SEARCH_WORDS: Partial<Record<CityContextLayerKey, string>> = {
   coalmines: 'mine mines coal gem', ironmines: 'mine mines iron gem', mining: 'mine mines quarry', steelplants: 'steel factory industry gem', cementplants: 'cement factory industry gem', planunits: 'clean air plan works factory industry hec usha martin tata trf jamshedpur ranchi',
   coalplants: 'power electricity coal gem', renewables: 'solar hydro power gem', brickyards: 'brick kiln', airmonitors: 'air pollution monitor dhanbad jharia ranchi jamshedpur adityapur bistupur golmuri', population: 'people census density',
 }
+
+export type SlabCardId = 'slab-options' | 'slab-water' | 'slab-wind'
 
 export class ViewControl implements maplibregl.IControl {
   private el: HTMLDivElement | null = null
@@ -567,6 +571,7 @@ export class ViewControl implements maplibregl.IControl {
 
   onAdd(map: maplibregl.Map) {
     window.addEventListener('vg:export', this.onExportAsked)
+    window.addEventListener('vg:district-water', this.onDistrictWater)
     this.map = map
     // One column: the layers card, with the legend box under it.
     const root = document.createElement('div')
@@ -933,6 +938,38 @@ export class ViewControl implements maplibregl.IControl {
     map.fitBounds([[w, s], [e, n]], { padding: this.clear(30), duration: 0, pitch: 0, bearing: 0, maxZoom: 8 })
   }
 
+  private slabHosts = new Map<SlabCardId, HTMLDivElement>()
+  private stateShape: PackData['state'] | undefined
+
+  /** The 3D view's Options, Water and Wind cards live in the right column like every other card: this is the place for one of them (null on a phone,
+   *  where the 3D view keeps its own cards). It stays hidden until the 3D view says it is wanted (`showSlabCard`). */
+  slabHost(id: SlabCardId): HTMLElement | null {
+    if (!this.useCol() || !this.col) return null
+    let h = this.slabHosts.get(id)
+    if (!h) {
+      h = document.createElement('div')
+      h.className = 'p-2.5 text-xs text-slate-700'
+      h.style.display = 'none'
+      h.setAttribute('data-slab-side', id)
+      this.slabHosts.set(id, h)
+    }
+    this.col.put(id, h)
+    return h
+  }
+
+  showSlabCard(id: SlabCardId, show: boolean): void {
+    const h = this.slabHosts.get(id)
+    if (!h) return
+    h.style.display = show ? '' : 'none'
+    if (show) { if (this.panelsHidden) this.setPanelsHidden(false); this.setShut('right', false); this.col?.showDetails() }
+  }
+
+  /** The 3D view is closed: its cards leave the column. */
+  dropSlabHosts(): void {
+    for (const [id, h] of this.slabHosts) this.col?.drop(id, h)
+    this.slabHosts.clear()
+  }
+
   /** Show or hide the "Compare districts" card: in the side column on a wide screen, as a sheet over the map's lower part on a phone. */
   showCompare(show: boolean) {
     const slot = this.compareSlot
@@ -984,6 +1021,9 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** The district page's own export buttons. */
+  /** The district page's button: where the district's water comes from. */
+  private readonly onDistrictWater = () => { this.startDistrictWater() }
+
   private readonly onExportAsked = (e: Event) => {
     const what = (e as CustomEvent<'picture' | 'report' | 'csv'>).detail
     if (what === 'picture') void this.savePicture()
@@ -1008,7 +1048,7 @@ export class ViewControl implements maplibregl.IControl {
     if (name && this.profiles) {
       items.push(
         { id: 'report', label: `${name} report`, note: 'The map and the district’s figures, to print or save as PDF', run: () => void this.openReport() },
-        { id: 'csv', label: `${name} figures`, note: 'A spreadsheet (CSV), each figure with its source', run: () => { if (this.profiles) void downloadDistrictCsv(name, this.profiles) } },
+        { id: 'csv', label: `${name} figures`, note: 'A spreadsheet (CSV), each figure with its source', run: () => { const doc = this.profiles; if (doc) void this.districtWaterFacts(name).catch(() => null).then((w) => downloadDistrictCsv(name, doc, undefined, w ? waterRows(w) : [])) } },
       )
     }
     return items
@@ -1099,6 +1139,18 @@ export class ViewControl implements maplibregl.IControl {
     }
   }
 
+  /** The facts for the report's water page: the same trace as the card, without drawing it. Null when the flow data cannot be read. */
+  private async districtWaterFacts(name: string): Promise<RegionWaterFacts | null> {
+    const geom = this.selectedGeometry()
+    if (!geom) return null
+    const rings = (geom.type === 'Polygon' ? geom.coordinates : geom.type === 'MultiPolygon' ? geom.coordinates.flat() : []) as [number, number][][]
+    const state = this.stateShape
+    const r = await computeRegionWater(this.pack.base, name, rings, (x, y) => !state || polygonAt(state, x, y) != null)
+    if ('error' in r) return null
+    const b = await loadRegionBundle(this.pack.base, r)
+    return regionWaterFacts(r, b.data, b.canals, b.extras)
+  }
+
   async openReport(): Promise<void> {
     const name = this.selected
     const doc = this.profiles
@@ -1109,7 +1161,8 @@ export class ViewControl implements maplibregl.IControl {
       fetch(`${this.pack.base}/${FILES.watertests}`).then((r) => (r.ok ? r.json() : null))
         .then((d: { features?: { properties: Record<string, unknown> }[] } | null) => d?.features?.map((f) => f.properties) ?? []).catch(() => []),
     ])
-    showReport({ district: name, picture, lang: storedLang(), sections: (say) => reportSections(name, doc, g, wells, say), onClose: () => this.back?.set(this.somethingOpen()) })
+    const water = await this.districtWaterFacts(name).catch((err) => { console.warn('[export] report water', err); return null })
+    showReport({ district: name, picture, lang: storedLang(), sections: (say) => reportSections(name, doc, g, wells, say, water), onClose: () => this.back?.set(this.somethingOpen()) })
     this.back?.set(true)
   }
 
@@ -2352,13 +2405,13 @@ export class ViewControl implements maplibregl.IControl {
     const body = document.createElement('div')
     panel.appendChild(body)
     body.append(Object.assign(document.createElement('p'), { className: 'text-xs text-slate-500', textContent: 'Reading the dams, canals and places…' }))
-    void Promise.all([
-      loadNearData(this.pack.base),
-      fetch(`${this.pack.base}/${FILES.canals}`).then((x) => (x.ok ? x.json() : null)).catch(() => null),
-    ]).then(([data, canals]) => {
+    void loadRegionBundle(this.pack.base, r).then((bundle) => {
       if (!body.isConnected) return
       body.replaceChildren()
-      renderRegionWater(body, r, data, canals)
+      renderRegionWater(body, r, bundle)
+    }).catch((err) => {
+      console.warn('[ViewControl] region water', err)
+      if (body.isConnected) body.replaceChildren(Object.assign(document.createElement('p'), { className: 'text-xs text-slate-600', textContent: 'The dams, canals and places could not be read.' }))
     })
   }
 
@@ -3415,6 +3468,7 @@ export class ViewControl implements maplibregl.IControl {
 
   onRemove() {
     window.removeEventListener('vg:export', this.onExportAsked)
+    window.removeEventListener('vg:district-water', this.onDistrictWater)
     window.removeEventListener('vg:open-area', this.onOpenArea)
     window.removeEventListener('vg:sheet-half', this.onSheetHalf)
     window.removeEventListener('vg:sheet-full', this.onSheetFull)
@@ -3640,6 +3694,7 @@ export class ViewControl implements maplibregl.IControl {
 
   /** Called once the pack is loaded. */
   setPackData(data: PackData) {
+    this.stateShape = data.state
     this.districts = [...data.districts.features].sort((a, b) =>
       String(a.properties?.name).localeCompare(String(b.properties?.name)))
     this.fillSelect()

@@ -380,6 +380,12 @@ export default function DistrictSheet({ g, name, base, onClose, onBackToCompare 
       {g && d && (
         <Section meta={META.water} onDownload={get(['Water', 'Ground water'])}>
           <div>
+            <Sub>Where its water comes from</Sub>
+            <p>The streams that bring water in and take it out, the land that sends it, and the dams, canals and places on the way: a terrain-based estimate, drawn on the map.</p>
+            <button type="button" data-district-water onClick={() => window.dispatchEvent(new CustomEvent('vg:district-water', { detail: name }))}
+              className="focus-ring mt-1.5 min-h-11 w-full rounded-md border border-accent-500 bg-white px-3 text-sm font-semibold text-accent-700 hover:bg-accent-50">{`Where does ${name}’s water come from?`}</button>
+          </div>
+          <div>
             <Sub>Rivers</Sub>
             {rivers.length > 0
               ? <p className="flex flex-wrap gap-x-4 gap-y-1">{rivers.map((r) => <Go key={r.slug} to={{ kind: 'river', slug: r.slug }} className="focus-ring text-[13px] font-semibold text-accent-600 underline decoration-accent-200 underline-offset-2 hover:decoration-accent-500">{r.label}</Go>)}</p>

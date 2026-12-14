@@ -120,3 +120,36 @@ describe('the water card and the ground at a point in Hindi', () => {
     expect(toHindi('Temporarily hidden during comparison: Major rivers (India-WRIS), Towns and villages (Census 2011). They come back when you close it.')).toContain('तुलना के दौरान')
   })
 })
+
+describe('where this area’s water comes from, in Hindi', () => {
+  const english = [
+    'Where does this area’s water come from?', 'Where does Ranchi’s water come from?', 'Where its water comes from', 'Where this area’s water comes from', 'Land in the area', 'Where water comes in', 'Where water goes out',
+    'Ranchi gets surface water from about 4,210 km² of land outside it, brought in by 4 major rivers (Subarnarekha, Damodar, Karo, Koel) and 47 smaller streams. Water leaves it by 4 major rivers (Subarnarekha, Damodar, Koel, Karo) and 60 smaller streams.',
+    'Pakur gets surface water from at least 120 km² of land outside it, brought in by the major river (Ganga) and 3 smaller streams.',
+    'In the model no stream of any size enters The 5 km circle from outside: the water that reaches it falls on it. Water leaves it by 2 smaller streams.',
+    '47 smaller streams', 'runs along or across the border in several places; up to about 3,586 km² drained where it enters', 'the largest about 898 km² drained as it leaves'.replace('the largest about', 'the largest about'),
+    'crosses the border 2 times; up to about 515 km² drained as it leaves',
+    '3 blocks: 1 over-exploited, 2 safe', 'Rated over-exploited: Angara (Ranchi), Burmu and 2 more.',
+    'Tree cover 31.2%, Cropland 40%, Built-up 3.1%', 'Subarnarekha sub-basin, Subarnarekha basin; Damodar sub-basin, Ganga basin',
+    'on Barakar, land draining to it about 936 km² (modelled), 376.95 million m³ stored when full, 30.18 m high, built 1953, Hydropower / Water Supply / Flood Control, Damodar Valley Corporation',
+    'Its water runs 61.8 km, then it leaves Jharkhand. Within 1 km of that path the map shows 3 towns, 27 villages and 1 dam.',
+    'Its water runs 90 km, to the Panchet reservoir, where the model stops (it does not follow water through a dam). The map shows nothing within 1 km of that path.',
+    'Upstream: what drains into this area', 'The land inside the blue area sends its water into the area (and more beyond the mapped area).',
+    'The largest 3 streams that leave the area, followed downstream (the blue-edged lines on the map).',
+    'A terrain-based estimate from FABDEM (about 90 m), not a measurement. It follows where the land slopes and counts only streams draining 10 km² or more; it does not know about pumping, drains, canals or how dams are run. River names are India-WRIS. The land above the area runs off the edge of the mapped box, so the area counted is a minimum. Streams are placed on a 90 m grid, so where they cross the border can be off by a cell or two.',
+  ]
+  it('leaves no sentence in English', () => {
+    const names = /Ranchi|Pakur|Subarnarekha|Damodar|Karo|Koel|Ganga|Barakar|Angara|Burmu|Panchet|Valley Corporation|Hydropower|Flood Control|Water Supply|km²|FABDEM|India-WRIS|Tree cover|Cropland|Built-up/g
+    for (const e of english) {
+      const hi = toHindi(e)
+      expect(hi, e).not.toBeNull()
+      const rest = (hi ?? '').replace(names, '')
+      expect(rest, e).not.toMatch(/\b(the|and|of|km|from|within|water|rivers?|streams?|blocks?|dam|reservoir)\b/)
+    }
+  })
+  it('keeps the figures and the names', () => {
+    expect(toHindi('47 smaller streams')).toBe('47 छोटी धाराएँ')
+    expect(toHindi('3 blocks: 1 over-exploited, 2 safe')).toBe('3 ब्लॉक: 1 अति-दोहित, 2 सुरक्षित')
+    expect(toHindi('Its water runs 61.8 km, then it leaves Jharkhand. Within 1 km of that path the map shows 3 towns, 27 villages and 1 dam.')).toContain('3 नगर, 27 गाँव और 1 बाँध')
+  })
+})

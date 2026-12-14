@@ -5,6 +5,7 @@
  */
 import { DISTRICTS_HI, HI } from './hi'
 import { PATTERNS_COMPARE } from './hiCompare'
+import { PATTERNS_WATER } from './hiWater'
 
 export type Lang = 'en' | 'hi'
 const KEY = 'vg-lang'
@@ -86,6 +87,7 @@ const flowEndHi = (e: string): string | null => {
   if ((m = e.match(/^([\d.,]+) km, to a low point with no outlet in the data$/))) return `${m[1]} किमी बहकर एक निचले बिंदु पर रुकता है, जिसका आँकड़ों में कोई निकास नहीं`
   if ((m = e.match(/^([\d.,]+) km, to the edge of the mapped area$/))) return `${m[1]} किमी बहकर नक्शे के क्षेत्र के किनारे तक पहुँचता है`
   if ((m = e.match(/^([\d.,]+) km \(path cut short\)$/))) return `${m[1]} किमी बहता है (रास्ता बीच में काटा गया)`
+  if ((m = e.match(/^([\d.,]+) km, to the (.+) reservoir, where the model stops \(it does not follow water through a dam\)$/))) return `${m[1]} किमी बहकर ${m[2]} जलाशय तक पहुँचता है, जहाँ मॉडल रुक जाता है (वह पानी को बाँध के आर-पार नहीं ले जाता)`
   if ((m = e.match(/^about ([\d.,]+) km, then it leaves the area shown here$/))) return `लगभग ${m[1]} किमी बहता है, फिर यहाँ दिखाए इलाके से बाहर चला जाता है`
   if ((m = e.match(/^about ([\d.,]+) km$/))) return `लगभग ${m[1]} किमी बहता है`
   return null
@@ -93,6 +95,7 @@ const flowEndHi = (e: string): string | null => {
 
 /** Phrases with a number or a district in them. */
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string | null][] = [
+  ...PATTERNS_WATER.map(([re, make]): [RegExp, (m: RegExpMatchArray) => string | null] => [re, (m) => make(m, { end: flowEndHi, counted: countedHi, name: (n) => { const c = n.match(/^The ([\d.]+) km circle$/); return c ? `${c[1]} किमी का गोला` : district(n) ?? known(n) ?? n } })]),
   ...PATTERNS_COMPARE.map(([re, make]): [RegExp, (m: RegExpMatchArray) => string | null] => [re, (m) => make(m, district, (t) => known(t) ?? t)]),
   [/^Show all (\d+) districts$/, (m) => `सभी ${m[1]} ज़िले दिखाएँ`],
   [/^Largest (tribe|caste) here: (.+), ([\d,]+) people$/, (m) => `यहाँ की सबसे बड़ी ${m[1] === 'tribe' ? 'जनजाति' : 'जाति'}: ${m[2]}, ${m[3]} लोग`],

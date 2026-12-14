@@ -38,6 +38,7 @@ import MapAssistant from './MapAssistant'
 import { framePadding, justTappedHandle } from './context/phoneSheet'
 import LearnPanel from '../geography/LearnPanel'
 import SlabStage from './SlabStage'
+import type { SlabSide } from '../../pages/AirScenePage'
 import { DRAPE_KEYS } from '../../lib/airSceneDrape'
 import { GeoNav } from '../geography/content'
 import DistrictSheet from './DistrictSheet'
@@ -139,6 +140,7 @@ export default function CityContextLayers({
   const popupRef = useRef<maplibregl.Popup | null>(null)
   // the new desktop layout: the place for a story, the district panel's places, and the geography they are filled from
   const [column, setColumn] = useState<{ story: HTMLElement } | null>(null)
+  const [slabSide, setSlabSide] = useState<SlabSide | null>(null)
   const columnRef = useRef(column)
   columnRef.current = column
   const [profileSlots, setProfileSlots] = useState<ProfileSlots | null>(null)
@@ -629,6 +631,16 @@ export default function CityContextLayers({
     if (compareOpen) marksRef.current?.clear()
     controlRef.current?.showCompare(compareOpen)
   }, [compareOpen, compareSlot, sidePanel])
+  // The 3D view's Options, Water and Wind cards open in the right column (wide screens), not over the 3D view.
+  const slabOpen = column != null && model != null
+  useEffect(() => {
+    const ctrl = controlRef.current
+    if (!slabOpen || !ctrl) { setSlabSide(null); return }
+    const hosts = { 'slab-options': ctrl.slabHost('slab-options'), 'slab-water': ctrl.slabHost('slab-water'), 'slab-wind': ctrl.slabHost('slab-wind') }
+    if (!hosts['slab-options'] || !hosts['slab-water'] || !hosts['slab-wind']) { setSlabSide(null); return }
+    setSlabSide({ hosts: hosts as SlabSide['hosts'], show: (id, on) => ctrl.showSlabCard(id, on) })
+    return () => { ctrl.dropSlabHosts(); setSlabSide(null) }
+  }, [slabOpen, sidePanel])
   useEffect(() => { controlRef.current?.setFooter(footer); controlRef.current?.setSidePanel(sidePanel); controlRef.current?.setChatOpen(chatOpen) }, [map, pack, chatOpen, sidePanel, footer])
   const modelOn = model != null
   useEffect(() => { controlRef.current?.setModel(modelOn ? new Set(DRAPE_KEYS) : null) }, [modelOn])
@@ -729,7 +741,7 @@ export default function CityContextLayers({
       column ? column.story : map.getContainer(),
     )}
     {column && model && map.getContainer().parentElement && createPortal(
-      <SlabStage query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} onGround={setSlabGround} groundAsk={groundAsk}
+      <SlabStage side={slabSide} query={model.query ?? (openDistrict ? `area=${districtSlug(openDistrict)}` : null)} onQuery={showModel} onBack={closeModel} layers={visible} onGround={setSlabGround} groundAsk={groundAsk}
         districts={districtShapes?.features.map((f) => String(f.properties?.name ?? '')).filter(Boolean).sort()} onPick={(name) => controlRef.current?.selectDistrict(name)} />,
       map.getContainer().parentElement!,
     )}

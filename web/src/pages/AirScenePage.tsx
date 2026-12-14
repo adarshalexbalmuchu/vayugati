@@ -3,6 +3,7 @@
  * belt), cut to its real outline, with map layers (rivers, roads, mines, monitors, towns) and a satellite picture on it, and a water-flow trace.
  * It shows published data and a terrain-based water estimate; it is not a simulation.
  */
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
@@ -230,7 +231,15 @@ function LegendMark({ item: l }: { item: LegendItem }) {
 }
 
 /** The same view inside the platform (the new desktop layout): the page around it chooses the area and the layers. */
+/** Wide screens inside the platform: where the Options, Water and Wind cards go (the platform's right column), and how to say which are wanted. */
+export interface SlabSide {
+  hosts: Record<'slab-options' | 'slab-water' | 'slab-wind', HTMLElement>
+  show: (id: 'slab-options' | 'slab-water' | 'slab-wind', on: boolean) => void
+}
+
 export interface SlabEmbed {
+  /** set on wide screens: the three cards open in the right column, not over the 3D view */
+  side?: SlabSide
   /** "area=…" or "lat=…&lon=…&km=…", as the page's own address would have it */
   query: string
   onQuery: (query: string) => void
@@ -689,9 +698,10 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
 
   const narrow = embed != null && typeof document !== 'undefined' && document.documentElement.dataset.vgLayout === 'phone'
   const waterCard = followOn || waterResult != null
+  const side = !narrow ? embed?.side : undefined // wide screens: the cards open in the platform's right column
   const twoCards = narrow && waterCard && windOn
   const cardHead = (title: 'Water' | 'Wind') => {
-    const name = <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>{title}</p>
+    const name = side ? <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{title}</p> : <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: MUTED }}>{title}</p>
     if (!narrow) return <div className="mb-1">{name}</div>
     // the buttons' 44 px tap areas reach into the card's padding, so the heading takes little more height than the name alone
     const act = 'focus-ring -my-2.5 min-h-11 px-1 text-sm font-semibold text-accent-700'
@@ -951,6 +961,12 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
             </p>
     </>
   )
+  const optionsHead = (
+    <div className="mb-1.5 flex items-center justify-between gap-2">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Options</p>
+      <button type="button" onClick={() => setMore(false)} className="focus-ring rounded px-1.5 py-0.5 text-[11px] font-semibold text-accent-700 hover:bg-accent-50">Close</button>
+    </div>
+  )
   const bar = (
     <>
     <div className={`pointer-events-none absolute inset-x-8 top-3 z-20 flex flex-col items-start gap-2 ${cardUp ? 'max-h-[calc(100%-2.75rem)]' : 'max-h-[calc(100%-6.5rem)]'}`}>
@@ -976,12 +992,12 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
       {groundNote && <p className="pointer-events-auto rounded-md bg-white/95 px-2.5 py-1 text-[11px] text-amber-700 shadow-card">{groundNote}</p>}
       {/* the legend opens over this corner: the cards wait while it is up */}
       <div className={`flex min-h-0 flex-col items-start gap-2 overflow-y-auto ${legendOpen ? 'hidden' : ''}`}>
-        {more && !sideOptions && (
+        {more && !sideOptions && !side && (
           <div className={`${panel} ${narrow ? 'max-h-[40svh] overflow-y-auto overscroll-contain' : ''}`}>{optionsBody}</div>
         )}
         {/* a phone: these cards are capped so the ground they describe stays in view */}
-        {!(narrow && cardsHidden) && waterCard && (!twoCards || frontCard === 'water') && <div data-slab-card className={toolPanel}>{waterBlock}</div>}
-        {!(narrow && cardsHidden) && windOn && (!twoCards || frontCard === 'wind') && <div data-slab-card className={toolPanel}>{windBlock}</div>}
+        {!side && !(narrow && cardsHidden) && waterCard && (!twoCards || frontCard === 'water') && <div data-slab-card className={toolPanel}>{waterBlock}</div>}
+        {!side && !(narrow && cardsHidden) && windOn && (!twoCards || frontCard === 'wind') && <div data-slab-card className={toolPanel}>{windBlock}</div>}
       </div>
     </div>
     {sideOptions && (
@@ -993,6 +1009,25 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
         {optionsBody}
       </div>
     )}
+    </>
+  )
+
+  // wide screens: the cards are in the platform's right column, shown while they are wanted
+  useEffect(() => {
+    if (!side) return
+    side.show('slab-options', more)
+    side.show('slab-water', waterCard)
+    side.show('slab-wind', windOn)
+  }, [side, more, waterCard, windOn])
+  useEffect(() => {
+    if (!side) return
+    return () => { side.show('slab-options', false); side.show('slab-water', false); side.show('slab-wind', false) }
+  }, [side])
+  const sideCards = side && (
+    <>
+      {createPortal(<>{optionsHead}{optionsBody}</>, side.hosts['slab-options'])}
+      {createPortal(waterBlock, side.hosts['slab-water'])}
+      {createPortal(windBlock, side.hosts['slab-wind'])}
     </>
   )
 
@@ -1045,7 +1080,7 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
           Drag to move, pinch to zoom, two fingers up or down to tilt.
         </p>
       )}
-      {embed ? bar : (
+      {embed ? <>{bar}{sideCards}</> : (
       <>
       <div className="absolute left-3 right-3 top-3 z-20 flex gap-2 min-[900px]:hidden">
         {([['layers', 'Layers'], ['slab', `3D slab`]] as const).map(([k, label]) => (

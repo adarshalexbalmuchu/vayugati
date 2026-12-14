@@ -2,6 +2,7 @@
  * What the district report holds, section by section: published figures laid out as a table and, where the numbers suit one, a chart.
  * 100 squares are offered only where the parts are shares of a whole. Nothing is summed or turned into a share here. Pure (no DOM).
  */
+import { waterSection, type RegionWaterFacts } from './regionWaterReport'
 import type { ProfilesDoc } from '../components/map/context/profiles'
 import { districtCharts, type ChartPart } from './areaFigures'
 import { GROUPS_NOTE, GROUPS_SOURCE, groupsOf, type GroupKind } from './communities'
@@ -46,7 +47,7 @@ function groupSection(doc: ProfilesDoc, name: string, kind: GroupKind, say: Say)
 }
 
 /** `say` writes the report's own words; names, figures and sources stay as published. */
-export function reportSections(name: string, doc: ProfilesDoc, g: Geography | null, wells: Record<string, unknown>[], say: Say = english): ReportSection[] {
+export function reportSections(name: string, doc: ProfilesDoc, g: Geography | null, wells: Record<string, unknown>[], say: Say = english, water: RegionWaterFacts | null = null): ReportSection[] {
   const p = doc.districts[name]
   if (!p) return []
   const s = doc.sources
@@ -123,6 +124,8 @@ export function reportSections(name: string, doc: ProfilesDoc, g: Geography | nu
       sources: ['Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024'],
     })
   }
+
+  if (water) out.push(waterSection(water, say))
 
   const monitors: [string, number | null][] = [
     ['Live (continuous) air monitors', p.monitors_continuous_in_feed], ['Manual air monitors', p.monitors_manual_namp], ['Places listed for new live monitors', p.monitors_planned_jspcb],

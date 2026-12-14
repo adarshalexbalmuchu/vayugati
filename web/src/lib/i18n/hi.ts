@@ -1,4 +1,5 @@
 import { HI_COMPARE } from './hiCompare'
+import { HI_WATER } from './hiWater'
 
 /**
  * Hindi for the words of the Jharkhand map's controls and headings: English on the left exactly as shown, Hindi on the right.
@@ -17,6 +18,7 @@ export const DISTRICTS_HI: Record<string, string> = {
 export const HI: Record<string, string> = {
   // the time-lapse and compare-two-years cards first, so any word the rest of the map already translates keeps its Hindi
   ...HI_COMPARE,
+  ...HI_WATER,
   // header, left panel, phone bar
   Jharkhand: 'झारखंड', 'Whole Jharkhand': 'पूरा झारखंड', '2D': '2D', Tilt: 'तिरछा', '3D': '3D', Compare: 'तुलना', 'Ask the map': 'नक्शे से पूछें', Ask: 'पूछें',
   Export: 'डाउनलोड', Sources: 'स्रोत', Feedback: 'सुझाव', Hide: 'छिपाएँ', Show: 'दिखाएँ', Area: 'क्षेत्र', Layers: 'परतें', 'Map layers': 'नक्शे की परतें', 'Draw an area': 'क्षेत्र बनाएँ',

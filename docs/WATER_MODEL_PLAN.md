@@ -65,7 +65,18 @@ The district area counted from the grid matches the published one (Ranchi 5,087 
 - Canals are listed, not modelled: no command areas, no diversions.
 - With a district open the card deliberately shows land outside it (that is the answer to the question); the other layers stay inside the district.
 
-**Still to do:** Hindi words for the new card; basin and sub-basin (CWC) names, land cover, ground water stress and mines of the inflow land; each dam's own catchment and what it holds back; a water page in the district export; a phone check.
+**Added 15 Dec 2026:**
+- The card also gives the river basins and sub-basins (India-WRIS) of the area and of the land above, the ground water blocks they touch with CGWB 2025 ratings counted as blocks, and land cover shares of the area and the land above (ESA WorldCover, our count, marked estimate). Mines, plants and towns on the inflow land were already there.
+- Each large dam gets the land draining to it from the grid (modelled) only where the dam sits on its own mapped river (within about 1 km) and no big stream ends in an unroutable reservoir within about 20 km. 15 of the 71 dams qualify (Tilaiya 935, Konar 997, Maithon 6,360, Tenughat 4,467, Chandil 5,579, Bokaro Barrage 1,975, North Koel 2,825 and others, km2); the rest sit on small tributaries or beside a reservoir the model cannot cross (Panchet), and show no figure rather than a wrong one. Test: src/lib/hydroValidation.test.ts.
+- The district report has a page "Where the district's water comes from" (same facts as a table, in English and Hindi), built without drawing on the map (`computeRegionWater`).
+- Hindi for the card, the button and the report page (src/lib/i18n/hiWater.ts), and for the report for a town or village (every fixed word, test placeReportHindi.test.ts). A Hindi reader should check them.
+- The 3D view's Options, Water and Wind cards open in the right-hand panel on wide screens, as cards in the same format as the other cards there (SideColumn ids slab-options, slab-water, slab-wind); on a phone the 3D view keeps its own cards.
+
+**Edge audit (inflow of every district, from the grid):** the flow grid reaches 0.25 deg beyond the state to the west, north and south and about 0.1 deg to the east. Four districts have inflow that runs off its edge and say "at least": Garhwa, Palamu (Sone and Kanhar from Chhattisgarh), Pashchimi Singhbhum (Odisha) and Sahibganj (the Ganga, whose upper basin cannot be put in any grid). The other 20 are complete. Extending the grid west and south would fix the first three but needs elevation tiles beyond the 83 to 88 E, 21 to 26 N square we hold and a rebuild of every flow figure; not done.
+
+**Also done 15 Dec 2026:** the CSV rows for the water page (topic "Water"); a "Where its water comes from" button on the district page; the 3D view's Options, Water and Wind cards now open in the right side panel on wide screens (phones keep the floating cards); the ground-water block list counts only blocks that really lie in the area (a block needs about 15 % of the area's samples, or about 15 % of its own area inside; checked against all 24 districts: 21 match their own block count exactly, 3 have one extra at the border); Hindi for the card, the report and the place report.
+
+**Still to do:** CWC sub-basin boundaries as a second check on the basin names; the grid extension above (not done on purpose: it needs new elevation tiles beyond 83 to 88 E and 21 to 26 N and a rebuild of every flow figure, and the Ganga at Sahibganj cannot be gridded in full). Only 15 of 71 dams get their own catchment figure (the rest sit beside a river the grid cannot route, so no figure is shown).
 
 ## Decisions needed from the owner
 

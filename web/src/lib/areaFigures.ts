@@ -99,16 +99,17 @@ export function districtRows(name: string, doc: ProfilesDoc, g?: Geography | nul
   return rows
 }
 
-export function districtCsv(name: string, doc: ProfilesDoc, g?: Geography | null, topic?: Topic | Topic[]): string {
-  const rows = [['district', 'topic', 'item', 'value', 'unit', 'source'], ...districtRows(name, doc, g, topic).map((r) => [name, r.topic, r.item, r.value, r.unit, r.source])]
+export function districtCsv(name: string, doc: ProfilesDoc, g?: Geography | null, topic?: Topic | Topic[], extra: FigureRow[] = []): string {
+  const wanted = topic == null ? null : [topic].flat()
+  const rows = [['district', 'topic', 'item', 'value', 'unit', 'source'], ...[...districtRows(name, doc, g, topic), ...extra.filter((r) => !wanted || wanted.includes(r.topic))].map((r) => [name, r.topic, r.item, r.value, r.unit, r.source])]
   return rows.map((r) => r.map(cell).join(',')).join('\r\n')
 }
 
-export async function downloadDistrictCsv(name: string, doc: ProfilesDoc, topic?: Topic | Topic[]): Promise<void> {
+export async function downloadDistrictCsv(name: string, doc: ProfilesDoc, topic?: Topic | Topic[], extra: FigureRow[] = []): Promise<void> {
   const g = await loadGeography().catch(() => null) // without it the rivers, dams and blocks are left out
   // the mark at the start tells spreadsheet programs the file is UTF-8
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(['﻿', districtCsv(name, doc, g, topic)], { type: 'text/csv;charset=utf-8' }))
+  a.href = URL.createObjectURL(new Blob(['﻿', districtCsv(name, doc, g, topic, extra)], { type: 'text/csv;charset=utf-8' }))
   a.download = `${[name, topic == null ? 'figures' : [topic].flat()[0]].join(' ').toLowerCase().replace(/\W+/g, '-')}.csv`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)

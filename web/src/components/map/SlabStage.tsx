@@ -4,10 +4,13 @@
  */
 import { Suspense, lazy, useEffect } from 'react'
 import type { CityContextVisibility } from '../../lib/contextLayers'
+import type { SlabSide } from '../../pages/AirScenePage'
 
 const AirScenePage = lazy(() => import('../../pages/AirScenePage'))
 
-export default function SlabStage({ query, onQuery, onBack, layers, onGround, groundAsk, districts, onPick }: {
+export default function SlabStage({ query, onQuery, onBack, layers, onGround, groundAsk, districts, onPick, side }: {
+  /** the right column's places for the 3D view's cards (wide screens) */
+  side?: SlabSide | null
   /** null: no district is open and no circle drawn */
   query: string | null
   onQuery: (query: string) => void
@@ -44,7 +47,7 @@ export default function SlabStage({ query, onQuery, onBack, layers, onGround, gr
         </div>
       ) : (
         <Suspense fallback={waiting}>
-          <AirScenePage embed={{ query, onQuery, onBack, layers, onGround, groundAsk }} />
+          <AirScenePage embed={{ query, onQuery, onBack, layers, onGround, groundAsk, side: side ?? undefined }} />
         </Suspense>
       )}
     </div>

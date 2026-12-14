@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl'
-import { cellAreaKm2, cellOf, followDownstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
+import { cellAreaKm2, cellOf, followDownstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, sampleMask, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
 import { distinctRivers, nameCrossings, type NamedCrossing } from '../../lib/regionWater'
 
 /**
@@ -282,16 +282,18 @@ export interface RegionWaterResult {
   exitPaths: { exit: NamedCrossing; path: [number, number][]; end: 'leaves-state' | 'sink' | 'edge' | 'limit'; lengthKm: number }[]
   inInflow: (lng: number, lat: number) => boolean
   inRegion: (lng: number, lat: number) => boolean
+  /** about one point in every 8 by 8 cells (about 700 m) of the area and of the inflow land, for tests that are slow per point */
+  samples: { area: [number, number][]; inflow: [number, number][] }
 }
 
 const EXIT_PATHS = 3
 /** Only the largest crossings get a marker: a district has dozens of small ones and they would hide the map. */
 const MARKS = 12
 
-/** The streams that bring water into a region (a district or a drawn shape, as [lng, lat] rings) and the ones that take it out. */
-export async function followRegionWater(
-  map: maplibregl.Map, base: string, name: string, rings: [number, number][][], look: WaterLookups,
-): Promise<RegionWaterResult | { error: string }> {
+/** The streams that bring water into a region (a district or a drawn shape, as [lng, lat] rings) and the ones that take it out. Draws nothing: see `followRegionWater`. */
+export async function computeRegionWater(
+  base: string, name: string, rings: [number, number][][], inState: (lng: number, lat: number) => boolean,
+): Promise<RegionWaterResult & { flow: ReturnType<typeof regionFlow>; grid: Awaited<ReturnType<typeof loadHydro>> } | { error: string }> {
   const grid = await loadHydro(base)
   const region = rasterRegion(grid, rings)
   if (!region) return { error: 'That area is outside the mapped flow grid.' }
@@ -315,13 +317,30 @@ export async function followRegionWater(
     let lengthKm = 0
     for (const c of down.cells) {
       const p = lngLatOf(grid, c.r, c.c)
-      if (coords.length > 0 && !look.inState(p[0], p[1])) { leaves = true; break }
+      if (coords.length > 0 && !inState(p[0], p[1])) { leaves = true; break }
       if (coords.length > 0) lengthKm += kmBetween(coords[coords.length - 1], p)
       coords.push(p)
     }
     return { exit, path: coords, end: leaves ? 'leaves-state' as const : down.end, lengthKm }
   })
 
+  return {
+    flow, grid, name, regionKm2, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
+    entries, exits, exitPaths,
+    inInflow: (lng, lat) => flow.mask.length > 0 && maskContains(grid, flow, lng, lat),
+    inRegion: (lng, lat) => maskContains(grid, region, lng, lat),
+    samples: { area: sampleMask(grid, region, 8), inflow: flow.mask.length ? sampleMask(grid, flow, 8) : [] },
+  }
+}
+
+/** The same, drawn on the map: the inflow land, markers where the largest streams cross the border, and the paths the largest exits take. */
+export async function followRegionWater(
+  map: maplibregl.Map, base: string, name: string, rings: [number, number][][], look: WaterLookups,
+): Promise<RegionWaterResult | { error: string }> {
+  const r = await computeRegionWater(base, name, rings, look.inState)
+  if ('error' in r) return r
+  const { flow, grid, ...result } = r
+  const { entries, exits, exitPaths } = result
   clearWaterOverlay(map)
   if (flow.mask.length) drawCatchment(map, flow, grid.meta.west, grid.meta.north, grid.meta.cellDeg)
   const marks = (list: NamedCrossing[]) => ({ type: 'FeatureCollection' as const, features: [...list].sort((a, b) => b.areaKm2 - a.areaKm2).slice(0, MARKS).map((x) => ({ type: 'Feature' as const, properties: { name: x.river ?? '' }, geometry: { type: 'Point' as const, coordinates: [x.lng, x.lat] } })) })
@@ -334,10 +353,5 @@ export async function followRegionWater(
     map.addLayer({ id: `${PATH}-casing`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 6 } })
     map.addLayer({ id: `${PATH}-line`, type: 'line', source: PATH, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B3C7D', 'line-width': 3 } })
   }
-  return {
-    name, regionKm2, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
-    entries, exits, exitPaths,
-    inInflow: (lng, lat) => flow.mask.length > 0 && maskContains(grid, flow, lng, lat),
-    inRegion: (lng, lat) => maskContains(grid, region, lng, lat),
-  }
+  return result
 }

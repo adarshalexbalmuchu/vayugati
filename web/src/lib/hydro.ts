@@ -230,6 +230,16 @@ export function maskContains(g: HydroGrid, m: { mask: Uint8Array; bounds: { r0: 
   return m.mask[(q.r - m.bounds.r0) * (m.bounds.c1 - m.bounds.c0 + 1) + (q.c - m.bounds.c0)] === 1
 }
 
+/** The [lng, lat] of every `step`th cell (in rows and columns) of a mask: a light sample of a region for tests that are slow per point. */
+export function sampleMask(g: HydroGrid, m: { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } }, step: number): [number, number][] {
+  const w = m.bounds.c1 - m.bounds.c0 + 1
+  const out: [number, number][] = []
+  for (let r = m.bounds.r0; r <= m.bounds.r1; r += step) {
+    for (let c = m.bounds.c0; c <= m.bounds.c1; c += step) if (m.mask[(r - m.bounds.r0) * w + (c - m.bounds.c0)] === 1) out.push(lngLatOf(g, r, c))
+  }
+  return out
+}
+
 /** Cells whose centre lies inside the rings (even-odd rule), as a mask over the box `bounds`. Rings are [lng, lat] lists. */
 export function rasterRegion(g: HydroGrid, rings: [number, number][][]): { mask: Uint8Array; bounds: { r0: number; r1: number; c0: number; c1: number } } | null {
   const { west, north, cellDeg, ncol, nrow } = g.meta
