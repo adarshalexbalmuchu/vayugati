@@ -42,6 +42,31 @@ Needs: the flow grid to reach beyond the state edge (confirm; extend from FABDEM
 
 **5. Checks.** Compare catchments against published ones: CWC basin and sub-basin boundaries, the catchment areas NRLD or the dam owners publish (Tilaiya, Maithon, Panchet, Getalsud, Chandil), and India-WRIS river lengths. Record the differences in the doc, and fix or caveat before shipping. Run the browser tests keyless (see MapTiler note), never in a loop against the keyed server.
 
+## Status, 14 Dec 2026 (pushed 3788ebc)
+
+**Built:** "Where does this area's water come from?" for an open district (button on the water card) and for a drawn circle, box or polygon (button on the area card). The card gives: land in the area, land outside that sends water in, the major rivers that bring water in and take it out (one row per river, then the smaller streams), large dams in the area and on the land above it (NRLD figures as published), canals on the India-WRIS map in and above the area (by project, not routed), what lies on the inflow land (towns, villages counted, dams, mines, plants), and for the three largest exit rivers what the water passes downstream, cut where it leaves Jharkhand or ends at a reservoir. Map: blue inflow land, markers at the 12 largest entries (blue) and exits (amber), exit paths.
+
+**Checks done (real grid, test src/lib/hydroValidation.test.ts):** model catchment against published figures, which are from secondary sources (KBA factsheet 18117 for Tilaiya and Konar, from a 1993 reference; Wikipedia for the rest), so treat them as rough:
+
+| Dam | Model km2 | Published km2 |
+|---|---|---|
+| Tilaiya | 936 | about 984 |
+| Konar | 997 | about 992 |
+| Maithon | 6,272 | about 6,000 to 6,300 |
+| Tenughat | 4,475 | 4,480 |
+| Damodar where the model path ends in the Panchet reservoir | about 10,830 | 10,961 (Panchet, Wikipedia) |
+
+The district area counted from the grid matches the published one (Ranchi 5,087 against 5,097 km2). Not found in the data: Getalsud and Chandil have no river in the dams file and their points sit off the stream, so no check was made.
+
+**Known limits, shown on the card or here:**
+- The model does not route water through a dam, so a stream that reaches a reservoir stops there ("to the Panchet reservoir, where the model stops"). Water released below the dam is not followed.
+- A river that runs along a district border is counted as crossing it several times by the grid; the card says "runs along or across the border in several places", and the inflow area (union of land) is not affected. The area drained "where it enters" for such a river includes land inside the district.
+- Water from neighbouring states is counted only as far as the grid reaches (about 0.25 deg beyond the state, almost none east); the card says "at least" when the inflow runs off the grid.
+- Canals are listed, not modelled: no command areas, no diversions.
+- With a district open the card deliberately shows land outside it (that is the answer to the question); the other layers stay inside the district.
+
+**Still to do:** Hindi words for the new card; basin and sub-basin (CWC) names, land cover, ground water stress and mines of the inflow land; each dam's own catchment and what it holds back; a water page in the district export; a phone check.
+
 ## Decisions needed from the owner
 
 1. **Figures the model calculates.** "26 km² drains here", "6.1 km path" and "5 villages on that land" are our own calculations, not published facts. The rules say published figures only. Options: keep them but label as a "model estimate" everywhere, or show the map and the named places and rivers only, with no area or length figures.
