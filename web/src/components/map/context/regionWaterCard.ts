@@ -1,5 +1,7 @@
 import { analyseDownstream, analyseUpstream } from '../../../lib/waterUse'
 import { blockCounts, canalsFor, damsFor, fmtKm2 as fmt, groupCrossings, nearestDam, regionGist, type CrossingGroup } from '../../../lib/regionWater'
+import { STATION_KINDS } from '../../../lib/regionMeasures'
+import { stationText, stretchText, villageSourcesText, wellsText } from '../../../lib/regionMeasureText'
 import type { RegionWaterResult } from '../waterTool'
 import type { RegionBundle } from './regionWaterData'
 import { downstreamSummary, el, group, heading, km, people, renderDownstream, renderUpstream } from './waterUseCard'
@@ -94,6 +96,34 @@ export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, bundl
     cover('Land cover of the area (estimate)', extras.landcover.area)
     if (inG.length) cover('Land cover of the land above (estimate)', extras.landcover.inflow)
     sec.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'Basins: India-WRIS. Blocks and their ratings: Central Ground Water Board, 2025; a block is counted if any part of it lies in the area or on the land above (sampled about every 700 m). Land cover: ESA WorldCover 2021, our count from the map’s land cover picture, an estimate. Ground water is not part of the surface-flow estimate.'))
+    into.append(sec)
+  }
+
+  // What is measured and reported on the land: stations, tested wells, villages' drinking water, polluted river stretches
+  {
+    const ms = extras.measures
+    const sec = el('div', 'mt-2 border-t border-slate-200/80 pt-1.5')
+    sec.append(heading('Measured and reported on this land', 'Counts of published records: monitoring stations, wells tested, the drinking water villages list, and river stretches listed as polluted.'))
+    const stations = (title: string, m: typeof ms.area | null) => {
+      if (!m) return
+      const parts = STATION_KINDS.filter((k) => m.stations[k] > 0).map((k) => stationText(k, m.stations[k]))
+      sec.append(row(title, parts.length ? parts.join(', ') : 'none listed'))
+    }
+    stations('Monitoring stations in the area', ms.area)
+    stations('Monitoring stations on the land above', ms.inflow)
+    const wells = (title: string, m: typeof ms.area | null) => m && m.wells.tested > 0 && sec.append(row(title, wellsText(m.wells)))
+    wells('Wells tested in the area (2024)', ms.area)
+    wells('Wells tested on the land above (2024)', ms.inflow)
+    const vill = (title: string, m: typeof ms.area | null) => m && m.villages.recorded > 0 && sec.append(row(title, villageSourcesText(m.villages, extras.villageSources)))
+    vill('Drinking water sources villages list in the area', ms.area)
+    vill('Drinking water sources villages list on the land above', ms.inflow)
+    const stretches = (title: string, list: typeof extras.polluted.area) => {
+      const g = group(title, list.map((x) => ({ name: x.river, detail: stretchText(x) })), (k) => `and ${k} more`)
+      if (g) sec.append(g)
+    }
+    stretches('Rivers of the area with a polluted stretch listed by CPCB', extras.polluted.area)
+    stretches('Rivers of the land above with a polluted stretch listed by CPCB', extras.polluted.inflow.filter((x) => !extras.polluted.area.some((y) => y.river === x.river)))
+    sec.append(el('p', 'mt-1 text-[10px] leading-snug text-slate-400', 'These layers cover Jharkhand only, so for the land above they count only its part inside the state. Stations: India-WRIS listing (the number of stations, not how well they report). Wells: Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024; a sample of wells against the BIS IS 10500 limits, fluoride 1.5 and nitrate 45 mg/l, counted if any of its tests was over. Villages: Census of India 2011 village directory, counted from the sources each village lists (a village can list several). Polluted stretches: Central Pollution Control Board, September 2025, from the monitoring of 2022 and 2023; BOD over 3 mg/l, priority III worst to V; a river that is not listed was within the limit at the points monitored or was not monitored, and rivers the map does not hold are not checked.'))
     into.append(sec)
   }
 

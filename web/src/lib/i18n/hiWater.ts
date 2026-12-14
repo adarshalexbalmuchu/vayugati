@@ -5,6 +5,30 @@
  */
 export const HI_WATER: Record<string, string> = {
   // the button and the card
+  // measured and reported on the land (15 Dec 2026)
+  'Measured and reported on this land': 'इस ज़मीन पर मापा और दर्ज किया गया',
+  'Counts of published records: monitoring stations, wells tested, the drinking water villages list, and river stretches listed as polluted.': 'प्रकाशित रिकॉर्ड की गिनती: निगरानी केंद्र, जाँचे गए कुएँ, गाँवों के बताए पीने के पानी के स्रोत, और प्रदूषित बताई गई नदी की पट्टियाँ।',
+  'Monitoring stations in the area': 'इलाके में निगरानी केंद्र', 'Monitoring stations on the land above': 'ऊपर की ज़मीन पर निगरानी केंद्र', 'Monitoring stations in the district': 'ज़िले में निगरानी केंद्र',
+  'none listed': 'कोई सूचीबद्ध नहीं',
+  'ground water level wells': 'भूजल स्तर वाले कुएँ', 'rainfall gauges': 'वर्षामापी', 'water quality stations': 'जल गुणवत्ता केंद्र', 'reservoir stations': 'जलाशय केंद्र',
+  'Wells tested in the area (2024)': 'इलाके में जाँचे गए कुएँ (2024)', 'Wells tested on the land above (2024)': 'ऊपर की ज़मीन पर जाँचे गए कुएँ (2024)', 'Wells tested in the district (2024)': 'ज़िले में जाँचे गए कुएँ (2024)',
+  '{n} tested: {f} over the fluoride limit, {no3} over the nitrate limit': '{n} जाँचे गए: {f} फ्लोराइड की सीमा से ऊपर, {no3} नाइट्रेट की सीमा से ऊपर',
+  'Drinking water sources villages list in the area': 'इलाके के गाँव जिन पीने के पानी के स्रोतों को बताते हैं', 'Drinking water sources villages list on the land above': 'ऊपर की ज़मीन के गाँव जिन पीने के पानी के स्रोतों को बताते हैं', 'Drinking water sources villages list in the district': 'ज़िले के गाँव जिन पीने के पानी के स्रोतों को बताते हैं',
+  'of {n} villages with a record': 'रिकॉर्ड वाले {n} गाँवों में से',
+  'The monitoring stations, wells and villages are counted only inside Jharkhand, so for the land above they cover only its part inside the state.': 'निगरानी केंद्र, कुएँ और गाँव केवल झारखंड के भीतर गिने जाते हैं, इसलिए ऊपर की ज़मीन के लिए ये केवल उसका राज्य के भीतर का हिस्सा दिखाते हैं।', 'Rivers of the area with a polluted stretch listed by CPCB': 'इलाके की नदियाँ जिनकी एक पट्टी CPCB ने प्रदूषित बताई है', 'Rivers of the land above with a polluted stretch listed by CPCB': 'ऊपर की ज़मीन की नदियाँ जिनकी एक पट्टी CPCB ने प्रदूषित बताई है', 'Rivers of the district with a polluted stretch listed by CPCB': 'ज़िले की नदियाँ जिनकी एक पट्टी CPCB ने प्रदूषित बताई है',
+  'highest BOD {v} mg/l; priority {p}': 'सबसे अधिक BOD {v} मिग्रा/ली; प्राथमिकता {p}',
+  'from Harmu Bridge to where it meets the Subarnarekha': 'Harmu Bridge से वहाँ तक जहाँ यह Subarnarekha से मिलती है',
+  'from Hatia Road Bridge, Ranchi, to Ghatisla Bridge': 'Hatia Road Bridge, Ranchi से Ghatisla Bridge तक',
+  'from Rohini Project, Ranchi, to Sindri': 'Rohini Project, Ranchi से Sindri तक',
+  'at Galudih Barrage': 'Galudih Barrage पर',
+  'before it meets the Subarnarekha': 'Subarnarekha से मिलने से पहले',
+  'from Kanke Dam to BIT Mesra, Ranchi': 'Kanke Dam से BIT Mesra, Ranchi तक',
+  'near Telmucho Bridge': 'Telmucho Bridge के पास',
+  'tributary at Patratu': 'Patratu पर सहायक नदी',
+  'at Manoharpur, after it meets the Koina': 'Manoharpur पर, Koina से मिलने के बाद',
+  'at Manoharpur': 'Manoharpur पर',
+  'These layers cover Jharkhand only, so for the land above they count only its part inside the state. Stations: India-WRIS listing (the number of stations, not how well they report). Wells: Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024; a sample of wells against the BIS IS 10500 limits, fluoride 1.5 and nitrate 45 mg/l, counted if any of its tests was over. Villages: Census of India 2011 village directory, counted from the sources each village lists (a village can list several). Polluted stretches: Central Pollution Control Board, September 2025, from the monitoring of 2022 and 2023; BOD over 3 mg/l, priority III worst to V; a river that is not listed was within the limit at the points monitored or was not monitored, and rivers the map does not hold are not checked.':
+    'ये परतें केवल झारखंड को ढकती हैं, इसलिए ऊपर की ज़मीन के लिए ये केवल उसका राज्य के भीतर का हिस्सा गिनती हैं। केंद्र: India-WRIS की सूची (केंद्रों की संख्या, यह नहीं कि वे कितनी अच्छी तरह रिपोर्ट करते हैं)। कुएँ: केंद्रीय भूजल बोर्ड, झारखंड भूजल गुणवत्ता वार्षिकी 2024; कुओं का एक नमूना BIS IS 10500 की सीमाओं के सामने, फ्लोराइड 1.5 और नाइट्रेट 45 मिग्रा/ली, किसी भी जाँच में सीमा से ऊपर होने पर गिना गया। गाँव: भारत की जनगणना 2011 की गाँव निर्देशिका, हर गाँव के बताए स्रोतों से गिना गया (एक गाँव कई बता सकता है)। प्रदूषित पट्टियाँ: केंद्रीय प्रदूषण नियंत्रण बोर्ड, सितंबर 2025, 2022 और 2023 की निगरानी से; BOD 3 मिग्रा/ली से ऊपर, प्राथमिकता III सबसे खराब से V तक; जो नदी सूची में नहीं है वह निगरानी के बिंदुओं पर सीमा के भीतर थी या उसकी निगरानी नहीं हुई, और जो नदियाँ नक्शे में नहीं हैं उनकी जाँच नहीं हुई।',
   'Where does this area’s water come from?': 'इस इलाके का पानी कहाँ से आता है?',
   'Where this area’s water comes from': 'इस इलाके का पानी कहाँ से आता है',
   'The drawn area': 'खींचा गया इलाका',
@@ -195,6 +219,13 @@ const damPartHi = (p: string): string => {
 }
 
 /** Phrases with numbers and names in them. `end` turns how far a stream goes into Hindi (translate.ts). */
+const SRC_NAMES = 'Tap water \\(treated\\)|Tap water \\(untreated\\)|Covered well|Uncovered well|Hand pump|Tube well or borehole|Spring|River or canal|Tank, pond or lake'
+const stationsHi = (s: string): string | null => {
+  const parts = [...s.matchAll(/(ground water level wells|rainfall gauges|water quality stations|reservoir stations): ([\d,]+)/g)]
+  return parts.length ? parts.map((m) => `${HI_WATER[m[1]]}: ${m[2]}`).join(', ') : null
+}
+const sourcesHi = (s: string): string => s.replace(new RegExp(`(${SRC_NAMES}) ([\\d,]+)`, 'g'), (_, name: string, n: string) => `${name === 'Hand pump' ? 'हैंडपंप' : HI_WATER[name] ?? name} ${n}`)
+
 /** What translate.ts lends the patterns: how far a stream goes, the name of an area, and a count of towns, villages and the like. */
 export interface WaterTools { end: (e: string) => string | null; name: (n: string) => string; counted: (c: string) => string | null }
 
@@ -209,6 +240,10 @@ export const PATTERNS_WATER: [RegExp, (m: RegExpMatchArray, t: WaterTools) => st
     return b == null ? null : `मॉडल में किसी भी आकार की कोई धारा ${t.name(m[1])} में बाहर से नहीं आती: जो पानी इस तक पहुँचता है वह इसी पर गिरता है।${b ? ` पानी ${b} से बाहर निकलता है।` : ''}`
   }],
   [/^Where does (.+)’s water come from\?$/, (m, t) => `${t.name(m[1])} का पानी कहाँ से आता है?`],
+  [/^(?:(?:ground water level wells|rainfall gauges|water quality stations|reservoir stations): [\d,]+)(?:, .+)*$/, (m) => stationsHi(m[0])],
+  [/^([\d,]+) tested: ([\d,]+) over the fluoride limit, ([\d,]+) over the nitrate limit$/, (m) => `${m[1]} जाँचे गए: ${m[2]} फ्लोराइड की सीमा से ऊपर, ${m[3]} नाइट्रेट की सीमा से ऊपर`],
+  [/^(.+) \(of ([\d,]+) villages with a record\)$/, (m) => `${sourcesHi(m[1])} (रिकॉर्ड वाले ${m[2]} गाँवों में से)`],
+  [/^(.+); highest BOD ([\d.]+) mg\/l; priority (III|IV|V)$/, (m) => `${HI_WATER[m[1]] ?? m[1]}; सबसे अधिक BOD ${m[2]} मिग्रा/ली; प्राथमिकता ${m[3]}`],
   [/^(\d+) smaller (?:stream|streams)$/, (m) => `${m[1]} छोटी धाराएँ`],
   [/^(?:(runs along or across the border in several places|crosses the border (\d+) times); )?(the largest|up to) about ([\d.,]+) km² drained (where it enters|as it leaves)$/, (m) => {
     const border = m[1] ? (m[2] ? `सीमा को ${m[2]} बार पार करती है; ` : 'सीमा के साथ या उसे कई जगह पार करती है; ') : ''

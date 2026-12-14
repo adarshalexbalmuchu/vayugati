@@ -22,7 +22,7 @@ from pathlib import Path
 
 BASE = "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn"
 OUT = Path(__file__).resolve().parents[3] / "data" / "jharkhand" / "sources" / "fabdem"
-BBOX = (83.3, 21.9, 88.0, 25.4)  # a little wider than the state: W, S, E, N
+BBOX = (80.0, 21.0, 88.0, 26.0)  # W, S, E, N: the 5 x 5 degrees of the first build plus 3 degrees west (the Sone basin), 15 Dec 2026
 UA = {"User-Agent": "vayugati data build"}
 
 

@@ -10,3 +10,4 @@ Extracted as printed; nothing estimated. Re-extract only from these documents.
 District names follow the Census spelling (Purbi Singhbhum, Pashchimi Singhbhum, Saraikela-Kharsawan),
 which matches `processed/districts.geojson`.
 | `osm_districts_admin5_2026-11-03.geojson` | The 24 district boundaries (admin_level 5) from OpenStreetMap, extracted from the Geofabrik eastern-zone pbf (data as of 3 Nov 2026), ODbL. One of three open sources fused into the district outlines. | OSM, 3 Nov 2026 |
+| `cpcb_polluted_river_stretches_2025` (not stored: rows copied into `web/src/lib/riverQuality.ts`) | Central Pollution Control Board, Polluted River Stretches for Restoration of Water Quality, September 2025, Table 3.13 and annexure (Jharkhand: 10 rivers; highest BOD of 2022 and 2023, priority class). Read from the copy on https://dste.py.gov.in/ppcc/pdf/Laboratory/PRS-2025.pdf. | Sep 2025 |

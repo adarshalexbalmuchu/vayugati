@@ -16,9 +16,12 @@ export interface WaterGauge {
   colour: string
 }
 
+/** Permissible limits in drinking water (BIS IS 10500), mg per litre. */
+export const LIMITS = { f: 1.5, no3: 45 } as const
+
 const CHEMICALS = [
-  { key: 'f', label: 'Fluoride', limit: 1.5, colour: WATER_TEST_COLORS.fluoride },
-  { key: 'no3', label: 'Nitrate', limit: 45, colour: WATER_TEST_COLORS.nitrate },
+  { key: 'f', label: 'Fluoride', limit: LIMITS.f, colour: WATER_TEST_COLORS.fluoride },
+  { key: 'no3', label: 'Nitrate', limit: LIMITS.no3, colour: WATER_TEST_COLORS.nitrate },
 ] as const
 
 function verdictOf(tests: WaterGauge['tests']): string {

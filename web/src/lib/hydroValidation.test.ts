@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { damCatchment } from './regionWater'
 import { nearestRiver, type Seg } from '../components/map/waterTool'
-import { accKm2, cellOf, followDownstream, snapToStream, upstreamOf, type HydroGrid } from './hydro'
+import { accKm2, cellOf, followDownstream, rasterRegion, regionFlow, snapToStream, upstreamOf, type HydroGrid } from './hydro'
 
 /**
  * The real flow grid against catchment areas published for large dams (checked 14 Dec 2026). The published figures are from secondary sources
@@ -64,5 +64,26 @@ describe.skipIf(!have)('flow grid against published dam catchments', () => {
     expect(got.Konar ?? 0).toBeGreaterThan(900)
     expect(got.Maithon ?? 0).toBeGreaterThan(5800)
     expect(got['Panchet Hill'] ?? null).toBeNull() // the model's grid is not reliable at that reservoir
+  })
+
+  // The grid reaches west to 80.6 E and south to 21.4 N (extended 15 Dec 2026), so the Sone and Odisha catchments that feed the state are whole.
+  describe('the land that sends water into a district', () => {
+    const districts = JSON.parse(readFileSync('public/city-packs/jharkhand/districts.geojson', 'utf8')) as { features: { properties: { name: string }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] }
+    const flowOf = (name: string) => {
+      const f = districts.features.find((x) => x.properties.name === name)!
+      const rings = (f.geometry.type === 'Polygon' ? f.geometry.coordinates : (f.geometry.coordinates as number[][][][]).flat()) as [number, number][][]
+      return regionFlow(g, rasterRegion(g, rings)!)
+    }
+    it('is complete for the districts on the Sone and for Pashchimi Singhbhum', () => {
+      for (const name of ['Garhwa', 'Palamu', 'Pashchimi Singhbhum']) {
+        const r = flowOf(name)
+        expect(r.touchesEdge, name).toBe(false)
+        expect(r.truncated, name).toBe(false)
+      }
+      expect(flowOf('Garhwa').inflowAreaKm2).toBeGreaterThan(30000) // the Sone and Kanhar from Madhya Pradesh and Chhattisgarh
+    })
+    it('still runs off the grid for Sahibganj, whose Ganga comes from the Himalaya', () => {
+      expect(flowOf('Sahibganj').touchesEdge).toBe(true)
+    })
   })
 })

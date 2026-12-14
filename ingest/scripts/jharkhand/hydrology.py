@@ -5,6 +5,7 @@ Run (needs numpy < 2.4 (pysheds uses np.in1d), scipy, rasterio, numba and pyshed
     python hydrology.py dem     # FABDEM tiles -> 90 m elevation grid
     python hydrology.py flow    # fill depressions, D8 flow direction, flow accumulation
     python hydrology.py flow burn   # the same after lowering the India-WRIS major rivers into the elevation (stream burning)
+    python hydrology.py reach   # which cells drain into the state (so the browser files can leave out the rest)
     python hydrology.py check   # compare the computed streams with the India-WRIS major rivers
     python hydrology.py pack    # the files the web app loads (web/public/city-packs/jharkhand/water/)
 
@@ -17,8 +18,8 @@ Method (the standard one, written down so it can be repeated and questioned):
   it), the standard way to make flow follow mapped channels through reservoirs and flat floodplains, where a 90 m grid alone loses
   the river. It ties the network to India-WRIS, so it is judged on independent figures (dam catchment areas), not on the river check.
 - Streams are cells whose drainage area is at least STREAM_KM2 (a display and snapping choice, not a mapped fact).
-- The grid covers 83-88 E, 21-26 N (the 25 FABDEM tiles). Drainage that comes from outside this box is cut at the edge: the
-  web app says so when a catchment touches it.
+- The grid covers 80-88 E, 21-26 N (the 40 FABDEM tiles; the first build, to 14 Dec 2026, covered 83-88 E). Drainage that comes from
+  outside this box is cut at the edge: the web app says so when a catchment touches it.
 India-WRIS (Central Water Commission) stays the authority we show for river names and basins; this computation is a
 terrain-based estimate and is checked against it (`check`).
 """
@@ -37,7 +38,7 @@ WRIS = ROOT / "data" / "jharkhand" / "sources" / "wris"
 OUT = ROOT / "data" / "jharkhand" / "processed" / "hydro"
 PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand" / "water"
 
-W, S, E, N = 83, 21, 88, 26  # tile corners: 5 x 5 one-degree tiles
+W, S, E, N = 80, 21, 88, 26  # tile corners: 8 x 5 one-degree tiles (3 degrees west of the first build, for the Sone basin; 15 Dec 2026)
 STEP = 3  # 30 m -> 90 m
 CELL_DEG = STEP / 3600
 NCOL = (E - W) * 3600 // STEP
@@ -130,6 +131,36 @@ def flow() -> None:
     print("done", np.asarray(fdir).shape, float(np.asarray(acc).max()))
 
 
+def reach() -> None:
+    """Which cells of the whole grid send their water into Jharkhand, sooner or later (the state itself included). Only these matter to the
+    web app, which never asks about land whose water does not reach the state: pack() zeroes the rest, so the files stay small although
+    the grid is wide. Pointer doubling over the flow direction, then saved as reach.npy."""
+    from rasterio import features
+    from rasterio.transform import from_origin
+
+    fdir = np.load(OUT / f"fdir{SUFFIX}.npy")
+    state = json.loads((PACK.parent / "state.geojson").read_text())
+    inst = features.rasterize([f["geometry"] for f in state["features"]], out_shape=(NROW, NCOL), transform=from_origin(W, N, CELL_DEG, CELL_DEG), dtype="uint8").astype(bool)
+    dr, dc, ok = np.zeros(260, dtype=np.int8), np.zeros(260, dtype=np.int8), np.zeros(260, dtype=bool)
+    for k, (a, b) in {64: (-1, 0), 128: (-1, 1), 1: (0, 1), 2: (1, 1), 4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1)}.items():
+        dr[k], dc[k], ok[k] = a, b, True
+    f = np.clip(fdir, 0, 259).astype(np.int16)
+    go = ok[f]
+    rr = np.arange(NROW, dtype=np.int32)[:, None] + np.where(go, dr[f], 0)
+    cc = np.arange(NCOL, dtype=np.int32)[None, :] + np.where(go, dc[f], 0)
+    off = ((rr < 0) | (rr >= NROW) | (cc < 0) | (cc >= NCOL)).ravel()
+    nxt = (np.clip(rr, 0, NROW - 1) * NCOL + np.clip(cc, 0, NCOL - 1)).astype(np.int32).ravel()
+    me = np.arange(NROW * NCOL, dtype=np.int32)
+    nxt[off | ~go.ravel()] = me[off | ~go.ravel()]  # no outflow, or the flow leaves the grid: stays on its cell
+    hit = inst.ravel().copy()
+    for _ in range(16):
+        hit |= hit[nxt]
+        nxt = nxt[nxt]
+    hit = hit.reshape(NROW, NCOL)
+    print("cells that drain into the state:", int(hit.sum()), "of", NROW * NCOL)
+    np.save(OUT / "reach.npy", hit)
+
+
 def _area_km2(acc: np.ndarray) -> np.ndarray:
     """Drainage area of every cell in km2: cells counted times the area of a cell at that latitude."""
     lat = N - (np.arange(NROW) + 0.5) * CELL_DEG
@@ -183,7 +214,8 @@ ESRI_TO_INDEX = {1: 1, 2: 2, 4: 3, 8: 4, 16: 5, 32: 6, 64: 7, 128: 8}  # E SE S 
 
 
 # What the browser gets: the state with a margin (the rest of the grid is not needed to follow water inside Jharkhand).
-PACK_W, PACK_E, PACK_S, PACK_N = 83.05, 88.0, 21.75, 25.6
+PACK_W, PACK_E, PACK_S, PACK_N = 80.6, 88.0, 21.4, 25.6  # 15 Dec 2026: west to 80.6 (the Sone basin) and south to 21.4 (Odisha); was 83.05, 88.0, 21.75, 25.6
+KEEP_RING = 40  # cells (about 3.6 km) around the state kept even where the water leaves it, so a path can be followed out
 SNAP_KM2 = 1.0  # cells draining less than this carry no accumulation byte (so the file compresses well)
 
 
@@ -245,6 +277,14 @@ def pack() -> None:
     lg = np.clip(np.round(np.log2(np.maximum(acc, 1)) * 10), 0, 255).astype(np.uint8)
     lg[_area_km2(acc) < SNAP_KM2] = 0
     flat = flat_flags()
+    from scipy import ndimage
+
+    keep = np.load(OUT / "reach.npy")
+    keep = keep | ndimage.binary_dilation(keep, iterations=KEEP_RING)
+    idx[~keep] = 0
+    lg[~keep] = 0
+    flat[~keep] = 0
+    print("kept", int(keep[r0:r1, c0:c1].sum()), "of", (r1 - r0) * (c1 - c0), "cells in the browser files")
     for name, a in (("flowdir", idx[r0:r1, c0:c1]), ("flowacc", lg[r0:r1, c0:c1]), ("flowflat", flat[r0:r1, c0:c1])):
         (PACK / f"{name}.bin").write_bytes(gzip.compress(np.ascontiguousarray(a).tobytes(), 9))
         print(name, a.shape, (PACK / f"{name}.bin").stat().st_size // 1024, "KB")
@@ -261,4 +301,4 @@ def pack() -> None:
 
 
 if __name__ == "__main__":
-    {"dem": dem, "flow": flow, "check": check, "pack": pack}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()
+    {"dem": dem, "flow": flow, "reach": reach, "check": check, "pack": pack}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()

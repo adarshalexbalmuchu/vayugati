@@ -137,14 +137,21 @@ describe('where this area’s water comes from, in Hindi', () => {
     'Upstream: what drains into this area', 'The land inside the blue area sends its water into the area (and more beyond the mapped area).',
     'The largest 3 streams that leave the area, followed downstream (the blue-edged lines on the map).',
     'A terrain-based estimate from FABDEM (about 90 m), not a measurement. It follows where the land slopes and counts only streams draining 10 km² or more; it does not know about pumping, drains, canals or how dams are run. River names are India-WRIS. The land above the area runs off the edge of the mapped box, so the area counted is a minimum. Streams are placed on a 90 m grid, so where they cross the border can be off by a cell or two.',
+    'These layers cover Jharkhand only, so for the land above they count only its part inside the state. Stations: India-WRIS listing (the number of stations, not how well they report). Wells: Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024; a sample of wells against the BIS IS 10500 limits, fluoride 1.5 and nitrate 45 mg/l, counted if any of its tests was over. Villages: Census of India 2011 village directory, counted from the sources each village lists (a village can list several). Polluted stretches: Central Pollution Control Board, September 2025, from the monitoring of 2022 and 2023; BOD over 3 mg/l, priority III worst to V; a river that is not listed was within the limit at the points monitored or was not monitored, and rivers the map does not hold are not checked.',
+    'Measured and reported on this land', 'Monitoring stations in the area', 'Wells tested on the land above (2024)', 'none listed', 'Rivers of the area with a polluted stretch listed by CPCB',
+    'ground water level wells: 1,011, rainfall gauges: 158, water quality stations: 12, reservoir stations: 1',
+    '150 tested: 12 over the fluoride limit, 3 over the nitrate limit',
+    'Hand pump 1,050, Tube well or borehole 800, Tank, pond or lake 120 (of 1,204 villages with a record)',
+    'from Hatia Road Bridge, Ranchi, to Ghatisla Bridge; highest BOD 6.1 mg/l; priority IV',
+    'at Manoharpur, after it meets the Koina; highest BOD 3.2 mg/l; priority V',
   ]
   it('leaves no sentence in English', () => {
-    const names = /Ranchi|Pakur|Subarnarekha|Damodar|Karo|Koel|Ganga|Barakar|Angara|Burmu|Panchet|Valley Corporation|Hydropower|Flood Control|Water Supply|km²|FABDEM|India-WRIS|Tree cover|Cropland|Built-up/g
+    const names = /Ranchi|Pakur|Subarnarekha|Damodar|Karo|Koel|Ganga|Barakar|Angara|Burmu|Panchet|Valley Corporation|Hydropower|Flood Control|Water Supply|km²|FABDEM|India-WRIS|Tree cover|Cropland|Built-up|Harmu|Hatia Road Bridge|Ghatisla Bridge|Manoharpur|Koina|BOD|mg|Ranchi/g
     for (const e of english) {
       const hi = toHindi(e)
       expect(hi, e).not.toBeNull()
       const rest = (hi ?? '').replace(names, '')
-      expect(rest, e).not.toMatch(/\b(the|and|of|km|from|within|water|rivers?|streams?|blocks?|dam|reservoir)\b/)
+      expect(rest, e).not.toMatch(/\b(the|and|of|km|from|within|water|rivers?|streams?|blocks?|dam|reservoir|wells?|tested|villages?|priority|stations?)\b/)
     }
   })
   it('keeps the figures and the names', () => {

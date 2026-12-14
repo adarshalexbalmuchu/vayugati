@@ -9,6 +9,8 @@ import type { ReportSection } from './reportModel'
 import { blockCounts, canalsFor, damsFor, fmtKm2, groupCrossings, nearestDam, type BlockStatus, type CanalHit, type DamHit, type NamedCrossing } from './regionWater'
 import type { FeatureCollection } from 'geojson'
 import type { FigureRow } from './areaFigures'
+import { STATION_KINDS, type Measures, type StationKind } from './regionMeasures'
+import { CPCB_SOURCE, type PollutedStretch } from './riverQuality'
 
 type Parts = { label: string; pct: number }[] | null
 
@@ -26,6 +28,9 @@ export interface RegionWaterFacts {
   basins: { area: string[]; inflow: string[] }
   blocks: { area: BlockStatus[]; inflow: BlockStatus[] }
   landcover: { area: Parts; inflow: Parts }
+  measures: { area: Measures; inflow: Measures | null }
+  villageSources: string[]
+  polluted: { area: PollutedStretch[]; inflow: PollutedStretch[] }
 }
 
 interface Source {
@@ -42,7 +47,7 @@ interface Source {
 
 export function regionWaterFacts(
   r: Source, data: NearData, canals: FeatureCollection | null,
-  extras: { damCatch: Map<string, { areaKm2: number }>; basins: RegionWaterFacts['basins']; blocks: RegionWaterFacts['blocks']; landcover: RegionWaterFacts['landcover'] },
+  extras: { damCatch: Map<string, { areaKm2: number }>; basins: RegionWaterFacts['basins']; blocks: RegionWaterFacts['blocks']; landcover: RegionWaterFacts['landcover']; measures: RegionWaterFacts['measures']; villageSources: string[]; polluted: RegionWaterFacts['polluted'] },
 ): RegionWaterFacts {
   return {
     name: r.name, regionKm2: r.regionKm2, inflowKm2: r.inflowKm2, lowerBound: r.areaIsLowerBound, entries: r.entries, exits: r.exits,
@@ -58,8 +63,11 @@ export function regionWaterFacts(
     dams: damsFor(data.dams, r.inRegion, r.inInflow).map((d) => ({ ...d, catchKm2: extras.damCatch.get(d.name)?.areaKm2 ?? null })),
     canals: canals ? canalsFor(canals, r.inRegion, r.inInflow) : [],
     basins: extras.basins, blocks: extras.blocks, landcover: extras.landcover,
+    measures: extras.measures, villageSources: extras.villageSources, polluted: extras.polluted,
   }
 }
+
+const STATION_SAY: Record<StationKind, string> = { groundwater_level: 'ground water level wells', rainfall: 'rainfall gauges', water_quality: 'water quality stations', reservoir: 'reservoir stations' }
 
 const list = (xs: string[], more: string, max = 6) => (xs.length <= max ? xs.join(', ') : `${xs.slice(0, max).join(', ')} ${more.replace('{n}', String(xs.length - max))}`)
 
@@ -96,6 +104,22 @@ export function waterSection(f: RegionWaterFacts, say: Say): ReportSection {
   if (above.length) add('Blocks on the land above', `${above.length}: ${counts(above)}`)
   const cover = (p: Parts) => (p ? p.slice(0, 4).map((x) => `${say(x.label)} ${x.pct}%`).join(', ') : null)
   add('Land cover of the land above (estimate)', cover(f.landcover.inflow))
+  const stationLine = (m: Measures | null) => (m ? STATION_KINDS.filter((k) => m.stations[k] > 0).map((k) => `${say(STATION_SAY[k])}: ${m.stations[k].toLocaleString('en-IN')}`).join(', ') || say('none listed') : null)
+  add('Monitoring stations in the district', stationLine(f.measures.area))
+  add('Monitoring stations on the land above', stationLine(f.measures.inflow))
+  const wellsLine = (m: Measures | null) => (m && m.wells.tested > 0 ? say('{n} tested: {f} over the fluoride limit, {no3} over the nitrate limit', { n: m.wells.tested, f: m.wells.overFluoride, no3: m.wells.overNitrate }) : null)
+  add('Wells tested in the district (2024)', wellsLine(f.measures.area))
+  add('Wells tested on the land above (2024)', wellsLine(f.measures.inflow))
+  const villLine = (m: Measures | null) => {
+    if (!m || m.villages.recorded === 0) return null
+    const top = f.villageSources.map((s, i) => ({ s, c: m.villages.counts[i] })).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, 4)
+    return `${top.map((x) => `${say(x.s)} ${x.c.toLocaleString('en-IN')}`).join(', ')} (${say('of {n} villages with a record', { n: m.villages.recorded.toLocaleString('en-IN') })})`
+  }
+  add('Drinking water sources villages list in the district', villLine(f.measures.area))
+  add('Drinking water sources villages list on the land above', villLine(f.measures.inflow))
+  const stretch = (x: PollutedStretch) => `${x.river}: ${say(x.stretch)}; ${say('highest BOD {v} mg/l; priority {p}', { v: x.bodMax, p: x.priority })}`
+  add('Rivers of the district with a polluted stretch listed by CPCB', f.polluted.area.map(stretch).join('. '))
+  add('Rivers of the land above with a polluted stretch listed by CPCB', f.polluted.inflow.filter((x) => !f.polluted.area.some((y) => y.river === x.river)).map(stretch).join('. '))
   for (const p of f.exitPaths) {
     const end = p.end === 'leaves-state' ? say('then it leaves Jharkhand') : p.end === 'sink' && p.reservoir ? say('to the {dam} reservoir, where the model stops', { dam: p.reservoir }) : p.end === 'sink' ? say('to a low point with no outlet in the data') : say('to the edge of the mapped area')
     const passes = [p.towns.length ? say('towns: {names}', { names: list(p.towns, more, 5) }) : null, p.dams.length ? say('dams: {names}', { names: list(p.dams, more, 3) }) : null].filter(Boolean).join('; ')
@@ -105,8 +129,8 @@ export function waterSection(f: RegionWaterFacts, say: Say): ReportSection {
     id: 'water',
     title: say('Where the district’s water comes from'),
     table: { head: [say('Item'), say('What the map shows')], rows },
-    notes: [say('A terrain-based estimate from the FABDEM elevation model (about 90 m), not a measurement. It follows where the land slopes and counts only streams draining 10 km² or more. It does not know about pumping, drains or canals, or how dams are run, and does not follow water through a dam. It shows where water comes from and goes, not how much arrives, and not pollution or flooding. Water from other states is counted only as far as the mapped area reaches.')],
-    sources: ['FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0): water paths and catchments, a modelled estimate', 'India-WRIS: rivers, basins, canals', 'National Register of Large Dams (CWC): dams as published', 'Central Ground Water Board 2025: block ratings', 'ESA WorldCover 2021, counted by Vayu Gati'],
+    notes: [say('The monitoring stations, wells and villages are counted only inside Jharkhand, so for the land above they cover only its part inside the state.'), say('A terrain-based estimate from the FABDEM elevation model (about 90 m), not a measurement. It follows where the land slopes and counts only streams draining 10 km² or more. It does not know about pumping, drains or canals, or how dams are run, and does not follow water through a dam. It shows where water comes from and goes, not how much arrives, and not pollution or flooding. Water from other states is counted only as far as the mapped area reaches.')],
+    sources: ['FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0): water paths and catchments, a modelled estimate', 'India-WRIS: rivers, basins, canals', 'National Register of Large Dams (CWC): dams as published', 'Central Ground Water Board 2025: block ratings', 'ESA WorldCover 2021, counted by Vayu Gati', 'India-WRIS: monitoring stations as listed', 'Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024: wells tested', 'Census of India 2011 village directory, via India-WRIS: drinking water sources, counted by Vayu Gati', CPCB_SOURCE],
   }
 }
 
@@ -131,6 +155,20 @@ export function waterRows(f: RegionWaterFacts): FigureRow[] {
   for (const c of blockCounts(f.blocks.area)) add(`Ground water blocks the district touches, rated ${c.cls}`, c.n, 'blocks', 'Central Ground Water Board 2025')
   for (const c of blockCounts(f.blocks.inflow.filter((b) => !f.blocks.area.some((x) => x.name === b.name && x.district === b.district)))) add(`Ground water blocks on the land above, rated ${c.cls}`, c.n, 'blocks', 'Central Ground Water Board 2025')
   for (const p of f.landcover.inflow ?? []) add(`Land cover of the land above: ${p.label}`, p.pct, '% (estimate)', 'ESA WorldCover 2021, counted by Vayu Gati')
+  const csvMeasures = (m: Measures | null, where: string) => {
+    if (!m) return
+    for (const k of STATION_KINDS) add(`Monitoring stations ${where}: ${STATION_SAY[k]}`, m.stations[k], 'stations', 'India-WRIS listing')
+    if (m.wells.tested > 0) {
+      add(`Wells tested ${where}, 2024`, m.wells.tested, 'wells', 'Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024')
+      add(`Wells tested ${where}, over the fluoride limit (1.5 mg/l)`, m.wells.overFluoride, 'wells', 'Central Ground Water Board 2024; limit BIS IS 10500')
+      add(`Wells tested ${where}, over the nitrate limit (45 mg/l)`, m.wells.overNitrate, 'wells', 'Central Ground Water Board 2024; limit BIS IS 10500')
+    }
+    if (m.villages.recorded > 0) f.villageSources.forEach((s, i) => add(`Villages ${where} listing this drinking water source: ${s}`, m.villages.counts[i], `villages of ${m.villages.recorded} with a record`, 'Census of India 2011 village directory, via India-WRIS; counted by Vayu Gati'))
+  }
+  csvMeasures(f.measures.area, 'in the district')
+  csvMeasures(f.measures.inflow, 'on the land above')
+  for (const x of f.polluted.area) add(`Polluted stretch listed by CPCB, on a river of the district: ${x.river} ${x.stretch}`, x.bodMax, `mg/l highest BOD, priority ${x.priority}`, CPCB_SOURCE)
+  for (const x of f.polluted.inflow.filter((y) => !f.polluted.area.some((z) => z.river === y.river))) add(`Polluted stretch listed by CPCB, on a river of the land above: ${x.river} ${x.stretch}`, x.bodMax, `mg/l highest BOD, priority ${x.priority}`, CPCB_SOURCE)
   for (const p of f.exitPaths) add(`Followed downstream: ${p.river ?? 'a smaller stream'}`, Math.round(p.lengthKm * 10) / 10, p.end === 'leaves-state' ? 'km, then it leaves Jharkhand' : p.end === 'sink' ? 'km, to a low point or reservoir where the model stops' : 'km', FLOW)
   return rows
 }
