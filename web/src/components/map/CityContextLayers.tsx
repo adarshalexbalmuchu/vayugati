@@ -58,6 +58,7 @@ import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
 import { basemapProvider, maptilerKey } from '../../lib/basemaps'
+import { addPlaceReportButton, openPlaceReport } from './context/placeReport'
 import { NEAR_SITE_LAYERS, addNearButton, attachCasteTribe, attachStationCheck, attachVillageDetails, attachWaterBodyBlock, popupNode, sitesOf } from './context/popups'
 import { REACH_MOUSE, REACH_TOUCH, pickFeature, townDrawn } from './context/pickFeature'
 import { siteCenter } from '../../lib/nearSite'
@@ -308,6 +309,14 @@ export default function CityContextLayers({
       const node = popupNode(f.properties ?? {}, COLUMN_POPUP[picked.id] ?? picked.id, districtAt(data?.districts, spot.lng, spot.lat), basinAt(data?.basins, spot.lng, spot.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
       if (picked.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
       if (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town') attachCasteTribe(node, pack.base)
+      if (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town') {
+        const props = f.properties ?? {}
+        const district = typeof props.district === 'string' ? props.district : districtAt(data?.districts, spot.lng, spot.lat)
+        addPlaceReportButton(node, () => {
+          popup.remove()
+          void openPlaceReport(pack.base, { kind: props.kind === 'village' ? 'village' : props.kind === 'city' ? 'city' : 'town', name: String(props.name ?? ''), district, props }, { lng: spot.lng, lat: spot.lat })
+        })
+      }
       if (picked.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
       if (picked.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
       const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[picked.id] ?? picked.id]
