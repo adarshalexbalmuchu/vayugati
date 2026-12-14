@@ -4,6 +4,7 @@
  * hold around the place (rivers, dams, protected areas, mines and plants, other settlements, the block's ground water class).
  * Published figures are laid out as published; nothing is summed, ranked or turned into a share. Pure (no DOM).
  */
+import type { DistrictProfile } from '../components/map/context/profiles'
 import type { VillageDetails } from '../components/map/context/popups'
 import { casteTribeRows, type CasteTribeDoc, type CasteTribeKey } from './casteTribe'
 import type { Say } from './i18n/say'
@@ -17,6 +18,23 @@ export interface PlaceInfo {
   /** the map feature's own properties: pop, hh, km2, code, block, status, sex_ratio */
   props: Record<string, unknown>
 }
+
+/** What the place report reads besides the place itself: counted or looked up by the caller, from the same datasets as the district report. */
+export interface PlaceExtras {
+  /** land cover shares inside a circle (see landcoverAround), with its radius */
+  landcover?: { km: number; parts: { label: string; color: string; pct: number }[] } | null
+  /** tested wells (CGWB 2024) near the place, nearest first */
+  wells?: { name: string; km: number; pre_f: number | null; post_f: number | null; pre_no3: number | null; post_no3: number | null }[] | null
+  wellsKm?: number
+  /** the block's row of the Census of Water Bodies */
+  waterBodies?: { block: string; n: number; u: number; types: string[]; t: number[] } | null
+  /** air monitors with a published position, nearest first */
+  monitors?: { name: string; kind: 'continuous' | 'manual'; km: number }[] | null
+  district?: { name: string; profile: DistrictProfile; sources: Record<string, string> } | null
+}
+
+const FLUORIDE_LIMIT = 1.5
+const NITRATE_LIMIT = 45
 
 const CENSUS = 'Census of India 2011: people and households from the Primary Census Abstract; position and other details from the Census directories, via India-WRIS (Ministry of Jal Shakti).'
 const LAND_COLOUR: Record<string, string> = {
@@ -35,7 +53,7 @@ export function casteTribeKey(p: PlaceInfo): CasteTribeKey | null {
   return { town: `${p.name}|${p.district ?? ''}` }
 }
 
-export function placeSections(p: PlaceInfo, details: VillageDetails | null, caste: CasteTribeDoc | null, near: NearResult | null, radiusKm: number, say: Say): ReportSection[] {
+export function placeSections(p: PlaceInfo, details: VillageDetails | null, caste: CasteTribeDoc | null, near: NearResult | null, radiusKm: number, say: Say, extras: PlaceExtras = {}): ReportSection[] {
   const out: ReportSection[] = []
   const isVillage = p.kind === 'village'
   const row = isVillage && details ? details.villages[String(p.props.code ?? '')] : undefined
@@ -95,6 +113,18 @@ export function placeSections(p: PlaceInfo, details: VillageDetails | null, cast
     }
   }
 
+  // ---- land cover around the place (an estimate, as the district's)
+  if (extras.landcover?.parts.length) {
+    const parts = extras.landcover.parts
+    out.push({
+      id: 'landcover', title: say('Land cover within {km} km (estimate)', { km: extras.landcover.km }),
+      chart: { kinds: ['squares', 'bar'], parts: parts.map((x) => ({ label: say(x.label), value: x.pct, shown: `${x.pct}%`, color: x.color })) },
+      table: { head: [say('Kind of land'), say('Share (estimate)')], rows: parts.map((x) => [{ text: say(x.label), swatch: x.color }, `${x.pct}%`]) },
+      notes: [say('An estimate counted by Vayu Gati from satellite pictures, not an official figure. Its tree cover is a different measure from the official forest cover, so the two do not match.')],
+      sources: ['ESA WorldCover 10 m 2021 v200, European Space Agency (CC BY 4.0).'],
+    })
+  }
+
   // ---- around the place
   if (near) {
     const rows: string[][] = []
@@ -129,6 +159,66 @@ export function placeSections(p: PlaceInfo, details: VillageDetails | null, cast
         },
         notes: [say('A block-level assessment, not a measurement at this place; local conditions can differ.')],
         sources: [say('Central Ground Water Board, Dynamic Ground Water Resources assessment 2025, via India-WRIS.')],
+      })
+    }
+  }
+  // ---- drinking water: wells tested nearby
+  if (extras.wells) {
+    const over = (v: number | null, limit: number) => (v == null ? say('not tested') : v > limit ? { text: say('{v} (over)', { v }), strong: true } : String(v))
+    out.push({
+      id: 'wells', title: say('Drinking water: wells tested within {km} km, 2024', { km: extras.wellsKm ?? 25 }),
+      table: {
+        head: [say('Well'), say('Distance'), ...['Fluoride before', 'Fluoride after', 'Nitrate before', 'Nitrate after'].map((h) => say(h))],
+        rows: extras.wells.length
+          ? extras.wells.map((w) => [w.name, away(w.km), over(w.pre_f, FLUORIDE_LIMIT), over(w.post_f, FLUORIDE_LIMIT), over(w.pre_no3, NITRATE_LIMIT), over(w.post_no3, NITRATE_LIMIT)])
+          : [[say('No tested well in the list within this distance'), '', '', '', '', '']],
+      },
+      notes: [say('Milligrams per litre. Permissible limits for drinking water (BIS IS 10500): fluoride 1.5, nitrate 45. The wells tested are a sample, not every well; a well near this place says nothing certain about its own water.')],
+      sources: ['Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024'],
+    })
+  }
+
+  // ---- water bodies of the block
+  if (extras.waterBodies) {
+    const wb = extras.waterBodies
+    const rows: string[][] = wb.types.map((t, i) => [say(t), (wb.t[i] ?? 0).toLocaleString('en-IN')]).filter((r) => r[1] !== '0')
+    out.push({
+      id: 'waterbodies', title: say('Water bodies in the block (Census of Water Bodies, 2018-19)'),
+      table: { head: [say('Kind'), say('Number')], rows: [...rows, [{ text: say('All counted in {block}', { block: wb.block }), strong: true }, { text: wb.n.toLocaleString('en-IN'), strong: true }], [say('Of them in use'), wb.u.toLocaleString('en-IN')]] },
+      notes: [say('A count for the whole block, not for this place.')],
+      sources: ['First Census of Water Bodies (2018-19), Ministry of Jal Shakti, via data.gov.in; counted by block by Vayu Gati.'],
+    })
+  }
+
+  // ---- air: monitors near the place
+  if (extras.monitors) {
+    out.push({
+      id: 'air', title: say('Air monitors near this place'),
+      table: {
+        head: [say('Monitor'), say('Kind'), say('Distance')],
+        rows: extras.monitors.length
+          ? extras.monitors.map((m) => [m.name, m.kind === 'continuous' ? say('Live (continuous)') : say('Manual (sampled, reported later)'), away(m.km)])
+          : [[say('None with a published position'), '', '']],
+      },
+      notes: [say('Straight-line distances. A monitor is a point of measurement, not a reading for this place. Most places in Jharkhand have no monitor nearby.')],
+      sources: ['CPCB real-time feed (data.gov.in); Jharkhand State Pollution Control Board manual stations (NAMP), positions from the city action plans.'],
+    })
+  }
+
+  // ---- the district around it
+  if (extras.district) {
+    const { name, profile: d, sources } = extras.district
+    const rows: string[][] = []
+    if (d.population_2011 != null) rows.push([say('People in the district (2011)'), d.population_2011.toLocaleString('en-IN')])
+    if (d.forest_pct != null) rows.push([say('Forest cover of the district'), `${d.forest_pct}%`])
+    if (d.monitors_continuous_in_feed != null) rows.push([say('Live (continuous) air monitors'), String(d.monitors_continuous_in_feed)])
+    if (d.monitors_manual_namp != null) rows.push([say('Manual air monitors'), String(d.monitors_manual_namp)])
+    if (d.coal_plants?.length) rows.push([say('Coal power plants'), d.coal_plants.map((x) => x.name).join(', ')])
+    if (rows.length) {
+      out.push({
+        id: 'district', title: say('The district it is in: {name}', { name }),
+        table: { head: [say('Item'), say('Detail')], rows },
+        sources: [sources.population_2011, sources.forest, sources.monitors].filter(Boolean),
       })
     }
   }
