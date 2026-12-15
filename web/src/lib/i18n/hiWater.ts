@@ -8,6 +8,7 @@ export const HI_WATER: Record<string, string> = {
   'Land that sends water in': 'ज़मीन जो पानी भेजती है',
   'Where water comes in and goes out': 'पानी कहाँ से आता है और कहाँ जाता है',
   'Band width is the land drained at the largest crossing of that stream, in km². Blue comes in, amber goes out.': 'पट्टी की चौड़ाई उस धारा के सबसे बड़े पार-बिंदु पर बहकर आने वाली ज़मीन है, वर्ग किमी में। नीला रंग आने वाला पानी है, नारंगी जाने वाला।',
+  'On the map and in the 3D model, a blue ring is where a river comes in and an amber ring is where a large river leaves.': 'नक्शे और 3D मॉडल में नीला घेरा वह जगह है जहाँ नदी अंदर आती है, और नारंगी घेरा वह जहाँ बड़ी नदी बाहर निकलती है।',
   'storage not published': 'भंडारण प्रकाशित नहीं',
   'Bar: water stored when full.': 'पट्टी: भरे होने पर जमा पानी।',
   'Monitoring stations': 'निगरानी केंद्र', 'In the area': 'इलाके में', 'On the land above': 'ऊपर की ज़मीन पर',

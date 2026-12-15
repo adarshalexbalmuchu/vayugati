@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl'
 import { cellAreaKm2, cellOf, followDownstream, followUpstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, sampleMask, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
 import { distinctRivers, nameCrossings, type NamedCrossing } from '../../lib/regionWater'
+import type { SlabRegionWater } from '../../lib/slabRegionWater'
 
 /**
  * "Follow water": click a point on the Jharkhand map; the map shows the area whose water reaches it (upstream catchment) and
@@ -281,6 +282,8 @@ export interface RegionWaterResult {
   exits: NamedCrossing[]
   /** From each of the largest exits, the path the water takes downstream, cut where it leaves Jharkhand. */
   exitPaths: { exit: NamedCrossing; path: [number, number][]; end: 'leaves-state' | 'sink' | 'edge' | 'limit'; lengthKm: number }[]
+  /** What the 3D slab can draw: the path of each large incoming river through the area, and rings at the crossings. */
+  slab: Omit<SlabRegionWater, 'name'>
   inInflow: (lng: number, lat: number) => boolean
   inRegion: (lng: number, lat: number) => boolean
   /** about one point in every 8 by 8 cells (about 700 m) of the area and of the inflow land, for tests that are slow per point */
@@ -327,8 +330,26 @@ export async function computeRegionWater(
     return { exit, path: coords, end: leaves ? 'leaves-state' as const : down.end, lengthKm }
   })
 
+  // For the 3D slab, which shows only the inside of the area: each large incoming river from where it enters to where it leaves (or ends), and a ring
+  // at the first cell inside the area for each large crossing, in and out.
+  const insideCell = (c: { r: number; c: number }) => { const p = lngLatOf(grid, c.r, c.c); return maskContains(grid, region, p[0], p[1]) }
+  const streams: [number, number][][] = []
+  const marks: SlabRegionWater['marks'] = []
+  for (const e of distinctRivers(entries, IN_PATHS)) {
+    const line: [number, number][] = []
+    for (const c of followDownstream(grid, e.r, e.c).cells) {
+      if (!insideCell(c)) { if (line.length) break; continue }
+      line.push(lngLatOf(grid, c.r, c.c))
+    }
+    if (line.length > 1) { streams.push(line); marks.push({ at: line[0], kind: 'in' }) }
+  }
+  for (const x of distinctRivers(exits, IN_PATHS)) {
+    const near = followUpstream(grid, x.r, x.c, 10, 6).cells.find(insideCell)
+    if (near) marks.push({ at: lngLatOf(grid, near.r, near.c), kind: 'out' })
+  }
+
   return {
-    flow, grid, name, regionKm2, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
+    flow, grid, name, regionKm2, slab: { streams, marks }, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
     entries, exits, exitPaths,
     inInflow: (lng, lat) => flow.mask.length > 0 && maskContains(grid, flow, lng, lat),
     inRegion: (lng, lat) => maskContains(grid, region, lng, lat),

@@ -31,6 +31,7 @@ import { useNavigate } from 'react-router-dom'
 import * as maplibregl from '../../lib/maplibre'
 import { elevationAt } from '../../lib/elevation'
 import { clearWaterOverlay, followRegionWater, followWater } from './waterTool'
+import { publishRegionWater } from '../../lib/slabRegionWater'
 import { CONTEXT_LAYER_DEFS, normalizeBaseImages } from '../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../lib/contextLayers'
 import { useState } from 'react'
@@ -286,6 +287,7 @@ export default function CityContextLayers({
         .then((r) => {
           if ('error' in r) { ctrl.showWaterError(r.error); return }
           ctrl.showRegionWater(r)
+          publishRegionWater({ name: r.name, ...r.slab })
         })
         .catch((err) => { console.warn('[CityContextLayers] region water', err); ctrl.showWaterError('The flow data could not be loaded.') })
     }

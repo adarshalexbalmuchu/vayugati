@@ -6,7 +6,7 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
+import { districtSlug, CIRCLE_MAX_KM, CIRCLE_MIN_KM, circleRing, compassName, decodeTerrain, thinGrid, hourLabel, nearestPlace, nowIndex, parseCircle, parseHourly, type Hour, type Ring, type TerrainMeta } from '../lib/airScene'
 import { AERIAL_CREDIT, isPhone, PHONE_GROUND_POINTS } from '../lib/airSceneAerial'
 import { AirSceneEngine, DEFAULT_EXAGGERATION, DEFAULT_WIND_SPEED, WIND_SPEEDS, type EngineData, type Hover, type LonLat, type ObjectSquares, type PointFeature } from '../lib/airSceneEngine'
 import type { ViewBox } from '../lib/viewInset'
@@ -15,6 +15,7 @@ import { OBJECTS_BASE, SCENE_BASE } from '../lib/airSceneData'
 import { assembleGround, circleBox, ringBox, tilesNeeded, type Box, type TileIndex } from '../lib/airSceneTiles'
 import { centreOf, parseShape } from '../lib/drawnShape'
 import { paintCatchment, traceWater, type WaterTrace } from '../lib/airSceneWater'
+import { subscribeRegionWater } from '../lib/slabRegionWater'
 import { onHydroProgress } from '../lib/hydro'
 import { COMMAND_HELP, describe, parseCommand } from '../lib/airSceneCommands'
 import { slabLegend, slabSources, type LegendItem } from '../lib/airSceneLegend'
@@ -521,6 +522,16 @@ export default function AirScenePage({ embed }: { embed?: SlabEmbed }) {
     e.setPicking(({ lng, lat }) => runTrace(e, lng, lat))
     return () => e.setPicking(null)
   }, [followOn, data])
+  // The water of the whole district, asked for on the map's water card: shown here too (only for the district this model is of)
+  useEffect(() => {
+    const e = engine.current
+    if (!e || !embed) return
+    return subscribeRegionWater((d) => {
+      const mine = d != null && query === `area=${districtSlug(d.name)}`
+      e.setRegionWater(mine ? d : null)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, query])
   const clearWater = () => {
     engine.current?.setWater(null)
     setWaterResult(null)

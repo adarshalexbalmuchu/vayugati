@@ -227,6 +227,8 @@ export class AirSceneEngine {
   private drape: THREE.Mesh | null = null
   private waterDash: THREE.CanvasTexture | null = null
   private waterPin: { mesh: THREE.Group; x: number; z: number; r: number } | null = null
+  private regionGroup: THREE.Group | null = null
+  private regionPins: { mesh: THREE.Group; x: number; z: number; r: number }[] = []
   private pickCb: ((p: { lng: number; lat: number }) => void) | null = null
   private pressed: { x: number; y: number; t: number } | null = null
   private pointer = new THREE.Vector2()
@@ -873,6 +875,7 @@ export class AirSceneEngine {
     }
     for (const t of this.towns) t.label.position.set(t.x, heightAt(g, t.x, t.z) * this.exag + 250, t.z)
     if (this.waterPin) this.waterPin.mesh.position.set(this.waterPin.x, heightAt(g, this.waterPin.x, this.waterPin.z) * this.exag + this.waterPin.r, this.waterPin.z)
+    for (const p of this.regionPins) p.mesh.position.set(p.x, heightAt(g, p.x, p.z) * this.exag + p.r, p.z)
   }
 
   setWindSpeed(times: number): void {
@@ -1371,6 +1374,65 @@ export class AirSceneEngine {
       this.waterPin = { mesh: pin, x, z, r }
       this.placeMarkers()
     }
+  }
+
+  /**
+   * The water of the whole area (or, with null, nothing): the path each large incoming river takes through it, in blue, a blue ring where it
+   * comes in and an amber ring where a large river leaves. Only what lies inside the area is drawn, like every layer.
+   */
+  setRegionWater(d: { streams: LonLat[][]; marks: { at: LonLat; kind: 'in' | 'out' }[] } | null): void {
+    this.touch()
+    this.clearRegionWater()
+    if (!d) return
+    const g = this.data.grid
+    const hw = Math.max(12, Math.max(g.widthM, g.depthM) / 500)
+    const group = new THREE.Group()
+    const mat = (order: number, colour: string) =>
+      new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 - order, polygonOffsetUnits: -4 - order })
+    for (const line of d.streams) {
+      for (const run of this.insideRuns(line)) {
+        for (const [geo, colour, order, rank] of [[this.ribbon(run, hw * 1.7, hw * 0.3, hw * 8), '#ffffff', 2, 0], [this.ribbon(run, hw * 1.0, hw * 0.45, hw * 8), '#1d4ed8', 3, 1]] as const) {
+          if (!geo) continue
+          const mesh = new THREE.Mesh(geo, mat(rank + 1, colour))
+          mesh.renderOrder = order
+          group.add(mesh)
+        }
+      }
+    }
+    this.world.add(group)
+    this.regionGroup = group
+    for (const m of d.marks) {
+      if (!this.inside(m.at[0], m.at[1])) continue
+      const { x, z } = toScene(g.meta, m.at[0], m.at[1])
+      const r = hw * 3.4
+      const pin = new THREE.Group()
+      pin.add(new THREE.Mesh(new THREE.SphereGeometry(r * 1.3, 18, 12), new THREE.MeshBasicMaterial({ color: m.kind === 'in' ? '#1d4ed8' : '#d97706' })))
+      pin.add(new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })))
+      this.markersGroup.add(pin)
+      this.regionPins.push({ mesh: pin, x, z, r })
+    }
+    this.placeMarkers()
+  }
+
+  private clearRegionWater(): void {
+    if (this.regionGroup) {
+      this.world.remove(this.regionGroup)
+      this.regionGroup.traverse((o) => {
+        const m = o as THREE.Mesh
+        m.geometry?.dispose?.()
+        ;(m.material as THREE.Material | undefined)?.dispose?.()
+      })
+      this.regionGroup = null
+    }
+    for (const p of this.regionPins) {
+      this.markersGroup.remove(p.mesh)
+      p.mesh.traverse((o) => {
+        const m = o as THREE.Mesh
+        m.geometry?.dispose?.()
+        ;(m.material as THREE.Material | undefined)?.dispose?.()
+      })
+    }
+    this.regionPins = []
   }
 
   private clearWater(): void {

@@ -148,6 +148,7 @@ describe('where this area’s water comes from, in Hindi', () => {
     'Land that sends water in', 'Major rivers', '4 in · 4 out', 'none', 'at least 4,210 km²',
     'Where water comes in and goes out', 'Band width is the land drained at the largest crossing of that stream, in km². Blue comes in, amber goes out.',
     'The smallest of the major rivers are left out of the drawing: 2 in, 1 out.', 'The smaller of the major rivers are left out of the drawing: 2 in.', 'The smallest of the major rivers are left out of the drawing: 3 out.',
+    'On the map and in the 3D model, a blue ring is where a river comes in and an amber ring is where a large river leaves.',
     'Large dams', 'No large dam from the National Register of Large Dams stands in the area or on the land above it.',
     'Large dams in the area', 'Large dams on the land above it', '289 million m³', 'storage not published', 'on Surangi', 'largest 898 km²', 'Bar: water stored when full.',
     'Canals mapped in the area or above it', '15 projects', 'No canal on the India-WRIS map runs in the area or on the land above it.',

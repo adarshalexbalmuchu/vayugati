@@ -45,6 +45,7 @@ import { setSelectedDistrict } from '../../../lib/jhSelection'
 import { computeRegionWater, type RegionWaterResult, type WaterResult } from '../waterTool'
 import { regionWaterFacts, waterRows, type RegionWaterFacts } from '../../../lib/regionWaterReport'
 import { renderRegionWater } from './regionWaterCard'
+import { publishRegionWater } from '../../../lib/slabRegionWater'
 import { loadRegionBundle } from './regionWaterData'
 import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR } from '../../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
@@ -2989,6 +2990,7 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   clearWater() {
+    publishRegionWater(null)
     this.waterClear?.()
     if (this.waterPanel) this.waterPanel.style.display = 'none'
     this.renderSources(this.wanted())

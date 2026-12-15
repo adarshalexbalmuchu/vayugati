@@ -57,6 +57,7 @@ export function renderRegionWater(into: HTMLElement, r: RegionWaterResult, bundl
     const sec = section('Where water comes in and goes out', 'Band width is the land drained at the largest crossing of that stream, in km². Blue comes in, amber goes out.')
     const i = toBands(inG), o = toBands(outG)
     sec.append(flowDiagram(i.bands, o.bands, r.name))
+    sec.append(el('p', 'mt-1 text-[11px] text-slate-500', 'On the map and in the 3D model, a blue ring is where a river comes in and an amber ring is where a large river leaves.'))
     if (i.hidden || o.hidden) sec.append(el('p', 'text-[11px] text-slate-500', `The ${i.hidden && o.hidden ? 'smaller of the major rivers' : 'smallest of the major rivers'} are left out of the drawing: ${i.hidden ? `${i.hidden} in` : ''}${i.hidden && o.hidden ? ', ' : ''}${o.hidden ? `${o.hidden} out` : ''}.`))
     into.append(sec)
   }
