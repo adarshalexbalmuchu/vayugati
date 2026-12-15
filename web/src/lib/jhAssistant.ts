@@ -3,7 +3,7 @@ import type { FactField } from './jhFacts'
 /** Actions the Jharkhand assistant backend returns (ingest/app/jh_assistant.py). */
 export type AssistantAction =
   | { type: 'set_layers'; on: string[]; off: string[]; only: boolean }
-  | { type: 'go_to'; kind: 'state' | 'district' | 'place'; name?: string | null; lng?: number | null; lat?: number | null }
+  | { type: 'go_to'; kind: 'state' | 'district' | 'place'; name?: string | null; lng?: number | null; lat?: number | null; card?: string | null }
   | { type: 'rank'; field: FactField; order: 'desc' | 'asc'; limit: number; open_top?: boolean }
   | { type: 'facts'; district: string; fields: FactField[] }
   | { type: 'communities'; kind?: 'st' | 'sc' | '' | null; district?: string | null; name?: string | null }

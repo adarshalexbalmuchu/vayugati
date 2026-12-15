@@ -15,6 +15,7 @@ Same pattern as geoai.py (Delhi's query agent): language only, deterministic exe
 """
 
 import json
+from functools import lru_cache
 import logging
 import os
 import re
@@ -84,6 +85,8 @@ class GoToAction(BaseModel):
     # filled by validate(): coordinates of a resolved place
     lng: float | None = None
     lat: float | None = None
+    # kind "place" only: the layer whose details card to open for this named site (a field, not an action of its own: a new action made the reply format too large)
+    card: str | None = None
 
 
 class RankAction(BaseModel):
@@ -123,6 +126,15 @@ class FollowWaterAction(BaseModel):
     lng: float | None = None
     lat: float | None = None
     river_name: str | None = None
+
+
+# Layers whose sites have a details card on the map (opened by a click), with the file and the field that names each site.
+# The model names the layer and the site; the server finds the site's position, so the model never supplies a coordinate.
+CARD_FILES = {
+    "dams": "dams.geojson", "coalmines": "coalmines.geojson", "coalplants": "coalplants.geojson", "ironmines": "ironmines.geojson",
+    "steelplants": "steelplants.geojson", "cementplants": "cementplants.geojson", "renewables": "renewables.geojson",
+    "protected": "protected.geojson", "groundwater": "blocks.geojson",
+}
 
 
 class LayerStyle(BaseModel):
@@ -583,6 +595,83 @@ def _validate_follow_water(a: FollowWaterAction) -> Action:
                              river_name=river["name"] if river else None, lng=lng, lat=lat)
 
 
+_SITE_WORDS = re.compile(r"\b(dam|reservoir|mine|mines|coal|iron|ore|plant|power|station|thermal|steel|cement|solar|hydro|project|national|park|sanctuary|wildlife|block|village|town|city|the|of|in)\b")
+
+
+@lru_cache(maxsize=None)
+def _card_sites(layer: str) -> tuple[dict, ...]:
+    """The named sites of a layer with one point each (a polygon gets a point inside it), read from the Jharkhand pack."""
+    try:
+        fc = json.load(open(PACK_DIR / CARD_FILES[layer]))
+    except (OSError, ValueError, KeyError):
+        return ()
+    out = []
+    for f in fc.get("features", []):
+        name = (f.get("properties") or {}).get("name")
+        pt = _point_in(f.get("geometry") or {})
+        if name and pt:
+            out.append({"name": str(name), "norm": _SITE_WORDS.sub("", _norm(str(name))).strip(), "lng": pt[0], "lat": pt[1],
+                        "district": (f.get("properties") or {}).get("district")})
+    return tuple(out)
+
+
+def _ring_point(ring: list) -> tuple[float, float] | None:
+    """A point inside a polygon's outer ring: the middle of the widest stretch of the horizontal line through its centre."""
+    ys = [p[1] for p in ring]
+    if len(ring) < 4:
+        return None
+    y = (min(ys) + max(ys)) / 2
+    xs = []
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 <= y < y2) or (y2 <= y < y1):
+            xs.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+    xs.sort()
+    spans = [(b - a, (a + b) / 2) for a, b in zip(xs[0::2], xs[1::2])]
+    return (max(spans)[1], y) if spans else None
+
+
+def _point_in(geom: dict) -> tuple[float, float] | None:
+    t, c = geom.get("type"), geom.get("coordinates")
+    if t == "Point" and c:
+        return float(c[0]), float(c[1])
+    rings = [c[0]] if t == "Polygon" and c else [poly[0] for poly in c] if t == "MultiPolygon" and c else []
+    if not rings:
+        return None
+    return _ring_point(max(rings, key=len))
+
+
+def resolve_card(layer: str, name: str, in_district: str | None = None) -> tuple[dict | None, list[str]]:
+    """The one site of the layer that the name means, or, when several match, their names (so the viewer can say which)."""
+    if layer == "places":
+        p, districts = resolve_place_detail(name, in_district)
+        return ({"name": p["name"], "lng": p["lng"], "lat": p["lat"]} if p else None), [f"{name} ({d})" for d in districts]
+    sites = _card_sites(layer)
+    n = _SITE_WORDS.sub("", _norm(name)).strip()
+    if not n:
+        return None, []
+    exact = [s for s in sites if s["norm"] == n]
+    found = exact or [s for s in sites if n in s["norm"] or (s["norm"] and s["norm"] in n)]
+    if len(found) == 1:
+        return found[0], []
+    return None, [s["name"] for s in found[:4]]
+
+
+CARD_LABELS = {"dams": "large dam", "coalmines": "coal mine", "coalplants": "coal power plant", "ironmines": "iron ore mine",
+               "steelplants": "steel plant", "cementplants": "cement plant", "renewables": "solar or hydro plant",
+               "protected": "protected area", "groundwater": "block", "places": "town or village"}
+
+
+def _validate_card(layer: str, name: str | None) -> GoToAction | UnsupportedAction:
+    """A go_to that opens the details card of the named site on that layer; the position is the site's own, from the pack."""
+    label = CARD_LABELS[layer]
+    site, several = resolve_card(layer, (name or "")[:80])
+    if site:
+        return GoToAction(type="go_to", kind="place", name=site["name"], lng=site["lng"], lat=site["lat"], card=layer)
+    if several:
+        return UnsupportedAction(type="unsupported", reason=f"More than one {label} matches that: {', '.join(several)}. Say which one you mean.")
+    return UnsupportedAction(type="unsupported", reason=f"I couldn't find a {label} called that on the map.")
+
+
 def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantReply:
     out: list[Action] = []
     for a in parsed.actions:
@@ -600,6 +689,8 @@ def validate(parsed: AssistantResponse, layer_keys: set[str]) -> AssistantReply:
                 d = resolve_district(a.name)
                 out.append(GoToAction(type="go_to", kind="district", name=d) if d else
                            UnsupportedAction(type="unsupported", reason="I don't know that district."))
+            elif a.card in CARD_LABELS:
+                out.append(_validate_card(a.card, a.name))
             else:
                 p, districts = resolve_place_detail(a.name, a.in_district)
                 hint = resolve_district(a.in_district) if a.in_district else None
@@ -675,7 +766,11 @@ Turn the user's message (and the short conversation so far) into up to {MAX_ACTI
 - go_to: fly to the whole state, a district (kind "district", name one of the 24), or a named place \
 (kind "place", the name as people write it, e.g. "Jhumri Tilaiya"). Many place names are shared by several villages: when the user names a \
 district with the place ("Jharia near Dhanbad", "Barhi in Hazaribagh"), always set in_district to that district. Coalfields (Jharia, Bokaro, \
-Karanpura, Ramgarh, Giridih, Auranga, Daltonganj) are places you can go to by name.
+Karanpura, Ramgarh, Giridih, Auranga, Daltonganj) are places you can go to by name. For a question about a detail of ONE named site \
+("how tall is the Getalsud dam", "capacity of Patratu power plant", "households in Hazaribag", "how big is Betla National Park", "groundwater \
+in Kanke block") use go_to with kind "place", the name, and card set to the layer of that site: dams, coalmines, coalplants, ironmines, \
+steelplants, cementplants, renewables (solar and hydro), protected, groundwater (a block) or places (a town or village). The app then flies \
+there, switches the layer on and opens the site's details card, with every figure and its source; send no other action for that site.
 - facts: show chosen facts about one district. Fields: {", ".join(FIELDS)}. builtup_pct is an estimate from satellite land cover: \
 say "estimate" when you quote it; it is not an official figure. Rainfall and wind figures by district, heights, tree cover, cropland \
 and water shares are not offered: say so if asked. Rank only on numeric fields.
@@ -764,7 +859,7 @@ capacity, output, opening year, coalfield and workforce where the source gives t
 operating capacity, technology, coal source and start year; iron ore mines, steel and cement plants, solar and hydro plants: their \
 capacity and owner; a protected area ("protected"): notification year and notified area; a block ("groundwater"): its ground water \
 class and the share of the extractable water drawn each year; a tested well ("watertests"): fluoride and nitrate before and after the \
-monsoon. Say "click it for its details" and do not give the number. What the map does NOT hold, so say so with unsupported: literacy, \
+monsoon. For one named site use go_to with card (see its entry above): the card opens with the figures, and the reply says only that the card is opening, never the number. For a question about a kind of site without naming one (all the dams, where the coal mines are) use set_layers. What the map does NOT hold, so say so with unsupported: literacy, \
 income, schools and hospitals, and sex ratio or households as district totals (they are only per town or village).
 """
 

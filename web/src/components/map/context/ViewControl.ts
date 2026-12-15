@@ -995,6 +995,11 @@ export class ViewControl implements maplibregl.IControl {
   }
 
   /** Show the answers section (and fold the layers away), or hide it (and reopen the layers). */
+  /** Bring the Details tab of the side column to the front (the assistant has just opened a site's card while its own tab was showing). */
+  showDetailsTab() {
+    this.col?.showDetails()
+  }
+
   showResults(show: boolean) {
     if (!this.resultsWrap) return
     this.resultsWrap.style.display = show ? '' : 'none'

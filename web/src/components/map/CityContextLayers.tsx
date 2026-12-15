@@ -125,6 +125,8 @@ export default function CityContextLayers({
     controlRef.current ? controlRef.current.applyStack(v) : applyLayerStack(m, defaultStack(), v)
   const traceRegionWaterRef = useRef<((name: string, rings: [number, number][][]) => void) | null>(null)
   const traceWaterRef = useRef<((lng: number, lat: number, radiusCells?: number) => void) | null>(null)
+  /** Opens the details card of the site at a position by sending the click the map would get there (the assistant's "open this site's card"). */
+  const openCardRef = useRef<((lng: number, lat: number) => void) | null>(null)
   // The "Ask the map" assistant (React, portalled into the map container). Actions run through the same
   // controls the viewer uses: the layer switches and the district picker.
   const [chatOpen, setChatOpen] = useState(false)
@@ -400,6 +402,26 @@ export default function CityContextLayers({
     map.on('style.load', ensure)
     map.on('styledata', ensure)
     map.on('click', onClick)
+    // The assistant opens a site's card: after the map has flown there and drawn it, the real click handler is run on the site's own position,
+    // so the card is exactly the one a viewer gets by clicking, with the same figures and sources. It tries for about three seconds
+    // (the layer was only just switched on) and then gives up quietly: the map is already at the site with its layer on.
+    openCardRef.current = (lng, lat) => {
+      let tries = 0
+      const attempt = () => {
+        if (map.isMoving() || !map.loaded()) {
+          if (++tries < 12) window.setTimeout(attempt, 300)
+          return
+        }
+        const point = map.project([lng, lat])
+        if (!pick(point)) {
+          if (++tries < 12) window.setTimeout(attempt, 300)
+          return
+        }
+        onClick({ point, lngLat: new maplibregl.LngLat(lng, lat), originalEvent: new MouseEvent('click') } as unknown as maplibregl.MapMouseEvent)
+        window.setTimeout(() => controlRef.current?.showDetailsTab(), 150) // the card is in the Details tab; the chat's tab may be in front
+      }
+      window.setTimeout(attempt, 600)
+    }
     map.on('mousemove', onMove)
     // which district is which: answers mark their districts, and the pointer shows the name under it
     const marks = new DistrictMarks(map, () => data?.districts, pack.regionBounds, (name) => controlRef.current?.selectDistrict(name))
@@ -415,6 +437,7 @@ export default function CityContextLayers({
       map.off('sourcedata', onSourceData)
       map.off('error', onMapError)
       map.off('click', onClick)
+      openCardRef.current = null
       map.off('mousemove', onMove)
       popup.remove()
       try {
@@ -773,6 +796,12 @@ export default function CityContextLayers({
       handlers={{
         setLayers: (patch) => { controlRef.current?.userChose(patch as Partial<CityContextVisibility>); changeRef.current(patch as Partial<CityContextVisibility>) },
         goDistrict: (name) => controlRef.current?.selectDistrict(name, true, true),
+        openCard: (lng, lat) => {
+          setModel(null) // the answer is on the map
+          controlRef.current?.selectDistrict(null, false)
+          map.flyTo({ center: [lng, lat], zoom: 13, pitch: 0, bearing: 0, duration: 1400, padding: framePadding(map.getContainer().clientHeight) ?? undefined })
+          openCardRef.current?.(lng, lat)
+        },
         goPlace: (lng, lat, _name, zoom = 11.5) => {
           setModel(null) // the answer is on the map
           controlRef.current?.selectDistrict(null, false)

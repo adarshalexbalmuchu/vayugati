@@ -13,6 +13,8 @@ export interface AssistantHandlers {
   setLayers: (patch: Record<string, boolean>) => void
   goDistrict: (name: string | null) => void
   goPlace: (lng: number, lat: number, name: string, zoom?: number) => void
+  /** fly to a site and open its details card (the layer is switched on by the same answer) */
+  openCard?: (lng: number, lat: number) => void
   /** What is on screen now, sent with every message so "I can't see it" and "this" make sense. */
   getState: () => MapStateForAssistant
   /** Tell the map whether answers are being shown in the side panel (it folds the layers away). */
@@ -192,6 +194,12 @@ export default function MapAssistant({
         const { name, lng, lat } = a
         if (a.kind === 'state') { if (onMap(() => handlers.goDistrict(null))) cards.push({ kind: 'done', text: hindi() ? 'पूरा झारखंड दिखा रहा हूँ' : 'Showing the whole of Jharkhand' }) }
         else if (a.kind === 'district' && name) { seen.push({ type: 'open', district: name }); if (onMap(() => handlers.goDistrict(name))) cards.push({ kind: 'done', text: hindi() ? `${districtHindi(name)} ज़िला दिखा रहा हूँ` : `Showing ${name} district` }) }
+        else if (a.kind === 'place' && name && lng != null && lat != null && a.card && handlers.openCard) {
+          // a named site: its layer is switched on first (set_layers below the map answer is not needed), then its card opens as a click would open it
+          seen.push({ type: 'place', name, lng, lat })
+          onMap(() => handlers.setLayers({ [a.card as string]: true }))
+          if (onMap(() => handlers.openCard?.(lng, lat))) cards.push({ kind: 'done', text: hindi() ? `${name} का ब्योरा खोल रहा हूँ` : `Opening the details of ${name}` })
+        }
         else if (a.kind === 'place' && name && lng != null && lat != null) { seen.push({ type: 'place', name, lng, lat }); if (onMap(() => handlers.goPlace(lng, lat, name))) cards.push({ kind: 'done', text: hindi() ? `${name} पर जा रहा हूँ` : `Flying to ${name}` }) }
       } else if (a.type === 'set_layers') {
         const patch: Record<string, boolean> = {}

@@ -6,6 +6,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import jh_assistant as ja  # noqa: E402
@@ -406,7 +408,9 @@ def test_a_dev_server_on_another_localhost_port_is_allowed_to_call_the_assistant
 
 BUNDLED = Path(__file__).resolve().parent.parent / "app" / "jh_pack"
 WEB_PACK = Path(__file__).resolve().parents[2] / "web" / "public" / "city-packs" / "jharkhand"
-PACK_FILES = ["district_profiles.json", "places.geojson", "majorrivers.geojson", "districts.geojson", "coalmines.geojson"]
+PACK_FILES = ["district_profiles.json", "places.geojson", "majorrivers.geojson", "districts.geojson", "coalmines.geojson",
+              "dams.geojson", "coalplants.geojson", "ironmines.geojson", "steelplants.geojson", "cementplants.geojson", "renewables.geojson",
+              "protected.geojson", "blocks.geojson"]  # the last eight are for open_card
 
 
 def test_bundled_pack_has_every_file_the_assistant_reads():
@@ -440,10 +444,10 @@ def test_bundled_copy_matches_the_web_copy():
 
 def test_the_models_reply_format_does_not_grow_unnoticed():
     """The model service compiles the reply format and rejects one that is too large: then EVERY question fails, and no other test
-    sees it, because they do not call the service. On 1 Dec 2026 one small extra action did that. This size is known to work. If you
+    sees it, because they do not call the service. On 1 Dec 2026 one small extra action did that. This size is known to work (5948 on 15 Dec 2026, when go_to gained the card field; a separate action for it made the format too large). If you
     change the format on purpose, ask the real assistant a question first, then raise the number."""
     size = len(json.dumps(ja.AssistantResponse.model_json_schema()))
-    assert size <= 5855, f"the reply format grew to {size}: check a real question before accepting it"
+    assert size <= 5960, f"the reply format grew to {size}: check a real question before accepting it"
     assert "CommunitiesAction" not in json.dumps(ja.AssistantResponse.model_json_schema())
 
 
@@ -470,3 +474,27 @@ def test_the_prompt_tells_the_model_what_the_click_cards_hold():
     not claim the map lacks it; found on 15 Dec 2026, when it said coal plant capacity and mine output were not on the map."""
     for needle in ("reservoir capacity", "operating capacity", "households", "output", "notified area", "never by saying the map lacks it"):
         assert needle in ja._SYSTEM
+
+
+@pytest.mark.parametrize("layer,name,title", [
+    ("dams", "Getalsud", "Getalsud"), ("dams", "Panchet dam", "Panchet Hill"), ("coalplants", "Patratu power plant", "Patratu JSEB power station"),
+    ("protected", "Betla National Park", "Betla"), ("groundwater", "Namkum block", "Namkum"), ("places", "Hazaribag", "Hazaribag"),
+    ("cementplants", "ACC Sindri", "ACC Sindri Cement Plant"), ("coalmines", "Jharia", "Jharia Coal Mine"),
+])
+def test_a_named_site_is_found_with_its_own_position(layer, name, title):
+    a = ja._validate_card(layer, name)
+    assert a.type == "go_to" and a.name == title and a.card == layer and a.lng and a.lat
+    assert 83 < a.lng < 88 and 21 < a.lat < 25.5  # inside Jharkhand
+
+
+def test_a_name_shared_by_two_sites_asks_which_and_an_unknown_one_says_so():
+    two = ja._validate_card("ironmines", "Ghatkuri")
+    assert two.type == "unsupported" and "Ghatkuri" in two.reason and "Say which" in two.reason
+    none = ja._validate_card("dams", "Atlantis")
+    assert none.type == "unsupported" and "large dam" in none.reason
+
+
+def test_a_polygon_gets_a_point_inside_it():
+    ring = [[0, 0], [4, 0], [4, 4], [3, 4], [3, 1], [0, 1], [0, 0]]  # an L: the box centre (2, 2) is outside it
+    x, y = ja._ring_point(ring)
+    assert 0 < y < 4 and ((0 <= x <= 3 and y < 1) or (3 <= x <= 4))
