@@ -128,6 +128,32 @@ export function followDownstream(g: HydroGrid, r: number, c: number, maxSteps = 
   return { cells, lengthKm, end }
 }
 
+/**
+ * From a cell, up the main stem: at each step to the neighbour that drains into the cell and carries the most water, until none carries at least
+ * `minKm2` (the stream threshold) or `maxSteps` is reached. Returns the cells from the start up to the head of the stream (so it reads against the flow).
+ */
+export function followUpstream(g: HydroGrid, r: number, c: number, minKm2 = 10, maxSteps = 8000): { cells: { r: number; c: number }[]; lengthKm: number } {
+  const { nrow, ncol } = g.meta
+  const cells: { r: number; c: number }[] = [{ r, c }]
+  let lengthKm = 0
+  for (let i = 0; i < maxSteps; i++) {
+    let best = -1, br = 0, bc = 0
+    for (let d = 1; d <= 8; d++) {
+      const nr = r - DR[d], nc = c - DC[d]
+      if (nr < 0 || nr >= nrow || nc < 0 || nc >= ncol || g.dir[nr * ncol + nc] !== d) continue
+      const a = accKm2(g, nr, nc)
+      if (a > best) { best = a; br = nr; bc = nc }
+    }
+    if (best < minKm2) break
+    const lat = g.meta.north - (r + 0.5) * g.meta.cellDeg
+    lengthKm += Math.hypot((br - r) * g.meta.cellDeg * 110.54, (bc - c) * g.meta.cellDeg * KM_PER_DEG * Math.cos((lat * Math.PI) / 180))
+    r = br
+    c = bc
+    cells.push({ r, c })
+  }
+  return { cells, lengthKm }
+}
+
 export interface Upstream {
   /** 1 for every cell that drains through the start cell, inside the box `bounds` (rows r0..r1, columns c0..c1). */
   mask: Uint8Array

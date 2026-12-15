@@ -4,6 +4,17 @@
  * River, dam, block and place names stay as published. Written 14 Dec 2026; a Hindi reader should check them.
  */
 export const HI_WATER: Record<string, string> = {
+  // the chart-led card
+  'Land that sends water in': 'ज़मीन जो पानी भेजती है',
+  'Where water comes in and goes out': 'पानी कहाँ से आता है और कहाँ जाता है',
+  'Band width is the land drained at the largest crossing of that stream, in km². Blue comes in, amber goes out.': 'पट्टी की चौड़ाई उस धारा के सबसे बड़े पार-बिंदु पर बहकर आने वाली ज़मीन है, वर्ग किमी में। नीला रंग आने वाला पानी है, नारंगी जाने वाला।',
+  'storage not published': 'भंडारण प्रकाशित नहीं',
+  'Bar: water stored when full.': 'पट्टी: भरे होने पर जमा पानी।',
+  'Monitoring stations': 'निगरानी केंद्र', 'In the area': 'इलाके में', 'On the land above': 'ऊपर की ज़मीन पर',
+  'Fluoride over the limit (1.5 mg/l)': 'फ्लोराइड सीमा से ऊपर (1.5 मिग्रा/ली)', 'Nitrate over the limit (45 mg/l)': 'नाइट्रेट सीमा से ऊपर (45 मिग्रा/ली)',
+  'Dashed line: the 3 mg/l BOD criterion.': 'बिंदीदार रेखा: BOD का 3 मिग्रा/ली का मानक।',
+  'How this is worked out, and the sources': 'यह कैसे निकाला गया, और स्रोत',
+  'A river that runs along the border crosses it many times; the drawing shows the largest crossing.': 'जो नदी सीमा के साथ-साथ बहती है वह उसे कई बार पार करती है; चित्र में सबसे बड़ा पार-बिंदु दिखाया गया है।',
   // the button and the card
   // measured and reported on the land (15 Dec 2026)
   'Measured and reported on this land': 'इस ज़मीन पर मापा और दर्ज किया गया',
@@ -230,6 +241,18 @@ const sourcesHi = (s: string): string => s.replace(new RegExp(`(${SRC_NAMES}) ([
 export interface WaterTools { end: (e: string) => string | null; name: (n: string) => string; counted: (c: string) => string | null }
 
 export const PATTERNS_WATER: [RegExp, (m: RegExpMatchArray, t: WaterTools) => string | null][] = [
+  [/^(\d+) in · (\d+) out$/, (m) => `${m[1]} अंदर · ${m[2]} बाहर`],
+  [/^at least ([\d,.]+) km²$/, (m) => `कम से कम ${m[1]} वर्ग किमी`],
+  [/^largest ([\d,.]+) km²$/, (m) => `सबसे बड़ी ${m[1]} वर्ग किमी`],
+  [/^([\d,.]+) million m³$/, (m) => `${m[1]} मिलियन घन मी`],
+  [/^(\d+) projects$/, (m) => `${m[1]} परियोजनाएँ`],
+  [/^and (\d+) more projects$/, (m) => `और ${m[1]} परियोजनाएँ`],
+  [/^(\d+) in the area(?:, (\d+) on the land above)?$/, (m) => `${m[1]} इलाके में${m[2] ? `, ${m[2]} ऊपर की ज़मीन पर` : ''}`],
+  [/^(\d+) on the land above$/, (m) => `${m[1]} ऊपर की ज़मीन पर`],
+  [/^([\d,]+) of ([\d,]+)$/, (m) => `${m[2]} में से ${m[1]}`],
+  [/^([\d.]+) mg\/l · priority (III|IV|V)$/, (m) => `${m[1]} मिग्रा/ली · प्राथमिकता ${m[2]}`],
+  [/^The (smaller|smallest) of the major rivers are left out of the drawing: (\d+) in(?:, (\d+) out)?(?:\.|)$/, (m) => `${m[1] === 'smaller' ? 'छोटी' : 'सबसे छोटी'} प्रमुख नदियाँ चित्र में छोड़ दी गई हैं: ${m[2]} अंदर${m[3] ? `, ${m[3]} बाहर` : ''}।`],
+  [/^The (smaller|smallest) of the major rivers are left out of the drawing: (\d+) out\.$/, (m) => `${m[1] === 'smaller' ? 'छोटी' : 'सबसे छोटी'} प्रमुख नदियाँ चित्र में छोड़ दी गई हैं: ${m[2]} बाहर।`],
   [/^(.+) gets surface water from (about |at least )([\d,.]+) km² of land outside it, brought in by (.+?)\.(?: Water leaves it by (.+)\.)?$/, (m, t) => {
     const a = crossList(m[4])
     const b = m[5] ? crossList(m[5]) : ''

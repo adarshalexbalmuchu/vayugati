@@ -144,6 +144,23 @@ describe('where this area’s water comes from, in Hindi', () => {
     'Hand pump 1,050, Tube well or borehole 800, Tank, pond or lake 120 (of 1,204 villages with a record)',
     'from Hatia Road Bridge, Ranchi, to Ghatisla Bridge; highest BOD 6.1 mg/l; priority IV',
     'at Manoharpur, after it meets the Koina; highest BOD 3.2 mg/l; priority V',
+    // the chart-led card
+    'Land that sends water in', 'Major rivers', '4 in · 4 out', 'none', 'at least 4,210 km²',
+    'Where water comes in and goes out', 'Band width is the land drained at the largest crossing of that stream, in km². Blue comes in, amber goes out.',
+    'The smallest of the major rivers are left out of the drawing: 2 in, 1 out.', 'The smaller of the major rivers are left out of the drawing: 2 in.', 'The smallest of the major rivers are left out of the drawing: 3 out.',
+    'Large dams', 'No large dam from the National Register of Large Dams stands in the area or on the land above it.',
+    'Large dams in the area', 'Large dams on the land above it', '289 million m³', 'storage not published', 'on Surangi', 'largest 898 km²', 'Bar: water stored when full.',
+    'Canals mapped in the area or above it', '15 projects', 'No canal on the India-WRIS map runs in the area or on the land above it.',
+    '6 in the area', '3 on the land above', '1 in the area, 2 on the land above', 'and 10 more projects', 'and 4 more',
+    'Basins, ground water and land', 'Which river basins and ground water blocks the area and the land above it touch, and what covers the land.',
+    'River basins of the area', 'River basins of the land above', 'Ground water blocks the area touches', 'Blocks on the land above', 'Land cover of the area (estimate)', 'Land cover of the land above (estimate)',
+    'Counts of published records: monitoring stations, wells tested, the drinking water villages list, and river stretches listed as polluted.',
+    'Monitoring stations', 'In the area', 'On the land above', 'ground water level wells', 'rainfall gauges',
+    'Wells tested in the area (2024)', 'Fluoride over the limit (1.5 mg/l)', 'Nitrate over the limit (45 mg/l)', '7 of 28',
+    'Drinking water sources villages list in the area', 'Drinking water sources villages list on the land above', '1,194 of 1,313',
+    'Rivers of the land above with a polluted stretch listed by CPCB', '13.4 mg/l · priority I' .replace('I', 'IV'), 'Dashed line: the 3 mg/l BOD criterion.',
+    'Where the water goes from here', 'Everything mapped along it', 'A stream (not one of the major rivers)',
+    'How this is worked out, and the sources', 'A river that runs along the border crosses it many times; the drawing shows the largest crossing.',
   ]
   it('leaves no sentence in English', () => {
     const names = /Ranchi|Pakur|Subarnarekha|Damodar|Karo|Koel|Ganga|Barakar|Angara|Burmu|Panchet|Valley Corporation|Hydropower|Flood Control|Water Supply|km²|FABDEM|India-WRIS|Tree cover|Cropland|Built-up|Harmu|Hatia Road Bridge|Ghatisla Bridge|Manoharpur|Koina|BOD|mg|Ranchi/g

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accKm2, cellOf, followDownstream, lngLatOf, rasterRegion, regionFlow, snapToStream, upstreamOf, type HydroGrid } from './hydro'
+import { accKm2, cellOf, followDownstream, followUpstream, lngLatOf, rasterRegion, regionFlow, snapToStream, upstreamOf, type HydroGrid } from './hydro'
 
 /** A 5 x 5 valley: columns 0-1 flow east, columns 3-4 flow west, column 2 flows south and ends at the bottom. */
 function valley(exit: 'sink' | 'edge'): HydroGrid {
@@ -34,6 +34,18 @@ describe('followDownstream', () => {
 
   it('says when the water leaves the grid', () => {
     expect(followDownstream(valley('edge'), 0, 4).end).toBe('edge')
+  })
+})
+
+describe('followUpstream', () => {
+  it('climbs the stream to where it falls under the threshold', () => {
+    const u = followUpstream(valley('sink'), 4, 2, 10)
+    expect(u.cells.map((x) => [x.r, x.c])).toEqual([[4, 2], [3, 2], [2, 2]])
+    expect(u.lengthKm).toBeGreaterThan(1)
+  })
+
+  it('stays put when nothing above carries enough water', () => {
+    expect(followUpstream(valley('sink'), 4, 2, 500).cells).toHaveLength(1)
   })
 })
 

@@ -83,8 +83,8 @@ export function renderDownstream(into: HTMLElement, d: DownstreamResult): void {
   into.append(el('p', 'mt-1.5 text-[10px] leading-snug text-slate-400', `The path is about ${km(d.pathKm)} km long. Only what is mapped is listed (mines, plants and yards are a partial list). A town is tested by its mapped boundary (which can take in farmland or forest) where it has one, otherwise (and for every village) by its centre point. Population is Census 2011 for the whole settlement, not the corridor. It shows where surface water goes, not how much, and not whether anything reaches the people or places named: it is not a measure of pollution or flooding.`))
 }
 
-export function renderUpstream(into: HTMLElement, u: UpstreamResult, subject: 'point' | 'area' = 'point'): void {
-  into.append(heading(`Upstream: what drains into this ${subject}`, `The land inside the blue area sends its water ${subject === 'area' ? 'into the area' : 'here'}${u.lowerBound ? ' (and more beyond the mapped area)' : ''}.`))
+export function renderUpstream(into: HTMLElement, u: UpstreamResult, subject: 'point' | 'area' = 'point', withHeading = true): void {
+  if (withHeading) into.append(heading(`Upstream: what drains into this ${subject}`, `The land inside the blue area sends its water ${subject === 'area' ? 'into the area' : 'here'}${u.lowerBound ? ' (and more beyond the mapped area)' : ''}.`))
   const rows: HTMLElement[] = []
   const line = (k: string, v: string) => {
     const d = el('div', 'py-0.5')

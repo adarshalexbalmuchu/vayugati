@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl'
-import { cellAreaKm2, cellOf, followDownstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, sampleMask, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
+import { cellAreaKm2, cellOf, followDownstream, followUpstream, isFlat, loadHydro, lngLatOf, maskContains, rasterRegion, regionFlow, sampleMask, snapToStream, upstreamOf, type Upstream } from '../../lib/hydro'
 import { distinctRivers, nameCrossings, type NamedCrossing } from '../../lib/regionWater'
 
 /**
@@ -49,8 +49,9 @@ const POINT = 'ctx-water-point'
 const FLAT = 'ctx-water-flat'
 const ENTRY = 'ctx-water-entry'
 const EXIT = 'ctx-water-exit'
-export const WATER_LAYER_IDS = [ENTRY, EXIT, POINT, `${PATH}-flow`, FLAT, `${PATH}-line`, `${PATH}-casing`, CATCH]
-export const WATER_SOURCE_IDS = [ENTRY, EXIT, POINT, PATH, FLAT, CATCH]
+const IN = 'ctx-water-in'
+export const WATER_LAYER_IDS = [ENTRY, EXIT, POINT, `${IN}-line`, `${IN}-casing`, `${PATH}-flow`, FLAT, `${PATH}-line`, `${PATH}-casing`, CATCH]
+export const WATER_SOURCE_IDS = [ENTRY, EXIT, POINT, IN, PATH, FLAT, CATCH]
 
 // ---- India-WRIS river names ------------------------------------------------------------------------------------------
 
@@ -287,6 +288,8 @@ export interface RegionWaterResult {
 }
 
 const EXIT_PATHS = 3
+/** How many of the incoming rivers are traced up their main stem on the map. */
+const IN_PATHS = 6
 /** Only the largest crossings get a marker: a district has dozens of small ones and they would hide the map. */
 const MARKS = 12
 
@@ -344,6 +347,22 @@ export async function followRegionWater(
   clearWaterOverlay(map)
   if (flow.mask.length) drawCatchment(map, flow, grid.meta.west, grid.meta.north, grid.meta.cellDeg)
   const marks = (list: NamedCrossing[]) => ({ type: 'FeatureCollection' as const, features: [...list].sort((a, b) => b.areaKm2 - a.areaKm2).slice(0, MARKS).map((x) => ({ type: 'Feature' as const, properties: { name: x.river ?? '' }, geometry: { type: 'Point' as const, coordinates: [x.lng, x.lat] } })) })
+  // The main stem of each incoming river, up from where it crosses the border to where it starts (streams under 10 km2 of land are not followed).
+  const stems = distinctRivers(entries, IN_PATHS).map((e) => {
+    // Up the main stem, stopping where a river that loops through the area itself would enter it: only land outside the area counts as "coming in".
+    const line: [number, number][] = []
+    for (const c of followUpstream(grid, e.r, e.c).cells) {
+      const p = lngLatOf(grid, c.r, c.c)
+      if (line.length > 0 && !result.inInflow(p[0], p[1])) break
+      line.push(p)
+    }
+    return line
+  }).filter((l) => l.length > 1)
+  if (stems.length) {
+    map.addSource(IN, { type: 'geojson', data: { type: 'FeatureCollection', features: stems.map((l) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: l } })) } })
+    map.addLayer({ id: `${IN}-casing`, type: 'line', source: IN, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 5 } })
+    map.addLayer({ id: `${IN}-line`, type: 'line', source: IN, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1D4ED8', 'line-width': 2.5 } })
+  }
   map.addSource(ENTRY, { type: 'geojson', data: marks(entries) })
   map.addLayer({ id: ENTRY, type: 'circle', source: ENTRY, paint: { 'circle-radius': 5, 'circle-color': '#FFFFFF', 'circle-stroke-color': '#1D4ED8', 'circle-stroke-width': 2.5 } })
   map.addSource(EXIT, { type: 'geojson', data: marks(exits) })
