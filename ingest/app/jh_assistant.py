@@ -756,6 +756,16 @@ not offer them. "What caste data is there?" or "all the castes" is facts(st_grou
 reply saying only the scheduled groups are published. "Which tribes live in Khunti" is facts(Khunti, st_groups); "where \
 are most Santals" is facts(st_groups, group Santal, district empty); "how many Oraon in Gumla" is facts(Gumla, \
 st_groups, group Oraon). There are no village figures for named groups.
+11. Clicking a place or site on the map opens a card with its details, and a question about one of those details is answered by taking \
+the viewer there, never by saying the map lacks it. What the cards show: a town or village (go_to the place, and switch on "places"): \
+population, households, area and Scheduled Tribe and Scheduled Caste counts, and for a town or city also the sex ratio; a large dam \
+(switch on "dams"): height, year, reservoir capacity, purpose, owner, river and basin; a coal mine ("coalmines"): owner, status, \
+capacity, output, opening year, coalfield and workforce where the source gives them; a coal power plant ("coalplants"): owner, \
+operating capacity, technology, coal source and start year; iron ore mines, steel and cement plants, solar and hydro plants: their \
+capacity and owner; a protected area ("protected"): notification year and notified area; a block ("groundwater"): its ground water \
+class and the share of the extractable water drawn each year; a tested well ("watertests"): fluoride and nitrate before and after the \
+monsoon. Say "click it for its details" and do not give the number. What the map does NOT hold, so say so with unsupported: literacy, \
+income, schools and hospitals, and sex ratio or households as district totals (they are only per town or village).
 """
 
 

@@ -71,3 +71,34 @@ def test_a_deployed_service_with_delhi_on_will_not_start_without_a_key(monkeypat
     monkeypatch.setattr(config, "DELHI_ENABLED", True)
     with pytest.raises(Exception, match="INGEST_API_KEY"):
         config.require_env()
+
+
+def _request(headers: dict, client_host: str | None = "10.0.0.1"):
+    from starlette.requests import Request
+    scope = {"type": "http", "method": "POST", "path": "/jharkhand/ask", "query_string": b"",
+             "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+             "client": (client_host, 1234) if client_host else None}
+    return Request(scope)
+
+
+def test_each_visitor_behind_the_proxy_gets_their_own_budget():
+    # Render's proxy is the connection's address; the visitor's own address is the first one in X-Forwarded-For
+    a = main._visitor_ip(_request({"X-Forwarded-For": "203.0.113.7, 10.0.0.1"}))
+    b = main._visitor_ip(_request({"X-Forwarded-For": "198.51.100.9"}))
+    assert (a, b) == ("203.0.113.7", "198.51.100.9")
+    assert main._visitor_ip(_request({})) == "10.0.0.1"                      # no proxy header: the connection's address
+    assert main._visitor_ip(_request({"X-Forwarded-For": "not an address"})) == "10.0.0.1"  # junk is ignored
+    assert main._visitor_ip(_request({}, client_host=None)) == "unknown"
+
+
+def test_two_visitors_do_not_use_each_others_questions(monkeypatch):
+    monkeypatch.setattr(main, "_geoai_calls_by_ip", {})
+    monkeypatch.setattr(main, "_geoai_global_calls", [])
+    monkeypatch.setattr(main, "_GEOAI_PER_IP_LIMIT", 2)
+    monkeypatch.setattr(main, "_GEOAI_GLOBAL_LIMIT", 100)
+    for _ in range(2):
+        main._check_geoai_rate_limit("203.0.113.7")
+    with pytest.raises(HTTPException) as over:
+        main._check_geoai_rate_limit("203.0.113.7")
+    assert over.value.status_code == 429
+    main._check_geoai_rate_limit("198.51.100.9")  # a different visitor is still welcome

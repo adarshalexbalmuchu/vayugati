@@ -4,6 +4,7 @@ Run locally:  uvicorn app.main:app --port 8000
 Trigger now:  curl -X POST localhost:8000/run
 """
 
+import ipaddress
 import logging
 import os
 import secrets
@@ -105,6 +106,21 @@ _GEOAI_GLOBAL_WINDOW_S = 3600
 _geoai_calls_by_ip: dict[str, list[float]] = {}
 _geoai_global_calls: list[float] = []
 _geoai_lock = threading.Lock()
+
+
+def _visitor_ip(request: Request) -> str:
+    """The visitor's own address for the rate limits.
+
+    On Render every request arrives through its proxy, so `request.client.host` is the proxy's address and every visitor would share one
+    budget (20 questions an hour for the whole site). The proxy states the visitor's address in X-Forwarded-For; the first entry is used.
+    A visitor can write that header themselves to look like someone else, which only spreads their own questions over more budgets: the
+    site-wide limit below still caps what the service can spend. A value that is not an address is ignored."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    first = forwarded.split(",")[0].strip()
+    try:
+        return str(ipaddress.ip_address(first))
+    except ValueError:
+        return request.client.host if request.client else "unknown"
 
 
 def _check_geoai_rate_limit(ip: str) -> None:
@@ -848,7 +864,7 @@ def geoai_query(req: GeoAiRequest, request: Request):
     /refresh). Claude only turns the question into a bounded set of
     structured actions (see geoai.py); it never computes geography itself,
     and every action is re-validated server-side before being returned."""
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request)
     _check_geoai_rate_limit(ip)
     entities = [{"type": e.type, "id": e.id, "name": e.name} for e in req.entities]
     result = geoai_mod.parse_geo_query(req.question, entities)
@@ -886,6 +902,6 @@ def jharkhand_ask(req: JhAssistantRequest, request: Request):
     """Public, rate-limited endpoint for the Jharkhand map assistant (no X-Ingest-Key; the browser calls it).
     Claude only turns the message into a few typed actions (see jh_assistant.py); it never states a figure, and
     every action is re-validated here before it is returned. Shares the GeoAI rate-limit budget."""
-    ip = request.client.host if request.client else "unknown"
+    ip = _visitor_ip(request)
     _check_geoai_rate_limit(ip)
     return jh_assistant_mod.ask(req.question, req.history, req.layers, req.state).model_dump()

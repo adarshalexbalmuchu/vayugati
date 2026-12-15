@@ -463,3 +463,10 @@ def test_named_groups_are_asked_through_facts_and_sent_on_as_their_own_action():
 def test_the_prompt_asks_for_the_reply_in_the_users_language():
     # a Hindi question gets a Hindi reply (4 Dec 2026); the actions keep the Census spellings and layer keys
     assert "Language:" in ja._SYSTEM and "Devanagari" in ja._SYSTEM
+
+
+def test_the_prompt_tells_the_model_what_the_click_cards_hold():
+    """The assistant must send people to a card for a detail the map holds (dam height, plant capacity, mine output, town households) and
+    not claim the map lacks it; found on 15 Dec 2026, when it said coal plant capacity and mine output were not on the map."""
+    for needle in ("reservoir capacity", "operating capacity", "households", "output", "notified area", "never by saying the map lacks it"):
+        assert needle in ja._SYSTEM
