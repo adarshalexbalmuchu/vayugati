@@ -14,6 +14,23 @@ const base = 'public/city-packs/jharkhand/water'
 const have = existsSync(`${base}/hydro.json`)
 const un = (f: string) => { const b = readFileSync(`${base}/${f}`); return new Uint8Array(b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b) }
 
+/**
+ * The Sone, 15 Dec 2026. Its whole basin is published as 70,228 km2 (Bihar Water Resources Department's Basin at a Glance, from the Second Bihar State
+ * Irrigation Commission report, 1994; the figure is a secondary source). The grid's catchment of the Sone at Koelwar is about 47,700 km2 (spans 80.7 to
+ * 84.8 E and 22.7 to 25.6 N, so the grid edge does not cut it): about a third short, cause not found. This test keeps that shortfall in view: the card
+ * treats water that comes in by the Sone as a minimum ("at least"), and must go on doing so until the grid agrees with the published figure.
+ */
+describe.skipIf(!have)('the Sone against its published basin', () => {
+  const g: HydroGrid = have ? { meta: JSON.parse(readFileSync(`${base}/hydro.json`, 'utf8')), dir: un('flowdir.bin'), acc: un('flowacc.bin') } : (null as never)
+  it('is clearly under the published 70,228 km2, so the card calls it a minimum', () => {
+    const c = cellOf(g, 84.18, 24.91)! // the Sone at Dehri
+    const s = snapToStream(g, c.r, c.c, 40)
+    const u = upstreamOf(g, s.r, s.c)
+    expect(u.areaKm2).toBeGreaterThan(40000)
+    expect(u.areaKm2).toBeLessThan(70228 * 0.8) // if this fails the grid has changed: re-check the Sone, then drop the "at least" for it
+  })
+})
+
 describe.skipIf(!have)('flow grid against published dam catchments', () => {
   const g: HydroGrid = have ? { meta: JSON.parse(readFileSync(`${base}/hydro.json`, 'utf8')), dir: un('flowdir.bin'), acc: un('flowacc.bin') } : (null as never)
   const area = (lng: number, lat: number) => {

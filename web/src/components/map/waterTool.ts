@@ -278,6 +278,8 @@ export interface RegionWaterResult {
   inflowKm2: number
   /** The inflow land reaches the edge of the grid, or the search was cut short: the real area is larger. */
   areaIsLowerBound: boolean
+  /** Water comes in by the Sone, whose basin the grid holds about a third short of the published total: the inflow area is a minimum. */
+  soneBasin: boolean
   entries: NamedCrossing[]
   exits: NamedCrossing[]
   /** From each of the largest exits, the path the water takes downstream, cut where it leaves Jharkhand. */
@@ -349,7 +351,7 @@ export async function computeRegionWater(
   }
 
   return {
-    flow, grid, name, regionKm2, slab: { streams, marks }, inflowKm2: flow.inflowAreaKm2, areaIsLowerBound: flow.touchesEdge || flow.truncated,
+    flow, grid, name, regionKm2, slab: { streams, marks }, inflowKm2: flow.inflowAreaKm2, soneBasin: entries.some((e) => e.river === 'Sone'), areaIsLowerBound: flow.touchesEdge || flow.truncated || entries.some((e) => e.river === 'Sone'),
     entries, exits, exitPaths,
     inInflow: (lng, lat) => flow.mask.length > 0 && maskContains(grid, flow, lng, lat),
     inRegion: (lng, lat) => maskContains(grid, region, lng, lat),
