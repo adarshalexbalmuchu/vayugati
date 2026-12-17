@@ -120,7 +120,7 @@ export const SOURCES = Object.values(SOURCE)
 export const FOUNDER = {
   name: 'Adarsh Alex Balmuchu',
   role: 'Founder',
-  credentials: 'IPM’26, IIM Ranchi. Fundraising and Development, Janaagraha. Core Member, Young Change Makers Program and Project Aaru.',
+  credentials: 'IPM’26, IIM Ranchi. Fundraising and Development, Janaagraha.',
   bio: [
     'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can report faulty readings without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
     'His interest began at IIM Ranchi, where, while doing his bachelor’s, he and his friends set out to make a documentary on the lives of people in Jharia and Dhanbad. All his research in those years kept returning to the same subject: the lives of people in Jharkhand, their land and their rights, seen through sociology, psychology and the Constitution.',
