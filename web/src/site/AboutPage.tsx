@@ -111,9 +111,6 @@ export default function AboutPage() {
           <Link to="/contact" className={TEXT_LINK}>
             Get in touch →
           </Link>
-          <Link to="/evidence" className={TEXT_LINK}>
-            Why open evidence matters →
-          </Link>
         </div>
       </Band>
     </>

@@ -31,7 +31,7 @@ const AboutPage = lazy(() => import('./site/AboutPage'))
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const PrivacyPage = lazy(() => import('./site/PrivacyPage'))
 const DataPage = lazy(() => import('./site/DataPage'))
-const EvidencePage = lazy(() => import('./site/EvidencePage'))
+// site/EvidencePage.tsx is kept but not routed (see the /evidence route below)
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
 const GeographyPage = lazy(() => import('./pages/GeographyPage'))
 
@@ -78,7 +78,8 @@ export default function App() {
             <Route element={<SiteLayout />}>
               <Route path="/" element={<SiteHome />} />
               <Route path="/platform" element={<PlatformPage />} />
-              <Route path="/evidence" element={<EvidencePage />} />
+              {/* The air-monitor evidence page is kept out of the website for now (18 Dec 2026, owner: it is about air monitors); its address goes to the home page. The page and its code stay. */}
+              <Route path="/evidence" element={<Navigate to="/" replace />} />
               {/* The monitor page is kept out of the website for now (17 Dec 2026, owner: node "on back stage"); its address goes to the home page. The page and its code stay. */}
               <Route path="/node" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<AboutPage />} />

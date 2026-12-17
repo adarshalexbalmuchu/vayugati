@@ -11,7 +11,6 @@ import { SiteHeader } from './SiteHeader'
 const NAV = [
   { to: '/', label: 'Home' },
   { to: '/platform', label: 'DISUM' },
-  { to: '/evidence', label: 'Evidence' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ]
@@ -19,7 +18,6 @@ const NAV = [
 /** The name in the browser tab for each page (the home page keeps the name from index.html). */
 const TAB_TITLES: Record<string, string> = {
   '/platform': 'DISUM',
-  '/evidence': 'Evidence',
   '/about': 'About',
   '/contact': 'Contact',
   '/privacy': 'Privacy',
