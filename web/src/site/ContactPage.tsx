@@ -18,7 +18,7 @@ export default function ContactPage() {
             Get <Em>in touch</Em>
           </>
         }
-        lead="For questions, for something that looks wrong on the map or in the data, and for partnerships and pilots."
+        lead="For questions, for something that looks wrong on the map or in the data, and for partnerships."
       />
       <Band tone="white">
         <div className="grid gap-12 md:grid-cols-2">

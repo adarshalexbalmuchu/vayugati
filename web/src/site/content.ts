@@ -33,13 +33,6 @@ export const CAPABILITIES = [
   },
 ]
 
-export const LEVERS = [
-  { title: 'Calibrated measurement', body: 'Our monitor is designed to measure six pollutants at neighbourhood scale and to be checked against reference stations.' },
-  { title: 'Quality assurance', body: 'We plan to check every sensor for faults, ours and the government’s.' },
-  { title: 'Local evidence', body: 'The aim is to show where and when the air is worst, with honest uncertainty.' },
-  { title: 'A route to action', body: 'We want decisions agreed with officials in advance, and the air measured before and after.' },
-]
-
 // every outside figure on the site comes from one of these; `short` is what the line under a section shows
 export const SOURCE = {
   cse: {
@@ -124,55 +117,17 @@ export type SourceId = keyof typeof SOURCE
 
 export const SOURCES = Object.values(SOURCE)
 
-export const SITUATIONS = [
-  {
-    range: 'Within 2 km of a monitor',
-    share: 'about 4% of Indians',
-    body: 'One station describes one point, and faults in its data can go unnoticed. What is needed is routine quality control and a way to extend each reading across a neighbourhood or town.',
-  },
-  {
-    range: '2 to 50 km from a monitor',
-    share: 'about 49% of Indians',
-    body: 'A distant station is the only reference, and it cannot see a colliery, a brick kiln or a smouldering waste dump. What is needed is local measurement, calibrated against that station.',
-  },
-  {
-    range: 'More than 50 km from a monitor',
-    share: 'about 47% of Indians, some 655 million people',
-    body: 'There is no nearby ground measurement. Satellite and model estimates give a first picture but are not enough on their own.',
-  },
-]
-
-export const PHASES = [
-  {
-    label: 'First',
-    title: 'A proposed pilot in Dhanbad–Jharia',
-    body: 'We are designing a solar-powered monitor to measure six pollutants: PM2.5, PM10, NO₂, O₃, SO₂ and CO. After testing it beside government reference stations, we plan to place twelve across the coalfield: near mines, haul roads, schools and the town centre. Every reading will be public.',
-  },
-  {
-    label: 'Next',
-    title: 'More towns, if it works',
-    body: 'If the monitors prove reliable and useful, we will add more across the coalfield and bring the approach to other towns where the air is getting worse. The monitor’s design and the way we calibrate it will be published openly.',
-  },
-]
-
-export const DELIVERABLES = [
-  'A public map of the air across Dhanbad–Jharia, with every value labelled as measured, estimated, flagged or unavailable',
-  'Warnings for schools and health centres on the worst days',
-  'An honest report on how well the monitors work, including where they fall short',
-  'An open monitor design that others can build on',
-]
-
 export const FOUNDER = {
   name: 'Adarsh Alex Balmuchu',
   role: 'Founder',
   bio: [
     'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can report faulty readings without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
     'His interest began at IIM Ranchi, where, while doing his bachelor’s, he and his friends set out to make a documentary on the lives of people in Jharia and Dhanbad. All his research in those years kept returning to the same subject: the lives of people in Jharkhand, their land and their rights, seen through sociology, psychology and the Constitution.',
-    'Vayu Gati is his chance to turn that work into something that changes outcomes: a public map of Jharkhand’s air, water and land, alongside solar-powered monitors for places with little reliable data, starting with a proposed pilot in Dhanbad and Jharia, Jharkhand. It brings together software development, spatial data and the validation of air quality calculations.',
+    'Vayu Gati is his chance to turn that work into something that changes outcomes. Its first tool is DISUM, a public map of Jharkhand’s air, water, land and people, built from published data. It brings together software development, spatial data and the checking of what the data can and cannot say.',
   ],
   principles: [
     'Accurate public information',
     'Limitations stated plainly',
-    'A working prototype before expanding',
+    'A working tool before expanding',
   ],
 }

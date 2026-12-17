@@ -10,18 +10,16 @@ import { SiteHeader } from './SiteHeader'
 
 const NAV = [
   { to: '/', label: 'Home' },
-  { to: '/platform', label: 'What’s on the map' },
+  { to: '/platform', label: 'DISUM' },
   { to: '/evidence', label: 'Evidence' },
-  { to: '/node', label: 'Node' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ]
 
 /** The name in the browser tab for each page (the home page keeps the name from index.html). */
 const TAB_TITLES: Record<string, string> = {
-  '/platform': 'What’s on the map',
+  '/platform': 'DISUM',
   '/evidence': 'Evidence',
-  '/node': 'Node',
   '/about': 'About',
   '/contact': 'Contact',
   '/privacy': 'Privacy',
@@ -134,7 +132,7 @@ export default function SiteLayout() {
 
   return (
     <div ref={rootRef} className="flex min-h-screen flex-col bg-cream font-site text-ink-900">
-      <SiteHeader nav={NAV} lenis={lenisRef} action={!DELHI_ON ? { short: 'Map', long: 'Open map', full: 'Open the map' } : session ? { short: 'App', long: 'Open app', full: 'Open app' } : { short: 'Sign in', long: 'Sign in', full: 'Sign in' }} />
+      <SiteHeader nav={NAV} lenis={lenisRef} action={!DELHI_ON ? { short: 'DISUM', long: 'Open DISUM', full: 'Open DISUM' } : session ? { short: 'App', long: 'Open app', full: 'Open app' } : { short: 'Sign in', long: 'Sign in', full: 'Sign in' }} />
 
       <main className="flex-1">
         <Outlet />

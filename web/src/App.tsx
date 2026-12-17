@@ -27,7 +27,7 @@ import { DELHI_ON } from './lib/delhi'
 const SiteHome = lazy(() => import('./site/SiteHome'))
 const PlatformPage = lazy(() => import('./site/PlatformPage'))
 const AboutPage = lazy(() => import('./site/AboutPage'))
-const NodePage = lazy(() => import('./site/NodePage'))
+// site/NodePage.tsx is kept but not routed (see the /node route below)
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const PrivacyPage = lazy(() => import('./site/PrivacyPage'))
 const DataPage = lazy(() => import('./site/DataPage'))
@@ -79,7 +79,8 @@ export default function App() {
               <Route path="/" element={<SiteHome />} />
               <Route path="/platform" element={<PlatformPage />} />
               <Route path="/evidence" element={<EvidencePage />} />
-              <Route path="/node" element={<NodePage />} />
+              {/* The monitor page is kept out of the website for now (17 Dec 2026, owner: node "on back stage"); its address goes to the home page. The page and its code stay. */}
+              <Route path="/node" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />

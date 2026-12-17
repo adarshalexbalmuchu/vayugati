@@ -8,13 +8,13 @@ export default function PlatformPage() {
       <PageHero
         title={
           <>
-            Jharkhand, on <Em>one public map</Em>
+            DISUM: Jharkhand, on <Em>one public map</Em>
           </>
         }
-        lead="Published data on the state's air, water, land and people, gathered in one place and open to anyone."
+        lead="DISUM is the public map from Vayu Gati. It gathers published data on the state's air, water, land and people in one place, open to anyone."
       >
         <Link to="/disum" className={BTN_PRIMARY}>
-          Open the map
+          Open DISUM
         </Link>
       </PageHero>
 

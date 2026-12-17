@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { DELIVERABLES, FOUNDER, PHASES, SITUATIONS } from './content'
-import { BTN_PRIMARY, Band, Cite, Em, H2, Lead, PageHero, Stat, TEXT_LINK } from './ui'
+import { FOUNDER } from './content'
+import { BTN_PRIMARY, Band, Em, H2, Lead, PageHero, TEXT_LINK } from './ui'
 
 export default function AboutPage() {
   return (
@@ -8,73 +8,40 @@ export default function AboutPage() {
       <PageHero
         title={
           <>
-            A small team making <Em>local air</Em> visible
+            A small team making <Em>local evidence</Em> easy to find
           </>
         }
-        lead="Vayu Gati is a small, independent team building the tools to close the gap between air-quality information and local action."
+        lead="Vayu Gati is a small, independent team in Jharkhand. Our first tool is DISUM, a free public map built from published data."
       />
 
       <Band tone="white">
-        <div className="grid items-center gap-14 lg:grid-cols-2">
+        <div className="grid items-start gap-14 lg:grid-cols-2">
           <div>
             <H2>
-              Software cannot help a town <Em>that has no data</Em>
+              Vayu Gati is the aim, <Em>DISUM is the tool</Em>
             </H2>
             <Lead className="mt-5">
-              We have built a public map of Jharkhand&rsquo;s air, water, land and people from published data. Building our
-              software taught us one lesson above all: where there is no monitor, there is nothing for software to work
-              with.
+              We want people to be able to see the air they breathe and the water they use, and to act on what they see.
+              That starts with evidence everyone can open and check.
             </Lead>
           </div>
-          <div className="grid gap-10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            <Stat value="2" label="places in Jharkhand in the daily air-quality index, in our review of September–December 2026" />
-            <Stat value="47%" label="of Indians lived more than 50 km from an air-quality monitor at the end of 2022" />
-            <Stat value="12%" label="of India’s 4,041 towns and cities had any air-quality monitor at the end of 2022" />
-            <Cite ids={['bulletin', 'cse']} className="sm:col-span-3 lg:col-span-1 xl:col-span-3" />
+          <div className="space-y-4 text-lg leading-relaxed text-slate-600">
+            <p>
+              DISUM gathers published data on Jharkhand&rsquo;s air, water, land, forest, mining and people into one map,
+              with the source named beside every figure. You can ask it a question in plain words, compare districts,
+              follow a river, look at change over twenty-five years of satellite pictures, or open a district in 3D.
+            </p>
+            <p>
+              Where we estimate something, the map says so. Where the data does not exist, it says that too.
+            </p>
+            <Link to="/platform" className={TEXT_LINK}>
+              See what’s on the map →
+            </Link>
           </div>
         </div>
       </Band>
 
       <Band tone="cream">
-        <H2 className="max-w-3xl">
-          What people can know about their air depends on <Em>how far they live from a monitor</Em>
-        </H2>
-        <div className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
-          {SITUATIONS.map((s) => (
-            <div key={s.range} data-reveal className="border-t border-ink-900/20 pt-4">
-              <h3 className="text-lg font-semibold">{s.range}</h3>
-              <p className="mt-1 text-sm text-accent-700">{s.share}</p>
-              <p className="mt-3 leading-relaxed text-slate-600">{s.body}</p>
-            </div>
-          ))}
-        </div>
-        <Cite ids={['cse']} className="mt-6" />
-      </Band>
-
-      <Band tone="ink">
-        <H2 className="max-w-3xl">
-          We start with <Em>one coalfield</Em>
-        </H2>
-        <Lead className="mt-5 max-w-2xl">
-          Dhanbad–Jharia is a hard place to measure air: mines, haul roads, fires and homes sit side by side, and the few
-          government stations report patchily. Our monitors are meant to add to the government&rsquo;s stations, not to
-          replace them.
-        </Lead>
-        <div className="mt-12 grid gap-8 md:grid-cols-2">
-          {PHASES.map((p) => (
-            <div key={p.label} data-reveal className="rounded-lg border border-cream/15 p-6">
-              <p className="text-sm text-sky-200">{p.label}</p>
-              <h3 className="mt-2 text-xl font-semibold">{p.title}</h3>
-              <p className="mt-3 leading-relaxed opacity-75">{p.body}</p>
-            </div>
-          ))}
-        </div>
-        <Link to="/node" className={`${TEXT_LINK} mt-8 !text-sky-300`}>
-          See the monitor we are designing →
-        </Link>
-      </Band>
-
-      <Band tone="white">
         <div className="grid gap-14 lg:grid-cols-[18rem_1fr]">
           <div data-reveal>
             <img
@@ -106,23 +73,23 @@ export default function AboutPage() {
         </div>
       </Band>
 
-      <Band tone="cream">
+      <Band tone="white">
         <H2 className="max-w-3xl">
-          What people will be able to <Em>see</Em>
+          Use it, <Em>question it</Em>, build on it
         </H2>
-        <ul className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2">
-          {DELIVERABLES.map((d) => (
-            <li key={d} data-reveal className="border-t border-ink-900/20 pt-4 leading-relaxed text-slate-700">
-              {d}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-12 flex flex-wrap items-center gap-6">
-          <Link to="/contact" className={BTN_PRIMARY}>
-            Get in touch
+        <Lead className="mt-5 max-w-2xl">
+          If something on the map looks wrong, tell us. If you work on a place in Jharkhand and want DISUM to hold
+          something it does not yet, tell us that too.
+        </Lead>
+        <div className="mt-10 flex flex-wrap items-center gap-6">
+          <Link to="/disum" className={BTN_PRIMARY}>
+            Open DISUM
+          </Link>
+          <Link to="/contact" className={TEXT_LINK}>
+            Get in touch →
           </Link>
           <Link to="/evidence" className={TEXT_LINK}>
-            Read the evidence →
+            Why open evidence matters →
           </Link>
         </div>
       </Band>
