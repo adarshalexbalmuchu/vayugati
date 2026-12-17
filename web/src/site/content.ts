@@ -147,9 +147,10 @@ export const MAP_GROUPS = [
   { title: 'Mining and power', layers: 9, body: 'Mines of every mineral, steel, cement and power plants' },
 ]
 
+// The UN Sustainable Development Goals the map supports, with the target under each (icons: United Nations, sdgs.un.org)
 export const SDG_TARGETS = [
-  { target: '16.10', text: 'Public access to information' },
-  { target: '6.5', text: 'Integrated water resources management' },
-  { target: '11.3', text: 'Participatory, integrated settlement planning' },
-  { target: '15.9', text: 'Ecosystem values in local planning' },
+  { goal: 16, name: 'Peace, Justice and Strong Institutions', target: '16.10', text: 'Public access to information' },
+  { goal: 6, name: 'Clean Water and Sanitation', target: '6.5', text: 'Integrated water resources management' },
+  { goal: 11, name: 'Sustainable Cities and Communities', target: '11.3', text: 'Participatory, integrated settlement planning' },
+  { goal: 15, name: 'Life on Land', target: '15.9', text: 'Ecosystem values in local planning' },
 ]

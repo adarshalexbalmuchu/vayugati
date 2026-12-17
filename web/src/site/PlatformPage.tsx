@@ -76,16 +76,27 @@ export default function PlatformPage() {
           </div>
           <div>
             <h3 className="text-xl font-semibold">Which public goals it supports</h3>
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-5 grid gap-5 sm:grid-cols-2">
               {SDG_TARGETS.map((t) => (
-                <li key={t.target} className="flex gap-4 border-t border-ink-900/15 pt-3">
-                  <span className="w-12 shrink-0 font-display text-xl text-accent-700">{t.target}</span>
-                  <span className="text-slate-700">{t.text}</span>
+                <li key={t.target} className="flex items-start gap-4">
+                  <img
+                    src={`/site/sdg/sdg-${t.goal}.jpg`}
+                    alt={`UN Sustainable Development Goal ${t.goal}: ${t.name}`}
+                    width={280}
+                    height={280}
+                    loading="lazy"
+                    className="h-24 w-24 shrink-0 rounded-sm"
+                  />
+                  <div>
+                    <p className="font-display text-2xl leading-none text-accent-700">Target {t.target}</p>
+                    <p className="mt-2 text-sm leading-snug text-slate-700">{t.text}</p>
+                  </div>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm text-slate-500">
-              Our reading of the UN Sustainable Development Goal targets. DISUM informs them; it does not deliver them.
+            <p className="mt-5 text-sm text-slate-500">
+              Our reading of the UN Sustainable Development Goal targets. DISUM informs them; it does not deliver them. The
+              goal icons belong to the United Nations; this website has not been approved by the United Nations.
             </p>
           </div>
         </div>
