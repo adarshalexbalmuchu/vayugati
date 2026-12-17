@@ -56,6 +56,7 @@ export default function AboutPage() {
           <div>
             <p className="text-sm text-accent-700">{FOUNDER.role}</p>
             <H2 className="mt-2">{FOUNDER.name}</H2>
+            <p className="mt-2 text-slate-600">{FOUNDER.credentials}</p>
             <div className="mt-5 max-w-2xl space-y-4">
               {FOUNDER.bio.map((p) => (
                 <Lead key={p}>{p}</Lead>
@@ -73,7 +74,29 @@ export default function AboutPage() {
         </div>
       </Band>
 
-      <Band tone="white">
+      <Band tone="white" id="next">
+        <H2 className="max-w-3xl">
+          What we are <Em>looking for</Em>
+        </H2>
+        <div className="mt-10 grid gap-8 sm:grid-cols-3">
+          {[
+            ['Research partners', 'Institutions such as IIT Delhi to test and check what DISUM shows.'],
+            ['Incubation', 'An incubator to back the project.'],
+            ['Grants', 'Bigger grants to complete development and launch.'],
+          ].map(([t, b]) => (
+            <div key={t} data-reveal className="border-t border-ink-900/20 pt-4">
+              <h3 className="font-semibold">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{b}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-8 max-w-2xl text-slate-700">
+          Next: test with users, add the data they ask for, then other states. These are plans, not results. The map stays
+          free for everyone.
+        </p>
+      </Band>
+
+      <Band tone="cream">
         <H2 className="max-w-3xl">
           Use it, <Em>question it</Em>, build on it
         </H2>

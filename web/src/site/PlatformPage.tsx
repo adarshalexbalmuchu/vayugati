@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CAPABILITIES } from './content'
+import { CAPABILITIES, MAP_GROUPS, SDG_TARGETS } from './content'
 import { BTN_PRIMARY, Band, Em, H2, Lead, PageHero } from './ui'
 
 export default function PlatformPage() {
@@ -38,6 +38,56 @@ export default function PlatformPage() {
               <p className="mt-2 leading-relaxed text-slate-600">{c.body}</p>
             </div>
           ))}
+        </div>
+      </Band>
+
+      <Band tone="white" id="layers">
+        <div className="max-w-3xl">
+          <H2>
+            What is <Em>on the map</Em>
+          </H2>
+          <Lead className="mt-5">
+            {MAP_GROUPS.reduce((n, g) => n + g.layers, 0)} layers in {MAP_GROUPS.length} groups, from the state&rsquo;s boundaries to its mines.
+          </Lead>
+        </div>
+        <div className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {MAP_GROUPS.map((g) => (
+            <div key={g.title} data-reveal className="border-t border-ink-900/20 pt-4">
+              <h3 className="flex items-baseline justify-between gap-3 text-lg font-semibold">
+                <span>{g.title}</span>
+                <span className="text-sm font-normal text-slate-500">{g.layers} layers</span>
+              </h3>
+              <p className="mt-2 leading-relaxed text-slate-600">{g.body}</p>
+            </div>
+          ))}
+        </div>
+      </Band>
+
+      <Band tone="cream" id="name">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <H2>
+              Why the name <Em>DISUM</Em>
+            </H2>
+            <Lead className="mt-5">
+              DISUM stands for Data Intelligence for Spatial Understanding and Mapping. <em>Disum</em> is also a word in Ho,
+              a language of Jharkhand: the Living Dictionary of Ho glosses it as &ldquo;world; ethnic area&rdquo;.
+            </Lead>
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold">Which public goals it supports</h3>
+            <ul className="mt-5 space-y-3">
+              {SDG_TARGETS.map((t) => (
+                <li key={t.target} className="flex gap-4 border-t border-ink-900/15 pt-3">
+                  <span className="w-12 shrink-0 font-display text-xl text-accent-700">{t.target}</span>
+                  <span className="text-slate-700">{t.text}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-slate-500">
+              Our reading of the UN Sustainable Development Goal targets. DISUM informs them; it does not deliver them.
+            </p>
+          </div>
         </div>
       </Band>
     </>

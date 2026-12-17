@@ -73,6 +73,7 @@ export default function SiteHome() {
                 <Words text="Jharkhand." />
               </Em>
             </h1>
+            <p data-hero-fade className="mt-4 text-sm text-ink-700">Data Intelligence for Spatial Understanding and Mapping</p>
             <Lead className="mt-6 max-w-2xl">
               <span data-hero-fade className="block">
                 DISUM brings published data on the state&rsquo;s air, water, land, forest, mining and people into one place,
@@ -165,7 +166,53 @@ export default function SiteHome() {
         </div>
       </Band>
 
-      <Band tone="cream" id="more">
+      <Band tone="cream" id="example">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="min-w-0 lg:col-span-6">
+            <p className="text-sm font-medium uppercase tracking-[0.14em] text-accent-700">A question it can answer today</p>
+            <H2 className="mt-3">
+              Where does Ranchi&rsquo;s water <Em>come from?</Em>
+            </H2>
+            <Lead className="mt-5">
+              Ask it of any district. The map shows the land that sends water in, the rivers that come in and the rivers that
+              leave, and every fact in the answer names its source.
+            </Lead>
+            <dl className="mt-8 grid gap-6 sm:grid-cols-3">
+              <div className="border-t border-ink-900/20 pt-3">
+                <dt className="font-display text-4xl leading-none text-accent-700">4 in, 4 out</dt>
+                <dd className="mt-2 text-sm leading-snug text-slate-600">major rivers (India-WRIS)</dd>
+              </div>
+              <div className="border-t border-ink-900/20 pt-3">
+                <dt className="font-display text-4xl leading-none text-accent-700">4,210 km²</dt>
+                <dd className="mt-2 text-sm leading-snug text-slate-600">of land outside Ranchi sends water in (modelled)</dd>
+              </div>
+              <div className="border-t border-ink-900/20 pt-3">
+                <dt className="font-display text-4xl leading-none text-accent-700">289</dt>
+                <dd className="mt-2 text-sm leading-snug text-slate-600">million m³ held by the Getalsud dam (National Register of Large Dams)</dd>
+              </div>
+            </dl>
+            <p className="mt-6 text-xs leading-relaxed text-slate-500">
+              Areas and water paths are modelled from the shape of the land (FABDEM), not measured. Rivers: India-WRIS. Dams:
+              National Register of Large Dams, Central Water Commission.
+            </p>
+          </div>
+          <div className="min-w-0 lg:col-span-6">
+            <img
+              src="/site/disum/ranchi-water.jpg"
+              alt="Ranchi district outlined on the map, with blue shading for the land that sends water in, a blue ring where a river enters and amber rings where rivers leave"
+              width={1000}
+              height={974}
+              loading="lazy"
+              className="w-full rounded-2xl border border-ink-900/10 bg-sky-100 shadow-[0_12px_32px_rgba(66,43,28,0.12)]"
+            />
+            <p className="mt-3 text-sm text-slate-500">
+              Blue shade: land that sends water in. Blue ring: river in. Amber ring: river out.
+            </p>
+          </div>
+        </div>
+      </Band>
+
+      <Band tone="white" id="more">
         <H2 className="max-w-3xl">
           Everything on <Em>one map</Em>
         </H2>
@@ -188,12 +235,16 @@ export default function SiteHome() {
           </div>
           <div className="min-w-0 lg:col-span-6">
             <p className="text-lg leading-relaxed text-cream/80">
-              Information about a place is spread across many agencies and departments, in different formats, and much of
-              it needs GIS skills to open. DISUM gathers what is published into one map, so a question about a district or
-              a town can be answered in a minute.
+              Information about a place in India sits within separate agencies and departments, and not all of it is
+              digitalised. What is online is spread across separate portals, most covering one topic or built for experts,
+              so officials, students, journalists and citizens cannot see a place as a whole.
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-cream/80">
+              DISUM gathers what is published into one map, so a question about a district or a town can be answered in a
+              minute.
             </p>
             <p className="mt-4 text-sm text-cream/60">
-              Takshashila Institution, State of India&rsquo;s Geospatial Portal (October 2025).
+              Source: Takshashila Institution, State of India&rsquo;s Geospatial Portal (October 2025), pages 6 and 10.
             </p>
           </div>
         </div>
@@ -201,11 +252,30 @@ export default function SiteHome() {
           {[
             ['The source is on every fact', 'Each figure names who published it and when.'],
             ['Estimates are called estimates', 'If a number comes from a satellite or a model, the map says so and rounds it.'],
-            ['Open to everyone', 'Free to use, with the tables free to download.'],
+            ['Free for everyone', 'No one is charged to use the map, and the tables are free to download.'],
           ].map(([t, b]) => (
             <div key={t} data-reveal className="border-t border-cream/25 pt-4">
               <h3 className="font-semibold">{t}</h3>
               <p className="mt-2 text-sm leading-relaxed text-cream/70">{b}</p>
+            </div>
+          ))}
+        </div>
+      </Band>
+
+      <Band tone="white" id="for">
+        <H2 className="max-w-3xl">
+          Who it is <Em>for</Em>
+        </H2>
+        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ['Government officials and planners', 'See what is in a district before deciding where to act.'],
+            ['Researchers and students', 'Find published data on a place, with its source, in one spot.'],
+            ['Journalists and NGOs', 'Check a fact about a district, a town or a site.'],
+            ['Citizens', 'Look up the place where you live.'],
+          ].map(([t, b]) => (
+            <div key={t} data-reveal className="border-t border-ink-900/20 pt-4">
+              <h3 className="font-semibold">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{b}</p>
             </div>
           ))}
         </div>

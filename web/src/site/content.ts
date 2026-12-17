@@ -120,6 +120,7 @@ export const SOURCES = Object.values(SOURCE)
 export const FOUNDER = {
   name: 'Adarsh Alex Balmuchu',
   role: 'Founder',
+  credentials: 'IPM’26, IIM Ranchi. Fundraising and Development, Janaagraha. Core Member, Young Change Makers Program and Project Aaru.',
   bio: [
     'Picture living in Jharia, where fires burn in the coal beneath the ground and the smoke reaches your home every day. The nearest reference station can report faulty readings without anyone noticing, so when you ask how bad the air is, nobody can give you a number. A town cannot protect people from air it cannot see.',
     'His interest began at IIM Ranchi, where, while doing his bachelor’s, he and his friends set out to make a documentary on the lives of people in Jharia and Dhanbad. All his research in those years kept returning to the same subject: the lives of people in Jharkhand, their land and their rights, seen through sociology, psychology and the Constitution.',
@@ -131,3 +132,24 @@ export const FOUNDER = {
     'A working tool before expanding',
   ],
 }
+
+// What is on the map, by group, with the number of layers in each (as on the poster, 16 Dec 2026: 51 layers)
+export const MAP_GROUPS = [
+  { title: 'Boundaries', layers: 4, body: 'State, district, block and assembly constituency outlines' },
+  { title: 'Imagery and terrain', layers: 8, body: 'Satellite, land cover, night lights, elevation, slope, aspect' },
+  { title: 'Nature', layers: 2, body: 'Protected areas, peaks and waterfalls' },
+  { title: 'Compare years', layers: 4, body: 'Tree cover loss, surface water, night lights, built-up area' },
+  { title: 'Fire, air and rain', layers: 4, body: 'Burn scars, nitrogen dioxide, monsoon rain, air monitors' },
+  { title: 'Rivers and water', layers: 12, body: 'Rivers, dams, ground water, tested wells, water flow' },
+  { title: 'Hazards', layers: 2, body: 'Earthquake zones and flood extent' },
+  { title: 'People', layers: 3, body: 'Towns and villages, population, markets and banks' },
+  { title: 'Transport and energy', layers: 3, body: 'Railways, main roads, power lines and substations' },
+  { title: 'Mining and power', layers: 9, body: 'Mines of every mineral, steel, cement and power plants' },
+]
+
+export const SDG_TARGETS = [
+  { target: '16.10', text: 'Public access to information' },
+  { target: '6.5', text: 'Integrated water resources management' },
+  { target: '11.3', text: 'Participatory, integrated settlement planning' },
+  { target: '15.9', text: 'Ecosystem values in local planning' },
+]
