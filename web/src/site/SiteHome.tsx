@@ -98,6 +98,35 @@ export default function SiteHome() {
         />
       </section>
 
+      <Band tone="cream" id="winner">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-6">
+            <p className="text-sm font-medium uppercase tracking-[0.14em] text-accent-700">Winner</p>
+            <H2 className="mt-3">
+              SBI Youth Ideathon <Em>2026</Em>
+            </H2>
+            <Lead className="mt-5">
+              Vayu Gati won the SBI Youth Ideathon 2026. DISUM was presented at the grand finale at IIT Delhi.
+            </Lead>
+            <div className="mt-8">
+              <Link to="/disum" className={BTN_PRIMARY}>
+                Open DISUM
+              </Link>
+            </div>
+          </div>
+          <div className="min-w-0 lg:col-span-6">
+            <img
+              src="/site/ideathon-winner.jpg"
+              alt="The Winner board of the SBI Youth Ideathon 2026 grand finale, held on stage with the judges"
+              width={1600}
+              height={1067}
+              loading="lazy"
+              className="aspect-[3/2] w-full rounded-2xl border border-ink-900/10 bg-sky-100 object-cover shadow-[0_12px_32px_rgba(66,43,28,0.12)]"
+            />
+          </div>
+        </div>
+      </Band>
+
       <Band tone="white" id="see">
         <div className="max-w-3xl">
           <H2>
