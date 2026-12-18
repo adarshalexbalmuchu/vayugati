@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import RequireRole from './components/RequireRole'
@@ -201,6 +202,8 @@ export default function App() {
           </CityScopedRoutes>
           </CityProvider>
         </BrowserRouter>
+        {/* counts page views for the owner: no cookies, no personal data (see site/PrivacyPage.tsx) */}
+        <Analytics />
         </IngestHealthProvider>
       </AuthProvider>
     </ErrorBoundary>
