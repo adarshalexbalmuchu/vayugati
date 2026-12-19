@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/wx/airports",
+      "destination": "https://aviationweather.gov/api/data/metar?ids=VERC,VEDO,VEJS,VEBS,VEJH,VERK&format=json"
+    },
+    {
       "source": "/((?!assets/|_vercel/).*)",
       "destination": "/index.html"
     }

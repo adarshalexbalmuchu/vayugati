@@ -94,6 +94,7 @@ export const HI: Record<string, string> = {
   'Look within': 'दायरा', 'Nearest place': 'सबसे नज़दीकी जगह', 'Nearest river': 'सबसे नज़दीकी नदी', 'Protected nature': 'संरक्षित प्रकृति', 'Ground water': 'भूजल', 'Towns and villages': 'नगर और गाँव',
   Towns: 'नगर', Villages: 'गाँव', 'Towns, largest first': 'नगर, बड़े पहले', 'Villages, largest first': 'गाँव, बड़े पहले', 'Rivers and streams': 'नदियाँ और धाराएँ', 'Lakes and reservoirs': 'झीलें और जलाशय',
   'Mines, plants and yards': 'खदानें, संयंत्र और भट्ठे', 'Other mines, plants and yards': 'अन्य खदानें, संयंत्र और भट्ठे', 'Ground water, blocks it touches': 'भूजल: इससे लगे ब्लॉक',
+  estimate: 'अनुमान', 'Ranchi airport': 'राँची हवाई अड्डा', 'Deoghar airport': 'देवघर हवाई अड्डा', 'Jamshedpur airport': 'जमशेदपुर हवाई अड्डा', 'Bhubaneswar airport': 'भुवनेश्वर हवाई अड्डा', 'Jharsuguda airport': 'झारसुगुड़ा हवाई अड्डा', 'Rourkela airport': 'राउरकेला हवाई अड्डा',
   'Learn more': 'और जानें', Owner: 'मालिक', Capacity: 'क्षमता', 'Operating capacity': 'चालू क्षमता', District: 'ज़िला', Notified: 'अधिसूचित', 'Notified area': 'अधिसूचित क्षेत्र', Opened: 'शुरू हुआ', Surface: 'सतही',
   Overview: 'सार', Dams: 'बाँध', 'Districts it runs in or along': 'किन ज़िलों में या उनकी सीमा पर बहती है', 'Its canals on the map': 'नक्शे पर इसकी नहरें', 'What this map layer covers': 'इस परत में क्या शामिल है',
 

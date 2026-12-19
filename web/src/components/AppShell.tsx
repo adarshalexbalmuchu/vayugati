@@ -12,6 +12,7 @@ import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
 import { formatCoords, goToCoords, parseCoords, useMapCoords } from '../lib/mapCoords'
+import { fetchAirportReports, measuredFor } from '../lib/airportWeather'
 import { fetchStateWeather, weatherView } from '../lib/jhWeather'
 import { initOfflineSync } from '../lib/offlineSync'
 import { useAsync } from '../lib/useAsync'
@@ -117,8 +118,8 @@ function HeaderWeather() {
   return city.mapFirst ? <StateWeather /> : <CityWeather />
 }
 
-/** The state on the map: the whole of it (median of its districts), or the district open on the map. Open-Meteo, one request for
- *  all districts, re-fetched every 10 minutes. */
+/** The state on the map: the whole of it (median of its districts), or the district open on the map. A district with an airport shows
+ *  the airport's own reading while it is fresh; everywhere else it is an Open-Meteo model estimate, and says so. Re-fetched every 10 minutes. */
 function StateWeather() {
   const [tick, setTick] = useState(0)
   useEffect(() => {
@@ -127,22 +128,32 @@ function StateWeather() {
   }, [])
   const district = useSelectedDistrict()
   const { data } = useAsync(() => fetchStateWeather(), [tick], { cacheKey: `weather-${MAP_STATE.slug}`, staleAfterMs: 10 * 60_000 })
-  const v = data ? weatherView(data, district) : null
-  if (!data || !v || (v.tempC == null && v.humidity == null)) return null
+  const { data: reports } = useAsync(() => fetchAirportReports(), [tick], { cacheKey: 'airport-weather', staleAfterMs: 10 * 60_000 })
+  const measured = district && reports ? measuredFor(reports, MAP_STATE.slug, district, Date.now()) : null
+  const model = data ? weatherView(data, district) : null
+  const v = measured ?? model
+  if (!v || (v.tempC == null && v.humidity == null)) return null
   // Open-Meteo gives India time as '2026-11-07T16:00': show it as it is.
-  const asOf = data.asOf ? `${data.asOf.slice(11, 16)} IST` : ''
+  const asOf = data?.asOf ? `${data.asOf.slice(11, 16)} IST` : ''
   const label = [
     v.tempC != null ? `${Math.round(v.tempC)}°C` : null,
     v.humidity != null ? `humidity ${Math.round(v.humidity)}%` : null,
   ].filter(Boolean).join(', ')
-  const how = v.medianOf ? `Median of ${v.medianOf} districts` : 'At the district centre'
+  const place = measured ? measured.place : (model?.label ?? '')
+  const tag = measured ? measured.time : 'estimate'
+  const title = measured
+    ? `Measured at ${measured.place} at ${measured.time} IST: ${label}. One point in ${district} district. Airport weather report (NOAA aviationweather.gov); humidity worked out from temperature and dew point.`
+    : `${place} now: ${label}. ${model?.medianOf ? `Median of ${model.medianOf} districts` : 'At the district centre'}. Open-Meteo weather model (CC BY 4.0)${asOf ? `, as of ${asOf}` : ''}. A model value, not a thermometer reading.`
   return (
     <div
       className="hidden items-center gap-2.5 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-700 shadow-sm backdrop-blur-sm md:flex"
-      title={`${v.label} now: ${label}. ${how}. Open-Meteo weather model (CC BY 4.0)${asOf ? `, as of ${asOf}` : ''}. A model value, not a thermometer reading.`}
-      aria-label={`${v.label} weather now: ${label}`}
+      title={title}
+      aria-label={`${place} weather, ${measured ? `measured at ${measured.time}` : 'estimate'}: ${label}`}
     >
-      <span className="max-w-[7rem] truncate text-[10px] font-medium text-slate-500">{v.label}</span>
+      <span className="flex items-baseline gap-1 text-[10px] font-medium text-slate-500">
+        <span className="max-w-[9rem] truncate">{place}</span>
+        <span className="text-slate-400">{tag}</span>
+      </span>
       {v.tempC != null && (
         <span className="flex items-center gap-1">
           <Thermometer className="h-3.5 w-3.5 text-orange-500" aria-hidden />

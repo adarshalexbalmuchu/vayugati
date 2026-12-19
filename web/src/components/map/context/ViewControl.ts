@@ -3692,8 +3692,8 @@ export class ViewControl implements maplibregl.IControl {
     const names = [...activeSources(v), ...(this.selected && MAP_STATE.full ? DISTRICT_PROFILE_SOURCES : [])]
       // a source already named in a map credit (e.g. © MapTiler, OpenStreetMap contributors) is not repeated
       .filter((n, i, all) => all.indexOf(n) === i && !have.includes(n.replace(/^© /, '').replace(/ \(.*\)$/, '').toLowerCase()))
-    // The header's temperature and humidity (state and districts) come from Open-Meteo.
-    const all = [...credits, 'MapLibre', ...names, ...(IS_INDIA ? [] : ['Header weather: Open-Meteo.com (CC BY 4.0)'])]
+    // The header's temperature and humidity: Open-Meteo estimates, and airport reports in the districts that have one.
+    const all = [...credits, 'MapLibre', ...names, ...(IS_INDIA ? [] : ['Header weather: Open-Meteo.com (CC BY 4.0); airport reports from aviationweather.gov (NOAA)'])]
     list.textContent = all.join('  ·  ')
     list.title = all.join(', ')
   }

@@ -28,6 +28,12 @@ const leaveOutPreviewData = {
 
 export default defineConfig({
   plugins: [react(), leaveOutPreviewData],
+  // The airport weather reports, passed through as vercel.json does on the site (lib/airportWeather.ts).
+  server: {
+    proxy: {
+      '/wx/airports': { target: 'https://aviationweather.gov', changeOrigin: true, headers: { 'User-Agent': 'open-data-client/1.0' }, rewrite: () => '/api/data/metar?ids=VERC,VEDO,VEJS,VEBS,VEJH,VERK&format=json' },
+    },
+  },
   // MapLibre 6 starts its worker from a file next to the library (new URL(..., import.meta.url)); pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },
   // The -r2 suffix renames every built file once. A browser that saved the home page under an old file name (a missing file used to be answered with
