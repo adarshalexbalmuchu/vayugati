@@ -39,6 +39,7 @@ DISTRICT_NAMES = {
     "Anugul": "Angul", "Baleshwar": "Balasore", "Balangir": "Balangir", "Bolangir": "Balangir", "Bauda": "Boudh", "Baudh": "Boudh",
     "Debagarh": "Deogarh", "Jagatsinghapur": "Jagatsinghpur", "Jajapur": "Jajpur", "Kendujhar": "Keonjhar",
     "Khurda": "Khordha",
+    "Keonjhar (Kendujhar)": "Keonjhar", "Sonapur": "Subarnapur", "Sonepur": "Subarnapur",
 }
 CLASSES = {"safe": "Safe", "semi critical": "Semi-Critical", "critical": "Critical", "over exploited": "Over Exploited",
            "salinity": "Saline"}

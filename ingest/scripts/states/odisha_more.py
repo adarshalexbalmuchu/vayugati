@@ -69,7 +69,7 @@ def wris() -> None:
             block = _text(p.get("block_name"))
             mon.append((Point(*g["coordinates"][:2]), {
                 "kind": kind, "name": _text(p.get("station_name")) or _text(p.get("station_code")), "code": _text(p.get("station_code")),
-                "agency": _text(p.get("agency_name")), "medium": _text(p.get("station_type")), "district": B._title(p.get("district_name")),
+                "agency": _text(p.get("agency_name")), "medium": _text(p.get("station_type")), "district": _name(B._title(p.get("district_name"))),
                 "block": B._title(block)}))
     _save("monitors.geojson", mon)
     print("water monitoring sites:", dict(collections.Counter(p["kind"] for _, p in mon)))

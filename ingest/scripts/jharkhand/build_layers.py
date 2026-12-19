@@ -1188,6 +1188,11 @@ def gem() -> None:
         except (TypeError, ValueError):
             return None
 
+    def _coal_capacity(r):
+        # a capacity the tracker's own output figure exceeds by more than 30% is wrong or out of date, so it is not shown
+        cap, made = num(r, "Capacity (Mtpa)"), num(r, "Production (Mtpa)")
+        return None if cap and made and made > 1.3 * cap else cap
+
     jh = [r for r in table("Non-closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith(SLUG)]
     closed = [r for r in table("Closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith(SLUG)]
     by_id: dict[str, list] = {}
@@ -1212,9 +1217,9 @@ def gem() -> None:
             outside.append(r["Mine Name"])
             continue
         feats.append(_feat(pt, id=mid, name=str(r["Mine Name"]).strip(), status=r.get("Status"), status_detail=val(r, "Status Detail"),
-                           owner=_gem_owner(r.get("Owners")), capacity_mtpa=num(r, "Capacity (Mtpa)"), output_mt=num(r, "Production (Mtpa)"),
+                           owner=_gem_owner(r.get("Owners")), capacity_mtpa=_coal_capacity(r), output_mt=num(r, "Production (Mtpa)"),
                            output_year=int(float(r["Year of Production"])) if val(r, "Year of Production") else None,
-                           mine_type=val(r, "Mine Type"), method=val(r, "Mining Method"), coal_type=val(r, "Coal Type"),
+                           mine_type=val(r, "Mine Type"), method=val(r, "Mining Method"),
                            grade=val(r, "Coal Grade"), opened=int(float(r["Opening Year"])) if val(r, "Opening Year") else None,
                            coalfield=val(r, "Coalfield"), accuracy=val(r, "Location Accuracy"),
                            workforce=int(float(r["Workforce Size"])) if val(r, "Workforce Size") else None,
@@ -1229,9 +1234,9 @@ def gem() -> None:
             continue
         feats.append(_feat(Point(lon, lat), id=r["GEM Mine ID"], name=str(r["Mine Name"]).strip(), status="Closed",
                            status_detail=val(r, "Reason for Closure"), owner=_gem_owner(r.get("Owners")),
-                           capacity_mtpa=num(r, "Capacity (Mtpa)"), output_mt=num(r, "Production (Mtpa)"),
+                           capacity_mtpa=_coal_capacity(r), output_mt=num(r, "Production (Mtpa)"),
                            output_year=int(float(r["Year of Production"])) if val(r, "Year of Production") else None,
-                           mine_type=val(r, "Mine Type"), method=val(r, "Mining Method"), coal_type=val(r, "Coal Type"),
+                           mine_type=val(r, "Mine Type"), method=val(r, "Mining Method"),
                            grade=val(r, "Coal Grade"), opened=int(float(r["Opening Year"])) if val(r, "Opening Year") else None,
                            closed=int(float(r["Closing Year"])) if val(r, "Closing Year") else None,
                            coalfield=val(r, "Coalfield"), accuracy=val(r, "Location Accuracy")))

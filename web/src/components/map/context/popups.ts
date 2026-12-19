@@ -2,7 +2,7 @@
 
 import { plainOwner } from '../../../lib/damOwner'
 import { casteTribeRows, casteTribeSlot, loadCasteTribe, parseCasteTribeSlot } from '../../../lib/casteTribe'
-import { mineralLabel } from '../../../lib/contextLayers'
+import { LAYER_DATES, mineralLabel } from '../../../lib/contextLayers'
 import { FULL_DAY_HOURS, POLLUTANT_LABEL, POLLUTANT_ORDER, chartGeometry, dayLabel, dayRuns, dayStates, findStation, fullDays, monthTicks, summaryLine, type DayState, type StationStatusFile } from '../../../lib/stationCheck'
 import { NAAQS_24H } from '../../../lib/charts'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
@@ -390,7 +390,7 @@ export function attachWaterBodyBlock(node: HTMLElement, base: string) {
   })
 }
 
-export const OSM_SOURCE = 'OpenStreetMap, mapped by volunteers (3 Nov 2026). May be incomplete or out of date.'
+export const OSM_SOURCE = `OpenStreetMap, mapped by volunteers (${LAYER_DATES.roads}). May be incomplete or out of date.`
 
 /** The "Learn more" button, where there is more to read about what was picked. */
 function learnFor(layerId: string, props: Record<string, unknown>): HTMLButtonElement | null {
@@ -566,8 +566,12 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     title = String(props.name || 'District')
     rows.push(['Population (2011)', Number(props.pop2011).toLocaleString('en-IN')])
     rows.push(['Density (2011)', `${Number(props.density2011).toLocaleString('en-IN', { maximumFractionDigits: 0 })} people per km\u00B2`])
-    note = 'Census of India 2011, the latest census: today\u2019s population is higher. Density is the district total divided by its Survey of India area.'
-    source = 'Census of India 2011, Table A-02 (Registrar General and Census Commissioner); area from the Forest Survey of India, State of Forest Report 2023.'
+    // Jharkhand's density is worked out on Survey of India areas; Odisha's is the Census's own published figure
+    const published = MAP_STATE.slug === 'odisha'
+    note = `Census of India 2011, the latest census: today\u2019s population is higher. ${published ? 'Density as published in the Census.' : 'Density is the district total divided by its Survey of India area.'}`
+    source = published
+      ? 'Census of India 2011, Table A-01 (Registrar General and Census Commissioner).'
+      : 'Census of India 2011, Table A-02 (Registrar General and Census Commissioner); area from the Forest Survey of India, State of Forest Report 2023.'
   } else if (layerId === 'ctx-coalmines') {
     const mt = (v: unknown) => (v == null || v === '' ? null : `${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 3 })} million tonnes`)
     eyebrow = `Coal mine · ${props.status ?? ''}${props.status_detail && props.status === 'Closed' ? ` (${props.status_detail})` : ''}`
@@ -578,7 +582,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     const how = [props.mine_type, props.method].filter(Boolean).join(', ')
     if (how) rows.push(['Mine type', how])
     if (props.coalfield) rows.push(['Coalfield', String(props.coalfield)])
-    if (props.coal_type) rows.push(['Coal', `${props.coal_type}${props.grade ? `, ${String(props.grade).toLowerCase()}` : ''}`])
+    if (props.grade) rows.push(['Coal grade', String(props.grade)])
     if (props.opened) rows.push(['Opened', String(props.opened)])
     if (props.workforce) rows.push(['Workforce', Number(props.workforce).toLocaleString('en-IN')])
     if (props.expansion_mtpa) rows.push(['Expansion', `to ${mt(props.expansion_mtpa)} a year${props.expansion_status ? ` (${String(props.expansion_status).toLowerCase()})` : ''}`])

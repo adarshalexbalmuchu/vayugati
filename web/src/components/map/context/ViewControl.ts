@@ -604,7 +604,7 @@ export class ViewControl implements maplibregl.IControl {
     for (const s of [{ ...INDIA, name: IS_INDIA ? 'Choose a state' : 'All of India', full: true }, ...STATES]) {
       const o = document.createElement('option')
       o.value = s.slug
-      o.textContent = s.full ? s.name : `${s.name} (basic layers)`
+      o.textContent = s.name
       stateSelect.appendChild(o)
     }
     stateSelect.value = MAP_STATE.slug
