@@ -768,6 +768,26 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
     // the values are drawn, not listed: waterChart, added below the rows
     note = `${WATER_TEST_NOTE} Limits: permissible limits for drinking water, BIS IS 10500.`
     source = 'Central Ground Water Board, Ground Water Quality Year Book of Jharkhand 2024.'
+  } else if (layerId === 'ctx-riverquality') {
+    const day = new Date(`${String(props.date)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    eyebrow = `River reading · ${day}`
+    title = String(props.name || 'Station')
+    if (props.basin) rows.push(['River basin', String(props.basin)])
+    if (district) rows.push(['District', district])
+    const readings: [string, string, string][] = [['do', 'Dissolved oxygen', 'mg/L'], ['bod', 'Biochemical oxygen demand (BOD)', 'mg/L'],
+      ['ec', 'Conductivity', 'µS/cm'], ['tds', 'Total dissolved solids', 'mg/L'], ['no3', 'Nitrate-nitrogen', 'mg/L'], ['f', 'Fluoride', 'mg/L']]
+    if (props.ph != null) rows.push(['Acidity', `pH ${String(props.ph)}`]) // the card sets its labels in capitals, which would spell it PH
+    for (const [key, label, unit] of readings) if (props[key] != null) rows.push([label, `${String(props[key])} ${unit}`])
+    note = 'The latest reading of 2025 at this station: one sample on one day, so it does not show how the river is through the year. A value not listed was not reported.'
+    if (props.also) note += `\nAlso at this position:\n${String(props.also)}`
+    source = 'Central Water Commission readings, published on data.gov.in by the National Water Informatics Centre.'
+  } else if (layerId === 'ctx-healthcentres') {
+    eyebrow = `${String(props.kind)} · 2016 directory`
+    title = String(props.name || 'Health centre')
+    if (props.block) rows.push(['Block', String(props.block)])
+    if (district) rows.push(['District', district])
+    note = 'As listed on 7 October 2016: it may since have moved, closed or changed level. The position is the one given in the directory.'
+    source = 'All India Health Centres Directory (Ministry of Health and Family Welfare), via data.gov.in.'
   } else if (layerId === 'ctx-monitors') {
     const label: Record<string, string> = { groundwater_level: 'Ground water level station', water_quality: 'Water quality station', rainfall: 'Rainfall station', reservoir: 'Reservoir station' }
     eyebrow = label[String(props.kind)] ?? 'Monitoring station'

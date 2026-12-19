@@ -41,6 +41,8 @@ export const FILES = {
   assembly: 'assembly.geojson',
   monitors: 'monitors.geojson',
   watertests: 'waterquality.geojson',
+  riverquality: 'riverquality.geojson', // from data.gov.in (ingest/scripts/states/datagov_layers.py)
+  healthcentres: 'healthcentres.geojson', // added on demand (addLazyLayers), not with the rest
   facilities: 'facilities.geojson', // added on demand (addLazyLayers), not with the rest
   canals: 'canals.geojson',
   seismic: 'seismic.geojson',

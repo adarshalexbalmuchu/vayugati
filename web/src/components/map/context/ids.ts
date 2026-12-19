@@ -23,6 +23,7 @@ export const SRC = {
   assembly: 'ctx-assembly',
   monitors: 'ctx-monitors',
   watertests: 'ctx-watertests',
+  riverquality: 'ctx-riverquality',
   canals: 'ctx-canals',
   seismic: 'ctx-seismic',
   aquifers: 'ctx-aquifers',
@@ -52,7 +53,7 @@ export const SRC_KEYS: Record<string, CityContextLayerKey[]> = {
   'ctx-protected': ['protected'], 'ctx-places': ['places'], 'ctx-townareas': ['places'],
   'ctx-landmarks': ['landmarks'], 'ctx-power': ['power'],
   'ctx-majorrivers': ['majorrivers'], 'ctx-basins': ['basins'], 'ctx-dams': ['dams'],
-  'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-watertests': ['watertests'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
+  'ctx-blocks': ['blocks', 'groundwater', 'waterbodies'], 'ctx-assembly': ['constituencies'], 'ctx-monitors': ['monitors'], 'ctx-watertests': ['watertests'], 'ctx-riverquality': ['riverquality'], 'ctx-healthcentres': ['healthcentres'], 'ctx-facilities': ['services', 'localgov'], 'ctx-canals': ['canals'],
   'ctx-seismic': ['seismic'], 'ctx-aquifers': ['aquifers'],
   'ctx-cementplants': ['cementplants'], 'ctx-renewables': ['renewables'], 'ctx-steelplants': ['steelplants'], 'ctx-ironmines': ['ironmines'], 'ctx-ironoutlines': ['ironmines'], 'ctx-coaloutlines': ['coalmines'], 'ctx-brickyardoutlines': ['brickyards'], 'ctx-coalplantoutlines': ['coalplants'], 'ctx-steelplantoutlines': ['steelplants'], 'ctx-cementplantoutlines': ['cementplants'], 'ctx-planunitoutlines': ['planunits'], 'ctx-renewableoutlines': ['renewables'], 'ctx-claypits': ['brickyards'], 'ctx-mining': ['mining'], 'ctx-coalmines': ['coalmines'], 'ctx-coalboundaries': ['coalmines'], 'ctx-coalplants': ['coalplants'], 'ctx-airmonitors': ['airmonitors'], 'ctx-airmonitorareas': ['airmonitors'],
 }
@@ -95,6 +96,8 @@ export const LAYERS: Record<CityContextLayerKey, string[]> = {
   groundwater: ['ctx-groundwater-fill'],
   monitors: ['ctx-monitors'],
   watertests: ['ctx-watertests'],
+  riverquality: ['ctx-riverquality'],
+  healthcentres: ['ctx-healthcentres'],
   surfacewater: ['ctx-surfacewater', 'ctx-surfacewater-lo'],
   terrainslope: ['ctx-terrainslope'],
   terrainaspect: ['ctx-terrainaspect'],
@@ -125,7 +128,7 @@ export const COLUMN_LAYER_IDS = COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind
 export const COLUMN_POPUP: Record<string, string> = Object.fromEntries(COLUMN_DEFS.flatMap((d) => columnLayerIds(d.kind).map((id) => [id, d.popup])))
 
 /** Topmost first: a click shows the popup of the highest feature under it. */
-export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-airmonitors', 'ctx-coalplants', 'ctx-coalmines', 'ctx-cementplants', 'ctx-renewables', 'ctx-steelplants', 'ctx-ironmines', 'ctx-brickyards', 'ctx-watertests', 'ctx-dams', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
+export const CLICKABLE = [...COLUMN_LAYER_IDS, 'ctx-airmonitors', 'ctx-coalplants', 'ctx-coalmines', 'ctx-cementplants', 'ctx-renewables', 'ctx-steelplants', 'ctx-ironmines', 'ctx-brickyards', 'ctx-watertests', 'ctx-riverquality', 'ctx-dams', 'ctx-healthcentres', 'ctx-fac-services', 'ctx-fac-localgov', 'ctx-monitors', 'ctx-landmarks', 'ctx-transport',
   'ctx-power-sub', 'ctx-places-town', 'ctx-places-village', 'ctx-coalplantoutlines-fill', 'ctx-cementplantoutlines-fill', 'ctx-planunitoutlines-fill', 'ctx-renewableoutlines-fill', 'ctx-steelplantoutlines-fill', 'ctx-coaloutlines-fill', 'ctx-ironoutlines-fill', 'ctx-coalboundaries-fill', 'ctx-mining-fill', 'ctx-claypits-fill', 'ctx-railways-main',
   'ctx-railways-siding', 'ctx-majorrivers-line', 'ctx-canals-line', 'ctx-rivers-line', 'ctx-water-fill', 'ctx-protected-fill', 'ctx-waterbodies', 'ctx-population', 'ctx-groundwater-fill', 'ctx-blocks-fill', 'ctx-aquifers-fill', 'ctx-seismic-fill', 'ctx-airmonitorareas-fill', 'ctx-districts-fill']
 

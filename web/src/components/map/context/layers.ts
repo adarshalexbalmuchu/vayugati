@@ -220,6 +220,12 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'over'], 'none', 3, 4], 11, ['match', ['get', 'over'], 'none', 6.5, 7.5]],
       'circle-color': ['match', ['get', 'over'], 'fluoride', WATER_TEST_COLORS.fluoride, 'nitrate', WATER_TEST_COLORS.nitrate, 'both', WATER_TEST_COLORS.both, WATER_TEST_COLORS.none],
       'circle-stroke-color': ['match', ['get', 'over'], 'none', '#1D5C8A', '#FFFFFF'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 9, 1.5] } })
+  // river sampling stations: one colour, since the readings are shown as published and not graded
+  if (map.getSource(SRC.riverquality)) {
+    map.addLayer({ id: 'ctx-riverquality', type: 'circle', source: SRC.riverquality, layout: { visibility: vis('riverquality') },
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 4.2, 11, 8], 'circle-color': '#6A1B9A',
+        'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
+  }
   map.addLayer({ id: 'ctx-dams', type: 'circle', source: SRC.dams, layout: { visibility: vis('dams') },
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 6.5], 'circle-color': '#0B3C7D',
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } })
@@ -405,6 +411,10 @@ export function removeAll(map: maplibregl.Map) {
     for (const id of src === 'ctx-mining' ? ['ctx-mining-fill', 'ctx-mining-line'] : ['ctx-claypits-fill', 'ctx-claypits-line']) if (map.getLayer(id)) map.removeLayer(id)
     map.removeSource(src)
   }
+  if (map.getSource('ctx-healthcentres')) {
+    if (map.getLayer('ctx-healthcentres')) map.removeLayer('ctx-healthcentres')
+    map.removeSource('ctx-healthcentres')
+  }
   if (map.getSource('ctx-facilities')) {
     for (const [g] of FACILITY_GROUPS) if (map.getLayer(`ctx-fac-${g}`)) map.removeLayer(`ctx-fac-${g}`)
     map.removeSource('ctx-facilities')
@@ -455,6 +465,20 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
         paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 8, 2, 12, 4.5], 'circle-color': color,
           'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0, 9, 0.8] } }, before)
     }
+    added = true
+  }
+  // government health centres: over 8,000, so the higher levels are drawn first and the rest from closer in
+  if (visible().healthcentres && hasFile('healthcentres') && !map.getSource('ctx-healthcentres')) {
+    const level = (hospital: number, chc: number, phc: number, sub: number): maplibregl.ExpressionSpecification =>
+      ['match', ['get', 'kind'], ['District hospital', 'Sub-district hospital'], hospital, 'Community health centre', chc, 'Primary health centre', phc, sub]
+    map.addSource('ctx-healthcentres', { type: 'geojson', data: `${base}/${FILES.healthcentres}` })
+    map.addLayer({ id: 'ctx-healthcentres', type: 'circle', source: 'ctx-healthcentres', layout: { visibility: 'visible', 'circle-sort-key': level(4, 3, 2, 1) },
+      filter: ['step', ['zoom'], ['in', ['get', 'kind'], ['literal', ['District hospital', 'Sub-district hospital', 'Community health centre']]],
+        7.2, ['!=', ['get', 'kind'], 'Sub-centre'], 8, true],
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, level(3.6, 2.6, 1.6, 1.3), 11, level(8, 6.5, 4.8, 3.6)],
+        'circle-color': ['match', ['get', 'kind'], ['District hospital', 'Sub-district hospital'], '#7F1D1D', 'Community health centre', '#C62828', 'Primary health centre', '#E57373', '#F4B4B4'],
+        'circle-stroke-color': ['match', ['get', 'kind'], 'Sub-centre', '#B23B3B', '#FFFFFF'],
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 10, 1] } }, before)
     added = true
   }
   // tree cover loss time-lapse (0.9 MB, drawn on the GPU by timeLayer.ts): the first time its switch is on

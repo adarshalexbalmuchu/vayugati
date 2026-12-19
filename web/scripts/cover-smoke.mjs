@@ -29,7 +29,7 @@ const until = async (e, ms = 30000) => { const t = Date.now(); while (Date.now()
 await call('Page.navigate', { url: URL })
 await until('!!window.__map && !!window.__map.getSource && !!window.__map.getSource("ctx-state")', 60000)
 await sleep(3000)
-await js(`(()=>{const s=document.querySelector('select');s.value=${JSON.stringify(DISTRICT)};s.dispatchEvent(new Event('change'));return 1})()`)
+await js(`(()=>{const s=[...document.querySelectorAll('select')].find((x)=>[...x.options].some((o)=>o.value===${JSON.stringify(DISTRICT)}));s.value=${JSON.stringify(DISTRICT)};s.dispatchEvent(new Event('change'));return 1})()`)
 await until(`document.body.textContent.includes('Population (2011)')`, 40000)
 await sleep(5000)
 // the side column opens and closes beside the map and the map follows it: wait until the camera has settled

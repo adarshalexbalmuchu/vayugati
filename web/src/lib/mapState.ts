@@ -15,6 +15,8 @@ export interface MapState {
   full: boolean
   /** Layer keys (lib/contextLayers.ts) that have data; null: all. */
   layers: readonly string[] | null
+  /** Where `layers` is null (all): the few that have no usable data for this state. */
+  missing?: readonly string[]
   /** Data files (keys of FILES in components/map/context/pack.ts) that exist; null: all. */
   files: readonly string[] | null
 }
@@ -23,10 +25,10 @@ export interface MapState {
  *  tested wells, the air monitor register, clean-air plan works, water flow). Built by ingest/scripts/states/. */
 const ODISHA_LAYERS = ['districts', 'blocks', 'constituencies', 'localgov', 'satellite', 'elevation', 'terrainslope', 'terrainaspect', 'terrainwetness', 'relief',
   'landcover', 'nightlights', 'protected', 'landmarks', 'forestloss', 'waterchange', 'lightschange', 'builtchange', 'burnchange', 'no2change', 'rainchange',
-  'majorrivers', 'basins', 'surfacewater', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors', 'seismic', 'floodextent', 'places', 'population',
-  'services', 'railways', 'roads', 'power', 'mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'coalplants', 'renewables'] as const
+  'majorrivers', 'basins', 'surfacewater', 'water', 'canals', 'dams', 'groundwater', 'riverquality', 'aquifers', 'monitors', 'seismic', 'floodextent', 'places', 'population',
+  'services', 'healthcentres', 'railways', 'roads', 'power', 'mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'coalplants', 'renewables'] as const
 const ODISHA_FILES = ['state', 'districts', 'blocks', 'assembly', 'protected', 'places', 'roads', 'railways', 'rivers', 'water', 'majorrivers', 'basins', 'dams', 'canals',
-  'landmarks', 'power', 'monitors', 'facilities', 'seismic', 'aquifers', 'cementplants', 'renewables', 'steelplants', 'ironmines', 'mining', 'coalmines',
+  'landmarks', 'power', 'monitors', 'riverquality', 'healthcentres', 'facilities', 'seismic', 'aquifers', 'cementplants', 'renewables', 'steelplants', 'ironmines', 'mining', 'coalmines',
   'coalboundaries', 'coaloutlines', 'ironoutlines', 'coalplantoutlines', 'steelplantoutlines', 'cementplantoutlines', 'renewableoutlines', 'coalplants'] as const
 
 /** The opening view: the states and union territories as outlines. Layers belong to a state, so there are none until one is chosen.
@@ -35,7 +37,8 @@ export const INDIA: MapState = { slug: 'india', name: 'India', bounds: [68.1, 6.
 
 /** The states that have layers. */
 export const STATES: readonly MapState[] = [
-  { slug: 'jharkhand', name: 'Jharkhand', bounds: [83.33, 21.97, 87.98, 25.35], full: true, layers: null, files: null },
+  { slug: 'jharkhand', name: 'Jharkhand', bounds: [83.33, 21.97, 87.98, 25.35], full: true, layers: null, files: null,
+    missing: ['healthcentres'] }, // the positions the 2016 directory gives for Jharkhand are too rough to draw
   { slug: 'odisha', name: 'Odisha', bounds: [81.35, 17.78, 87.52, 22.58], full: false, layers: ODISHA_LAYERS, files: ODISHA_FILES },
 ]
 
@@ -49,8 +52,8 @@ export function stateAt(pathname: string, search: string): MapState {
 export const MAP_STATE: MapState = typeof window === 'undefined' ? STATES[0] : stateAt(window.location.pathname, window.location.search)
 export const IS_INDIA = MAP_STATE === INDIA
 
-export const hasLayer = (key: string): boolean => MAP_STATE.layers == null || MAP_STATE.layers.includes(key)
-export const hasFile = (key: string): boolean => MAP_STATE.files == null || MAP_STATE.files.includes(key)
+export const hasLayer = (key: string): boolean => (MAP_STATE.layers == null ? !MAP_STATE.missing?.includes(key) : MAP_STATE.layers.includes(key))
+export const hasFile = (key: string): boolean => (MAP_STATE.files == null ? !MAP_STATE.missing?.includes(key) : MAP_STATE.files.includes(key))
 
 export function openState(slug: string): void {
   window.location.assign(slug === INDIA.slug ? '/disum' : `/disum?state=${slug}`)

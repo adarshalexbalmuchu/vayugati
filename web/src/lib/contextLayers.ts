@@ -87,6 +87,8 @@ const LAYER_DEFS = [
     note: 'Ground water status of each of the 264 blocks in the Central Ground Water Board assessment of 2025 (Dynamic Ground Water Resources of India), via India-WRIS: safe, semi-critical, critical or over-exploited, by how much of the yearly extractable ground water is drawn (a CGWB estimate); one block is not assessed. The status is for the whole block, not a well. Click a block for the figures.' },
   { key: 'watertests', label: 'Tested wells: fluoride and nitrate (Central Ground Water Board, 2024)', on: false,
     note: '150 wells the Central Ground Water Board tested in 2024, before and after the monsoon (Ground Water Quality Year Book of Jharkhand). Coloured if fluoride was over 1.5 mg/L or nitrate over 45 mg/L in either test (drinking water limits, BIS IS 10500). Pale blue: both within limits when sampled, which does not show the water is safe. Only these wells are shown: a place without one is not known to be safe. Arsenic and iron are not in these results. Click a well for its values.' },
+  { key: 'riverquality', label: 'River water readings (Central Water Commission, 2025)', on: false,
+    note: 'The latest reading of 2025 at each of 19 Central Water Commission sampling stations on rivers, as published on data.gov.in: one sample on one day, with its date. Click a station for pH, dissolved oxygen, BOD, conductivity, dissolved solids, nitrate and fluoride, where measured. Only these stations are shown: other rivers and stretches are not measured here. One station on the state border is left out.' },
   { key: 'surfacewater', label: 'Surface water over time (EU Joint Research Centre)', on: false,
     note: 'How often each spot was water between 1984 and 2021, from Landsat satellite images (European Commission JRC Global Surface Water, 30 m, shown at about 90 m): pale blue = rarely water (flooded now and then), dark blue = almost always water (lakes, reservoirs, wide rivers). Shows tanks, reservoirs and flood plains the maps of rivers miss. Satellite-derived: small or shaded water can be missed.' },
   { key: 'waterbodies', label: 'Water bodies by block (Census of Water Bodies)', on: false,
@@ -95,6 +97,8 @@ const LAYER_DEFS = [
     note: 'People per square kilometre in each district at the Census of India 2011 (district totals, Table A-02; area from Survey of India as given by the Forest Survey of India). 2011 is the latest census, so today\u2019s numbers are higher; the next is planned for 2027. Shown by district because village points counted into blocks do not add up to the district Census totals (boundaries have moved). Click a district for its figures.' },
   { key: 'services', label: 'Markets, banks, fuel and bus stands (rural roads programme, PMGSY)', on: false,
     note: 'Banks, fuel stations, bus stands, notified markets, warehouses, cold storage and agro industry surveyed by the Ministry of Rural Development for the rural roads programme (PMGSY), 2019 to 2021. A field survey, not a register; partial: no counts or rankings.' },
+  { key: 'healthcentres', label: 'Government health centres (directory of 2016)', on: false,
+    note: '8,237 government sub-centres, health centres and hospitals of Odisha in the All India Health Centres Directory as on 7 October 2016, so some may since have moved, closed or changed. Primary health centres show from closer in, sub-centres closer still. 195 of the 8,432 listed are left out: their positions are too rough or fall outside the district named.' },
   { key: 'localgov', label: 'Block and panchayat headquarters (rural roads programme, PMGSY)', on: false,
     note: 'Block and gram panchayat headquarters as surveyed by the Ministry of Rural Development for the rural roads programme (PMGSY), 2019 to 2021. Positions are those of the survey.' },
   { key: 'monitors', label: 'Registered water monitoring sites (India-WRIS)', on: false,
@@ -177,6 +181,7 @@ const STATE_NOTES: Record<string, Partial<Record<string, string>>> = {
     water: 'Rivers, canals and lakes that have a name in OpenStreetMap (19 Dec 2026); unnamed ones are left out.',
     canals: 'Canals of water-resource projects recorded in India-WRIS.',
     groundwater: 'Ground water status of each block unit in the Central Ground Water Board assessment of 2025 (Dynamic Ground Water Resources of India), via India-WRIS: safe, semi-critical, critical or over-exploited, by how much of the yearly extractable ground water is drawn (a CGWB estimate). The status is for the whole block, not a well. Click a block for the figures.',
+    riverquality: 'The latest reading of 2025 at each of 33 Central Water Commission sampling stations on rivers, as published on data.gov.in: one sample on one day, with its date. Stations sharing a position show as one point. Click a station for pH, dissolved oxygen, BOD, conductivity, dissolved solids, nitrate and fluoride, where measured. Only these stations are shown: other rivers and stretches are not measured here. One station on the state border is left out.',
     surfacewater: 'How often each spot was water between 1984 and 2021, from Landsat satellite images (European Commission JRC Global Surface Water, 30 m, shown at about 120 m): pale blue = rarely water (flooded now and then), dark blue = almost always water (lakes, reservoirs, wide rivers). Satellite-derived: small or shaded water can be missed.',
     dams: 'Large dams in the National Register of Large Dams, via India-WRIS. Reservoir capacity is left out until it is checked.',
     aquifers: 'The main aquifer rock types of Odisha from the Central Ground Water Board aquifer map, via India-WRIS. A generalised map, not a well-level survey.',
@@ -205,7 +210,7 @@ const STATE_NOTES: Record<string, Partial<Record<string, string>>> = {
 }
 
 export const CONTEXT_LAYER_DEFS: readonly (typeof LAYER_DEFS)[number][] = MAP_STATE.full
-  ? LAYER_DEFS
+  ? LAYER_DEFS.filter((d) => hasLayer(d.key))
   : LAYER_DEFS.map((d) => ({
       ...d,
       label: MAP_STATE.slug === 'odisha' && d.key === 'nightlights' ? 'Night lights (VIIRS annual composite, 2025)' : d.label,
@@ -260,9 +265,9 @@ const ALL_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
   { label: 'Nature', keys: ['protected', 'landmarks'] },
   { label: 'Compare years', keys: ['forestloss', 'waterchange', 'lightschange', 'builtchange'] },
   { label: 'Fire, air and rain', keys: ['burnchange', 'no2change', 'rainchange', 'airmonitors'] },
-  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'watertests', 'aquifers', 'monitors'] },
+  { label: 'Rivers and water', keys: ['majorrivers', 'basins', 'waterflow', 'surfacewater', 'waterbodies', 'water', 'canals', 'dams', 'groundwater', 'watertests', 'riverquality', 'aquifers', 'monitors'] },
   { label: 'Hazards', keys: ['seismic', 'floodextent'] },
-  { label: 'People', keys: ['places', 'population', 'services'] },
+  { label: 'People', keys: ['places', 'population', 'services', 'healthcentres'] },
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
   { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'planunits', 'brickyards', 'coalplants', 'renewables'] },
 ]
@@ -273,7 +278,7 @@ export const CONTEXT_GROUPS = ALL_GROUPS.map((g) => ({ ...g, keys: g.keys.filter
 /** The layers that have data, out of all. Those without stay off, whatever was stored from another state. */
 export const LAYERS_HERE = CONTEXT_LAYER_DEFS.filter((d) => hasLayer(d.key)).length
 export function onlyHere(v: CityContextVisibility): CityContextVisibility {
-  if (MAP_STATE.layers == null) return v
+  if (MAP_STATE.layers == null && !MAP_STATE.missing) return v
   return Object.fromEntries(Object.entries(v).map(([k, on]) => [k, on && hasLayer(k)])) as CityContextVisibility
 }
 
@@ -281,7 +286,7 @@ export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
   nightlights: '#E9B949', terrainslope: '#C98A3E', terrainaspect: '#E07A3F', terrainwetness: '#4388BC', protected: '#1B5E20', water: '#3B82C4', landmarks: '#6D4C41',
   majorrivers: '#1D6FB8', basins: '#5B7FA6', dams: '#0B3C7D', waterflow: '#2563EB',
-  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', planunits: '#7A5C9E', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
+  canals: '#4FA3D9', coalmines: '#212121', mining: '#8D5A3B', forestloss: '#E8742C', waterchange: '#00B8D4', lightschange: '#D98A00', builtchange: '#9C4A2B', burnchange: '#C61503', no2change: '#7B2FBF', rainchange: '#0AAB1E', floodextent: '#1341E8', brickyards: '#C2571A', ironmines: '#B5472B', steelplants: '#5C4B8A', planunits: '#7A5C9E', cementplants: '#6B7280', renewables: '#F2B01E', coalplants: '#B23A48', airmonitors: '#5E35B1', aquifers: '#8FB8A8', seismic: '#F08A4B', groundwater: '#E8B93C', watertests: '#D9480F', riverquality: '#6A1B9A', healthcentres: '#C62828', monitors: '#00796B', surfacewater: '#2878D2', waterbodies: '#4F93D0', population: '#D25532', services: '#546E7A', localgov: '#00ACC1', blocks: '#7A7A7A', constituencies: '#7E57C2',
   places: '#5B4A3A', railways: '#2B2B2B', roads: '#C0392B',
   power: '#8E44AD',
 }
@@ -307,6 +312,8 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   groundwater: ['CGWB', 'India-WRIS'],
   monitors: ['India-WRIS'],
   watertests: ['CGWB'],
+  riverquality: ['Central Water Commission, via data.gov.in (Government Open Data License - India)'],
+  healthcentres: ['All India Health Centres Directory 2016 (Ministry of Health and Family Welfare), via data.gov.in (Government Open Data License - India)'],
   surfacewater: ['JRC Global Surface Water (European Commission)'],
   waterbodies: ['Census of Water Bodies (Ministry of Jal Shakti), via data.gov.in'],
   population: ['Census of India 2011'],
@@ -345,7 +352,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 /** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
 const ALL_DATES: Partial<Record<CityContextLayerKey, string>> = {
   districts: 'Census 2011 and later open outlines',
-  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', terrainslope: '2011 to 2015', terrainaspect: '2011 to 2015', terrainwetness: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024',
+  landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', terrainslope: '2011 to 2015', terrainaspect: '2011 to 2015', terrainwetness: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024', riverquality: '2025', healthcentres: '7 October 2016',
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
   railways: '3 Nov 2026', roads: '3 Nov 2026', power: '3 Nov 2026',
   coalmines: 'August 2026', mining: 'Satellite 2019, with OpenStreetMap', ironmines: 'September 2026', steelplants: 'September 2026',
@@ -357,7 +364,9 @@ const ALL_DATES: Partial<Record<CityContextLayerKey, string>> = {
 const STATE_DATES: Record<string, Partial<Record<CityContextLayerKey, string>>> = {
   odisha: { water: '19 Dec 2026', railways: '19 Dec 2026', roads: '19 Dec 2026', power: '19 Dec 2026' },
 }
-export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = { ...ALL_DATES, ...STATE_DATES[MAP_STATE.slug] }
+export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = Object.fromEntries(
+  Object.entries({ ...ALL_DATES, ...STATE_DATES[MAP_STATE.slug] }).filter(([key]) => hasLayer(key)),
+)
 
 /** Sources of the district profile (shown while a district is open). */
 export const DISTRICT_PROFILE_SOURCES = ['Census of India 2011', 'FSI India State of Forest Report 2023', 'FABDEM (Univ. of Bristol)', 'ESA WorldCover 2021', 'CGWB 2025', 'Global Energy Monitor']
@@ -558,6 +567,13 @@ export const CONTEXT_LEGEND: Record<CityContextLayerKey, LegendSymbol[]> = {
     { shape: 'dot', color: WATER_TEST_COLORS.nitrate, label: 'Nitrate over 45 mg/L' },
     { shape: 'dot', color: WATER_TEST_COLORS.both, label: 'Both over their limits' },
     { shape: 'dot', color: WATER_TEST_COLORS.none, label: 'These two within limits (not a safety test)' },
+  ],
+  riverquality: [{ shape: 'dot', color: '#6A1B9A', label: 'River sampling station (not coloured by quality)' }],
+  healthcentres: [
+    { shape: 'dot', color: '#7F1D1D', label: 'District or sub-district hospital' },
+    { shape: 'dot', color: '#C62828', label: 'Community health centre' },
+    { shape: 'dot', color: '#E57373', label: 'Primary health centre (from closer in)' },
+    { shape: 'dot', color: '#F4B4B4', label: 'Sub-centre (from closer in still)' },
   ],
   surfacewater: [
     { shape: 'area', color: '#6EB4EB', label: 'Rarely water (flooded now and then)' },
