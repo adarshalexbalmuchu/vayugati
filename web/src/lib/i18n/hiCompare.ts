@@ -27,8 +27,8 @@ export const HI_COMPARE: Record<string, string> = {
   'Drag a layer up or down. Top of the list = top of the map.': 'किसी परत को ऊपर या नीचे खींचें। सूची में सबसे ऊपर = नक्शे पर सबसे ऊपर।',
 
   // tree cover loss
-  'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.':
-    'हरा रंग वह वृक्ष आवरण है जो 2000 में खड़ा था। गुलाबी वह जगह है जहाँ वह तब से खो गया है। पीला-नारंगी पिछले लगभग एक साल की हानि है। ज़्यादातर हरा अब भी खड़ा है: हानि कुछ ही जगहों पर है।',
+  'Green is tree cover that stood in 2000. Pink is where it has been lost since: zoomed out, a stronger pink means a larger share of the trees there. Amber is loss from the last year or so. Most of the green is still standing.':
+    'हरा रंग वह वृक्ष आवरण है जो 2000 में खड़ा था। गुलाबी वह जगह है जहाँ वह तब से खो गया है: दूर से देखने पर गहरा गुलाबी यानी वहाँ के पेड़ों का बड़ा हिस्सा खोया। पीला-नारंगी पिछले लगभग एक साल की हानि है। ज़्यादातर हरा अब भी खड़ा है।',
   'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.': 'हरा: 2000 में खड़ा वृक्ष आवरण। गुलाबी: तब से खोया। पीला-नारंगी: पिछले लगभग एक साल में खोया।',
   'Only the loss of the year shown is bright pink, with an amber glow. Loss from earlier years is faint, so you can see where it happened this year.':
     'केवल दिखाए गए वर्ष की हानि चटक गुलाबी है, पीले-नारंगी आभा के साथ। पहले के वर्षों की हानि फीकी है, ताकि दिखे कि इस साल कहाँ हुई।',

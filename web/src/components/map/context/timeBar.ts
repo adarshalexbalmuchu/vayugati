@@ -44,9 +44,7 @@ export interface TimeBarOptions {
 
 const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0 + m.years })
 
-const EXPLAIN_LOSS = MAP_STATE.full
-  ? 'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.'
-  : 'Green is tree cover that stood in 2000. Pink is where it has been lost since: zoomed out, a stronger pink means a larger share of the trees there. Amber is loss from the last year or so.'
+const EXPLAIN_LOSS = 'Green is tree cover that stood in 2000. Pink is where it has been lost since: zoomed out, a stronger pink means a larger share of the trees there. Amber is loss from the last year or so. Most of the green is still standing.'
 /** The phone's colour key: the same colours in fewer lines, so the year and the Play button keep the room. */
 const EXPLAIN_LOSS_SHORT = 'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.'
 const EXPLAIN_COMPARE_SHORT = 'Drag the line: the earlier year is on the left, the later on the right.'
