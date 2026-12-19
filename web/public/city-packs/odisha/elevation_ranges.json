@@ -1,0 +1,222 @@
+{
+ "source": "FABDEM V1-2 (University of Bristol, CC BY-NC-SA 4.0), averaged to 90 m; computed by Vayu Gati",
+ "districts": {
+  "Angul": {
+   "min": -38,
+   "p2": 73,
+   "p98": 630,
+   "max": 1169,
+   "cells": 795250
+  },
+  "Balangir": {
+   "min": 120,
+   "p2": 143,
+   "p98": 399,
+   "max": 1004,
+   "cells": 818879
+  },
+  "Balasore": {
+   "min": 0,
+   "p2": 0,
+   "p98": 264,
+   "max": 688,
+   "cells": 486477
+  },
+  "Bargarh": {
+   "min": 115,
+   "p2": 139,
+   "p98": 480,
+   "max": 997,
+   "cells": 725878
+  },
+  "Bhadrak": {
+   "min": 0,
+   "p2": 0,
+   "p98": 32,
+   "max": 46,
+   "cells": 310098
+  },
+  "Boudh": {
+   "min": 46,
+   "p2": 72,
+   "p98": 590,
+   "max": 923,
+   "cells": 388916
+  },
+  "Cuttack": {
+   "min": 0,
+   "p2": 7,
+   "p98": 351,
+   "max": 703,
+   "cells": 491203
+  },
+  "Deogarh": {
+   "min": 93,
+   "p2": 120,
+   "p98": 566,
+   "max": 785,
+   "cells": 352529
+  },
+  "Dhenkanal": {
+   "min": 20,
+   "p2": 31,
+   "p98": 367,
+   "max": 732,
+   "cells": 558535
+  },
+  "Gajapati": {
+   "min": 40,
+   "p2": 62,
+   "p98": 1014,
+   "max": 1491,
+   "cells": 501815
+  },
+  "Ganjam": {
+   "min": 0,
+   "p2": 3,
+   "p98": 665,
+   "max": 1404,
+   "cells": 1051405
+  },
+  "Jagatsinghpur": {
+   "min": -2,
+   "p2": 0,
+   "p98": 15,
+   "max": 26,
+   "cells": 216386
+  },
+  "Jajpur": {
+   "min": 0,
+   "p2": 3,
+   "p98": 390,
+   "max": 824,
+   "cells": 361921
+  },
+  "Jharsuguda": {
+   "min": 117,
+   "p2": 190,
+   "p98": 299,
+   "max": 463,
+   "cells": 266066
+  },
+  "Kalahandi": {
+   "min": 143,
+   "p2": 174,
+   "p98": 883,
+   "max": 1306,
+   "cells": 980996
+  },
+  "Kandhamal": {
+   "min": 111,
+   "p2": 231,
+   "p98": 987,
+   "max": 1319,
+   "cells": 1000830
+  },
+  "Kendrapara": {
+   "min": 0,
+   "p2": 0,
+   "p98": 9,
+   "max": 18,
+   "cells": 308830
+  },
+  "Keonjhar": {
+   "min": 16,
+   "p2": 34,
+   "p98": 783,
+   "max": 1105,
+   "cells": 1042255
+  },
+  "Khordha": {
+   "min": 0,
+   "p2": 1,
+   "p98": 343,
+   "max": 943,
+   "cells": 341840
+  },
+  "Koraput": {
+   "min": 127,
+   "p2": 265,
+   "p98": 1205,
+   "max": 1653,
+   "cells": 1073969
+  },
+  "Malkangiri": {
+   "min": 31,
+   "p2": 78,
+   "p98": 910,
+   "max": 1267,
+   "cells": 716019
+  },
+  "Mayurbhanj": {
+   "min": 3,
+   "p2": 18,
+   "p98": 931,
+   "max": 1173,
+   "cells": 1311863
+  },
+  "Nabarangapur": {
+   "min": 248,
+   "p2": 298,
+   "p98": 744,
+   "max": 948,
+   "cells": 656850
+  },
+  "Nayagarh": {
+   "min": 5,
+   "p2": 38,
+   "p98": 566,
+   "max": 878,
+   "cells": 484011
+  },
+  "Nuapada": {
+   "min": 208,
+   "p2": 230,
+   "p98": 803,
+   "max": 1002,
+   "cells": 481601
+  },
+  "Puri": {
+   "min": -1,
+   "p2": 0,
+   "p98": 13,
+   "max": 124,
+   "cells": 441227
+  },
+  "Rayagada": {
+   "min": 70,
+   "p2": 107,
+   "p98": 1004,
+   "max": 1503,
+   "cells": 911816
+  },
+  "Sambalpur": {
+   "min": 96,
+   "p2": 133,
+   "p98": 553,
+   "max": 765,
+   "cells": 843909
+  },
+  "Subarnapur": {
+   "min": 80,
+   "p2": 99,
+   "p98": 218,
+   "max": 610,
+   "cells": 294660
+  },
+  "Sundargarh": {
+   "min": 124,
+   "p2": 153,
+   "p98": 720,
+   "max": 1106,
+   "cells": 1224488
+  }
+ },
+ "state": {
+  "min": -38,
+  "p2": 2,
+  "p98": 925,
+  "max": 1653,
+  "cells": 19440522
+ }
+}

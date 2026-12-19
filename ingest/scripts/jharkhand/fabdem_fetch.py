@@ -19,10 +19,14 @@ import sys
 import urllib.request
 import zipfile
 from pathlib import Path
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 BASE = "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn"
-OUT = Path(__file__).resolve().parents[3] / "data" / "jharkhand" / "sources" / "fabdem"
+OUT = Path(__file__).resolve().parents[3] / "data" / SLUG / "sources" / "fabdem"
 BBOX = (80.0, 21.0, 88.0, 26.0)  # W, S, E, N: the 5 x 5 degrees of the first build plus 3 degrees west (the Sone basin), 15 Dec 2026
+BBOXES = {"odisha": (81.0, 17.0, 88.0, 23.0)}
 UA = {"User-Agent": "vayugati data build"}
 
 
@@ -91,7 +95,7 @@ def wanted_tiles() -> list[tuple[str, str]]:
     req = urllib.request.Request(f"{BASE}/FABDEM_v1-2_tiles.geojson", headers=UA)
     with urllib.request.urlopen(req, timeout=120) as r:
         index = json.loads(r.read())
-    w, s, e, n = BBOX
+    w, s, e, n = BBOXES.get(SLUG, BBOX)
     out = []
     for f in index["features"]:
         xs = [p[0] for p in f["geometry"]["coordinates"][0]]
@@ -107,7 +111,7 @@ def wanted_tiles() -> list[tuple[str, str]]:
 def main() -> None:
     check = "--check" in sys.argv
     tiles = wanted_tiles()
-    print(f"{len(tiles)} tiles cover the bounding box {BBOX}")
+    print(f"{len(tiles)} tiles cover the bounding box {BBOXES.get(SLUG, BBOX)}")
     if check:
         for t, z in tiles:
             print(" ", t, "in", z)

@@ -19,8 +19,10 @@ import wris_fetch  # noqa: E402
 
 OUT = REPO / "data" / "odisha" / "sources" / "wris"
 # Census state code 21; the other layers spell the state "OD". A layer without a `where` is taken by bounding box and cut later.
-WHERE = {"villages": "state_code=21", "towns": "state_name='OD'"}
-LAYERS = ["villages", "towns", "streams", "subbasins", "dams", "national_parks", "canals"]
+WHERE = {"villages": "state_code=21", "towns": "state_name='OD'", "assembly": "st_name='OD'",
+         **{f"stations_{k}": "state_name='Odisha'" for k in ("gw_level", "quality", "rain", "reservoir")}}
+LAYERS = ["villages", "towns", "streams", "subbasins", "dams", "national_parks", "canals", "assembly", "seismic", "aquifers",
+          "stations_gw_level", "stations_quality", "stations_rain", "stations_reservoir"]
 wris_fetch.BBOX = (81.3, 17.75, 87.55, 22.6)
 
 

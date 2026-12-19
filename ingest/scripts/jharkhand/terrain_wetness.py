@@ -194,9 +194,9 @@ def main() -> None:
     meta_path = PACK / "rasters.json"
     meta = json.loads(meta_path.read_text())
     (w_lon, n_lat), (e_lon, _), (_, s_lat) = meta["coordinates"][0], meta["coordinates"][1], meta["coordinates"][2]
-    top = tsa.TILE_S + tsa.TILES
+    top = tsa.TILE_S + tsa.TILES_Y
     m = 3 * tsa.STEP  # load_dem keeps a one-cell margin around what it is asked for: ask for a little less than the block
-    dem, west, north = tsa.load_dem(tsa.TILE_W + m, tsa.TILE_S + m, tsa.TILE_W + tsa.TILES - m, top - m)
+    dem, west, north = tsa.load_dem(tsa.TILE_W + m, tsa.TILE_S + m, tsa.TILE_W + tsa.TILES_X - m, top - m)
     nan = np.isnan(dem)
     print("block", dem.shape, "no data", int(nan.sum()), flush=True)
     dem = np.where(nan, np.nanmin(dem), dem)

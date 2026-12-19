@@ -24,6 +24,7 @@ RAW = ROOT / "data" / "jharkhand" / "sources" / "census_pca"
 WEB = ROOT / "web" / "public" / "city-packs" / "jharkhand"
 PACK = ROOT / "ingest" / "app" / "jh_pack"
 DONE = ROOT / "data" / "jharkhand" / "processed"
+DISTRICTS = 24  # one workbook each (scripts/states/odisha_more.py sets 30)
 # towns India-WRIS lists that are not in the abstract: (name, people as India-WRIS gives them)
 NOT_IN_CENSUS = {("Madhupur", 14105)}
 
@@ -33,8 +34,8 @@ def read_abstract() -> tuple[dict, dict]:
     villages: dict[str, tuple] = {}
     towns: dict[str, tuple] = {}
     files = [f for f in sorted(RAW.glob("*.xlsx")) if f.stem.startswith("6")]
-    if len(files) != 24:
-        raise SystemExit(f"expected the 24 district workbooks in {RAW}, found {len(files)}")
+    if len(files) != DISTRICTS:
+        raise SystemExit(f"expected the {DISTRICTS} district workbooks in {RAW}, found {len(files)}")
     for path in files:
         rows = openpyxl.load_workbook(path, read_only=True).worksheets[0].iter_rows(values_only=True)
         head = [str(x) for x in next(rows)]

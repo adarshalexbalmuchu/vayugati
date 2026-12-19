@@ -1,0 +1,155 @@
+{
+ "years": [
+  {
+   "key": "2013",
+   "label": "2013",
+   "note": "2013 is the first full year of this series."
+  },
+  {
+   "key": "2015",
+   "label": "2015"
+  },
+  {
+   "key": "2017",
+   "label": "2017"
+  },
+  {
+   "key": "2019",
+   "label": "2019"
+  },
+  {
+   "key": "2021",
+   "label": "2021"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "state_r0c0",
+   "bbox": [
+    81.3915,
+    20.98138,
+    83.4244,
+    22.56685
+   ],
+   "size": [
+    453,
+    380
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c1",
+   "bbox": [
+    83.4244,
+    20.98138,
+    85.4573,
+    22.56685
+   ],
+   "size": [
+    453,
+    380
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r0c2",
+   "bbox": [
+    85.4573,
+    20.98138,
+    87.4902,
+    22.56685
+   ],
+   "size": [
+    453,
+    380
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c0",
+   "bbox": [
+    81.3915,
+    19.39592,
+    83.4244,
+    20.98138
+   ],
+   "size": [
+    453,
+    376
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c1",
+   "bbox": [
+    83.4244,
+    19.39592,
+    85.4573,
+    20.98138
+   ],
+   "size": [
+    453,
+    376
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r1c2",
+   "bbox": [
+    85.4573,
+    19.39592,
+    87.4902,
+    20.98138
+   ],
+   "size": [
+    453,
+    376
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c0",
+   "bbox": [
+    81.3915,
+    17.81045,
+    83.4244,
+    19.39592
+   ],
+   "size": [
+    453,
+    372
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c1",
+   "bbox": [
+    83.4244,
+    17.81045,
+    85.4573,
+    19.39592
+   ],
+   "size": [
+    453,
+    372
+   ],
+   "minzoom": 0
+  },
+  {
+   "name": "state_r2c2",
+   "bbox": [
+    85.4573,
+    17.81045,
+    87.4902,
+    19.39592
+   ],
+   "size": [
+    453,
+    372
+   ],
+   "minzoom": 0
+  }
+ ],
+ "ext": "png",
+ "source": "VIIRS Day/Night Band annual composites v2.1 (Earth Observation Group, Colorado School of Mines; Elvidge et al. 2021), via Google Earth Engine"
+}

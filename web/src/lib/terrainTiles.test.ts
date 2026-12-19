@@ -1,33 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import scriptRaw from '../../../ingest/scripts/jharkhand/terrain_tiles.py?raw'
 import districtsRaw from '../../public/city-packs/jharkhand/districts.geojson?raw'
-import { TERRAIN_BOUNDS, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, fetchTerrainTile, globalTileUrl, isOwnTile, terrainTileRange, terrainTileUrl } from './terrainTiles'
+import odishaRaw from '../../public/city-packs/odisha/districts.geojson?raw'
+import { TERRAIN_BOXES, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, fetchTerrainTile, globalTileUrl, isOwnTile, terrainTileRange, terrainTileUrl } from './terrainTiles'
 
 describe('which elevation tile is loaded', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('uses the same square and zooms as the script that builds the tiles', () => {
-    expect(scriptRaw).toContain(`BOUNDS = (${TERRAIN_BOUNDS.map((v) => v.toFixed(1)).join(', ')})`)
+  it('uses the same squares and zooms as the script that builds the tiles', () => {
+    const box = (b: readonly number[]) => `(${b.map((v) => v.toFixed(1)).join(', ')})`
+    expect(scriptRaw).toContain(`BOXES = (${TERRAIN_BOXES.map(box).join(', ')})`)
     expect(scriptRaw).toContain(`MIN_ZOOM, MAX_ZOOM = ${TERRAIN_MIN_ZOOM}, ${TERRAIN_MAX_ZOOM}`)
-    // as many tiles as the build wrote
+    // as many tiles as the build wrote; a tile in both squares is one tile
     let count = 0
     for (let z = TERRAIN_MIN_ZOOM; z <= TERRAIN_MAX_ZOOM; z++) {
-      const r = terrainTileRange(z)
-      count += (r.x[1] - r.x[0]) * (r.y[1] - r.y[0])
+      const found = new Set<string>()
+      for (const b of TERRAIN_BOXES) {
+        const r = terrainTileRange(z, b)
+        for (let x = r.x[0]; x < r.x[1]; x++) for (let y = r.y[0]; y < r.y[1]; y++) found.add(`${x}/${y}`)
+      }
+      count += found.size
     }
-    expect(count).toBe(4929)
+    expect(count).toBe(10955)
   })
 
-  it('covers every district at every zoom', () => {
+  it('covers every district of both states at every zoom', () => {
     const all = (c: unknown): number[][] => (typeof (c as number[])[0] === 'number' ? [c as number[]] : (c as unknown[]).flatMap(all))
-    const features = (JSON.parse(districtsRaw) as { features: { geometry: { coordinates: unknown } }[] }).features
-    expect(features).toHaveLength(24)
-    for (const f of features) {
-      for (const [lon, lat] of all(f.geometry.coordinates)) {
-        for (const z of [TERRAIN_MIN_ZOOM, 9, TERRAIN_MAX_ZOOM]) {
-          const x = Math.floor(((lon + 180) / 360) * 2 ** z)
-          const y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z)
-          if (!isOwnTile(z, x, y)) throw new Error(`no tile of ours at ${lon},${lat}, zoom ${z}`)
+    for (const [raw, districts] of [[districtsRaw, 24], [odishaRaw, 30]] as const) {
+      const features = (JSON.parse(raw) as { features: { geometry: { coordinates: unknown } }[] }).features
+      expect(features).toHaveLength(districts)
+      for (const f of features) {
+        for (const [lon, lat] of all(f.geometry.coordinates)) {
+          for (const z of [TERRAIN_MIN_ZOOM, 9, TERRAIN_MAX_ZOOM]) {
+            const x = Math.floor(((lon + 180) / 360) * 2 ** z)
+            const y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z)
+            if (!isOwnTile(z, x, y)) throw new Error(`no tile of ours at ${lon},${lat}, zoom ${z}`)
+          }
         }
       }
     }

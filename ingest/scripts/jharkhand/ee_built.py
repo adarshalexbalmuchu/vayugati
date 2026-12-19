@@ -30,4 +30,4 @@ def picture(year: int):
 
 
 if __name__ == "__main__":
-    P.build("built", YEARS, picture, 100, "JRC Global Human Settlement Layer GHS-BUILT-S R2023A (European Commission JRC; Pesaresi et al. 2023), observed epochs only, via Google Earth Engine", NOTES)
+    P.build("built", YEARS, picture, 150 if P.SLUG == "odisha" else 100, "JRC Global Human Settlement Layer GHS-BUILT-S R2023A (European Commission JRC; Pesaresi et al. 2023), observed epochs only, via Google Earth Engine", NOTES)

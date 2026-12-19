@@ -21,6 +21,7 @@ import ee_landsat as L  # noqa: E402  (its nine pieces, the state frame, the pro
 
 ee = L.ee
 PACK = L.PACK
+SLUG = L.SLUG
 
 
 def _mx(lon: float) -> float:

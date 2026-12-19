@@ -93,32 +93,33 @@ export class LossChart {
     const total = ha.reduce((a, b) => a + b, 0)
     this.plot.setAttribute('aria-label', `Hectares of tree cover lost in ${place} each year from ${years[0]} to ${years[n - 1]}: ${total === 0 ? 'none detected' : years.map((y, i) => `${y}, ${fmt(ha[i])}`).join('; ')}`)
     this.plot.replaceChildren()
-    const iw = W - PAD.l - PAD.r
+    const top = niceMax(series.max)
+    const padL = fmt(top).length > 5 ? 38 : PAD.l // five figures of hectares need more room than Jharkhand's four
+    const iw = W - padL - PAD.r
     const ih = H - PAD.t - PAD.b
     const slot = iw / n
     const bw = Math.min(slot - 4, 20)
     const base = PAD.t + ih
-    const top = niceMax(series.max)
 
     if (total === 0) {
-      const t = svg('text', { x: PAD.l + iw / 2, y: PAD.t + ih / 2 + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' })
+      const t = svg('text', { x: padL + iw / 2, y: PAD.t + ih / 2 + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' })
       t.textContent = `No tree cover loss detected here, ${years[0]}\u2013${years[n - 1]}`
       this.plot.appendChild(t)
-      this.plot.appendChild(svg('line', { x1: PAD.l, x2: W - PAD.r, y1: base, y2: base, stroke: '#94a3b8', 'stroke-width': 1 }))
+      this.plot.appendChild(svg('line', { x1: padL, x2: W - PAD.r, y1: base, y2: base, stroke: '#94a3b8', 'stroke-width': 1 }))
     } else {
       // three ticks: 0, half and the top, in hectares (the unit is in the title)
       for (const f of [0.5, 1]) {
         const y = base - f * ih
-        this.plot.appendChild(svg('line', { x1: PAD.l, x2: W - PAD.r, y1: y, y2: y, stroke: '#e2e8f0', 'stroke-width': 1 }))
-        const l = svg('text', { x: PAD.l - 4, y: y + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: '#64748b' })
+        this.plot.appendChild(svg('line', { x1: padL, x2: W - PAD.r, y1: y, y2: y, stroke: '#e2e8f0', 'stroke-width': 1 }))
+        const l = svg('text', { x: padL - 4, y: y + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: '#64748b' })
         l.textContent = fmt(top * f)
         this.plot.appendChild(l)
       }
-      const z = svg('text', { x: PAD.l - 4, y: base + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: '#64748b' })
+      const z = svg('text', { x: padL - 4, y: base + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: '#64748b' })
       z.textContent = '0'
       this.plot.appendChild(z)
       years.forEach((y, i) => {
-        const x = PAD.l + i * slot + (slot - bw) / 2
+        const x = padL + i * slot + (slot - bw) / 2
         const h = Math.max(ha[i] > 0 ? 2 : 0, (ha[i] / top) * ih)
         const on = y === year
         const yTop = base - h
@@ -136,16 +137,16 @@ export class LossChart {
           g.appendChild(v)
         }
         // a hit area wider and taller than the bar, so a thin bar is easy to hover or click
-        const hit = svg('rect', { x: PAD.l + i * slot, y: PAD.t, width: slot, height: ih + PAD.b - 2, fill: 'transparent', style: 'cursor:pointer' })
+        const hit = svg('rect', { x: padL + i * slot, y: PAD.t, width: slot, height: ih + PAD.b - 2, fill: 'transparent', style: 'cursor:pointer' })
         hit.addEventListener('click', () => this.onYear(y))
         g.appendChild(hit)
         this.plot.appendChild(g)
       })
-      this.plot.appendChild(svg('line', { x1: PAD.l, x2: W - PAD.r, y1: base, y2: base, stroke: '#94a3b8', 'stroke-width': 1 }))
+      this.plot.appendChild(svg('line', { x1: padL, x2: W - PAD.r, y1: base, y2: base, stroke: '#94a3b8', 'stroke-width': 1 }))
     }
     for (const y of [years[0], years[Math.floor((n - 1) / 2)], years[n - 1]]) {
       const i = years.indexOf(y)
-      const t = svg('text', { x: PAD.l + i * slot + slot / 2, y: H - 3, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#64748b' })
+      const t = svg('text', { x: padL + i * slot + slot / 2, y: H - 3, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#64748b' })
       t.textContent = String(y)
       this.plot.appendChild(t)
     }

@@ -26,10 +26,11 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-FABDEM = ROOT / "data" / "jharkhand" / "sources" / "fabdem"
-CACHE = ROOT / "data" / "jharkhand" / "sources" / "aws_terrain"  # AWS tiles used outside BOUNDS; re-downloadable
+FABDEM = [ROOT / "data" / state / "sources" / "fabdem" for state in ("jharkhand", "odisha")]
+CACHE = ROOT / "data" / "jharkhand" / "sources" / "aws_terrain"  # AWS tiles used outside the boxes; re-downloadable
 OUT = ROOT / "web" / "public" / "air-scene" / "terrain"
-BOUNDS = (83.0, 21.0, 88.0, 26.0)  # west, south, east, north
+BOXES = ((83.0, 21.0, 88.0, 26.0), (81.0, 17.0, 88.0, 23.0))  # west, south, east, north: around Jharkhand, around Odisha
+BOUNDS = (81.0, 17.0, 88.0, 26.0)  # the rectangle that holds both, for the height grid
 MIN_ZOOM, MAX_ZOOM = 5, 12
 STEP = 0.5  # metres
 SIZE = 256
@@ -46,11 +47,25 @@ def tile_range(z: int, bounds=BOUNDS) -> tuple[range, range]:
     return range(math.floor(col(w)), math.ceil(col(e))), range(math.floor(row(n)), math.ceil(row(s)))
 
 
+def tiles_at(z: int) -> list[tuple[int, int]]:
+    """Every tile of a zoom level that overlaps one of the boxes."""
+    found: set[tuple[int, int]] = set()
+    for box in BOXES:
+        xs, ys = tile_range(z, box)
+        found |= {(x, y) for x in xs for y in ys}
+    return sorted(found)
+
+
 def built(z: int, x: int, y: int) -> bool:
-    if not MIN_ZOOM <= z <= MAX_ZOOM:
-        return False
-    xs, ys = tile_range(z)
-    return x in xs and y in ys
+    return MIN_ZOOM <= z <= MAX_ZOOM and (x, y) in tiles_at(z)
+
+
+def in_boxes(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+    """Which pixels (row latitude, column longitude) lie in one of the boxes."""
+    inside = np.zeros((lat.size, lon.size), bool)
+    for w, s, e, n in BOXES:
+        inside |= ((lat >= s) & (lat <= n))[:, None] & ((lon >= w) & (lon <= e))[None, :]
+    return inside
 
 
 def pixel_lonlat(z: int, x: int, y: int) -> tuple[np.ndarray, np.ndarray]:
@@ -120,7 +135,7 @@ class Fabdem:
 
     def __init__(self):
         import rasterio
-        files = sorted(FABDEM.glob("*_FABDEM_V1-2.tif"))
+        files = sorted(f for folder in FABDEM for f in folder.glob("*_FABDEM_V1-2.tif"))
         if not files:
             raise SystemExit(f"no FABDEM files in {FABDEM}; run fabdem_fetch.py")
         w, s, e, n = BOUNDS
@@ -143,8 +158,6 @@ class Fabdem:
         rows, cols = self.grid.shape
         fx = (lon - self.west) / self.dx - 0.5
         fy = (self.north - lat) / self.dy - 0.5
-        inside_x = (lon >= BOUNDS[0]) & (lon <= BOUNDS[2])
-        inside_y = (lat >= BOUNDS[1]) & (lat <= BOUNDS[3])
         fx = np.clip(fx, 0, cols - 1)
         fy = np.clip(fy, 0, rows - 1)
         x0 = np.minimum(fx.astype(int), cols - 2)
@@ -154,8 +167,7 @@ class Fabdem:
         top = self.grid[np.ix_(y0, x0)] * (1 - tx) + self.grid[np.ix_(y0, x0 + 1)] * tx
         bottom = self.grid[np.ix_(y0 + 1, x0)] * (1 - tx) + self.grid[np.ix_(y0 + 1, x0 + 1)] * tx
         out = top * (1 - ty) + bottom * ty
-        out[~inside_y, :] = np.nan
-        out[:, ~inside_x] = np.nan
+        out[~in_boxes(lon, lat)] = np.nan
         return out
 
 
@@ -167,8 +179,7 @@ def build() -> None:
     dem = Fabdem()
     level: dict[tuple[int, int], np.ndarray] = {}
     filled = 0
-    xs, ys = tile_range(MAX_ZOOM)
-    todo = [(x, y) for x in xs for y in ys]
+    todo = tiles_at(MAX_ZOOM)
     holes = {}
     for x, y in todo:
         h = dem.sample(*pixel_lonlat(MAX_ZOOM, x, y))
@@ -181,7 +192,7 @@ def build() -> None:
         for (x, y), other in zip(holes, pool.map(lambda t: aws(MAX_ZOOM, *t), holes)):
             gap = np.isnan(holes[(x, y)])
             filled += int(gap.sum())
-            level[(x, y)] = np.where(gap, other, holes[(x, y)])
+            level[(x, y)] = np.where(gap, np.maximum(other, 0), holes[(x, y)])  # no file: land outside, or open sea, drawn flat
     print(f"pixels taken from AWS (outside our files): {filled:,}", flush=True)
 
     count = 0
@@ -193,17 +204,16 @@ def build() -> None:
         if z == MIN_ZOOM:
             break
         up: dict[tuple[int, int], np.ndarray] = {}
-        xs, ys = tile_range(z - 1)
-        parents = [(x, y) for x in xs for y in ys]
+        parents = tiles_at(z - 1)
         missing = [(2 * x + i, 2 * y + j) for x, y in parents for i in (0, 1) for j in (0, 1) if (2 * x + i, 2 * y + j) not in level]
         with ThreadPoolExecutor(8) as pool:
-            outside = dict(zip(missing, pool.map(lambda t: aws(z, *t), missing)))
+            outside = dict(zip(missing, pool.map(lambda t: np.maximum(aws(z, *t), 0), missing)))
         for x, y in parents:
             child = lambda i, j: level.get((2 * x + i, 2 * y + j), outside.get((2 * x + i, 2 * y + j)))
             up[(x, y)] = half(np.block([[child(0, 0), child(1, 0)], [child(0, 1), child(1, 1)]]))
         level = up
 
-    (OUT / "index.json").write_text(json.dumps({"bounds": BOUNDS, "minzoom": MIN_ZOOM, "maxzoom": MAX_ZOOM, "step_m": STEP, "tiles": count,
+    (OUT / "index.json").write_text(json.dumps({"boxes": BOXES, "minzoom": MIN_ZOOM, "maxzoom": MAX_ZOOM, "step_m": STEP, "tiles": count,
                                                 "source": "FABDEM V1-2, University of Bristol, CC BY-NC-SA 4.0; AWS Terrain Tiles outside the bounds"}))
     size = sum(p.stat().st_size for p in OUT.rglob("*.webp"))
     print(f"{count} tiles, {size / 1e6:.0f} MB, in {OUT}")
@@ -219,9 +229,7 @@ def check() -> None:
     worst = 0.0
     spikes = 0
     for z in range(MIN_ZOOM, MAX_ZOOM + 1):
-        xs, ys = tile_range(z)
-        for x in xs:
-            for y in ys:
+        for x, y in tiles_at(z):
                 path = OUT / str(z) / str(x) / f"{y}.webp"
                 if not path.exists():
                     problems.append(f"missing {z}/{x}/{y}")
@@ -230,7 +238,7 @@ def check() -> None:
                 h = decode(read_image(path.read_bytes()))
                 # heights are judged inside BOUNDS: the widest tiles reach the Himalaya and the sea floor of the Bay of Bengal
                 lon, lat = pixel_lonlat(z, x, y)
-                ours = ((lat >= BOUNDS[1]) & (lat <= BOUNDS[3]))[:, None] & ((lon >= BOUNDS[0]) & (lon <= BOUNDS[2]))[None, :]
+                ours = in_boxes(lon, lat)
                 if ours.any():
                     lowest, highest = min(lowest, float(h[ours].min())), max(highest, float(h[ours].max()))
                 if z == MAX_ZOOM:
@@ -248,7 +256,7 @@ def check() -> None:
     print(f"{tiles} tiles read; heights inside the bounds {lowest:.0f} to {highest:.0f} m")
     print(f"full detail against FABDEM: largest difference {worst:.2f} m")
     print(f"pixels more than 400 m from their surroundings: {spikes}")
-    if lowest < -60 or highest > 1500:  # the deepest ground is an opencast pit in the Rajmahal coalfield
+    if lowest < -60 or highest > 1700:  # the deepest ground is an opencast pit in the Rajmahal coalfield
         problems.append(f"implausible heights: {lowest:.0f} to {highest:.0f} m")
     if spikes:
         problems.append(f"{spikes} pixels stand out from their surroundings")

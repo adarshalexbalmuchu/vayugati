@@ -32,16 +32,23 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-FAB = ROOT / "data" / "jharkhand" / "sources" / "fabdem"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+FAB = ROOT / "data" / SLUG / "sources" / "fabdem"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 
 TILE_W, TILE_S, TILES = 83, 21, 5  # 5 x 5 one-degree tiles, 83-88 E and 21-26 N
 STEP = 3 / 3600  # the 90 m grid: 3 arc-seconds, in degrees
 M_PER_DEG_LAT = 110_950.0  # a degree of latitude near 23.5 N, in metres
 M_PER_DEG_LON_EQ = 111_320.0
 OUT_W, OUT_H = 3098, 2252  # about 180 m: half the size of the surface-water picture on the same frame
+TILES_X = TILES_Y = TILES
+if SLUG == "odisha":  # 81-88 E, 17-23 N (tiles that are all sea do not exist and are left as no data), at the same ground size
+    TILE_W, TILE_S, TILES_X, TILES_Y = 81, 17, 7, 6
+    OUT_W, OUT_H = 4062, 3378
 
 # FAO (2006) Table 7 boundaries in per cent; the four classes under 2 % are combined (see above)
 SLOPE_BREAKS = [2.0, 5.0, 10.0, 15.0, 30.0, 60.0]
@@ -135,24 +142,25 @@ def load_dem(west: float, south: float, east: float, north: float) -> tuple[np.n
     """The 90 m elevation grid (metres) covering the frame, as float32 with NaN for no data; returns it with the west and north edge."""
     import rasterio
 
-    n = TILES * 1200
-    sums = np.zeros((n, n), np.float32)
-    count = np.zeros((n, n), np.uint8)
-    for ti in range(TILES):  # latitude tiles, south to north
-        for tj in range(TILES):
+    sums = np.zeros((TILES_Y * 1200, TILES_X * 1200), np.float32)
+    count = np.zeros((TILES_Y * 1200, TILES_X * 1200), np.uint8)
+    for ti in range(TILES_Y):  # latitude tiles, south to north
+        for tj in range(TILES_X):
             path = FAB / f"N{TILE_S + ti:02d}E{TILE_W + tj:03d}_FABDEM_V1-2.tif"
+            if SLUG != "jharkhand" and not path.exists():  # open sea: there is no tile
+                continue
             with rasterio.open(path) as r:
                 z = r.read(1)
             z = z[:3600, :3600].reshape(1200, 3, 1200, 3)
             ok = (z > -9000)
             s = np.where(ok, z, 0).sum(axis=(1, 3))
             k = ok.sum(axis=(1, 3))
-            row0 = (TILES - 1 - ti) * 1200
+            row0 = (TILES_Y - 1 - ti) * 1200
             col0 = tj * 1200
             sums[row0:row0 + 1200, col0:col0 + 1200] = s
             count[row0:row0 + 1200, col0:col0 + 1200] = k
     dem = np.where(count >= 5, sums / np.maximum(count, 1), np.nan).astype(np.float32)
-    top = TILE_S + TILES
+    top = TILE_S + TILES_Y
     r0 = int((top - north) / STEP) - 1
     r1 = int((top - south) / STEP) + 2
     c0 = int((west - TILE_W) / STEP) - 1

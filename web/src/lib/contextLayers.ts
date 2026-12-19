@@ -159,27 +159,58 @@ const LAYER_DEFS = [
     note: 'Hill peaks (with height where mapped) and waterfalls from OpenStreetMap.' },
 ] as const satisfies readonly ContextLayerDef[]
 
-/** The notes above describe Jharkhand's files. Another state's layers are built from the same national sources; its notes say only that. */
-const OTHER_STATE_NOTES: Record<string, string> = {
-  districts: IS_INDIA
-    ? 'States and union territories as published in India-WRIS (Ministry of Jal Shakti).'
-    : `${MAP_STATE.name} and its districts, from Datameet's district map (CC BY 2.5 India), as of the Census of India 2011. Not Survey of India's own file. Click a district, or pick one, and every layer then shows inside it only.`,
-  landcover: 'ESA WorldCover 2021 (10 m, European Space Agency, CC BY 4.0), shown at about 170 m.',
-  protected: `Wildlife sanctuaries and national parks of ${MAP_STATE.name} listed in India-WRIS. Outlines are approximate.`,
-  majorrivers: 'The main rivers India-WRIS (Central Water Commission) maps, with the basin each belongs to.',
-  water: 'Rivers, canals and lakes that have a name in OpenStreetMap; unnamed ones are left out.',
-  canals: 'Canals of water-resource projects recorded in India-WRIS.',
-  groundwater: 'Ground water status of each block unit in the Central Ground Water Board assessment of 2025, via India-WRIS.',
-  dams: 'Large dams in the National Register of Large Dams, via India-WRIS. Reservoir capacity is left out until it is checked.',
-  places: 'Towns and villages of the Census of India 2011, via India-WRIS. Points are approximate.',
-  railways: 'Railway lines and sidings from OpenStreetMap.',
-  roads: 'Main roads from OpenStreetMap (trunk, primary and secondary).',
-  blocks: 'Block units of the 2025 ground water assessment, as published in India-WRIS.',
+/** The notes above describe Jharkhand's files. Another state's layers have their own notes (and, where they differ, labels, sources and
+ *  dates below); a layer whose note is true anywhere (imagery, terrain from FABDEM) keeps the one above. */
+const STATE_NOTES: Record<string, Partial<Record<string, string>>> = {
+  india: {
+    districts: 'States and union territories as published in India-WRIS (Ministry of Jal Shakti).',
+  },
+  odisha: {
+    districts: 'Odisha and its 30 districts, from Datameet\u2019s district map (CC BY 2.5 India), as of the Census of India 2011. Not Survey of India\u2019s own file. Click a district, or pick one, and every layer then shows inside it only.',
+    blocks: 'Block units of the 2025 ground water assessment, as published in India-WRIS.',
+    constituencies: 'The 147 assembly constituencies of Odisha, as published in India-WRIS.',
+    localgov: 'Block and gram panchayat headquarters as surveyed by the Ministry of Rural Development for the rural roads programme (PMGSY), 2019 to 2021. Positions are those of the survey.',
+    landcover: 'ESA WorldCover 2021 (10 m, European Space Agency, CC BY 4.0), shown at about 170 m. An estimate from satellite pictures, not a land survey; its tree cover is not the official forest cover.',
+    nightlights: 'Lights seen at night from space over 2025: the VIIRS Day/Night Band annual composite v2.2 (Earth Observation Group, Colorado School of Mines; Elvidge et al. 2021), about 460 m, linear colours from 0 to 60 nW/(cm2 sr), no cut-off of ours. It shows light, not industry or pollution: towns, mines, flares, fires and lit roads all glow.',
+    protected: 'Wildlife sanctuaries and national parks of Odisha listed in India-WRIS. Outlines are approximate.',
+    majorrivers: 'The main rivers India-WRIS (Central Water Commission) maps, with the basin each belongs to.',
+    water: 'Rivers, canals and lakes that have a name in OpenStreetMap (19 Dec 2026); unnamed ones are left out.',
+    canals: 'Canals of water-resource projects recorded in India-WRIS.',
+    groundwater: 'Ground water status of each block unit in the Central Ground Water Board assessment of 2025 (Dynamic Ground Water Resources of India), via India-WRIS: safe, semi-critical, critical or over-exploited, by how much of the yearly extractable ground water is drawn (a CGWB estimate). The status is for the whole block, not a well. Click a block for the figures.',
+    surfacewater: 'How often each spot was water between 1984 and 2021, from Landsat satellite images (European Commission JRC Global Surface Water, 30 m, shown at about 120 m): pale blue = rarely water (flooded now and then), dark blue = almost always water (lakes, reservoirs, wide rivers). Satellite-derived: small or shaded water can be missed.',
+    dams: 'Large dams in the National Register of Large Dams, via India-WRIS. Reservoir capacity is left out until it is checked.',
+    aquifers: 'The main aquifer rock types of Odisha from the Central Ground Water Board aquifer map, via India-WRIS. A generalised map, not a well-level survey.',
+    monitors: 'Sites registered in India-WRIS for ground water level, water quality, rainfall and reservoir monitoring. A register of sites, not of working monitors: most publish no open readings. No counts or readings are shown.',
+    seismic: 'The seismic zones of India (II lowest to V highest) as published in India-WRIS. Odisha lies in zones II and III.',
+    places: '221 towns and 51,227 villages of the Census of India 2011. People and households are from the Census\u2019s Primary Census Abstract; positions from the Census directories in India-WRIS (Ministry of Jal Shakti). Villages appear from zoom 10. Points are approximate.',
+    population: 'People per square kilometre in each district at the Census of India 2011, as published (Table A-01). 2011 is the latest census, so today\u2019s numbers are higher. Click a district for its figures.',
+    services: 'Banks, fuel stations, bus stands, notified markets, warehouses, cold storage and agro industry surveyed by the Ministry of Rural Development for the rural roads programme (PMGSY), 2019 to 2021. A field survey, not a register; partial: no counts or rankings.',
+    railways: 'Railway lines and sidings from OpenStreetMap (19 Dec 2026).',
+    roads: 'Main roads from OpenStreetMap (trunk, primary and secondary; 19 Dec 2026).',
+    power: 'Transmission lines and substations from OpenStreetMap (19 Dec 2026).',
+    landmarks: 'Hill peaks (with height where mapped) and waterfalls from OpenStreetMap (19 Dec 2026).',
+    mining: 'Mine and quarry outlines from satellite imagery of 2019 (Maus et al. 2022) and OpenStreetMap volunteers, coloured by mineral where a source states it, otherwise \u201cnot stated\u201d. Incomplete: small, recent and most stone and sand workings are missing, so an empty place is not proof of no mining.',
+    coalmines: '29 Odisha coal mines from Global Energy Monitor (August 2026), only those it places exactly: not a complete list. Where the tracker puts a mine on or within 250 m of a mapped coal outline (satellite 2019, OpenStreetMap) or its own boundary, the outline is drawn; this does not mean the whole outline is that mine.',
+    ironmines: '75 Odisha iron ore mines from Global Energy Monitor (September 2026), only those placed exactly. Drawn as mapped iron ore outlines (satellite 2019, OpenStreetMap) where a mine is on or within 250 m of one, otherwise as a small ring. Production is blank where the tracker has none.',
+    steelplants: '20 operating Odisha iron and steel plants from Global Energy Monitor (September 2026), only those it places exactly: capacities, not output or emissions. Drawn as the OpenStreetMap industrial area the plant stands in, which may hold more than the plant; others are small rings.',
+    cementplants: '15 operating Odisha cement plants from Global Energy Monitor (July 2026), only those placed exactly: capacities, not output or emissions. Drawn as the OpenStreetMap industrial area where one is mapped there, otherwise as a small ring.',
+    coalplants: 'Coal-fired power plants of Odisha with a unit operating or under construction in Global Energy Monitor (July 2026), with owner and unit capacities, including captive plants of metal and other works. Drawn as the OpenStreetMap power or industrial area the plant stands in; a captive plant\u2019s area may be the whole works.',
+    renewables: 'Solar and hydro plants of Odisha from Global Energy Monitor (September 2026), only those placed exactly: not a complete list (small solar is left out). Drawn as an outline where OpenStreetMap maps a power plant area there, otherwise as a small ring.',
+    floodextent: 'Where flood water was mapped from satellites in 2000 to 2018, darker where more of the mapped events covered the place (the catalog\u2019s own 0 to 10 scale). Global Flood Database (Tellman et al., Nature 2021; Cloud to Street and Dartmouth Flood Observatory), MODIS, 250 m, permanent water removed with JRC data; CC BY-NC 4.0. Shores of reservoirs that fill in the monsoon can also show. Floods not mapped and floods after 2018 are missing; narrow valleys are too fine for 250 m.',
+    forestloss: 'Where tree cover was lost each year, 2001 to 2025: green stood in 2000, pink is lost since (Hansen et al., Global Forest Watch, 30 m, CC BY 4.0; trees over 5 m with 10%+ canopy). Loss is any removal of trees (felling, mining, fire), not only deforestation. Read where it happened, not how much each year: the satellites and method changed (2011, 2015), so years are not comparable and no totals are shown. A second view compares Sentinel-2 satellite pictures from 2016 on. Press play.',
+    waterchange: 'Permanent surface water in any two of the years 1990, 2000, 2005, 2010, 2015 and 2021, side by side with a line to drag. JRC Global Surface Water v1.4 (European Commission JRC / Copernicus; Pekel et al. 2016), 30 m, shown at about 100 m. Only permanent water: seasonal ponds and flooded fields are left out. Grey marks where the satellites saw too little that year: water there is not known.',
+    builtchange: 'Built-up surface in any two of 1990, 2000, 2010 and 2020, side by side with a line to drag. Global Human Settlement Layer GHS-BUILT-S R2023A (European Commission JRC; Pesaresi et al. 2023), shown at about 150 m: a satellite estimate, darker where more of a 100 m square is built. Roads, large roofs and mines can read as built-up, and small villages under trees can be missed. JRC fills in years between its source pictures, so a year is not a separate observation; the 2025 and 2030 extrapolations are left out.',
+    rainchange: 'Rain from June to September (the monsoon as IMD counts it) in any two of 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020 and 2025, side by side with a line to drag. CHIRPS (Funk et al. 2015; Climate Hazards Center, UC Santa Barbara), satellites tuned with rain gauges, about 5.5 km, drawn with the catalog\u2019s own range. One year says little about the climate.',
+  },
 }
 
 export const CONTEXT_LAYER_DEFS: readonly (typeof LAYER_DEFS)[number][] = MAP_STATE.full
   ? LAYER_DEFS
-  : LAYER_DEFS.map((d) => ({ ...d, note: OTHER_STATE_NOTES[d.key] ?? d.note }) as (typeof LAYER_DEFS)[number])
+  : LAYER_DEFS.map((d) => ({
+      ...d,
+      label: MAP_STATE.slug === 'odisha' && d.key === 'nightlights' ? 'Night lights (VIIRS annual composite, 2025)' : d.label,
+      note: STATE_NOTES[MAP_STATE.slug]?.[d.key] ?? d.note,
+    }) as (typeof LAYER_DEFS)[number])
 
 /** The land inside a town's boundary, shown only for the town that was pressed. */
 export const TOWN_AREA_COLOR = '#F2D45C'
@@ -260,7 +291,7 @@ export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
 export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
   districts: MAP_STATE.full ? ['Datameet / Census 2011', 'OpenStreetMap contributors (ODbL)', 'geoBoundaries (CC BY 4.0)'] : IS_INDIA ? ['State boundaries: India-WRIS'] : ['Datameet / Census 2011'],
   landcover: ['© ESA WorldCover 2021 (CC BY 4.0)'],
-  nightlights: ['NASA Black Marble VNP46A4 (2025)'],
+  nightlights: [MAP_STATE.full ? 'NASA Black Marble VNP46A4 (2025)' : 'VIIRS annual night-time lights v2.2, 2025 (Earth Observation Group, Colorado School of Mines)'],
   satellite: ['Esri World Imagery'], // the imagery source adds its own credit to the map as well
   relief: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)', 'MapTiler contours'],
   elevation: ['FABDEM (Univ. of Bristol, CC BY-NC-SA 4.0)'],
@@ -312,7 +343,7 @@ export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
 }
 
 /** The date of each layer's data, only where its note or label states one (a test holds this to those words). */
-export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
+const ALL_DATES: Partial<Record<CityContextLayerKey, string>> = {
   districts: 'Census 2011 and later open outlines',
   landcover: '2021', nightlights: '2025', satellite: 'Varies by place', elevation: '2011 to 2015', terrainslope: '2011 to 2015', terrainaspect: '2011 to 2015', terrainwetness: '2011 to 2015', relief: '2011 to 2015', water: '3 Nov 2026', groundwater: '2025 assessment', watertests: '2024',
   surfacewater: '1984 to 2021', waterbodies: '2018-19', population: '2011', services: '2019 to 2021', localgov: '2019 to 2021', places: '2011',
@@ -322,6 +353,11 @@ export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = {
   forestloss: '2001 to 2025', waterchange: '1990 to 2021', lightschange: '2013 to 2021', builtchange: '1990 to 2020',
   burnchange: '2005 to 2025', no2change: '2019 to 2025', rainchange: '1985 to 2025', floodextent: '2000 to 2018',
 }
+/** Where another state's files were taken on a different day from Jharkhand's. */
+const STATE_DATES: Record<string, Partial<Record<CityContextLayerKey, string>>> = {
+  odisha: { water: '19 Dec 2026', railways: '19 Dec 2026', roads: '19 Dec 2026', power: '19 Dec 2026' },
+}
+export const LAYER_DATES: Partial<Record<CityContextLayerKey, string>> = { ...ALL_DATES, ...STATE_DATES[MAP_STATE.slug] }
 
 /** Sources of the district profile (shown while a district is open). */
 export const DISTRICT_PROFILE_SOURCES = ['Census of India 2011', 'FSI India State of Forest Report 2023', 'FABDEM (Univ. of Bristol)', 'ESA WorldCover 2021', 'CGWB 2025', 'Global Energy Monitor']

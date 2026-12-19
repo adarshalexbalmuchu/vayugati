@@ -24,10 +24,13 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from rasterio.windows import from_bounds
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "jharkhand" / "sources" / "rasters"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+RAW = ROOT / "data" / SLUG / "sources" / "rasters"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 # the frame of landcover_2021.png: the state's bounding box
 LC = json.loads((PACK / "landcover_2021.json").read_text())["coordinates"]
 W, N, E, S = LC[0][0], LC[0][1], LC[1][0], LC[2][1]
@@ -107,14 +110,36 @@ def pool(a: np.ndarray, f: int = LO) -> np.ndarray:
     return a.reshape(h // f, f, w // f, f).max(axis=(1, 3))
 
 
+# pixels per side of one drawn block: 90 m for Jharkhand; a wider state is drawn at 120 m so the picture stays loadable
+F = 3 if SLUG == "jharkhand" else 4
+
+
+def two_tiles(kind: str) -> np.ndarray:
+    """The state's 30 m pixels of a JRC product for a state that lies across the 20th parallel (two tiles, already downloaded)."""
+    from rasterio.merge import merge
+
+    paths = [RAW / f"gsw_{kind}_80E_{t}.tif" for t in ("30N", "20N")]
+    a = merge(paths, bounds=(W, S, E, N), res=0.00025)[0][0]
+    # a coastal state: the sea inside the frame is left blank, so the pictures show the state's own water
+    from rasterio.features import geometry_mask
+    from rasterio.transform import from_origin
+
+    state = json.loads((PACK / "state.geojson").read_text())["features"][0]["geometry"]
+    a[geometry_mask([state], a.shape, from_origin(W, N, 0.00025, 0.00025))] = 0
+    return a
+
+
 def water() -> dict:
-    src = fetch("gsw")
-    with rasterio.open(src) as r:
-        win = from_bounds(W, S, E, N, r.transform)
-        full = r.read(1, window=win.round_offsets().round_lengths())  # 30 m, uint8 (about 180 MB)
-    h, w = full.shape[0] // 3, full.shape[1] // 3
-    # maximum of each 3 x 3 block: 30 m to 90 m without losing thin rivers and small tanks
-    occ = full[: h * 3, : w * 3].reshape(h, 3, w, 3).max(axis=(1, 3)).astype(np.float32)
+    if SLUG == "jharkhand":
+        src = fetch("gsw")
+        with rasterio.open(src) as r:
+            win = from_bounds(W, S, E, N, r.transform)
+            full = r.read(1, window=win.round_offsets().round_lengths())  # 30 m, uint8 (about 180 MB)
+    else:
+        full = two_tiles("occurrence")
+    h, w = full.shape[0] // F // LO * LO, full.shape[1] // F // LO * LO
+    # maximum of each block, so thin rivers and small tanks are not lost
+    occ = full[: h * F, : w * F].reshape(h, F, w, F).max(axis=(1, 3)).astype(np.float32)
     del full
     # 0 = never water, 255 = no data
     occ[occ == 255] = 0
@@ -134,7 +159,7 @@ def water() -> dict:
         "image": "surface_water.png", "size": [w, h], "image_lo": "surface_water_lo.png", "size_lo": [lo.shape[1], lo.shape[0]],
         "legend": [{"label": "Rarely water (flooded now and then)", "color": "#6EB4EB"}, {"label": "Often water", "color": "#2878D2"},
                    {"label": "Almost always water (lake, reservoir, wide river)", "color": "#083082"}],
-        "source": "JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about 90 m",
+        "source": f"JRC Global Surface Water v1.4 (European Commission JRC / Copernicus), 1984-2021 occurrence, 30 m, shown at about {F * 30} m",
     }
 
 

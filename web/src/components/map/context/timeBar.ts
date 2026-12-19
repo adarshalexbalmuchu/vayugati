@@ -3,6 +3,7 @@ import { glassify } from './dom'
 import { picLabel, picSource, type PicOption } from './landsat'
 import { FOREST_LOST, type ForestMeta } from './timeLayer'
 import { COMPARABLE_FROM, LossChart, lossSeries } from './lossChart'
+import { MAP_STATE } from '../../../lib/mapState'
 
 /**
  * The time bar of the "Change over time" layer. Two views share it: the tree cover loss map (2001 to 2025, played over time) and a
@@ -43,7 +44,9 @@ export interface TimeBarOptions {
 
 const LOSS_RANGE = (m: ForestMeta): TimeRange => ({ start: m.year0, end: m.year0 + m.years })
 
-const EXPLAIN_LOSS = 'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.'
+const EXPLAIN_LOSS = MAP_STATE.full
+  ? 'Green is tree cover that stood in 2000. Pink is where it has been lost since. Amber is loss from the last year or so. Most of the green is still standing: the loss is in a few places.'
+  : 'Green is tree cover that stood in 2000. Pink is where it has been lost since: zoomed out, a stronger pink means a larger share of the trees there. Amber is loss from the last year or so.'
 /** The phone's colour key: the same colours in fewer lines, so the year and the Play button keep the room. */
 const EXPLAIN_LOSS_SHORT = 'Green: tree cover that stood in 2000. Pink: lost since. Amber: lost in the last year or so.'
 const EXPLAIN_COMPARE_SHORT = 'Drag the line: the earlier year is on the left, the later on the right.'
@@ -536,7 +539,7 @@ export class TimeBar {
     const { meta } = this.opts
     const scope = this.lastScope
     if (this.mode === 'loss') {
-      this.caption.textContent = `${scope ? `${scope} district` : 'Jharkhand'} · Hansen et al. / Global Forest Watch, 30 m`
+      this.caption.textContent = `${scope ? `${scope} district` : MAP_STATE.name} · Hansen et al. / Global Forest Watch, 30 m`
         this.aboutText.textContent = aboutLoss(meta.canopy_pct)
       this.source.textContent = 'satellite estimate'
       this.explain.textContent = this.view === 'year' ? EXPLAIN_YEAR : this.placeNote ?? (this.phone ? EXPLAIN_LOSS_SHORT : EXPLAIN_LOSS)
@@ -549,7 +552,7 @@ export class TimeBar {
       this.aboutText.textContent = picSource(this.compareLeft, this.compareRight)
     }
     this.titleEl.textContent = this.mode === 'compare' ? 'Compare satellite pictures' : 'Tree cover loss'
-    this.subEl.textContent = this.mode === 'compare' ? `${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : `${scope ? `${scope} district` : 'Jharkhand'} \u00B7 2001\u20132025`
+    this.subEl.textContent = this.mode === 'compare' ? `${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : `${scope ? `${scope} district` : MAP_STATE.name} \u00B7 2001\u20132025`
     this.miniLabel.textContent = this.mode === 'compare' ? `Comparing ${picLabel(this.compareLeft)} and ${picLabel(this.compareRight)}` : 'Tree cover loss, 2001\u20132025'
     this.aboutSummary.textContent = this.mode === 'compare' ? 'About these pictures' : 'About this map'
     this.viewBtn.style.display = this.mode === 'loss' ? '' : 'none'
@@ -619,12 +622,12 @@ export class TimeBar {
       this.track.setAttribute('aria-valuetext', `${yr}`)
     }
     if (this.mode === 'loss') {
-      const place = this.lastScope ?? 'Jharkhand'
+      const place = this.lastScope ?? MAP_STATE.name
       const shown = yr >= COMPARABLE_FROM ? yr : null
       const key = `${place}|${shown}`
       if (key !== this.chartKey) {
         this.chartKey = key
-        this.chart.show(lossSeries(this.opts.meta, this.lastScope ?? null), this.lastScope ? `${this.lastScope} district` : 'Jharkhand', shown)
+        this.chart.show(lossSeries(this.opts.meta, this.lastScope ?? null), this.lastScope ? `${this.lastScope} district` : MAP_STATE.name, shown)
       }
       this.total.textContent = this.view === 'year'
         ? `${yr}: tree cover lost in this year (earlier years faint)`

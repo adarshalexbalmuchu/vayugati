@@ -31,10 +31,13 @@ from pathlib import Path
 from shapely.geometry import Point, shape
 from shapely.prepared import prep
 from shapely.strtree import STRtree
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+RAW = ROOT / "data" / SLUG / "sources" / "datagov" / "water_bodies.json"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 
 TYPES = {  # raw type -> index (the order of `types` in the output)
     "Ponds": 0,

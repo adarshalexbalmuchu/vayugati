@@ -802,7 +802,7 @@ export class ViewControl implements maplibregl.IControl {
       const both = wpanel.style.display !== 'none' && window.innerWidth < 768
       if (this.dock) this.dock.style.maxHeight = both ? '30svh' : ''
     }).observe(wpanel, { attributes: true, attributeFilter: ['style'] })
-    if (MAP_STATE.full) loadElevationRanges(this.pack.base).then((d) => {
+    if (!IS_INDIA) loadElevationRanges(this.pack.base).then((d) => {
       this.elevRanges = d
       this.syncElevation()
     })
@@ -1127,7 +1127,7 @@ export class ViewControl implements maplibregl.IControl {
     if (!alive(map)) throw new Error('There is no map')
     const shot = await captureMap(map)
     const sides = (this.yearView?.compare ?? this.compare)?.parts
-    let title = this.selected ? `${this.selected} district, Jharkhand` : 'Jharkhand'
+    let title = this.selected ? `${this.selected} district, ${MAP_STATE.name}` : MAP_STATE.name
     if (sides?.clone) {
       const left = await captureMap(sides.clone)
       const g = shot.getContext('2d')
@@ -1169,7 +1169,7 @@ export class ViewControl implements maplibregl.IControl {
       if (!blob) throw new Error('The picture could not be written')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `${[this.selected ?? 'jharkhand', 'map', new Date().toISOString().slice(0, 10)].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
+      a.download = `${[this.selected ?? MAP_STATE.slug, 'map', new Date().toISOString().slice(0, 10)].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (err) {
@@ -3480,7 +3480,7 @@ export class ViewControl implements maplibregl.IControl {
     box.className = 'space-y-0.5'
     const t = document.createElement('p')
     t.className = 'text-[9px] font-medium text-slate-700 max-sm:text-xs'
-    t.textContent = `Height above sea level: ${this.selected ?? 'whole Jharkhand'}`
+    t.textContent = `Height above sea level: ${this.selected ?? `whole ${MAP_STATE.name}`}`
     const bar = document.createElement('div')
     bar.className = 'h-2 w-full rounded-[2px]'
     bar.style.background = `linear-gradient(90deg, ${ELEVATION_COLORS.join(', ')})`

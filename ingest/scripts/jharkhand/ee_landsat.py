@@ -26,10 +26,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / ".ee-tools"))
 import ee  # noqa: E402
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 PROJECT = "auto-poster-503714"
 ROOT = Path(__file__).resolve().parents[3]
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 OUT = PACK / "landsat"
 PERIODS = [(y, y) for y in (2000, 2005, 2010, 2015, 2020, 2025)]  # one dry season each
 key_of = lambda p: str(p[0])  # noqa: E731

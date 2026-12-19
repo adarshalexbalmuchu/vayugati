@@ -17,11 +17,14 @@ import osmium
 from osmium.geom import GeoJSONFactory
 from shapely.geometry import Point, shape
 from shapely.prepared import prep
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
 PBF = ROOT / "ingest" / "data" / "osm" / "eastern-zone-latest.osm.pbf"
-STATE = ROOT / "web" / "public" / "city-packs" / "jharkhand" / "state.geojson"
-OUT = ROOT / "data" / "jharkhand" / "sources" / "mining" / "osm_mines.geojson"
+STATE = ROOT / "web" / "public" / "city-packs" / SLUG / "state.geojson"
+OUT = ROOT / "data" / SLUG / "sources" / "mining" / "osm_mines.geojson"
 
 state = shape(json.load(open(STATE))["features"][0]["geometry"])
 pstate = prep(state)

@@ -33,15 +33,18 @@ from pathlib import Path
 from shapely.geometry import mapping, shape
 from shapely.strtree import STRtree
 from shapely.validation import make_valid
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "data" / "jharkhand" / "sources" / "mining"
-RAW = SRC / "maus_v2_jharkhand.geojson"
+SRC = ROOT / "data" / SLUG / "sources" / "mining"
+RAW = SRC / f"maus_v2_{SLUG}.geojson"
 OSM = SRC / "osm_mines.geojson"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 MAX_KM2 = 100.0
 NEAR_DEG = 3 / 111  # 3 km
-KM2 = 110.574 * 102.0  # km2 per square degree around 23.6 N
+KM2 = 110.574 * (104.3 if SLUG == "odisha" else 102.0)  # km2 per square degree around 23.6 N
 MIN_OSM_KM2 = 0.0002  # 200 m2: smaller OSM shapes are left out (mapping noise)
 CLASS = {"coal": "coal", "iron_ore": "iron_ore", "bauxite": "bauxite", "mica": "mica", "uranium": "uranium", "copper": "uranium",
          "limestone": "limestone", "aggregate": "stone", "stone": "stone", "sand": "stone", "gravel": "stone", "clay": "clay", "bricks": "clay"}

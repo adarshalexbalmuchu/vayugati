@@ -22,10 +22,13 @@ from collections import defaultdict
 from pathlib import Path
 
 import openpyxl
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = glob.glob(str(ROOT / "data" / "jharkhand" / "sources" / "gem" / "steel_2026-09" / "Plant-level*.xlsx"))
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+SRC = glob.glob(str(ROOT / "data" / SLUG / "sources" / "gem" / "steel_2026-09" / "Plant-level*.xlsx"))
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 EQUIP = {"BF": "blast furnace", "BOF": "basic oxygen furnace", "EAF": "electric arc furnace", "DRI": "direct reduced iron", "IF": "induction furnace"}
 
 
@@ -54,7 +57,7 @@ def main() -> None:
     plants = {}
     approx = []
     for r in rows:
-        if r[ix["Country/area"]] != "India" or "harkhand" not in str(r[ix["Subnational unit"]]):
+        if r[ix["Country/area"]] != "India" or SLUG.title() not in str(r[ix["Subnational unit"]]):
             continue
         plants[r[ix["GEM plant ID"]]] = r
     jx, rows = table(wb["Plant capacities and status"])

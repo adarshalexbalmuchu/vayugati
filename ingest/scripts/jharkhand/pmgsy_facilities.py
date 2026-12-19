@@ -27,11 +27,14 @@ import urllib.request
 from pathlib import Path
 
 from shapely.geometry import Point, shape
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "jharkhand" / "sources" / "pmgsy" / "pmgsy_facilities_jharkhand.csv"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
-URL = "https://raw.githubusercontent.com/pratapvardhan/rural-facilities-pmgsy/master/pmgsy_facilities_jharkhand.csv"
+RAW = ROOT / "data" / SLUG / "sources" / "pmgsy" / f"pmgsy_facilities_{SLUG}.csv"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
+URL = f"https://raw.githubusercontent.com/pratapvardhan/rural-facilities-pmgsy/master/pmgsy_facilities_{SLUG}.csv"
 
 # facility subcategory -> (group, short label shown in the popup)
 # Schools, colleges, ITIs and health facilities were taken out on 9 Nov 2026: the survey is not a register (mostly public, names as typed,

@@ -38,10 +38,13 @@ from shapely.geometry import Point, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from geography import fetch  # noqa: E402  (cgwb.gov.in needs its curl fallback)
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
-RAW = ROOT / "data" / "jharkhand" / "sources" / "cgwb"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
+RAW = ROOT / "data" / SLUG / "sources" / "cgwb"
 OUT = PACK / "waterquality.geojson"
 SOURCES = {"yearbook.pdf": "https://cgwb.gov.in/cgwbpnm/download/1874", "national.pdf": "https://cgwb.gov.in/cgwbpnm/download/1743"}
 

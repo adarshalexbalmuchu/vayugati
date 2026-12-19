@@ -44,9 +44,12 @@ from shapely.affinity import scale
 from shapely.geometry import box, mapping, shape, Point
 from shapely.ops import unary_union
 from shapely.validation import make_valid
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 REPO = Path(__file__).resolve().parents[3]
-OUT = REPO / "data" / "jharkhand" / "processed"
+OUT = REPO / "data" / SLUG / "processed"
 DOWNLOADS = REPO / "ingest" / "data" / "downloads" / "geoboundaries"
 PBF = REPO / "ingest" / "data" / "osm" / "eastern-zone-latest.osm.pbf"
 RAW = REPO / "ingest" / "data" / "osm"  # uncurated OSM output (gitignored); curate() reads from here
@@ -176,7 +179,7 @@ def _osm_districts() -> dict:
     name_map = {"East Singhbhum": "Purbi Singhbhum", "West Singhbhum": "Pashchimi Singhbhum",
                 "Seraikela-Kharsawan": "Saraikela-Kharsawan"}
     out = {}
-    for f in json.load(open(REPO / "data" / "jharkhand" / "sources" / "osm_districts_admin5_2026-11-03.geojson"))["features"]:
+    for f in json.load(open(REPO / "data" / SLUG / "sources" / "osm_districts_admin5_2026-11-03.geojson"))["features"]:
         if f["properties"]["admin_level"] == "5":
             out[name_map.get(f["properties"]["name"], f["properties"]["name"])] = make_valid(shape(f["geometry"]))
     return out
@@ -193,7 +196,7 @@ def _soi_areas() -> dict:
     """Area yardstick for the border check: ISFR 2023 (Survey of India calculated areas), except where the
     district's own official figure differs by a lot (AREA_CHECK_OVERRIDES)."""
     areas = {r["district"]: float(r["area_km2_soi"])
-             for r in csv.DictReader(open(REPO / "data" / "jharkhand" / "sources" / "isfr2023_district_forest.csv"))}
+             for r in csv.DictReader(open(REPO / "data" / SLUG / "sources" / "isfr2023_district_forest.csv"))}
     areas.update(AREA_CHECK_OVERRIDES)
     return areas
 
@@ -617,7 +620,7 @@ WRI_NAME = {
 
 def _plant_capacity(our_name: str, lng: float, lat: float) -> tuple[float, str, str] | None:
     wri = WRI_NAME.get(our_name)
-    path = REPO / "data" / "jharkhand" / "sources" / "wri_gppd_jharkhand_area_plants.csv"
+    path = REPO / "data" / SLUG / "sources" / "wri_gppd_jharkhand_area_plants.csv"
     if not wri or not path.exists():
         return None
     for r in csv.DictReader(open(path)):
@@ -843,7 +846,7 @@ def landcover() -> None:
         for i in range(3):
             rgba[i][sel] = int(col[1 + 2 * i:3 + 2 * i], 16)
         rgba[3][sel] = 255
-    web = REPO / "web" / "public" / "city-packs" / "jharkhand"
+    web = REPO / "web" / "public" / "city-packs" / SLUG
     web.mkdir(parents=True, exist_ok=True)
     with rasterio.open(web / "landcover_2021.png", "w", driver="PNG", width=MW, height=MH, count=4, dtype="uint8") as dst:
         dst.write(rgba)
@@ -857,7 +860,7 @@ def landcover() -> None:
     print(f"landcover: {MW}x{MH} px overlay; district shares for {len(shares)} districts")
 
 
-WRIS = REPO / "data" / "jharkhand" / "sources" / "wris"
+WRIS = REPO / "data" / SLUG / "sources" / "wris"
 
 
 def _title(v) -> str:
@@ -1141,7 +1144,7 @@ def wris_census() -> None:
     print("canals:", len(canals))
 
 
-GEM = REPO / "data" / "jharkhand" / "sources" / "gem"
+GEM = REPO / "data" / SLUG / "sources" / "gem"
 
 
 def _gem_owner(v) -> str:
@@ -1185,8 +1188,8 @@ def gem() -> None:
         except (TypeError, ValueError):
             return None
 
-    jh = [r for r in table("Non-closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith("jharkhand")]
-    closed = [r for r in table("Closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith("jharkhand")]
+    jh = [r for r in table("Non-closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith(SLUG)]
+    closed = [r for r in table("Closed mines") if r.get("Country / Area") == "India" and str(r.get("State, Province") or "").lower().startswith(SLUG)]
     by_id: dict[str, list] = {}
     for r in jh:
         by_id.setdefault(r["GEM Mine ID"], []).append(r)
@@ -1259,7 +1262,7 @@ def gem() -> None:
     ph = [str(h) if h else "" for h in prow[0]]
     units = [dict(zip(ph, r)) for r in prow[1:]
              if r[ph.index("Country/Area")] == "India"
-             and str(r[ph.index("Subnational unit (province, state)")] or "").lower().startswith("jharkhand")]
+             and str(r[ph.index("Subnational unit (province, state)")] or "").lower().startswith(SLUG)]
     plants: dict[str, list] = {}
     for u in units:
         if u["Status"] == "cancelled":
@@ -1276,7 +1279,10 @@ def gem() -> None:
         if not state.contains(pt):
             pout.append(u0["Plant name"])
             continue
-        status = next(st for st in order if any(u["Status"] == st for u in us))
+        status = next((st for st in order if any(u["Status"] == st for u in us)), None)
+        if status is None:  # only shelved, mothballed or unpermitted units: not drawn, as cancelled ones are not
+            pout.append(f"{u0['Plant name']} (no unit operating, building, announced or retired)")
+            continue
         live = [u for u in us if u["Status"] == "operating"]
         lines = []
         for u in sorted(us, key=lambda x: (str(x.get("Unit name")), )):
@@ -1317,7 +1323,7 @@ def gem() -> None:
 def pack() -> None:
     import shutil
 
-    web = REPO / "web" / "public" / "city-packs" / "jharkhand"
+    web = REPO / "web" / "public" / "city-packs" / SLUG
     web.mkdir(parents=True, exist_ok=True)
     state = make_valid(shape(json.load(open(OUT / "state.geojson"))["features"][0]["geometry"]))
     for state_name, local_name, out_name in (("state_sources_osm.geojson", "sources_osm.geojson", "sources.geojson"),
@@ -1352,28 +1358,28 @@ def pack() -> None:
 
     here = Path(__file__).resolve().parent
     for script in ("blocks_2025.py", "district_density.py", "filter_named_water.py", "water_bodies.py", "mining_footprints.py", "brick_yards.py", "gem_iron_mines.py", "gem_steel_plants.py", "gem_cement_plants.py", "gem_power_plants.py", "forest_time.py"):
-        if script == "water_bodies.py" and not (REPO / "data" / "jharkhand" / "sources" / "datagov" / "water_bodies.json").exists():
+        if script == "water_bodies.py" and not (REPO / "data" / SLUG / "sources" / "datagov" / "water_bodies.json").exists():
             print("skip water_bodies.py (raw census file not downloaded)")
             continue
-        if script == "gem_iron_mines.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "giomt_2026-09.xlsx").exists():
+        if script == "gem_iron_mines.py" and not (REPO / "data" / SLUG / "sources" / "gem" / "giomt_2026-09.xlsx").exists():
             print("skip gem_iron_mines.py (iron ore tracker not downloaded)")
             continue
-        if script == "forest_time.py" and not (REPO / "data" / "jharkhand" / "sources" / "hansen" / "Hansen_GFC-2025-v1.13_treecover2000_30N_080E.tif").exists():
+        if script == "forest_time.py" and not (REPO / "data" / SLUG / "sources" / "hansen" / "Hansen_GFC-2025-v1.13_treecover2000_30N_080E.tif").exists():
             print("skip forest_time.py (Hansen tiles not downloaded)")
             continue
-        if script == "gem_cement_plants.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "gcct_2026-07.xlsx").exists():
+        if script == "gem_cement_plants.py" and not (REPO / "data" / SLUG / "sources" / "gem" / "gcct_2026-07.xlsx").exists():
             print("skip gem_cement_plants.py (cement tracker not downloaded)")
             continue
-        if script == "gem_power_plants.py" and not (REPO / "data" / "jharkhand" / "sources" / "gem" / "gipt_2026-09.xlsx").exists():
+        if script == "gem_power_plants.py" and not (REPO / "data" / SLUG / "sources" / "gem" / "gipt_2026-09.xlsx").exists():
             print("skip gem_power_plants.py (power tracker not downloaded)")
             continue
-        if script == "gem_steel_plants.py" and not list((REPO / "data" / "jharkhand" / "sources" / "gem" / "steel_2026-09").glob("Plant-level*.xlsx")):
+        if script == "gem_steel_plants.py" and not list((REPO / "data" / SLUG / "sources" / "gem" / "steel_2026-09").glob("Plant-level*.xlsx")):
             print("skip gem_steel_plants.py (steel tracker not downloaded)")
             continue
-        if script == "brick_yards.py" and not (REPO / "data" / "jharkhand" / "sources" / "mining" / "osm_mines.geojson").exists():
+        if script == "brick_yards.py" and not (REPO / "data" / SLUG / "sources" / "mining" / "osm_mines.geojson").exists():
             print("skip brick_yards.py (run osm_mines.py first)")
             continue
-        if script == "mining_footprints.py" and not (REPO / "data" / "jharkhand" / "sources" / "mining" / "maus_v2_jharkhand.geojson").exists():
+        if script == "mining_footprints.py" and not (REPO / "data" / SLUG / "sources" / "mining" / "maus_v2_jharkhand.geojson").exists():
             print("skip mining_footprints.py (raw Maus polygons not downloaded)")
             continue
         subprocess.run([sys.executable, "-I", str(here / script)], check=True)

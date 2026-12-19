@@ -1,4 +1,5 @@
 import * as maplibregl from '../../../lib/maplibre'
+import { MAP_STATE } from '../../../lib/mapState'
 
 /**
  * Tree cover loss, 2001 to 2025, drawn on the GPU as a MapLibre custom layer so the time slider is smooth at any zoom: the picture is kept as
@@ -133,6 +134,7 @@ uniform vec3 u_standing;
 uniform vec3 u_lost;
 uniform vec3 u_recent;
 uniform float u_only;      // 1: show only the loss of the year being shown
+uniform float u_exact;     // 1: zoomed out, pink is the share of the forest lost, with no widening (see coarseColor)
 in vec2 v_merc;
 out vec4 outColor;
 const float PI = 3.14159265358979;
@@ -153,13 +155,19 @@ float share(ivec2 ij, int layer) {
 vec4 over(vec4 a, vec4 b) { return a + b * (1.0 - a.a); }
 
 // ---- zoomed out: coarse cells, and loss drawn about 2 screen pixels wider than it is, so a small patch is still seen ----------
+// Where loss is large and scattered (Odisha) that widening paints whole regions, so there (u_exact) nothing is widened: the samples
+// are averaged over about one screen pixel and pink is as strong as the share of the forest there that was lost.
 vec4 coarseColor(vec2 uv, float mpp) {
   float x = clamp(u_t - u_year0, 0.0, u_years);
   int k = int(floor(x));
   float fr = x - float(k);
   int top = int(u_years);
   float cellM = 83.0 * 8.0;
-  float rc = clamp(2.2 * mpp / cellM, 0.0, 4.0);   // 2.2 screen pixels, in cells
+  bool exact = u_exact > 0.5;
+  float rc = clamp((exact ? 0.5 : 2.2) * mpp / cellM, 0.0, 4.0);   // screen pixels, in cells
+  float lossSum = 0.0;
+  float pastSum = 0.0;
+  float forestSum = 0.0;
   float lossMax = 0.0;
   float pastMax = 0.0;
   for (int i = 0; i < 9; i++) {
@@ -167,13 +175,18 @@ vec4 coarseColor(vec2 uv, float mpp) {
     ivec2 ij = ivec2((uv + off / vec2(u_coarse_size)) * vec2(u_coarse_size));
     float a = k == 0 ? 0.0 : share(ij, k);
     float b = share(ij, min(k + 1, top));
+    forestSum += share(ij, 0);
     if (u_only > 0.5) {
       float am1 = k <= 1 ? 0.0 : share(ij, k - 1);
       float wNow = smoothstep(0.0, 0.3, fr);
-      lossMax = max(lossMax, wNow * max(b - a, 0.0) + (1.0 - wNow) * max(a - am1, 0.0));
+      float now = wNow * max(b - a, 0.0) + (1.0 - wNow) * max(a - am1, 0.0);
+      lossMax = max(lossMax, now);
+      lossSum += now;
       pastMax = max(pastMax, a);
+      pastSum += a;
     } else {
       lossMax = max(lossMax, mix(a, b, fr));
+      lossSum += mix(a, b, fr);
     }
   }
   vec2 c = uv * vec2(u_coarse_size) - 0.5;
@@ -183,6 +196,13 @@ vec4 coarseColor(vec2 uv, float mpp) {
   float fa = 0.62 * smoothstep(0.02, 0.35, forestShare);
   float la = 0.95 * smoothstep(0.0004, 0.03, lossMax);
   float pa = u_only > 0.5 ? 0.22 * smoothstep(0.0004, 0.03, pastMax) : 0.0;
+  if (exact) {
+    float forestMean = max(forestSum, 0.0001);
+    float wooded = smoothstep(0.02, 0.35, forestSum / 9.0);
+    fa = 0.62 * wooded;
+    la = 0.95 * wooded * clamp(lossSum / forestMean, 0.0, 1.0);
+    pa = u_only > 0.5 ? 0.22 * wooded * clamp(pastSum / forestMean, 0.0, 1.0) : 0.0;
+  }
   return over(vec4(u_lost * la, la), over(vec4(u_lost * pa, pa), over(vec4(u_standing * fa, fa), WASH)));
 }
 
@@ -294,7 +314,7 @@ export class ForestTimeLayer implements maplibregl.CustomLayerInterface {
     gl.linkProgram(prog)
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(`link: ${gl.getProgramInfoLog(prog)}`)
     this.program = prog
-    for (const n of ['u_matrix', 'u_fine', 'u_coarse', 'u_frame', 'u_fine_size', 'u_coarse_size', 'u_t', 'u_year0', 'u_years', 'u_zoom', 'u_opacity', 'u_standing', 'u_lost', 'u_recent', 'u_only']) {
+    for (const n of ['u_matrix', 'u_fine', 'u_coarse', 'u_frame', 'u_fine_size', 'u_coarse_size', 'u_t', 'u_year0', 'u_years', 'u_zoom', 'u_opacity', 'u_standing', 'u_lost', 'u_recent', 'u_only', 'u_exact']) {
       this.uniforms[n] = gl.getUniformLocation(prog, n)
     }
     // the picture's frame as a quad in Web Mercator (0..1) coordinates
@@ -365,6 +385,7 @@ export class ForestTimeLayer implements maplibregl.CustomLayerInterface {
     gl.uniform3fv(u.u_lost, hex(FOREST_LOST))
     gl.uniform3fv(u.u_recent, hex(FOREST_RECENT))
     gl.uniform1f(u.u_only, forestViews.get(this.map) === 'year' ? 1 : 0)
+    gl.uniform1f(u.u_exact, MAP_STATE.full ? 0 : 1)
     gl.bindVertexArray(this.vao)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.bindVertexArray(null)

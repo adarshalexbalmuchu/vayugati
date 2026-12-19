@@ -1,3 +1,4 @@
+import { MAP_STATE } from '../../../lib/mapState'
 import type { YearSet } from './yearPics'
 
 /**
@@ -40,7 +41,7 @@ export interface YearTopic {
   brighten?: { folder: string; label: string; note: string }
 }
 
-export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
+const JHARKHAND_TOPICS: Record<YearViewKey, YearTopic> = {
   waterchange: {
     key: 'waterchange', prefix: 'ctx-wc-', manifest: 'water.json', folder: 'water', resampling: 'nearest',
     scene: { bg: '#F6F3EC', line: '#8E8A82', lineOpacity: 0.7, label: '#5D5A54', halo: '#F6F3EC', dams: true },
@@ -136,3 +137,36 @@ export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = {
     timelapse: false,
   },
 }
+
+/** Odisha's pictures are made the same way; what differs is the places offered and the words that quote a figure or a size. */
+const ODISHA_CHANGES: Record<YearViewKey, Partial<YearTopic>> = {
+  waterchange: { places: [] },
+  lightschange: {
+    places: [
+      { label: 'Bhubaneswar and Cuttack', lng: 85.85, lat: 20.37, zoom: 9, note: 'Bhubaneswar and Cuttack.' },
+      { label: 'Angul and Talcher', lng: 85.15, lat: 20.92, zoom: 9, note: 'Angul and the Talcher coalfield.' },
+      { label: 'Jharsuguda', lng: 84.03, lat: 21.86, zoom: 9, note: 'Jharsuguda and the works around it.' },
+    ],
+  },
+  builtchange: {
+    source: 'Source: Global Human Settlement Layer GHS-BUILT-S R2023A (European Commission JRC; Pesaresi et al. 2023), 100 m, shown at about 150 m (0 to 8,000 m2 of a 10,000 m2 square).',
+    places: [
+      { label: 'Bhubaneswar and Cuttack', lng: 85.85, lat: 20.37, zoom: 10, note: 'Bhubaneswar and Cuttack.' },
+      { label: 'Rourkela', lng: 84.86, lat: 22.23, zoom: 10, note: 'Rourkela and its steel plant.' },
+    ],
+  },
+  burnchange: { places: [] },
+  no2change: {
+    places: [
+      { label: 'Angul and Talcher', lng: 85.15, lat: 20.92, zoom: 8.6, note: 'Angul and the Talcher coalfield, with their power plants.' },
+      { label: 'Jharsuguda', lng: 84.03, lat: 21.86, zoom: 8.6, note: 'Jharsuguda and the works around it.' },
+    ],
+  },
+  rainchange: {
+    limits: 'Rain estimated from satellites and rain gauges over cells about 5.5 km wide, so hills and small valleys are smoothed. The monsoon is 1 June to 30 September, as the India Meteorological Department counts it. One wet or dry year says little about the climate. It is not a forecast and not a flood or drought declaration.',
+  },
+}
+
+export const YEAR_TOPICS: Record<YearViewKey, YearTopic> = MAP_STATE.slug === 'odisha'
+  ? (Object.fromEntries(YEAR_VIEW_KEYS.map((k) => [k, { ...JHARKHAND_TOPICS[k], ...ODISHA_CHANGES[k] }])) as Record<YearViewKey, YearTopic>)
+  : JHARKHAND_TOPICS

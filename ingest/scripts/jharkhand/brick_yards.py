@@ -22,11 +22,14 @@ from pathlib import Path
 from shapely.geometry import mapping, shape
 from shapely.strtree import STRtree
 from shapely.validation import make_valid
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "jharkhand" / "sources" / "mining" / "osm_mines.geojson"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
-HA = 110.574 * 102.0 * 100  # hectares per square degree around 23.6 N
+RAW = ROOT / "data" / SLUG / "sources" / "mining" / "osm_mines.geojson"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
+HA = 110.574 * (104.3 if SLUG == "odisha" else 102.0) * 100  # hectares per square degree around 23.6 N
 
 
 NEAR = 300 / 111000.0  # 300 m in degrees

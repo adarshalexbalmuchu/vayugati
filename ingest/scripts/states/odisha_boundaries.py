@@ -36,7 +36,7 @@ KM2 = 111.32 * math.cos(math.radians(20.5)) * 110.57  # km2 per square degree at
 
 # Datameet's and India-WRIS's spellings -> the names the state uses now
 DISTRICT_NAMES = {
-    "Anugul": "Angul", "Baleshwar": "Balasore", "Balangir": "Balangir", "Bolangir": "Balangir", "Bauda": "Boudh",
+    "Anugul": "Angul", "Baleshwar": "Balasore", "Balangir": "Balangir", "Bolangir": "Balangir", "Bauda": "Boudh", "Baudh": "Boudh",
     "Debagarh": "Deogarh", "Jagatsinghapur": "Jagatsinghpur", "Jajapur": "Jajpur", "Kendujhar": "Keonjhar",
     "Khurda": "Khordha",
 }

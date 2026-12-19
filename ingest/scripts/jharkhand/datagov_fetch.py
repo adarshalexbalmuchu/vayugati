@@ -5,6 +5,7 @@ Key from ingest/.env (DATA_GOV_IN_KEY), never printed.
     python -I ingest/scripts/jharkhand/datagov_fetch.py <name> <resource-id> [page_size]
 """
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -12,10 +13,12 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "data" / "jharkhand" / "sources" / "datagov"
+OUT = ROOT / "data" / os.environ.get("VG_STATE", "jharkhand") / "sources" / "datagov"
 
 
 def key() -> str:
+    if os.environ.get("DATA_GOV_IN_KEY"):
+        return os.environ["DATA_GOV_IN_KEY"]
     for line in (ROOT / "ingest" / ".env").read_text().splitlines():
         if line.startswith("DATA_GOV_IN_KEY="):
             return line.split("=", 1)[1].strip()

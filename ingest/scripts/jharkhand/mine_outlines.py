@@ -20,8 +20,11 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+import os
 
-PACK = Path(__file__).resolve().parents[3] / "web" / "public" / "city-packs" / "jharkhand"
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
+
+PACK = Path(__file__).resolve().parents[3] / "web" / "public" / "city-packs" / SLUG
 NEAR_M = 250
 PLANNED = {"Proposed", "Shelved"}
 

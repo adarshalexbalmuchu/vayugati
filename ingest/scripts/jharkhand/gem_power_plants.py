@@ -20,10 +20,13 @@ from collections import defaultdict
 from pathlib import Path
 
 import openpyxl
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "data" / "jharkhand" / "sources" / "gem" / "gipt_2026-09.xlsx"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+SRC = ROOT / "data" / SLUG / "sources" / "gem" / "gipt_2026-09.xlsx"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 KEEP = {"operating": "Operating", "construction": "Under construction", "announced": "Planned", "pre-construction": "Planned"}
 TYPES = {"utility-scale solar": "solar", "hydropower": "hydro"}
 
@@ -48,7 +51,7 @@ def main() -> None:
     plants: dict[tuple, dict] = {}
     approx, skipped = [], defaultdict(int)
     for r in rows:
-        if r[ix["Country/area"]] != "India" or "harkhand" not in str(r[ix["Subnational unit (state, province)"]]):
+        if r[ix["Country/area"]] != "India" or SLUG.title() not in str(r[ix["Subnational unit (state, province)"]]):
             continue
         kind = TYPES.get(r[ix["Type"]])
         if not kind:

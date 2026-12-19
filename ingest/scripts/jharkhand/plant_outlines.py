@@ -27,12 +27,15 @@ from osmium.geom import GeoJSONFactory
 from shapely.affinity import scale
 from shapely.geometry import Point, mapping, shape
 from shapely.validation import make_valid
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 PBF = ROOT / "ingest" / "data" / "osm" / "eastern-zone-latest.osm.pbf"
-MINES = ROOT / "data" / "jharkhand" / "sources" / "mining" / "osm_mines.geojson"
-BOX = (83.0, 21.8, 88.2, 25.6)
+MINES = ROOT / "data" / SLUG / "sources" / "mining" / "osm_mines.geojson"
+BOX = (81.2, 17.6, 87.7, 22.8) if SLUG == "odisha" else (83.0, 21.8, 88.2, 25.6)
 NEAR_M = 50
 MIN_POWER_KM2 = 0.01
 PLANNED = {"planned", "proposed", "shelved", "announced", "construction"}

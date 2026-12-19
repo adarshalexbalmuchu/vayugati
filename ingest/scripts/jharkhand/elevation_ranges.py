@@ -16,10 +16,13 @@ import numpy as np
 import rasterio
 from rasterio import features, windows
 from shapely.geometry import shape
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-DEM = ROOT / "data" / "jharkhand" / "processed" / "hydro" / "dem90.tif"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+DEM = ROOT / "data" / SLUG / "processed" / "hydro" / "dem90.tif"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 
 
 def _stats(vals: np.ndarray) -> dict:

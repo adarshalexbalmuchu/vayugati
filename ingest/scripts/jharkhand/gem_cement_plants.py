@@ -15,10 +15,13 @@ import re
 from pathlib import Path
 
 import openpyxl
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "data" / "jharkhand" / "sources" / "gem" / "gcct_2026-07.xlsx"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+SRC = ROOT / "data" / SLUG / "sources" / "gem" / "gcct_2026-07.xlsx"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 
 
 def num(v):
@@ -47,7 +50,7 @@ def main() -> None:
     ix = {h: i for i, h in enumerate(hdr) if h}
     feats, approx = [], []
     for r in rows:
-        if r[ix["Country/area"]] != "India" or "harkhand" not in str(r[ix["Subnational unit"]]):
+        if r[ix["Country/area"]] != "India" or SLUG.title() not in str(r[ix["Subnational unit"]]):
             continue
         name = str(r[ix["Plant name (English)"]])
         if str(r[ix["Coordinate accuracy"]]).lower() != "exact":

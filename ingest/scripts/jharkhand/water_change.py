@@ -46,14 +46,18 @@ BLUE, ORANGE, YELLOW, TURQ, MINT = (29, 78, 158, 235), (232, 119, 14, 235), (242
 
 
 def blocks(mask: np.ndarray) -> np.ndarray:
-    h, w = mask.shape[0] // 3, mask.shape[1] // 3
-    return mask[: h * 3, : w * 3].reshape(h, 3, w, 3).sum(axis=(1, 3), dtype=np.uint16)
+    f = orr.F
+    h, w = mask.shape[0] // f, mask.shape[1] // f
+    return mask[: h * f, : w * f].reshape(h, f, w, f).sum(axis=(1, 3), dtype=np.uint16)
 
 
 def main() -> None:
-    with rasterio.open(SRC) as r:
-        win = from_bounds(orr.W, orr.S, orr.E, orr.N, r.transform)
-        a = r.read(1, window=win.round_offsets().round_lengths())
+    if orr.SLUG == "jharkhand":
+        with rasterio.open(SRC) as r:
+            win = from_bounds(orr.W, orr.S, orr.E, orr.N, r.transform)
+            a = r.read(1, window=win.round_offsets().round_lengths())
+    else:
+        a = orr.two_tiles("transitions")
     cnt = {k: blocks(a == k) for k in (1, 2, 3, 7, 8)}
 
     def paint(classes: tuple[int, ...], colours: tuple[tuple[int, int, int, int], ...]) -> np.ndarray:
@@ -81,7 +85,7 @@ def main() -> None:
     meta = json.loads(meta_path.read_text())
     meta["water_change"] = {
         "start": "water_start.png", "end": "water_end.png", "size": [w, h], "coordinates": [[orr.W, orr.N], [orr.E, orr.N], [orr.E, orr.S], [orr.W, orr.S]],
-        "source": "JRC Global Surface Water v1.4 transitions, 1984-2021 (European Commission JRC / Copernicus), 30 m, permanent water only, shown at about 90 m",
+        "source": f"JRC Global Surface Water v1.4 transitions, 1984-2021 (European Commission JRC / Copernicus), 30 m, permanent water only, shown at about {orr.F * 30} m",
     }
     meta_path.write_text(json.dumps(meta, indent=1))
     seen = lambda img, col: int(((img[..., :3] == col[:3]).all(-1) & (img[..., 3] > 0)).sum())  # noqa: E731

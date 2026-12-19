@@ -310,7 +310,7 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       paint: { 'text-color': '#3E2723', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 } })
   }
   // Everything outside the selected district is dimmed, and everything
-  // outside Jharkhand is covered: the platform shows Jharkhand only.
+  // outside the state on screen is covered: the map shows one state at a time.
   map.addSource(MASK_DISTRICT, { type: 'geojson', data: EMPTY_FC })
   map.addLayer({ id: MASK_DISTRICT, type: 'fill', source: MASK_DISTRICT, paint: { 'fill-color': MASK_COLOR, 'fill-opacity': 1 } })
   const stateGeom = data.state.features[0]?.geometry
@@ -432,7 +432,7 @@ const RASTER_SPLIT_ZOOM = 10.5
 const FACILITY_GROUPS = [['localgov', '#00ACC1'], ['services', '#546E7A']] as const
 const RASTERS: { key: 'surfacewater' | 'nightlights' | 'terrainslope' | 'terrainaspect' | 'terrainwetness'; id: string; meta: 'surface_water' | 'night_lights' | 'terrain_slope' | 'terrain_aspect' | 'terrain_wetness'; resampling?: 'nearest' | 'linear' }[] = [
   { key: 'surfacewater', id: 'ctx-surfacewater', meta: 'surface_water' },
-  { key: 'nightlights', id: 'ctx-nightlights', meta: 'night_lights', resampling: 'linear' }, // NASA Black Marble 2025, smooth when zoomed in
+  { key: 'nightlights', id: 'ctx-nightlights', meta: 'night_lights', resampling: 'linear' }, // night lights of 2025 (NASA Black Marble for Jharkhand, VIIRS V2.2 for Odisha), smooth when zoomed in
   { key: 'terrainslope', id: 'ctx-terrainslope', meta: 'terrain_slope' }, // classes, so no blending between them
   { key: 'terrainaspect', id: 'ctx-terrainaspect', meta: 'terrain_aspect' },
   { key: 'terrainwetness', id: 'ctx-terrainwetness', meta: 'terrain_wetness' },
@@ -443,7 +443,7 @@ const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so
  *  call applyLayerStack afterwards to put them in their place. Returns true when something was added. */
 export async function addLazyLayers(map: maplibregl.Map, base: string, visible: () => CityContextVisibility): Promise<boolean> {
-  if (!alive(map) || !MAP_STATE.full) return false
+  if (!alive(map)) return false
   let added = false
   const before = map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined
   // PMGSY facilities: one source, four layers by group, from zoom 8 (there are 15,000 of them)

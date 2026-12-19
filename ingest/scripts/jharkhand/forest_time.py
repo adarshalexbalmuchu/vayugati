@@ -36,14 +36,20 @@ from rasterio import features
 from rasterio.transform import from_origin
 from rasterio.windows import Window
 from shapely.geometry import shape
+import os
+
+SLUG = os.environ.get("VG_STATE", "jharkhand")  # another state: VG_STATE=odisha
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "data" / "jharkhand" / "sources" / "hansen"
-PACK = ROOT / "web" / "public" / "city-packs" / "jharkhand"
+SRC = ROOT / "data" / SLUG / "sources" / "hansen"
+PACK = ROOT / "web" / "public" / "city-packs" / SLUG
 LOSS = SRC / "Hansen_GFC-2025-v1.13_lossyear_30N_080E.tif"
 COVER = SRC / "Hansen_GFC-2025-v1.13_treecover2000_30N_080E.tif"
 PX = 0.00025  # degrees per 30 m pixel
 TILE_W, TILE_N = 80.0, 30.0
+if SLUG == "odisha":  # across the 20th parallel: the two tiles are joined first (odisha_rasters.py)
+    TILE_W, TILE_N = 81.0, 23.0
+    LOSS, COVER = SRC / "lossyear_odisha.tif", SRC / "treecover2000_odisha.tif"
 B = 3  # pixels per block side
 YEAR0 = 2001
 NYEARS = 25

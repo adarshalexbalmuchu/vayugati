@@ -3,8 +3,8 @@
  * choosing another loads the page again, so nothing of one state can be left behind in another. Pages other than the map are Jharkhand's.
  *
  * Jharkhand is the full map. Another state has the layers listed here, from web/public/city-packs/<slug>/ (ingest/scripts/states/), with the
- * same file names and fields as Jharkhand's. The tools built on Jharkhand's own data (district pages, compare, 3D, assistant) are not offered
- * for it. To add a state: build its files and add an entry.
+ * same file names and fields as Jharkhand's. The tools built on Jharkhand's own data (district pages, compare districts, 3D, assistant) are
+ * not offered for it. To add a state: build its files and add an entry.
  */
 export interface MapState {
   slug: string
@@ -19,8 +19,15 @@ export interface MapState {
   files: readonly string[] | null
 }
 
-const BASIC_LAYERS = ['districts', 'blocks', 'groundwater', 'protected', 'majorrivers', 'basins', 'water', 'canals', 'dams', 'places', 'roads', 'railways', 'landcover', 'satellite'] as const
-const BASIC_FILES = ['state', 'districts', 'blocks', 'protected', 'places', 'roads', 'railways', 'rivers', 'water', 'majorrivers', 'basins', 'dams', 'canals'] as const
+/** Odisha's layers and files: all of Jharkhand's except those with no complete or checked source for it (brick yards, water bodies by block,
+ *  tested wells, the air monitor register, clean-air plan works, water flow). Built by ingest/scripts/states/. */
+const ODISHA_LAYERS = ['districts', 'blocks', 'constituencies', 'localgov', 'satellite', 'elevation', 'terrainslope', 'terrainaspect', 'terrainwetness', 'relief',
+  'landcover', 'nightlights', 'protected', 'landmarks', 'forestloss', 'waterchange', 'lightschange', 'builtchange', 'burnchange', 'no2change', 'rainchange',
+  'majorrivers', 'basins', 'surfacewater', 'water', 'canals', 'dams', 'groundwater', 'aquifers', 'monitors', 'seismic', 'floodextent', 'places', 'population',
+  'services', 'railways', 'roads', 'power', 'mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'coalplants', 'renewables'] as const
+const ODISHA_FILES = ['state', 'districts', 'blocks', 'assembly', 'protected', 'places', 'roads', 'railways', 'rivers', 'water', 'majorrivers', 'basins', 'dams', 'canals',
+  'landmarks', 'power', 'monitors', 'facilities', 'seismic', 'aquifers', 'cementplants', 'renewables', 'steelplants', 'ironmines', 'mining', 'coalmines',
+  'coalboundaries', 'coaloutlines', 'ironoutlines', 'coalplantoutlines', 'steelplantoutlines', 'cementplantoutlines', 'renewableoutlines', 'coalplants'] as const
 
 /** The opening view: the states and union territories as outlines. Layers belong to a state, so there are none until one is chosen.
  *  Its "districts" are the states (web/public/city-packs/india, ingest/scripts/states/india_states.py). */
@@ -29,7 +36,7 @@ export const INDIA: MapState = { slug: 'india', name: 'India', bounds: [68.1, 6.
 /** The states that have layers. */
 export const STATES: readonly MapState[] = [
   { slug: 'jharkhand', name: 'Jharkhand', bounds: [83.33, 21.97, 87.98, 25.35], full: true, layers: null, files: null },
-  { slug: 'odisha', name: 'Odisha', bounds: [81.35, 17.78, 87.52, 22.58], full: false, layers: BASIC_LAYERS, files: BASIC_FILES },
+  { slug: 'odisha', name: 'Odisha', bounds: [81.35, 17.78, 87.52, 22.58], full: false, layers: ODISHA_LAYERS, files: ODISHA_FILES },
 ]
 
 /** What an address shows. */
