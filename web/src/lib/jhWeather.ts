@@ -1,11 +1,10 @@
 /**
- * Weather now for Jharkhand: one value per district (at the district's centre) and one for the whole state (the median of
- * the 24 districts). From Open-Meteo (open-meteo.com, CC BY 4.0), a weather-model value for the grid cell, fetched in a
- * single request for all 24 districts. A model value, not a thermometer reading; the header says so.
+ * Weather now for the state on the map (every state gets it): one value per district (at the district's centre) and one for
+ * the whole state (the median of its districts). From Open-Meteo (open-meteo.com, CC BY 4.0), a weather-model value for the
+ * grid cell, fetched in a single request for all districts. A model value, not a thermometer reading; the header says so.
  */
 import type { Geometry, Position } from 'geojson'
-
-export const JH_BASE = '/city-packs/jharkhand'
+import { MAP_STATE } from './mapState'
 
 export interface DistrictWeather {
   name: string
@@ -13,14 +12,14 @@ export interface DistrictWeather {
   humidity: number | null
 }
 
-export interface JhWeather {
+export interface StateWeather {
   /** Time of the readings (Open-Meteo, India time), as given. */
   asOf: string
   districts: DistrictWeather[]
 }
 
 export interface WeatherView {
-  /** "Jharkhand" or the district's name. */
+  /** The state's or the district's name. */
   label: string
   tempC: number | null
   humidity: number | null
@@ -57,7 +56,7 @@ export function districtCentroid(g: Geometry): { lat: number; lng: number } | nu
 }
 
 /** The figure to show: one district's, or the median over all districts when none is picked. */
-export function weatherView(w: JhWeather, district: string | null): WeatherView | null {
+export function weatherView(w: StateWeather, district: string | null): WeatherView | null {
   if (district) {
     const d = w.districts.find((x) => x.name === district)
     return d ? { label: d.name, tempC: d.tempC, humidity: d.humidity, medianOf: 0 } : null
@@ -65,19 +64,19 @@ export function weatherView(w: JhWeather, district: string | null): WeatherView 
   const t = w.districts.map((d) => d.tempC).filter((v): v is number => v != null)
   const h = w.districts.map((d) => d.humidity).filter((v): v is number => v != null)
   if (!t.length && !h.length) return null
-  return { label: 'Jharkhand', tempC: median(t), humidity: median(h), medianOf: Math.max(t.length, h.length) }
+  return { label: MAP_STATE.name, tempC: median(t), humidity: median(h), medianOf: Math.max(t.length, h.length) }
 }
 
 interface OpenMeteoCurrent { time?: string; temperature_2m?: number | null; relative_humidity_2m?: number | null }
 
 const TTL_MS = 10 * 60_000
-let cached: { at: number; p: Promise<JhWeather> } | null = null
+let cached: { at: number; p: Promise<StateWeather> } | null = null
 
-/** All 24 districts in one request; reused for 10 minutes. */
-export function fetchJhWeather(): Promise<JhWeather> {
+/** All of the state's districts in one request; reused for 10 minutes. */
+export function fetchStateWeather(): Promise<StateWeather> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.p
   const p = (async () => {
-    const res = await fetch(`${JH_BASE}/districts.geojson`)
+    const res = await fetch(`/city-packs/${MAP_STATE.slug}/districts.geojson`)
     if (!res.ok) throw new Error(`districts: HTTP ${res.status}`)
     const fc = (await res.json()) as { features: { properties: { name?: string } | null; geometry: Geometry }[] }
     const pts = fc.features

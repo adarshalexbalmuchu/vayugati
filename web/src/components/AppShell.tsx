@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MAP_STATE } from '../lib/mapState'
+import { IS_INDIA, MAP_STATE } from '../lib/mapState'
 import { useEffect, useState } from 'react'
 import { Droplets, Thermometer } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -12,7 +12,7 @@ import { useCity } from '../lib/city'
 import { fetchCityWeatherNow } from '../lib/data'
 import { useSelectedDistrict } from '../lib/jhSelection'
 import { formatCoords, goToCoords, parseCoords, useMapCoords } from '../lib/mapCoords'
-import { fetchJhWeather, weatherView } from '../lib/jhWeather'
+import { fetchStateWeather, weatherView } from '../lib/jhWeather'
 import { initOfflineSync } from '../lib/offlineSync'
 import { useAsync } from '../lib/useAsync'
 import headerSkyline from '../assets/header-skyline.jpg'
@@ -113,20 +113,20 @@ function HeaderCoords() {
 
 function HeaderWeather() {
   const { map: city } = useCity()
-  if (city.mapFirst && !MAP_STATE.full) return null // the weather shown is Jharkhand's
-  return city.mapFirst ? <JharkhandWeather /> : <CityWeather />
+  if (city.mapFirst && IS_INDIA) return null // no one figure speaks for the whole country
+  return city.mapFirst ? <StateWeather /> : <CityWeather />
 }
 
-/** Jharkhand: the whole state (median of its 24 districts), or the district open on the map. Open-Meteo, one request for
+/** The state on the map: the whole of it (median of its districts), or the district open on the map. Open-Meteo, one request for
  *  all districts, re-fetched every 10 minutes. */
-function JharkhandWeather() {
+function StateWeather() {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === 'visible') setTick((v) => v + 1) }, 10 * 60_000) // not while the tab is hidden
     return () => clearInterval(t)
   }, [])
   const district = useSelectedDistrict()
-  const { data } = useAsync(() => fetchJhWeather(), [tick], { cacheKey: 'jh-weather', staleAfterMs: 10 * 60_000 })
+  const { data } = useAsync(() => fetchStateWeather(), [tick], { cacheKey: `weather-${MAP_STATE.slug}`, staleAfterMs: 10 * 60_000 })
   const v = data ? weatherView(data, district) : null
   if (!data || !v || (v.tempC == null && v.humidity == null)) return null
   // Open-Meteo gives India time as '2026-11-07T16:00': show it as it is.

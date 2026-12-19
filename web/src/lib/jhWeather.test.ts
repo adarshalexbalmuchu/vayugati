@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { districtCentroid, weatherView, type JhWeather } from './jhWeather'
+import { districtCentroid, weatherView, type StateWeather } from './jhWeather'
 
 describe('districtCentroid', () => {
   it('finds the centre of a square', () => {
@@ -19,7 +19,7 @@ describe('districtCentroid', () => {
 })
 
 describe('weatherView', () => {
-  const w: JhWeather = {
+  const w: StateWeather = {
     asOf: '2026-11-07T15:00',
     districts: [
       { name: 'A', tempC: 20, humidity: 40 },
