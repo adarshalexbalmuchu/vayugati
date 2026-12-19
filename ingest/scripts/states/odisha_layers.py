@@ -1,6 +1,6 @@
 """Odisha basic layers, step 2: places, rivers, dams, canals, protected areas, roads and railways, into web/public/city-packs/odisha/.
 
-Run after odisha_boundaries.py and odisha_fetch.py (from the repo root):  python ingest/scripts/states/odisha_layers.py [wris|osm]
+Run after odisha_boundaries.py and odisha_fetch.py (from the repo root):  python ingest/scripts/states/odisha_layers.py [wris|osm|landcover]
 `osm` also needs ingest/data/osm/eastern-zone-latest.osm.pbf (download.geofabrik.de/asia/india/eastern-zone/) and the osmium package.
 
 Figures are copied as published. Left out, as for Jharkhand (scripts/jharkhand/doubtful.py): town area, density and 2001 population.
@@ -200,6 +200,71 @@ def osm() -> None:
         print(f"{layer}: {len(kept)}")
 
 
+# class value: (label, colour), as in the ESA WorldCover product user manual
+LANDCOVER = {10: ("Tree cover", "#006400"), 20: ("Shrubland", "#FFBB22"), 30: ("Grassland", "#FFFF4C"), 40: ("Cropland", "#F096FF"),
+             50: ("Built-up", "#FA0000"), 60: ("Bare / sparse vegetation", "#B4B4B4"), 80: ("Permanent water", "#0064C8"),
+             90: ("Herbaceous wetland", "#0096A0"), 95: ("Mangroves", "#00CF75")}
+WORLDCOVER = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{t}_Map.tif"
+MAX_PIXELS = 4096  # the widest picture every phone can draw
+
+
+def landcover() -> None:
+    """ESA WorldCover 2021 cut to the state, as a picture for the map (as for Jharkhand, without our own shares by district)."""
+    import numpy as np
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.errors import RasterioIOError
+    from rasterio.features import geometry_mask
+    from rasterio.transform import from_bounds
+    from rasterio.warp import reproject, transform_bounds
+    from shapely.geometry import mapping
+    from shapely.ops import transform
+
+    state = _state()
+    w, s, e, n = state.bounds
+    mw, ms, me, mn = transform_bounds("EPSG:4326", "EPSG:3857", w, s, e, n)
+    res = max(150.0, max(me - mw, mn - ms) / MAX_PIXELS)
+    width, height = int((me - mw) / res), int((mn - ms) / res)
+    to_grid = from_bounds(mw, ms, me, mn, width, height)
+    mosaic = np.zeros((height, width), dtype=np.uint8)
+    for lat in (15, 18, 21):
+        for lon in (81, 84, 87):
+            tile = f"N{lat:02d}E{lon:03d}"
+            try:
+                with rasterio.open(WORLDCOVER.format(t=tile)) as src:
+                    dst = np.zeros((height, width), dtype=np.uint8)
+                    reproject(rasterio.band(src, 1), dst, dst_transform=to_grid, dst_crs="EPSG:3857",
+                              resampling=Resampling.mode, src_nodata=0, dst_nodata=0)
+            except RasterioIOError:
+                print("no land in tile", tile)
+                continue
+            mosaic = np.where(dst > 0, dst, mosaic)
+            print("tile", tile, flush=True)
+
+    def to_m(x, y, z=None):  # EPSG:4326 -> EPSG:3857 (spherical Mercator)
+        r = 6378137.0
+        return (np.radians(x) * r, np.log(np.tan(np.pi / 4 + np.radians(y) / 2)) * r)
+
+    out = geometry_mask([mapping(transform(to_m, state))], (height, width), to_grid)
+    rgba = np.zeros((4, height, width), dtype=np.uint8)
+    for value, (_, colour) in LANDCOVER.items():
+        chosen = (mosaic == value) & ~out
+        for i in range(3):
+            rgba[i][chosen] = int(colour[1 + 2 * i:3 + 2 * i], 16)
+        rgba[3][chosen] = 255
+    png = OUT / "landcover_2021.png"
+    with rasterio.open(png, "w", driver="PNG", width=width, height=height, count=4, dtype="uint8") as dst:
+        dst.write(rgba)
+    for extra in OUT.glob("landcover_2021.png.aux.xml"):
+        extra.unlink()
+    (OUT / "landcover_2021.json").write_text(json.dumps({
+        "coordinates": [[w, n], [e, n], [e, s], [w, s]],
+        "classes": [{"value": v, "label": label, "color": colour} for v, (label, colour) in LANDCOVER.items()],
+        "source": "ESA WorldCover 10 m 2021 v200, European Space Agency (CC BY 4.0)"}, indent=1))
+    covered = ((rgba[3] > 0).sum()) / max((~out).sum(), 1)
+    print(f"land cover: {width} x {height} px, {res:.0f} m a pixel; {covered:.1%} of the state has a class; {png.stat().st_size // 1024} KB")
+
+
 if __name__ == "__main__":
-    for step in sys.argv[1:] or ["wris", "osm"]:
-        {"wris": wris, "osm": osm}[step]()
+    for step in sys.argv[1:] or ["wris", "osm", "landcover"]:
+        {"wris": wris, "osm": osm, "landcover": landcover}[step]()

@@ -31,7 +31,8 @@ interface Layer {
 
 interface Draw {
   file: string
-  type: 'fill' | 'line' | 'circle'
+  /** `raster` is a picture, placed by the corners in <file>_2021.json. */
+  type: 'fill' | 'line' | 'circle' | 'raster'
   paint: Record<string, unknown>
   filter?: unknown[]
   minzoom?: number
@@ -42,6 +43,9 @@ const dot = (color: string, radius: unknown, stroke = '#FFFFFF') => ({ type: 'ci
 
 /** Bottom of the map first. */
 const LAYERS: Layer[] = [
+  { key: 'landcover', label: 'Land cover (2021)', on: false, swatch: '#006400',
+    note: 'ESA WorldCover 10 m, 2021 (European Space Agency, CC BY 4.0), shown here at about 170 m.',
+    draw: [{ file: 'landcover', type: 'raster', paint: { 'raster-opacity': 0.65, 'raster-resampling': 'nearest' } }] },
   { key: 'groundwater', label: 'Ground water by block', on: false, swatch: '#7CC576',
     note: 'Central Ground Water Board, Dynamic Ground Water Resources of India 2025 (India-WRIS).',
     draw: [{ file: 'blocks', type: 'fill', paint: { 'fill-color': ['match', ['get', 'gw_class'], ...GROUNDWATER.flat(), '#BDBDBD'] as never, 'fill-opacity': 0.55 } }] },
@@ -111,6 +115,11 @@ function boundsOf(a: Area): [[number, number], [number, number]] {
   return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
 }
 
+interface Picture {
+  coordinates: [[number, number], [number, number], [number, number], [number, number]]
+  classes: { value: number; label: string; color: string }[]
+}
+
 const styleIds = (l: Layer) => l.draw.map((_, i) => `od-${l.key}-${i}`)
 const count = (v: unknown) => Number(v).toLocaleString('en-IN')
 
@@ -167,6 +176,17 @@ function popupNode(key: string, p: Record<string, unknown>): HTMLElement {
   return el
 }
 
+/** The colours of a layer. */
+function Key({ items }: { items: [string, string][] }) {
+  return (
+    <p className="ml-9 mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+      {items.map(([name, color]) => (
+        <span key={name} className="flex items-center gap-1"><span aria-hidden className="h-2 w-2" style={{ background: color }} />{name}</span>
+      ))}
+    </p>
+  )
+}
+
 export default function StatesPreview() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -199,6 +219,7 @@ function StateMap({ state, onState }: { state: StateEntry | null; onState: (slug
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(LAYERS.map((l) => [l.key, l.on])))
   const [open, setOpen] = useState(() => window.innerWidth >= 768)
   const [shapes, setShapes] = useState<{ state: Area; districts: Area[] } | null>(null)
+  const [land, setLand] = useState<Picture | null>(null)
   const district = shapes?.districts.find((d) => d.properties?.name === params.get('district')) ?? null
   const districtRef = useRef(district)
   districtRef.current = district
@@ -215,6 +236,10 @@ function StateMap({ state, onState }: { state: StateEntry | null; onState: (slug
     Promise.all([get('state'), get('districts')])
       .then(([s, d]) => live && setShapes({ state: s.features[0] as Area, districts: d.features as Area[] }))
       .catch((err) => console.warn('[states]', err))
+    fetch(`${stateBase(state.slug)}/landcover_2021.json`)
+      .then((r) => r.json() as Promise<Picture>)
+      .then((m) => live && setLand(m))
+      .catch((err) => console.warn('[states] land cover', err))
     return () => { live = false }
   }, [state])
 
@@ -292,12 +317,17 @@ function StateMap({ state, onState }: { state: StateEntry | null; onState: (slug
           return
         }
         if (!on[l.key]) return
-        if (!map.getSource(file)) map.addSource(file, { type: 'geojson', data: `${stateBase(state.slug)}/${file}.geojson` })
+        if (spec.type === 'raster' && !land) return // drawn once its corners have been read
+        if (!map.getSource(file)) {
+          map.addSource(file, spec.type === 'raster'
+            ? { type: 'image', url: `${stateBase(state.slug)}/${file}_2021.png`, coordinates: land!.coordinates }
+            : { type: 'geojson', data: `${stateBase(state.slug)}/${file}.geojson` })
+        }
         const above = LAYERS.slice(at + 1).flatMap(styleIds).find((x) => map.getLayer(x))
         map.addLayer({ ...spec, id, source: file } as unknown as maplibregl.LayerSpecification, above ?? (map.getLayer(MASK) ? MASK : undefined))
       })
     })
-  }, [on, ready, state])
+  }, [on, ready, state, land])
 
   const field = 'w-full border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 disabled:text-slate-400'
   return (
@@ -342,13 +372,8 @@ function StateMap({ state, onState }: { state: StateEntry | null; onState: (slug
                   {l.label}
                 </label>
                 {on[l.key] && <p className="ml-9 mt-1 text-[11px] leading-snug text-slate-500">{l.note}</p>}
-                {on[l.key] && l.key === 'groundwater' && (
-                  <p className="ml-9 mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
-                    {GROUNDWATER.map(([name, color]) => (
-                      <span key={name} className="flex items-center gap-1"><span aria-hidden className="h-2 w-2" style={{ background: color }} />{name}</span>
-                    ))}
-                  </p>
-                )}
+                {on[l.key] && l.key === 'groundwater' && <Key items={GROUNDWATER} />}
+                {on[l.key] && l.key === 'landcover' && land && <Key items={land.classes.map((c) => [c.label, c.color])} />}
               </li>
             ))}
           </ul>
