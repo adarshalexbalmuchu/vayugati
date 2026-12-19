@@ -31,6 +31,7 @@ const AboutPage = lazy(() => import('./site/AboutPage'))
 // site/NodePage.tsx is kept but not routed (see the /node route below)
 const ContactPage = lazy(() => import('./site/ContactPage'))
 const PrivacyPage = lazy(() => import('./site/PrivacyPage'))
+const StatesPreview = lazy(() => import('./pages/StatesPreview'))
 const DataPage = lazy(() => import('./site/DataPage'))
 // site/EvidencePage.tsx is kept but not routed (see the /evidence route below)
 const AirScenePage = lazy(() => import('./pages/AirScenePage'))
@@ -99,6 +100,8 @@ export default function App() {
             {!DELHI_ON && DELHI_PATHS.map((path) => <Route key={path} path={path} element={<Navigate to="/disum" replace />} />)}
             {DELHI_ON && <Route path="/login" element={<Login />} />}
             {/* The map's address is /disum (14 Dec 2026, owner). The old /command address keeps working: it sends on to /disum with the query and hash kept. */}
+            {/* unlisted: other states being tried out, apart from the Jharkhand map */}
+            <Route path="/states" element={<StatesPreview />} />
             <Route path="/disum" element={dashboard(<CommandView />)} />
             <Route path="/command" element={<ToDisum />} />
             {DELHI_ON && (
