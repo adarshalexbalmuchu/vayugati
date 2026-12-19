@@ -1,4 +1,6 @@
+import { useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { MAP_STATE, stateAt } from '../lib/mapState'
 import { RefreshCw } from 'lucide-react'
 import CircleSlabButton from '../components/map/CircleSlabButton'
 import AppShell from '../components/AppShell'
@@ -58,6 +60,10 @@ const noWard = () => {}
 
 /** The Jharkhand map. It shows none of Delhi's air-quality figures, so it asks the database for none of them. */
 function MapDashboard() {
+  // The map reads which state to show once, on a full load. Reached by a link inside the app with another state: load again.
+  const at = useLocation()
+  const stale = stateAt(at.pathname, at.search) !== MAP_STATE
+  useEffect(() => { if (stale) window.location.reload() }, [stale])
   const [layout] = useState(layoutMode)
   const basemapReady = useBasemapReady() // the header and page draw at once; the map waits for the provider's key
   // The tab title follows the map: the open district, or the whole state (the map announces its place with the "vg:place" event)
@@ -68,7 +74,7 @@ function MapDashboard() {
     return () => window.removeEventListener('vg:place', listen)
   }, [])
   return (
-    <AppShell subtitle={district ?? 'Jharkhand map'} headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
+    <AppShell subtitle={district ?? `${MAP_STATE.name} map`} headerContent={<div className="flex flex-1 items-center justify-end gap-2">{layout !== 'phone' && <HeaderControls docked={layout === 'desktop'} />}</div>}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <h1 className="sr-only">DISUM map</h1>
         {basemapReady ? (
@@ -79,7 +85,7 @@ function MapDashboard() {
       </div>
       {basemapReady && (
         <Suspense fallback={null}>
-          <MapTour />
+          {MAP_STATE.full && <MapTour />}
         </Suspense>
       )}
     </AppShell>

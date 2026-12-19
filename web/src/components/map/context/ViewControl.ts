@@ -47,7 +47,8 @@ import { regionWaterFacts, waterRows, type RegionWaterFacts } from '../../../lib
 import { renderRegionWater } from './regionWaterCard'
 import { publishRegionWater } from '../../../lib/slabRegionWater'
 import { loadRegionBundle } from './regionWaterData'
-import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR } from '../../../lib/contextLayers'
+import { CONTEXT_GROUPS, CONTEXT_LAYER_DEFS, CONTEXT_LEGEND, CONTEXT_SWATCH, BASE_IMAGES, DEFAULT_CONTEXT_VISIBLE, DISTRICT_PROFILE_SOURCES, activeSources, normalizeBaseImages, labelParts, type LegendSymbol, TOWN_AREA_COLOR, LAYERS_HERE } from '../../../lib/contextLayers'
+import { IS_INDIA, INDIA, MAP_STATE, STATES, openState, hasFile } from '../../../lib/mapState'
 import type { CityContextLayerKey, CityContextVisibility } from '../../../lib/contextLayers'
 import { type ContextPack, EMPTY_FC, FILES, type LandcoverMeta, type PackData, loadLandcover } from './pack'
 import { type ProfilesDoc, loadProfiles , loadElevationRanges } from './profiles'
@@ -184,6 +185,7 @@ export class ViewControl implements maplibregl.IControl {
   /** "Plan monitors" (Dhanbad only, where the register of monitors exists): the button, the card and its state. */
   private sitingBtn: HTMLButtonElement | null = null
   private slabLink: HTMLAnchorElement | null = null
+  private stateSelect: HTMLSelectElement | null = null
   private pickingCircle = false
   /** What a click or a drag does while the circle tool is on (set by the component that owns the map) and the way to switch the drag off. */
   circleHooks: CircleDragHooks | null = null
@@ -372,7 +374,7 @@ export class ViewControl implements maplibregl.IControl {
     this.compare?.setOutlines(v.districts)
     const nOn = Object.values(v).filter(Boolean).length
     if (this.barCount) this.barCount.textContent = nOn ? ` · ${nOn}` : ''
-    if (this.layerCount) this.layerCount.textContent = this.left ? `${nOn} on` : `${nOn} of ${CONTEXT_LAYER_DEFS.length} on`
+    if (this.layerCount) this.layerCount.textContent = this.left ? `${nOn} on` : `${nOn} of ${LAYERS_HERE} on`
     if (this.toggleCount) this.toggleCount.textContent = String(nOn)
     // Each group's header shows what is on inside it (colour chips and a count), so a closed group still tells you.
     for (const g of this.groupUi) {
@@ -593,6 +595,25 @@ export class ViewControl implements maplibregl.IControl {
     select.addEventListener('change', () => this.selectDistrict(select.value || null))
     this.select = select
     this.fillSelect()
+    // The state is chosen first, then the district.
+    const stateSelect = document.createElement('select')
+    stateSelect.className = select.className
+    stateSelect.title = 'Choose the state'
+    stateSelect.setAttribute('aria-label', 'Choose the state')
+    stateSelect.setAttribute('data-state-picker', '1')
+    for (const s of [{ ...INDIA, name: IS_INDIA ? 'Choose a state' : 'All of India', full: true }, ...STATES]) {
+      const o = document.createElement('option')
+      o.value = s.slug
+      o.textContent = s.full ? s.name : `${s.name} (basic layers)`
+      stateSelect.appendChild(o)
+    }
+    stateSelect.value = MAP_STATE.slug
+    stateSelect.addEventListener('change', () => openState(stateSelect.value))
+    this.stateSelect = stateSelect
+    const pickers = document.createElement('div')
+    pickers.className = 'flex min-w-0 flex-1 flex-col gap-1'
+    pickers.append(stateSelect, select)
+    if (IS_INDIA) select.style.display = 'none' // there are no districts until a state is chosen
     const toggle = document.createElement('button')
     toggle.type = 'button'
     // The button says what it opens: a layers symbol and how many layers are on, then the arrow.
@@ -645,7 +666,8 @@ export class ViewControl implements maplibregl.IControl {
     stackBtn.innerHTML = '<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/></svg>'
     stackBtn.addEventListener('click', () => this.toggleStackPanel())
     this.stackBtn = stackBtn
-    head.append(select, btn3D, stackBtn, toggle)
+    if (MAP_STATE.full) head.append(pickers, btn3D, stackBtn, toggle)
+    else head.append(pickers, stackBtn, toggle)
     el.append(head, body)
     this.buildStackPanel(map)
     setOpen(typeof window === 'undefined' || window.innerWidth >= 640)
@@ -657,7 +679,7 @@ export class ViewControl implements maplibregl.IControl {
     cmp.setAttribute('data-compare-button', '1')
     cmp.className = 'focus-ring w-full rounded-lg border border-accent-500 bg-accent-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-600'
     cmp.addEventListener('click', () => this.onCompare?.())
-    body.appendChild(cmp)
+    if (MAP_STATE.full) body.appendChild(cmp)
     const holder = document.createElement('div')
     holder.style.display = 'none'
     this.compareSlot = holder
@@ -682,10 +704,21 @@ export class ViewControl implements maplibregl.IControl {
       slab.className = 'focus-ring block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50'
       slab.style.display = 'none'
       this.slabLink = slab
-      body.appendChild(slab)
+      if (MAP_STATE.full) body.appendChild(slab)
 
     }
-    body.appendChild(this.buildLayerControl())
+    const layerControl = this.buildLayerControl()
+    if (IS_INDIA) {
+      // layers belong to a state: say so in place of the list
+      for (const child of Array.from(layerControl.children)) (child as HTMLElement).style.display = 'none'
+      const note = document.createElement('p')
+      note.className = 'px-2.5 py-3 text-sm leading-snug text-slate-600'
+      note.textContent = `Choose a state to see its layers. Added so far: ${STATES.map((s) => s.name).join(' and ')}.`
+      layerControl.appendChild(note)
+      if (this.layerCount) this.layerCount.style.display = 'none'
+      stackBtn.style.display = 'none'
+    }
+    body.appendChild(layerControl)
 
     // Assistant answers: a drop-down section under the layers. The layers fold away when an answer arrives.
     const rw = document.createElement('details')
@@ -769,11 +802,11 @@ export class ViewControl implements maplibregl.IControl {
       const both = wpanel.style.display !== 'none' && window.innerWidth < 768
       if (this.dock) this.dock.style.maxHeight = both ? '30svh' : ''
     }).observe(wpanel, { attributes: true, attributeFilter: ['style'] })
-    loadElevationRanges(this.pack.base).then((d) => {
+    if (MAP_STATE.full) loadElevationRanges(this.pack.base).then((d) => {
       this.elevRanges = d
       this.syncElevation()
     })
-    loadProfiles(this.pack.base).then((d) => {
+    if (MAP_STATE.full) loadProfiles(this.pack.base).then((d) => {
       this.profiles = d
       this.renderProfile()
     })
@@ -1366,11 +1399,15 @@ export class ViewControl implements maplibregl.IControl {
     const area = make('div', 'shrink-0 space-y-2 border-b border-slate-200 p-3')
     const layers = make('div', 'min-h-0 flex-1 space-y-2 overflow-y-auto p-3')
     area.appendChild(heading('Area'))
+    if (this.stateSelect) {
+      this.stateSelect.className = 'h-9 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
+      area.appendChild(this.stateSelect)
+    }
     if (this.select) {
       this.select.className = 'h-9 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-50 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/30'
       area.appendChild(this.select)
     }
-    const draw = this.drawButtons('focus-ring rounded-md border bg-white px-1 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50',
+    const draw = !MAP_STATE.full ? [] : this.drawButtons('focus-ring rounded-md border bg-white px-1 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50',
       'text-[11px] leading-snug text-slate-500', 'Click')
     area.append(...draw)
     if (this.sitingBtn) {
@@ -1481,7 +1518,7 @@ export class ViewControl implements maplibregl.IControl {
       end.push(this.panelsBtn)
     }
     const divider = () => make('span', 'h-5 w-px shrink-0 bg-slate-200')
-    const row = [view, divider(), group(...tools), group(get, guide), divider(), group(...end)]
+    const row = MAP_STATE.full ? [view, divider(), group(...tools), group(get, guide), divider(), group(...end)] : [group(...end)]
     header.replaceChildren(...row)
     // a tab on each panel's inner edge; it stays on the map's edge when the panel is closed (above the 3D view too)
     const stage = map.getContainer().parentElement
@@ -1661,12 +1698,16 @@ export class ViewControl implements maplibregl.IControl {
     const area = page('area', 'Area')
     this.left = area // from here on the controls are "docked": one page at a time, the district as a page of its own
     const areaBody = make('div', 'space-y-2')
-    areaBody.appendChild(this.placeFinder())
+    if (!IS_INDIA) areaBody.appendChild(this.placeFinder())
+    if (this.stateSelect) {
+      this.stateSelect.className = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-base font-semibold text-slate-900'
+      areaBody.appendChild(this.stateSelect)
+    }
     if (this.select) {
       this.select.className = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-base font-semibold text-slate-900'
       areaBody.appendChild(this.select)
     }
-    areaBody.append(...this.drawButtons('focus-ring h-11 rounded-md border bg-white px-1 text-sm font-semibold text-slate-800',
+    if (MAP_STATE.full) areaBody.append(...this.drawButtons('focus-ring h-11 rounded-md border bg-white px-1 text-sm font-semibold text-slate-800',
       'text-xs leading-snug text-slate-500', 'Tap', () => this.phone?.setSize('peek'))) // the map is what is drawn on
     if (this.sitingBtn) {
       const show = this.sitingBtn.style.display
@@ -1704,7 +1745,7 @@ export class ViewControl implements maplibregl.IControl {
     const model = button('', '3D')
     model.addEventListener('click', () => this.onModel?.(true))
     view.append(flat, model)
-    stage.appendChild(view)
+    if (MAP_STATE.full) stage.appendChild(view)
     this.btn2D = flat
     this.btnModel = model
     this.btn3D = button('', 'Tilt') // not offered here (two fingers tilt the map), but the shared code paints it
@@ -1724,8 +1765,8 @@ export class ViewControl implements maplibregl.IControl {
     this.back = new BackGuard(() => this.closeTop())
 
     const names = { area: 'Area', layers: 'Layers', compare: 'Compare districts', ask: 'Ask' } as const
-    bar.className = 'grid shrink-0 grid-cols-4 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]'
-    for (const key of ['area', 'layers', 'compare', 'ask'] as const) {
+    bar.className = `grid shrink-0 ${MAP_STATE.full ? 'grid-cols-4' : 'grid-cols-2'} border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)]`
+    for (const key of (MAP_STATE.full ? ['area', 'layers', 'compare', 'ask'] as const : ['area', 'layers'] as const)) {
       const b = button('', names[key])
       if (key === 'layers') {
         // the name and the count are separate pieces of text, so that the name is still translated
@@ -2095,7 +2136,7 @@ export class ViewControl implements maplibregl.IControl {
     const note = document.createElement('p')
     note.setAttribute('data-first-hint', '1')
     note.className = 'pointer-events-none absolute inset-x-3 bottom-3 z-[44] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-md'
-    note.textContent = 'Tap a town or a district on the map, or use the buttons below.'
+    note.textContent = IS_INDIA ? 'Tap a shaded state on the map to open its layers.' : 'Tap a town or a district on the map, or use the buttons below.'
     stage.appendChild(note)
     const timer = window.setTimeout(() => this.hintDone?.(), 15000)
     this.hintDone = () => {
@@ -2251,7 +2292,7 @@ export class ViewControl implements maplibregl.IControl {
   private syncDock() {
     const dock = this.dock
     if (!dock) return
-    const hasD = !!this.selected
+    const hasD = !!this.selected && MAP_STATE.full // other states have no district page
     const side = this.sideChat()
     const hasC = this.chatOpen && !side
     const hasS = this.near != null
@@ -3648,11 +3689,11 @@ export class ViewControl implements maplibregl.IControl {
     if (!list) return
     const credits = this.mapCredits()
     const have = credits.join(' ').toLowerCase()
-    const names = [...activeSources(v), ...(this.selected ? DISTRICT_PROFILE_SOURCES : [])]
+    const names = [...activeSources(v), ...(this.selected && MAP_STATE.full ? DISTRICT_PROFILE_SOURCES : [])]
       // a source already named in a map credit (e.g. © MapTiler, OpenStreetMap contributors) is not repeated
       .filter((n, i, all) => all.indexOf(n) === i && !have.includes(n.replace(/^© /, '').replace(/ \(.*\)$/, '').toLowerCase()))
     // The header's temperature and humidity (state and districts) come from Open-Meteo.
-    const all = [...credits, 'MapLibre', ...names, 'Header weather: Open-Meteo.com (CC BY 4.0)']
+    const all = [...credits, 'MapLibre', ...names, ...(MAP_STATE.full ? ['Header weather: Open-Meteo.com (CC BY 4.0)'] : [])]
     list.textContent = all.join('  ·  ')
     list.title = all.join(', ')
   }
@@ -3823,7 +3864,7 @@ export class ViewControl implements maplibregl.IControl {
     const box = this.profileBox
     if (!box) return
     if (this.left) box.dataset.sheet = '1'
-    if (!this.selected) {
+    if (!this.selected || !MAP_STATE.full) {
       box.replaceChildren()
       this.onProfileSlots?.(null)
       return
@@ -3884,6 +3925,7 @@ export class ViewControl implements maplibregl.IControl {
     if (this.labelledMap === map) return
     this.labelledMap = map
     map.on('moveend', () => this.placeTownLabels())
+    if (!hasFile('places')) return
     void fetch(`${this.pack.base}/${FILES.places}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { features?: { geometry: { coordinates: [number, number] }; properties: { kind: string; name: string; pop?: number } }[] } | null) => {

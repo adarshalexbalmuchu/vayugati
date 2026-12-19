@@ -1,3 +1,4 @@
+import { IS_INDIA, MAP_STATE, STATES, hasFile } from '../../../lib/mapState'
 import { drawPieces, removePieces } from './yearPics'
 import { loadYearTopic } from './yearScene'
 import { OVERLAYS } from './yearTopics'
@@ -33,6 +34,7 @@ export function loadColumns(base: string): Promise<Record<ColumnKind, FeatureCol
 
 /** Add the column layers (hidden: the view control shows them in 3D). Safe to call again after a style reload. */
 export async function addColumns(map: maplibregl.Map, base: string): Promise<void> {
+  if (!MAP_STATE.full) return
   const cols = await loadColumns(base)
   if (!alive(map)) return
   for (const d of COLUMN_DEFS) {
@@ -57,7 +59,7 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
   for (const [k, id] of Object.entries(SRC)) {
     const needed = (NEEDED as readonly string[]).includes(k)
     // tolerance 0 for the site outlines: by default the map throws away shapes too small to see, which at state zoom is nearly every brick yard
-    map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : `${base}/${FILES[k as keyof typeof FILES]}`, ...(k.endsWith('outlines') ? { tolerance: 0 } : {}) })
+    map.addSource(id, { type: 'geojson', data: needed ? data[k as keyof PackData] : hasFile(k) ? `${base}/${FILES[k as keyof typeof FILES]}` : EMPTY_FC, ...(k.endsWith('outlines') ? { tolerance: 0 } : {}) })
   }
   const vis = (key: CityContextLayerKey) => (visible[key] ? 'visible' : 'none') as 'visible' | 'none'
   syncBasemap(map, visible)
@@ -104,7 +106,7 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
       '#B8A9C9'], 'fill-opacity': 0.55 } })
   map.addLayer({ id: 'ctx-groundwater-fill', type: 'fill', source: SRC.blocks, layout: { visibility: vis('groundwater') },
     paint: { 'fill-color': ['match', ['get', 'gw_class'], 'Safe', '#7CC576', 'Semi-Critical', '#F2D45C', 'Critical', '#F29B4B',
-      'Over Exploited', '#D9534F', '#BDBDBD'], 'fill-opacity': 0.55 } })
+      'Over Exploited', '#D9534F', 'Saline', '#8E7CC3', '#BDBDBD'], 'fill-opacity': 0.55 } })
   map.addLayer({ id: 'ctx-blocks-fill', type: 'fill', source: SRC.blocks, layout: { visibility: vis('blocks') },
     paint: { 'fill-color': '#000000', 'fill-opacity': 0 } })
   map.addLayer({ id: 'ctx-water-fill', type: 'fill', source: SRC.water, layout: { visibility: vis('water') },
@@ -131,8 +133,10 @@ export function addAll(map: maplibregl.Map, data: PackData, visible: CityContext
     type: 'fill',
     source: SRC.districts,
     layout: { visibility: vis('districts') },
-    // Near-transparent: the fill is only there so a district can be clicked.
-    paint: { 'fill-color': '#FFFFFF', 'fill-opacity': 0.01 },
+    // Near-transparent: the fill is only there so a district can be clicked. On the India view, the states that have layers are shaded.
+    paint: IS_INDIA
+      ? { 'fill-color': '#2F7D5C', 'fill-opacity': ['match', ['get', 'name'], STATES.map((s) => s.name), 0.3, 0.01] }
+      : { 'fill-color': '#FFFFFF', 'fill-opacity': 0.01 },
   })
   map.addLayer({
     id: 'ctx-districts-line',
@@ -363,12 +367,15 @@ export function syncBasemap(map: maplibregl.Map, v: CityContextVisibility) {
   const mine = hiddenBasemap.get(map) ?? new Set<string>()
   for (const l of map.getStyle()?.layers ?? []) {
     if (l.id.startsWith('ctx-')) continue
-    const rules = BASEMAP_RULES[(l as { 'source-layer'?: string })['source-layer'] ?? l.type]
+    const sourceLayer = (l as { 'source-layer'?: string })['source-layer']
+    // The free background maps draw some of India's borders differently from India: on the India view only the official outlines show.
+    const border = IS_INDIA && sourceLayer === 'boundary'
+    const rules = BASEMAP_RULES[sourceLayer ?? l.type]
     // Satellite imagery covers the whole style underneath, so every layer of the style is switched off while it is on: MapLibre then
     // fetches none of their tiles (about a third of the requests of a satellite session). Layers the app added itself are not touched.
     const covered = v.satellite && l.type !== 'background' && !!(l.metadata as Record<string, unknown> | undefined)?.[BASEMAP_LAYER_FLAG]
-    if (!rules && !covered && !mine.has(l.id)) continue
-    const hide = covered || (rules?.some((r) => r.when(v) && (!r.id || r.id.test(l.id))) ?? false)
+    if (!rules && !covered && !border && !mine.has(l.id)) continue
+    const hide = border || covered || (rules?.some((r) => r.when(v) && (!r.id || r.id.test(l.id))) ?? false)
     const shown = map.getLayoutProperty(l.id, 'visibility') !== 'none'
     if (hide && shown) {
       map.setLayoutProperty(l.id, 'visibility', 'none')
@@ -436,7 +443,7 @@ const rasterCache = new Map<string, Promise<RasterMeta | null>>()
 /** Add the on-demand layers whose switch is on and that are not on the map yet. Safe to call often. They arrive after the rest, so
  *  call applyLayerStack afterwards to put them in their place. Returns true when something was added. */
 export async function addLazyLayers(map: maplibregl.Map, base: string, visible: () => CityContextVisibility): Promise<boolean> {
-  if (!alive(map)) return false
+  if (!alive(map) || !MAP_STATE.full) return false
   let added = false
   const before = map.getLayer(MASK_DISTRICT) ? MASK_DISTRICT : undefined
   // PMGSY facilities: one source, four layers by group, from zoom 8 (there are 15,000 of them)

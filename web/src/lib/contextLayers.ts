@@ -8,6 +8,7 @@
  */
 
 import { COLUMN_SCALE } from './columns'
+import { IS_INDIA, MAP_STATE, hasLayer } from './mapState'
 
 export interface ContextLayerDef {
   key: string
@@ -54,7 +55,7 @@ export const MINERAL_CLASSES = [
 export type MineralKey = (typeof MINERAL_CLASSES)[number]['key']
 export const mineralLabel = (key: string): string => MINERAL_CLASSES.find((m) => m.key === key)?.label ?? 'Mineral not stated'
 
-export const CONTEXT_LAYER_DEFS = [
+const LAYER_DEFS = [
   { key: 'districts', label: 'State and district outlines', on: true,
     note: 'Jharkhand and its 24 districts. Outlines combine three open datasets (Datameet / Census 2011, OpenStreetMap, geoBoundaries), chosen per district to match official areas and 42 towns of known district (0.9% mean difference, 4.1% at most). Not Survey of India’s own file. Click a district, or pick one: it is shown alone, with its profile, and every layer you switch on then shows inside that district only. \u201cWhole state\u201d goes back.' },
   { key: 'landcover', label: 'Land cover (European Space Agency, 2021)', on: false,
@@ -158,10 +159,32 @@ export const CONTEXT_LAYER_DEFS = [
     note: 'Hill peaks (with height where mapped) and waterfalls from OpenStreetMap.' },
 ] as const satisfies readonly ContextLayerDef[]
 
+/** The notes above describe Jharkhand's files. Another state's layers are built from the same national sources; its notes say only that. */
+const OTHER_STATE_NOTES: Record<string, string> = {
+  districts: IS_INDIA
+    ? 'States and union territories as published in India-WRIS (Ministry of Jal Shakti).'
+    : `${MAP_STATE.name} and its districts, from Datameet's district map (CC BY 2.5 India), as of the Census of India 2011. Not Survey of India's own file. Click a district, or pick one, and every layer then shows inside it only.`,
+  landcover: 'ESA WorldCover 2021 (10 m, European Space Agency, CC BY 4.0), shown at about 170 m.',
+  protected: `Wildlife sanctuaries and national parks of ${MAP_STATE.name} listed in India-WRIS. Outlines are approximate.`,
+  majorrivers: 'The main rivers India-WRIS (Central Water Commission) maps, with the basin each belongs to.',
+  water: 'Rivers, canals and lakes that have a name in OpenStreetMap; unnamed ones are left out.',
+  canals: 'Canals of water-resource projects recorded in India-WRIS.',
+  groundwater: 'Ground water status of each block unit in the Central Ground Water Board assessment of 2025, via India-WRIS.',
+  dams: 'Large dams in the National Register of Large Dams, via India-WRIS. Reservoir capacity is left out until it is checked.',
+  places: 'Towns and villages of the Census of India 2011, via India-WRIS. Points are approximate.',
+  railways: 'Railway lines and sidings from OpenStreetMap.',
+  roads: 'Main roads from OpenStreetMap (trunk, primary and secondary).',
+  blocks: 'Block units of the 2025 ground water assessment, as published in India-WRIS.',
+}
+
+export const CONTEXT_LAYER_DEFS: readonly (typeof LAYER_DEFS)[number][] = MAP_STATE.full
+  ? LAYER_DEFS
+  : LAYER_DEFS.map((d) => ({ ...d, note: OTHER_STATE_NOTES[d.key] ?? d.note }) as (typeof LAYER_DEFS)[number])
+
 /** The land inside a town's boundary, shown only for the town that was pressed. */
 export const TOWN_AREA_COLOR = '#F2D45C'
 
-export type CityContextLayerKey = (typeof CONTEXT_LAYER_DEFS)[number]['key']
+export type CityContextLayerKey = (typeof LAYER_DEFS)[number]['key']
 export type CityContextVisibility = Record<CityContextLayerKey, boolean>
 
 /** Default visibility (the Command overview uses it as is): the state and district outlines only; the reader switches the rest on (owner, 14 Dec 2026). */
@@ -200,7 +223,7 @@ export function labelParts(label: string): { name: string; detail: string } {
   return m ? { name: m[1], detail: m[2] } : { name: label, detail: '' }
 }
 
-export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
+const ALL_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = [
   { label: 'Boundaries', keys: ['districts', 'blocks', 'constituencies', 'localgov'] },
   { label: 'Imagery and terrain', keys: ['satellite', 'elevation', 'terrainslope', 'terrainaspect', 'terrainwetness', 'relief', 'landcover', 'nightlights'] },
   { label: 'Nature', keys: ['protected', 'landmarks'] },
@@ -212,6 +235,16 @@ export const CONTEXT_GROUPS: { label: string; keys: CityContextLayerKey[] }[] = 
   { label: 'Transport and energy', keys: ['railways', 'roads', 'power'] },
   { label: 'Mining and power', keys: ['mining', 'ironmines', 'coalmines', 'steelplants', 'cementplants', 'planunits', 'brickyards', 'coalplants', 'renewables'] },
 ]
+
+/** The groups as listed for the state on screen: only layers it has, and no empty group. */
+export const CONTEXT_GROUPS = ALL_GROUPS.map((g) => ({ ...g, keys: g.keys.filter(hasLayer) })).filter((g) => g.keys.length > 0)
+
+/** The layers that have data, out of all. Those without stay off, whatever was stored from another state. */
+export const LAYERS_HERE = CONTEXT_LAYER_DEFS.filter((d) => hasLayer(d.key)).length
+export function onlyHere(v: CityContextVisibility): CityContextVisibility {
+  if (MAP_STATE.layers == null) return v
+  return Object.fromEntries(Object.entries(v).map(([k, on]) => [k, on && hasLayer(k)])) as CityContextVisibility
+}
 
 export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
   districts: '#2E2219', satellite: '#4A5D3A', relief: '#A9814F', elevation: '#C5D98A', landcover: '#006400',
@@ -225,7 +258,7 @@ export const CONTEXT_SWATCH: Record<CityContextLayerKey, string> = {
 /** Who the data of each layer comes from, short, for the strip along the bottom of the map. Only layers that are on are
  *  listed, each source once. The full notes (with dates) are in CONTEXT_LAYER_DEFS and in the popups. */
 export const CONTEXT_SOURCES: Record<CityContextLayerKey, string[]> = {
-  districts: ['Datameet / Census 2011', 'OpenStreetMap contributors (ODbL)', 'geoBoundaries (CC BY 4.0)'],
+  districts: MAP_STATE.full ? ['Datameet / Census 2011', 'OpenStreetMap contributors (ODbL)', 'geoBoundaries (CC BY 4.0)'] : IS_INDIA ? ['State boundaries: India-WRIS'] : ['Datameet / Census 2011'],
   landcover: ['© ESA WorldCover 2021 (CC BY 4.0)'],
   nightlights: ['NASA Black Marble VNP46A4 (2025)'],
   satellite: ['Esri World Imagery'], // the imagery source adds its own credit to the map as well

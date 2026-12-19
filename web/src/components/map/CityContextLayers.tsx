@@ -23,7 +23,7 @@ import { currentHighlight, onHighlight, setHighlight, type Highlight } from '../
 import { clearHighlight, drawHighlight, highlightFeatures } from './context/highlight'
 import { applyLayerStack } from './context/stack'
 import { defaultStack } from '../../lib/layerStack'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import type { FeatureCollection } from 'geojson'
 import { CompareDistricts } from './CompareDistricts'
@@ -32,10 +32,11 @@ import * as maplibregl from '../../lib/maplibre'
 import { elevationAt } from '../../lib/elevation'
 import { clearWaterOverlay, followRegionWater, followWater } from './waterTool'
 import { publishRegionWater } from '../../lib/slabRegionWater'
-import { CONTEXT_LAYER_DEFS, normalizeBaseImages } from '../../lib/contextLayers'
+import { CONTEXT_LAYER_DEFS, normalizeBaseImages, onlyHere } from '../../lib/contextLayers'
 import type { CityContextLayerKey, CityContextVisibility } from '../../lib/contextLayers'
 import { useState } from 'react'
 import MapAssistant from './MapAssistant'
+import { IS_INDIA, MAP_STATE, STATES, openState } from '../../lib/mapState'
 import { framePadding, justTappedHandle } from './context/phoneSheet'
 import LearnPanel from '../geography/LearnPanel'
 import SlabStage from './SlabStage'
@@ -106,7 +107,8 @@ export default function CityContextLayers({
     else navigate(import.meta.env.DEV && window.location.pathname.endsWith('-dev') ? href.replace('/air-scene', '/air-scene-dev') : href)
   }), [navigate])
   const [local, setLocal] = useState<CityContextVisibility>(visibleProp)
-  const visible = onVisibleChange ? visibleProp : local
+  const chosen = onVisibleChange ? visibleProp : local
+  const visible = useMemo(() => onlyHere(chosen), [chosen])
   const change = (raw: Partial<CityContextVisibility>) => {
     // Satellite, land cover and night lights cover each other: switching one on switches the others off.
     const patch = normalizeBaseImages(raw, visibleRef.current)
@@ -324,6 +326,16 @@ export default function CityContextLayers({
         if (in3D || visibleRef.current.elevation) showElevation(e.lngLat)
         return
       }
+      if (picked.id === 'ctx-districts-fill' && IS_INDIA) {
+        const name = String(f.properties?.name)
+        const state = STATES.find((s) => s.name === name)
+        if (state) { openState(state.slug); return }
+        const note = document.createElement('div')
+        note.className = 'py-2 pl-3 pr-8 text-xs text-slate-700'
+        note.textContent = `${name}: layers are not added yet.`
+        popup.setLngLat(e.lngLat).setDOMContent(note).addTo(map)
+        return
+      }
       if (picked.id === 'ctx-districts-fill' && controlRef.current) {
         controlRef.current.selectDistrict(String(f.properties?.name))
         return
@@ -331,9 +343,9 @@ export default function CityContextLayers({
       // a dot can be picked from a little way off, so facts about "where it is" come from the dot, not from where the click landed
       const spot = f.geometry.type === 'Point' ? maplibregl.LngLat.convert(f.geometry.coordinates as [number, number]) : e.lngLat
       const node = popupNode(f.properties ?? {}, COLUMN_POPUP[picked.id] ?? picked.id, districtAt(data?.districts, spot.lng, spot.lat), basinAt(data?.basins, spot.lng, spot.lat), controlRef.current?.usesColumn() ? 'card' : 'popup')
-      if (picked.id === 'ctx-places-village') attachVillageDetails(node, pack.base)
-      if (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town') attachCasteTribe(node, pack.base)
-      if (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town') {
+      if (picked.id === 'ctx-places-village' && MAP_STATE.full) attachVillageDetails(node, pack.base)
+      if (MAP_STATE.full && (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town')) attachCasteTribe(node, pack.base)
+      if (MAP_STATE.full && (picked.id === 'ctx-places-village' || picked.id === 'ctx-places-town')) {
         const props = f.properties ?? {}
         const district = typeof props.district === 'string' ? props.district : districtAt(data?.districts, spot.lng, spot.lat)
         addPlaceReportButton(node, () => {
@@ -706,7 +718,7 @@ export default function CityContextLayers({
     if (made) setColumn(made)
   }, [map, pack, phoneBar])
   useEffect(() => {
-    if (!column || !pack) return
+    if (!column || !pack || !MAP_STATE.full) return
     let live = true
     loadGeography(pack.base).then((g) => { if (live) setGeography(g) }).catch((err) => console.warn('[CityContextLayers] geography', err))
     return () => { live = false }
@@ -782,7 +794,7 @@ export default function CityContextLayers({
         onPick={(name) => controlRef.current?.selectDistrict(name)} onClose={() => setCompareOpen(false)} onValues={setTipValues} stateBounds={pack.regionBounds} />,
       compareSlot,
     )}
-    <MapAssistant
+    {MAP_STATE.full && <MapAssistant
       container={map.getContainer()}
       slot={chatSlot}
       docked={phoneBar != null || (sidePanel != null && typeof window !== 'undefined' && window.innerWidth >= 768)}
@@ -827,7 +839,7 @@ export default function CityContextLayers({
         growChat: () => controlRef.current?.growChat(),
         zoom: (direction) => { setModel(null); if (direction === 'in') map.zoomIn({ duration: 600 }); else map.zoomOut({ duration: 600 }) },
       }}
-    />
+    />}
     </>
   )
 }

@@ -11,6 +11,7 @@ import { waterChart } from './waterChart'
 import { subjectFor } from '../../../lib/geography'
 import { recordSubject } from '../../../lib/records'
 import { learnButton } from '../../../lib/learnBus'
+import { MAP_STATE } from '../../../lib/mapState'
 
 /** Outline layers that list the mines or plants on them, and the layer whose card each opens. */
 export const OUTLINE_SITE_LAYER: Record<string, string> = {
@@ -395,7 +396,7 @@ export const OSM_SOURCE = 'OpenStreetMap, mapped by volunteers (3 Nov 2026). May
 function learnFor(layerId: string, props: Record<string, unknown>): HTMLButtonElement | null {
   const district = typeof props.district === 'string' ? props.district : null
   const subject = subjectFor(layerId, props.name, district) ?? recordSubject(layerId, props)
-  return subject ? learnButton(subject, subject.kind === 'district' ? `Learn more about ${district}` : 'Learn more') : null
+  return subject && MAP_STATE.full ? learnButton(subject, subject.kind === 'district' ? `Learn more about ${district}` : 'Learn more') : null
 }
 
 const LONG_VALUE = 28

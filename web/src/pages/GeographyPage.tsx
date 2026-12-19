@@ -76,7 +76,7 @@ export default function GeographyPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 text-sm">
           <Link to="/geography" className="focus-ring font-semibold text-slate-900">Jharkhand geography</Link>
-          <Link to="/disum" className="focus-ring text-accent-600">Open the map</Link>
+          <Link to="/disum?state=jharkhand" className="focus-ring text-accent-600">Open the map</Link>
         </div>
       </header>
       <main className="mx-auto max-w-2xl space-y-3 px-4 py-4">

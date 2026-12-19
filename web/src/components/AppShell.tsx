@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { MAP_STATE } from '../lib/mapState'
 import { useEffect, useState } from 'react'
 import { Droplets, Thermometer } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -112,6 +113,7 @@ function HeaderCoords() {
 
 function HeaderWeather() {
   const { map: city } = useCity()
+  if (city.mapFirst && !MAP_STATE.full) return null // the weather shown is Jharkhand's
   return city.mapFirst ? <JharkhandWeather /> : <CityWeather />
 }
 
@@ -365,7 +367,7 @@ function TopBar({
   const { profile, signOut } = useAuth()
   const { map: cityMap } = useCity()
   // Each city has its own illustrated strip: Delhi's skyline, or Jharkhand's falls, sal forest and coalfield.
-  const headerArt = cityMap.mapFirst ? headerJharkhand : headerSkyline
+  const headerArt = !cityMap.mapFirst ? headerSkyline : MAP_STATE.full ? headerJharkhand : '' // the strip is a picture of Jharkhand
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 

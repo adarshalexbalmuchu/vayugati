@@ -1,4 +1,5 @@
 import type { FeatureCollection } from 'geojson'
+import { MAP_STATE } from '../../../lib/mapState'
 
 export interface ContextPack {
   base: string
@@ -11,9 +12,9 @@ export interface ContextPack {
 /** City codes with a context pack, and where its files are served from. */
 export const CONTEXT_PACKS: Record<string, ContextPack> = {
   dhanbad: {
-    base: '/city-packs/jharkhand',
-    regionLabel: 'Jharkhand',
-    regionBounds: [83.33, 21.97, 87.98, 25.35],
+    base: `/city-packs/${MAP_STATE.slug}`, // Jharkhand, unless the address names another state (lib/mapState.ts)
+    regionLabel: MAP_STATE.name,
+    regionBounds: MAP_STATE.bounds,
   },
 }
 
