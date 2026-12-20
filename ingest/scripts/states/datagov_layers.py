@@ -3,6 +3,7 @@
   healthcentres.geojson   the All India Health Centres Directory as on 7 October 2016 (Odisha only: the positions given for
                           Jharkhand are too rough, with up to 83 sub-centres on one point)
   riverquality.geojson    the latest reading of 2025 at each Central Water Commission sampling station on a river
+  riverhistory.json       every published reading of those stations, for the chart on a station's card
 
 Needs a data.gov.in API key in DATA_GOV_IN_KEY. Downloads are kept in data/<state>/sources/datagov/ (not committed).
   DATA_GOV_IN_KEY=... python3 ingest/scripts/states/datagov_layers.py
@@ -116,6 +117,26 @@ def health(state: str, label: str) -> None:
     print("  ", dict(collections.Counter(f["properties"]["kind"] for f in out)))
 
 
+def reading(r: dict, key: str) -> float | int | None:
+    """One value of a row as published; None where there is none, or it cannot be right."""
+    columns, places = READINGS[key]
+    for column in columns:
+        text = str(r.get(column, "NA"))
+        if text in ("NA", "", "None", "-"):
+            continue
+        value = float(text)
+        if key == "ph" and not 0 < value <= 14:  # outside the pH scale
+            return None
+        if key == "do" and value > 30:  # water cannot hold that much oxygen
+            return None
+        if key == "tds":  # dissolved solids (mg/L) come to about 0.6 of the conductivity (uS/cm); above it they cannot be right
+            ec = reading(r, "ec")
+            if ec is not None and value > ec:
+                return None
+        return round(value, places) if places else round(value)
+    return None
+
+
 def sentence(p: dict) -> str:
     """One station's readings in a line, for a point it shares with another."""
     words = {"ph": "pH {}", "do": "dissolved oxygen {} mg/L", "bod": "BOD {} mg/L", "ec": "conductivity {} \u00b5S/cm",
@@ -125,7 +146,8 @@ def sentence(p: dict) -> str:
 
 
 def rivers(state: str, label: str) -> None:
-    rows = download(RIVERS, {"State": label, "Year": YEAR}, REPO / "data" / state / "sources" / "datagov" / f"river_{YEAR}.json")
+    every = download(RIVERS, {"State": label}, REPO / "data" / state / "sources" / "datagov" / "river_all.json")
+    rows = [r for r in every if r["Year"] == YEAR]
     at = districts(state)
     latest: dict[str, dict] = {}
     for r in sorted(rows, key=lambda r: r["Date"]):
@@ -138,12 +160,7 @@ def rivers(state: str, label: str) -> None:
             outside.append(name)
             continue
         props = {"name": name, "date": r["Date"][:10], "basin": r["Basin"], "agency": r["Agency_name"], "district": district}
-        for key, (columns, places) in READINGS.items():
-            for column in columns:
-                value = str(r.get(column, "NA"))
-                if value not in ("NA", "", "None", "-"):
-                    props[key] = round(float(value), places) if places else round(float(value))
-                    break
+        props.update({key: value for key in READINGS if (value := reading(r, key)) is not None})
         out.append(point(lon, lat, props))
     # stations given the same position would hide each other on the map: one point, with the others' readings written on it
     points: dict[tuple, dict] = {}
@@ -154,9 +171,31 @@ def rivers(state: str, label: str) -> None:
     for f in points.values():
         if "also" in f["properties"]:
             f["properties"]["also"] = "\n".join(f["properties"]["also"])
+    for f in points.values():
+        same = [o["properties"]["name"] for o in out if o is not f and o["geometry"]["coordinates"] == f["geometry"]["coordinates"]]
+        if same:
+            f["properties"]["also_names"] = "|".join(same)
     save(state, "riverquality", list(points.values()))
+    history(state, every, [f["properties"]["name"] for f in out])
     print(f"{state} river stations: {len(out)} at {len(points)} positions with a {YEAR} reading (from {len(rows)} readings) | outside the state, dropped: {outside}")
     print("   agencies:", sorted({f["properties"]["agency"] for f in out}), "| latest reading:", max(f["properties"]["date"] for f in out))
+
+
+def history(state: str, rows: list[dict], stations: list[str]) -> None:
+    """Every reading of each station drawn, oldest first: days since 1970 in "d", one list per value beside it."""
+    days: dict[str, set] = collections.defaultdict(set)
+    for r in rows:
+        values = tuple(reading(r, key) for key in READINGS)
+        if any(v is not None for v in values):  # the file repeats some rows; a repeat with other values is kept
+            day = (datetime.date.fromisoformat(r["Date"][:10]) - datetime.date(1970, 1, 1)).days
+            days[r["Station_Name"].strip()].add((day, values))
+    out = {}
+    for name in stations:
+        readings = sorted(days[name], key=lambda x: (x[0], str(x[1])))
+        out[name] = {"d": [d for d, _ in readings]} | {key: [v[i] for _, v in readings] for i, key in enumerate(READINGS)}
+    path = PACKS / state / "riverhistory.json"
+    path.write_text(json.dumps({"stations": out}, separators=(",", ":")))
+    print(f"{state} history: {sum(len(s['d']) for s in out.values())} readings, {path.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

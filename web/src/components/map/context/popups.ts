@@ -8,6 +8,7 @@ import { NAAQS_24H } from '../../../lib/charts'
 import { blockKey, loadWaterBodyBlocks } from './waterBodies'
 import { WATER_TEST_NOTE } from '../../../lib/waterTests'
 import { waterChart } from './waterChart'
+import { historyNames } from './riverChart'
 import { subjectFor } from '../../../lib/geography'
 import { recordSubject } from '../../../lib/records'
 import { learnButton } from '../../../lib/learnBus'
@@ -454,6 +455,11 @@ function cardNode(
     slot.dataset.waterbodyBlock = blockKey(c.props.district, c.props.name)
     body.appendChild(slot)
   }
+  if (c.layerId === 'ctx-riverquality') {
+    const slot = mk('div', slotCls)
+    slot.dataset.riverHistory = historyNames(c.props)
+    body.appendChild(slot)
+  }
   if (c.layerId === 'ctx-watertests') {
     const chart = mk('div', slotCls)
     chart.appendChild(waterChart(c.props))
@@ -791,7 +797,7 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
       ['ec', 'Conductivity', 'µS/cm'], ['tds', 'Total dissolved solids', 'mg/L'], ['no3', 'Nitrate-nitrogen', 'mg/L'], ['f', 'Fluoride', 'mg/L']]
     if (props.ph != null) rows.push(['Acidity', `pH ${String(props.ph)}`]) // the card sets its labels in capitals, which would spell it PH
     for (const [key, label, unit] of readings) if (props[key] != null) rows.push([label, `${String(props[key])} ${unit}`])
-    note = 'The latest reading of 2025 at this station: one sample on one day, so it does not show how the river is through the year. A value not listed was not reported.'
+    note = 'The figures are the latest reading of 2025: one sample on one day. The chart has every reading published for the station, so gaps are times with none. Left out as they cannot be right: pH above 14, oxygen above 30 mg/L, dissolved solids higher than the conductivity.'
     if (props.also) note += `\nAlso at this position:\n${String(props.also)}`
     source = 'Central Water Commission readings, published on data.gov.in by the National Water Informatics Centre.'
   } else if (layerId === 'ctx-healthcentres') {
@@ -887,6 +893,12 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
   if (layerId === 'ctx-waterbodies') {
     const slot = document.createElement('div')
     slot.dataset.waterbodyBlock = blockKey(props.district, props.name)
+    el.appendChild(slot)
+  }
+  if (layerId === 'ctx-riverquality') {
+    const slot = document.createElement('div')
+    slot.className = 'mt-2'
+    slot.dataset.riverHistory = historyNames(props)
     el.appendChild(slot)
   }
   if (layerId === 'ctx-watertests') {

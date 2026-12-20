@@ -57,6 +57,7 @@ import { setCircleHint } from './context/circleSlabHint'
 import { RecenterControl } from './context/RecenterControl'
 import { setMapCoords } from '../../lib/mapCoords'
 import { announceCircleSlab, announceCircleSlabReady, onCircleSlabToggle, onOpenSlab, openSlab } from '../../lib/circleSlabBus'
+import { attachRiverHistory } from './context/riverChart'
 import { CLICKABLE, COLUMN_POPUP, DISTRICT_CLICK_MAX_ZOOM, LAYERS, SRC, SRC_KEYS } from './context/ids'
 import { addAll, addColumns, addLazyLayers, removeAll, syncBasemap } from './context/layers'
 import { applyOnDemand } from './context/terrain'
@@ -355,6 +356,7 @@ export default function CityContextLayers({
       }
       if (picked.id === 'ctx-waterbodies') attachWaterBodyBlock(node, pack.base)
       if (picked.id === 'ctx-airmonitors') attachStationCheck(node, pack.base)
+      if (picked.id === 'ctx-riverquality') attachRiverHistory(node, pack.base)
       const siteKind = NEAR_SITE_LAYERS[COLUMN_POPUP[picked.id] ?? picked.id]
       const at = siteKind && f.geometry ? siteCenter(f.geometry) : null
       if (siteKind && at) {
