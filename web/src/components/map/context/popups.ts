@@ -561,6 +561,19 @@ export function popupNode(props: Record<string, unknown>, layerId: string, distr
       note = 'No ground water assessment is listed for this block.'
     }
     source = 'Block boundary: India-WRIS. Block outline and ground water: Central Ground Water Board, Dynamic Ground Water Resources of India 2025, via India-WRIS.'
+  } else if (layerId === 'ctx-healthcounts-fill') {
+    eyebrow = 'Government health centres \u00B7 31 March 2025'
+    title = String(props.name || 'District')
+    // [field, label, listed even when it is none]
+    const counts: [string, string, boolean][] = [['sc_rural', 'Sub-centres, rural', true], ['sc_urban', 'Sub-centres, urban', true],
+      ['phc_rural', 'Primary health centres, rural', true], ['phc_urban', 'Primary health centres, urban', true],
+      ['chc_rural', 'Community health centres, rural', true], ['chc_urban', 'Community health centres, urban', true],
+      ['sdh', 'Sub-divisional hospitals', true], ['sdh_college', 'Sub-divisional hospitals working as medical colleges', false],
+      ['dh', 'District hospitals', true], ['dh_college', 'District hospitals working as medical colleges', false],
+      ['college', 'Standalone medical colleges', false]]
+    for (const [key, label, always] of counts) if (always || Number(props[key]) > 0) rows.push([label, Number(props[key]).toLocaleString('en-IN')])
+    note = 'Facilities the report counts as functioning. A count says nothing of how well a centre is staffed or equipped, or how far it is to reach.'
+    source = 'Ministry of Health and Family Welfare, Health Dynamics of India 2024-25, district table (as on 31 March 2025).'
   } else if (layerId === 'ctx-population') {
     eyebrow = 'District \u00B7 population density'
     title = String(props.name || 'District')

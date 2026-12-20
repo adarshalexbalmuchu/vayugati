@@ -415,6 +415,10 @@ export function removeAll(map: maplibregl.Map) {
     if (map.getLayer('ctx-healthcentres')) map.removeLayer('ctx-healthcentres')
     map.removeSource('ctx-healthcentres')
   }
+  if (map.getSource('ctx-healthcounts')) {
+    for (const id of ['ctx-healthcounts-fill', 'ctx-healthcounts-line']) if (map.getLayer(id)) map.removeLayer(id)
+    map.removeSource('ctx-healthcounts')
+  }
   if (map.getSource('ctx-facilities')) {
     for (const [g] of FACILITY_GROUPS) if (map.getLayer(`ctx-fac-${g}`)) map.removeLayer(`ctx-fac-${g}`)
     map.removeSource('ctx-facilities')
@@ -479,6 +483,15 @@ export async function addLazyLayers(map: maplibregl.Map, base: string, visible: 
         'circle-color': ['match', ['get', 'kind'], ['District hospital', 'Sub-district hospital'], '#7F1D1D', 'Community health centre', '#C62828', 'Primary health centre', '#E57373', '#F4B4B4'],
         'circle-stroke-color': ['match', ['get', 'kind'], 'Sub-centre', '#B23B3B', '#FFFFFF'],
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 10, 1] } }, before)
+    added = true
+  }
+  // health centres counted by district, where there are no positions to draw: every district one colour, the figures on a click
+  if (visible().healthcounts && hasFile('healthcounts') && !map.getSource('ctx-healthcounts')) {
+    map.addSource('ctx-healthcounts', { type: 'geojson', data: `${base}/${FILES.healthcounts}` })
+    map.addLayer({ id: 'ctx-healthcounts-fill', type: 'fill', source: 'ctx-healthcounts', layout: { visibility: 'visible' },
+      paint: { 'fill-color': '#C62828', 'fill-opacity': 0.12 } }, before)
+    map.addLayer({ id: 'ctx-healthcounts-line', type: 'line', source: 'ctx-healthcounts', layout: { visibility: 'visible' },
+      paint: { 'line-color': '#C62828', 'line-opacity': 0.55, 'line-width': 1 } }, before)
     added = true
   }
   // tree cover loss time-lapse (0.9 MB, drawn on the GPU by timeLayer.ts): the first time its switch is on
